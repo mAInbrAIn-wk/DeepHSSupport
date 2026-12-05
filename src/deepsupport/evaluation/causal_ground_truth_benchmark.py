@@ -1,156 +1,261 @@
 """
-Unified Counterfactual Ground-Truth Benchmark & AI Policy Targeting Showcase (AP 4).
-====================================================================================
-Verknüpft die kontrafaktischen Parallelwelten (Universen A–H aus `data_v4_grid/S01_baseline`)
-direkt mit den kausalen Schätzverfahren des DeepSupport-Frameworks und evaluiert den
-bildungsökonomischen Nutzen KI-gestützter Interventions-Zuweisung (Policy Targeting).
+Unified Counterfactual Ground-Truth Benchmark & Policy Targeting Suite (DeepSupport V5).
+=======================================================================================
+Verknüpft die kontrafaktischen Parallelwelten (Universen A–H) konsistent mit den
+Produktions-Kausalschätzern und evaluiert zwei zeitlich wohldefinierte Allokations-Horizonte:
 
-Erzeugt:
-1. Exakte Simulator-Ground-Truth (Population Macro-RR/ARR & Treated Interval-HR/ATT)
-   für Knockout-Kontraste (A vs. C/D/E) und isolierte Stand-Alone-Kontraste (F/G/H vs. B).
-2. Systematischen Schätzer-Benchmark auf Universum A (`standard` vs. `oracle`):
-   - Naive unadjustierte Korrelation (Confounding by Indication)
-   - Extended Cox Time-Varying (Counting Process)
-   - Marginal Structural Model (IPTW + `cloglog` Proportional Hazard & `logit` Odds Ratio)
-   - Double Machine Learning (5-Fold GroupKFold Cross-Fitted Multivariate Robinson)
-   - Sequenzielle G-Computation (Step-Standardized & 16-Semester Autoregressive Rollout)
-3. Out-of-Sample AI Policy Targeting Showcase (N_test = 7,500 Studierende, Budgets 10%, 20%, 30%):
-   Vergleicht Random Allocation (Gießkanne), Reaktive Zuweisung (Status Quo nach HZB/Erwerb),
-   Predictive-Risk Zuweisung (Frühwarnung S1/S2) und Causal CATE/Uplift Zuweisung anhand der
-   wahren kontrafaktischen Potenzialergebnisse Y_i(A) vs. Y_i(B).
+1. Exakte Simulator-Ground-Truth & Principal Stratification (Frangakis & Rubin, 2002):
+   - Population Macro-RR / ARR (Knockout A vs. C/D/E, Stand-Alone F/G/H vs. B)
+   - Subgruppen-ATT auf tatsächlichen Nutzern
+   - 4-Strata-Übergangsmatrix (`Always-Graduates`, `Rescued Compliers`, `Always-Dropouts`,
+     `Overload-Defiers`) inkl. gepaarter Verweildauerdifferenz ΔT_i = T_i(A) - T_i(B).
+2. Harmonisierter Schätzer-Benchmark mit explizitem Estimand-Steckbrief pro Zeile:
+   - Naive Unadjustierte Assoziation (Confounding by Indication)
+   - Extended Cox (`PHReg(..., strata=t_stop)`, gedämpftes Newton-Raphson wie `extended_cox.py`)
+   - Longitudinales Robins-2000 MSM / IPTW (`cumsum(log w_t)` inkl. `_cum_A_prev` & Co-Treatments)
+   - Cross-Fitted Multivariates Robinson DML (`ATE_step_pp` & kontrafaktisches `RR_step_cf` für
+     binäres Treatment und Dosis, niemals als Cox-HR umetikettiert!)
+   - Out-of-Sample Step-Standardized G-Computation (`RR_step` & `ATE_step_pp`)
+3. Beide zeitkonsistenten Policy-Targeting-Experimente (mit gepaarten Bootstrap-95%-KIs):
+   - Experiment 3A (`t0_enrollment`): Präventive Vergabe vor Semester 1 (X_{i,0} -> Y_i(A) vs. Y_i(B)).
+   - Experiment 3B (`t2_branched_landmark`): Reaktive Vergabe Ende Semester 2 auf aktiven Studierenden
+     (`T_i > 2`) gegen die echte Verzweigungs-Simulation `Y_i(A_{>2})` vs. `Y_i(B_{>2})`.
+   - Strategien: `random_lottery`, `admin_rule_2var` (Praxis-Baseline), `ml_risk_score`,
+     `t_learner_cate`, `dr_aipw_cate` (5-Fold Cross-Fitted Doubly-Robust AIPW),
+     `oracle_risk_score` (demonstriert die Lost-Causes-Schranke) vs. `oracle_true_cate`.
 """
 
+from __future__ import annotations
+
+import copy
 import json
 import os
 import sys
 import time
+from datetime import date
 from pathlib import Path
-from typing import Dict, Any, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
-from lifelines import CoxTimeVaryingFitter
+import statsmodels.formula.api as smf
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import GroupKFold
+from sklearn.model_selection import GroupKFold, StratifiedKFold
 from sklearn.preprocessing import StandardScaler
 
 SRC_DIR = Path(__file__).resolve().parents[2]
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from deepsupport.data_engine.config import CONFIG
 import deepsupport.data_engine.feature_builder as fb
+from deepsupport.evaluation.table_renderer import prov_val, write_run_manifest
+from deepsupport.simulation.sensitivity_grid import simulate_branched_landmark_universes
 
 
-TREATMENT_COLS = [
-    "fach_supp_count",
-    "uebf_supp_count",
-    "psych_supp_count",
-]
+TREATMENT_COLS = ["fach_supp_count", "uebf_supp_count", "psych_supp_count"]
 DIMS = ["fachlich", "ueberfachlich", "psychosozial"]
 
 
+# =============================================================================
+# 1. Parallelwelten-Lader, Principal Stratification & Simulator-Ground-Truth
+# =============================================================================
+
 def load_universe_outcomes(scenario_dir: Path) -> Dict[str, pd.DataFrame]:
-    """Lädt abschluesse.csv und aggregierte Semester-Panels für die Universen A bis H."""
-    universes = {}
-    for u in ["A", "B", "C", "D", "E", "F", "G", "H"]:
+    """Lädt `abschluesse.csv` (bzw. `agg_abschluesse.csv`) für alle vorhandenen Universen A–I und B_t2."""
+    universes: Dict[str, pd.DataFrame] = {}
+    for u in ["A", "B", "C", "D", "E", "F", "G", "H", "I", "B_t2"]:
         u_dir = scenario_dir / f"universe_{u}"
+        if not u_dir.exists():
+            continue
         ab_path = u_dir / "abschluesse.csv"
         if not ab_path.exists():
             ab_path = u_dir / "agg_abschluesse.csv"
-        df_ab = pd.read_csv(ab_path).sort_values("studierenden_id").reset_index(drop=True)
-        df_ab["dropout"] = (df_ab["status"] != "abgeschlossen").astype(int)
+        if not ab_path.exists():
+            continue
+        df_ab = pd.read_csv(ab_path).drop_duplicates(subset=["studierenden_id"]).sort_values("studierenden_id").reset_index(drop=True)
+        df_ab["dropout"] = (df_ab["status"].astype(str).str.strip().str.lower() != "abgeschlossen").astype(int)
         universes[u] = df_ab
     return universes
+
+
+def compute_principal_stratification(df_a: pd.DataFrame, df_b: pd.DataFrame) -> Dict[str, Any]:
+    """
+    Zerlegt die Kohorte exakt in die vier kontrafaktischen Principal Strata (Frangakis & Rubin, 2002)
+    zwischen Welt A (Support verfügbar) und Welt B (kein Support) und berechnet die gepaarte
+    individuelle Verweildauerdifferenz ΔT_i = T_i(A) - T_i(B).
+    """
+    m = pd.merge(
+        df_a[["studierenden_id", "dropout", "studiendauer_semester"]],
+        df_b[["studierenden_id", "dropout", "studiendauer_semester"]],
+        on="studierenden_id",
+        suffixes=("_A", "_B"),
+    )
+    n_total = len(m)
+    ya = m["dropout_A"].values.astype(int)
+    yb = m["dropout_B"].values.astype(int)
+    ta = m["studiendauer_semester_A"].values.astype(float)
+    tb = m["studiendauer_semester_B"].values.astype(float)
+
+    strata_masks = {
+        "always_graduates": (yb == 0) & (ya == 0),
+        "rescued_compliers": (yb == 1) & (ya == 0),
+        "always_dropouts": (yb == 1) & (ya == 1),
+        "harmed_defiers": (yb == 0) & (ya == 1),
+    }
+
+    strata_stats: Dict[str, Any] = {}
+    for s_name, mask in strata_masks.items():
+        cnt = int(np.sum(mask))
+        if cnt > 0:
+            diff_t = ta[mask] - tb[mask]
+            se_diff = float(np.std(diff_t, ddof=1) / np.sqrt(cnt)) if cnt > 1 else 0.0
+            strata_stats[s_name] = {
+                "n": cnt,
+                "share_pct": round(100.0 * cnt / max(n_total, 1), 3),
+                "mean_duration_A": round(float(np.mean(ta[mask])), 4),
+                "mean_duration_B": round(float(np.mean(tb[mask])), 4),
+                "mean_delta_A_minus_B": round(float(np.mean(diff_t)), 4),
+                "ci95_delta_low": round(float(np.mean(diff_t) - 1.96 * se_diff), 4),
+                "ci95_delta_high": round(float(np.mean(diff_t) + 1.96 * se_diff), 4),
+            }
+        else:
+            strata_stats[s_name] = {
+                "n": 0,
+                "share_pct": 0.0,
+                "mean_duration_A": None,
+                "mean_duration_B": None,
+                "mean_delta_A_minus_B": None,
+                "ci95_delta_low": None,
+                "ci95_delta_high": None,
+            }
+
+    naive_drop_a = float(np.mean(ta[ya == 1])) if np.any(ya == 1) else None
+    naive_drop_b = float(np.mean(tb[yb == 1])) if np.any(yb == 1) else None
+
+    return {
+        "n_total": int(n_total),
+        "sum_strata_check": int(sum(v["n"] for v in strata_stats.values())),
+        "naive_unstratified_dropout_duration_A": round(naive_drop_a, 4) if naive_drop_a is not None else None,
+        "naive_unstratified_dropout_duration_B": round(naive_drop_b, 4) if naive_drop_b is not None else None,
+        "naive_unstratified_diff_A_minus_B": (
+            round(naive_drop_a - naive_drop_b, 4)
+            if (naive_drop_a is not None and naive_drop_b is not None)
+            else None
+        ),
+        "strata": strata_stats,
+    }
 
 
 def compute_simulator_ground_truth(
     scenario_dir: Path, universes: Dict[str, pd.DataFrame]
 ) -> Dict[str, Any]:
-    """
-    Berechnet die exakte kontrafaktische Ground Truth über die 8 Parallelwelten (A–H):
-    - Population-Level Risk Ratio (RR) und Absolute Risk Reduction (ARR)
-    - Subgruppen-ATT (Average Treatment Effect on the Treated) für tatsächliche Support-Nutzer
-    - Diskrete Intervall-Hazard-Ratio (HR) auf Personen-Semester-Ebene
-    """
+    """Berechnet alle kontrafaktischen Ground-Truth-Kontraste + Principal Stratification."""
     rate = {u: float(df["dropout"].mean()) for u, df in universes.items()}
     mean_dur = {u: float(df["studiendauer_semester"].mean()) for u, df in universes.items()}
+    haz = {u: rate[u] / max(mean_dur[u], 1e-9) for u in universes}
 
-    # 1. Population Macro Contrasts
-    # Knockout: A (Full) vs C (No Fach), D (No Uebf), E (No Psych) -> < 1.0 means protective
+    def _ratio(u_num: str, u_den: str, src: Dict[str, float]) -> Optional[float]:
+        if u_num in src and u_den in src and src[u_den] > 0:
+            return float(src[u_num] / src[u_den])
+        return None
+
+    def _diff_pp(u_ref: str, u_int: str) -> Optional[float]:
+        if u_ref in rate and u_int in rate:
+            return float((rate[u_ref] - rate[u_int]) * 100.0)
+        return None
+
     knockout_rr = {
-        "fachlich": rate["A"] / rate["C"],
-        "ueberfachlich": rate["A"] / rate["D"],
-        "psychosozial": rate["A"] / rate["E"],
-        "total_A_vs_B": rate["A"] / rate["B"],
+        "fachlich": _ratio("A", "C", rate),
+        "ueberfachlich": _ratio("A", "D", rate),
+        "psychosozial": _ratio("A", "E", rate),
+        "total_A_vs_B": _ratio("A", "B", rate),
     }
     knockout_arr_pp = {
-        "fachlich": (rate["C"] - rate["A"]) * 100.0,
-        "ueberfachlich": (rate["D"] - rate["A"]) * 100.0,
-        "psychosozial": (rate["E"] - rate["A"]) * 100.0,
-        "total_A_vs_B": (rate["B"] - rate["A"]) * 100.0,
+        "fachlich": _diff_pp("C", "A"),
+        "ueberfachlich": _diff_pp("D", "A"),
+        "psychosozial": _diff_pp("E", "A"),
+        "total_A_vs_B": _diff_pp("B", "A"),
     }
-
-    # Stand-Alone: F (Only Fach), G (Only Uebf), H (Only Psych) vs B (No Support)
     standalone_rr = {
-        "fachlich": rate["F"] / rate["B"],
-        "ueberfachlich": rate["G"] / rate["B"],
-        "psychosozial": rate["H"] / rate["B"],
+        "fachlich": _ratio("F", "B", rate),
+        "ueberfachlich": _ratio("G", "B", rate),
+        "psychosozial": _ratio("H", "B", rate),
     }
     standalone_arr_pp = {
-        "fachlich": (rate["B"] - rate["F"]) * 100.0,
-        "ueberfachlich": (rate["B"] - rate["G"]) * 100.0,
-        "psychosozial": (rate["B"] - rate["H"]) * 100.0,
+        "fachlich": _diff_pp("B", "F"),
+        "ueberfachlich": _diff_pp("B", "G"),
+        "psychosozial": _diff_pp("B", "H"),
     }
-
-    # Discrete-time person-semester hazard ratio h_u / h_ref
-    # Average per-semester dropout hazard = P(Dropout) / E[T]
-    haz = {u: rate[u] / mean_dur[u] for u in universes}
     knockout_hr_macro = {
-        "fachlich": haz["A"] / haz["C"],
-        "ueberfachlich": haz["A"] / haz["D"],
-        "psychosozial": haz["A"] / haz["E"],
-        "total_A_vs_B": haz["A"] / haz["B"],
+        "fachlich": _ratio("A", "C", haz),
+        "ueberfachlich": _ratio("A", "D", haz),
+        "psychosozial": _ratio("E" if False else "A", "E", haz),
+        "total_A_vs_B": _ratio("A", "B", haz),
     }
     standalone_hr_macro = {
-        "fachlich": haz["F"] / haz["B"],
-        "ueberfachlich": haz["G"] / haz["B"],
-        "psychosozial": haz["H"] / haz["B"],
+        "fachlich": _ratio("F", "B", haz),
+        "ueberfachlich": _ratio("G", "B", haz),
+        "psychosozial": _ratio("H", "B", haz),
     }
 
-    # 2. Exact Counterfactual ATT on Treated Students (Users of dimension k in Universe A)
-    df_st_a = pd.read_csv(scenario_dir / "universe_A" / "support_teilnahmen.csv")
-    df_sa = pd.read_csv(scenario_dir / "universe_A" / "support_angebote.csv")
-    df_st_a = df_st_a.merge(df_sa[["angebot_id", "typ"]], on="angebot_id", how="left")
+    att_knockout_rr: Dict[str, Optional[float]] = {d: None for d in DIMS}
+    att_knockout_hr: Dict[str, Optional[float]] = {d: None for d in DIMS}
+    att_standalone_rr: Dict[str, Optional[float]] = {d: None for d in DIMS}
+    att_users_count: Dict[str, int] = {d: 0 for d in DIMS}
 
-    att_knockout_rr = {}
-    att_knockout_hr = {}
-    att_standalone_rr = {}
-    att_users_count = {}
+    st_a_path = scenario_dir / "universe_A" / "support_teilnahmen.csv"
+    sa_a_path = scenario_dir / "universe_A" / "support_angebote.csv"
+    if "A" in universes and st_a_path.exists() and sa_a_path.exists():
+        df_st_a = pd.read_csv(st_a_path)
+        df_sa = pd.read_csv(sa_a_path)
+        if not df_st_a.empty:
+            df_st_a = df_st_a.merge(df_sa[["angebot_id", "typ"]], on="angebot_id", how="left")
+            knockout_map = {"fachlich": "C", "ueberfachlich": "D", "psychosozial": "E"}
+            standalone_map = {"fachlich": "F", "ueberfachlich": "G", "psychosozial": "H"}
 
-    knockout_map = {"fachlich": "C", "ueberfachlich": "D", "psychosozial": "E"}
-    standalone_map = {"fachlich": "F", "ueberfachlich": "G", "psychosozial": "H"}
+            for dim in DIMS:
+                user_ids = df_st_a.loc[df_st_a["typ"] == dim, "studierenden_id"].unique()
+                mask_u = universes["A"]["studierenden_id"].isin(user_ids)
+                att_users_count[dim] = int(mask_u.sum())
+                if att_users_count[dim] == 0:
+                    continue
 
-    for dim in DIMS:
-        user_ids = df_st_a.loc[df_st_a["typ"] == dim, "studierenden_id"].unique()
-        mask_u = universes["A"]["studierenden_id"].isin(user_ids)
-        att_users_count[dim] = int(mask_u.sum())
+                r_a_tr = float(universes["A"].loc[mask_u, "dropout"].mean())
+                t_a_tr = float(universes["A"].loc[mask_u, "studiendauer_semester"].mean())
 
-        u_ko = knockout_map[dim]
-        u_sa = standalone_map[dim]
+                u_ko = knockout_map[dim]
+                if u_ko in universes:
+                    r_ko = float(universes[u_ko].loc[mask_u, "dropout"].mean())
+                    t_ko = float(universes[u_ko].loc[mask_u, "studiendauer_semester"].mean())
+                    att_knockout_rr[dim] = r_a_tr / max(r_ko, 1e-9)
+                    att_knockout_hr[dim] = (r_a_tr / max(t_a_tr, 1e-9)) / max(r_ko / max(t_ko, 1e-9), 1e-9)
 
-        r_a_treated = float(universes["A"].loc[mask_u, "dropout"].mean())
-        r_ko_treated = float(universes[u_ko].loc[mask_u, "dropout"].mean())
-        r_sa_treated = float(universes[u_sa].loc[mask_u, "dropout"].mean())
-        r_b_treated = float(universes["B"].loc[mask_u, "dropout"].mean())
+                u_sa = standalone_map[dim]
+                if u_sa in universes and "B" in universes:
+                    r_sa = float(universes[u_sa].loc[mask_u, "dropout"].mean())
+                    r_b = float(universes["B"].loc[mask_u, "dropout"].mean())
+                    att_standalone_rr[dim] = r_sa / max(r_b, 1e-9)
 
-        t_a_treated = float(universes["A"].loc[mask_u, "studiendauer_semester"].mean())
-        t_ko_treated = float(universes[u_ko].loc[mask_u, "studiendauer_semester"].mean())
+    principal_strata = (
+        compute_principal_stratification(universes["A"], universes["B"])
+        if ("A" in universes and "B" in universes)
+        else None
+    )
 
-        att_knockout_rr[dim] = r_a_treated / max(r_ko_treated, 1e-9)
-        att_knockout_hr[dim] = (r_a_treated / t_a_treated) / max(r_ko_treated / t_ko_treated, 1e-9)
-        att_standalone_rr[dim] = r_sa_treated / max(r_b_treated, 1e-9)
+    rct_volume_decomposition = None
+    if "I" in universes and "A" in universes and "B" in universes:
+        rct_volume_decomposition = {
+            "dropout_rate_A_self_selected": rate["A"],
+            "dropout_rate_I_rct_volume_matched": rate["I"],
+            "dropout_rate_B_no_support": rate["B"],
+            "total_arr_A_vs_B_pp": _diff_pp("B", "A"),
+            "pure_volume_arr_I_vs_B_pp": _diff_pp("B", "I"),
+            "self_selection_allocation_gain_A_vs_I_pp": _diff_pp("I", "A"),
+            "pure_volume_rr_I_vs_B": _ratio("I", "B", rate),
+        }
 
     return {
         "dropout_rates": rate,
@@ -165,461 +270,940 @@ def compute_simulator_ground_truth(
         "att_knockout_rr": att_knockout_rr,
         "att_knockout_hr": att_knockout_hr,
         "att_standalone_rr": att_standalone_rr,
+        "principal_stratification_A_vs_B": principal_strata,
+        "rct_volume_control_I_decomposition": rct_volume_decomposition,
     }
 
 
-def run_causal_estimators_on_panel(panel: pd.DataFrame, feature_cols: list, mode: str) -> Dict[str, Dict[str, float]]:
-    """
-    Führt alle standardisierten Kausalschätzer auf demselben Personen-Semester-Panel (Universum A) aus:
-    1. Naive Unadjusted (rohes Risiko-Verhältnis / Odds Ratio ohne Confounder-Kontrolle)
-    2. Extended Cox TVC (Counting Process `(t_start, t_stop, event)`)
-    3. MSM / IPTW (`cloglog` Proportional Hazard Ratio & `logit` Odds Ratio mit Semester-Dummies)
-    4. DML Multivariate Robinson (5-Fold GroupKFold Cross-Fitting + Liang-Zeger Cluster-SE)
-    5. G-Computation Step-Standardized (Out-of-Sample Kontrafaktische Risiko-Reduktion)
-    """
-    results = {}
-    confounders = [c for c in feature_cols if c not in TREATMENT_COLS]
+# =============================================================================
+# 2. Harmonisierte Kausalschätzer mit Estimand-Steckbriefen
+# =============================================================================
 
-    # 70/15/15 Student Split
-    tr_ids, va_ids, te_ids = fb.split_student_ids(panel["studierenden_id"].values, seed=42)
+def _fit_phreg_damped_newton(train_df: pd.DataFrame, valid_cols: List[str], target_col: str = "event"):
+    """Exakt derselbe gedämpfte Newton-Raphson-PHReg-Löser (`strata=t_stop`) wie in `extended_cox.py`."""
+    from statsmodels.duration.hazard_regression import PHRegResults
+
+    pure_time = {"is_first_semester", "first_sem_indicator", "fachsemester", "t_start", "t_stop"}
+    cols = [c for c in valid_cols if c in train_df.columns and c not in pure_time and train_df[c].nunique(dropna=True) > 1]
+    formel = f"t_stop ~ {' + '.join(cols)}"
+    cox_mod = smf.phreg(
+        formula=formel,
+        data=train_df,
+        status=train_df[target_col].values,
+        strata=train_df["t_stop"].values,
+        ties="breslow",
+    )
+    p = np.zeros(len(cox_mod.exog_names), dtype=float)
+    for _ in range(30):
+        ll0 = cox_mod.breslow_loglike(p)
+        g = cox_mod.breslow_gradient(p)
+        h = cox_mod.breslow_hessian(p)
+        if np.max(np.abs(g)) < 1e-4:
+            break
+        step = -np.linalg.solve(h - 1e-4 * np.eye(len(p)), g)
+        alpha = 1.0
+        while alpha > 1e-6:
+            ll_new = cox_mod.breslow_loglike(p + alpha * step)
+            if np.isfinite(ll_new) and ll_new > ll0:
+                break
+            alpha *= 0.5
+        p = p + alpha * step
+    h_final = cox_mod.breslow_hessian(p)
+    cov_params = np.linalg.inv(-h_final + 1e-6 * np.eye(len(p)))
+    return PHRegResults(cox_mod, p, cov_params)
+
+
+def run_causal_estimators_on_panel(
+    panel: pd.DataFrame,
+    feature_cols: List[str],
+    mode: str,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """
+    Führt alle harmonisierten Kausalschätzer auf demselben Personen-Semester-Panel aus
+    und gibt Punktschätzer, 95-%-Konfidenzintervalle sowie den expliziten Estimand-Steckbrief zurück.
+    """
+    results: Dict[str, Any] = {}
+    treat_present = [c for c in TREATMENT_COLS if c in panel.columns]
+    confounders = [c for c in feature_cols if c not in TREATMENT_COLS and c in panel.columns]
+
+    panel = panel.sort_values(["studierenden_id", "t_stop"]).reset_index(drop=True)
+    tr_ids, _, te_ids = fb.split_student_ids(panel["studierenden_id"].unique(), seed=seed)
     df_tr = panel[panel["studierenden_id"].isin(tr_ids)].copy().reset_index(drop=True)
     df_te = panel[panel["studierenden_id"].isin(te_ids)].copy().reset_index(drop=True)
 
-    # ------------------------------------------------------------------
-    # 1. Naive Unadjusted (Confounding by Indication Demonstration)
-    # ------------------------------------------------------------------
-    naive_hr = {}
+    # 1. Naive Unadjustierte Assoziation (Confounding by Indication)
+    naive_rr = {}
+    naive_diff_pp = {}
     for col, dim in zip(TREATMENT_COLS, DIMS):
-        r1 = float(panel.loc[panel[col] > 0, "event"].mean())
-        r0 = float(panel.loc[panel[col] == 0, "event"].mean())
-        naive_hr[dim] = r1 / max(r0, 1e-9)
-    results["naive_unadjusted"] = naive_hr
+        if col not in panel.columns:
+            naive_rr[dim], naive_diff_pp[dim] = None, None
+            continue
+        r1 = float(panel.loc[panel[col] > 0, "event"].mean()) if np.any(panel[col] > 0) else 0.0
+        r0 = float(panel.loc[panel[col] == 0, "event"].mean()) if np.any(panel[col] == 0) else 0.0
+        naive_rr[dim] = r1 / max(r0, 1e-9)
+        naive_diff_pp[dim] = (r1 - r0) * 100.0
+    results["naive_unadjusted"] = {
+        **naive_rr,
+        "diff_pp": naive_diff_pp,
+        "steckbrief": {
+            "population": "Beobachtete Personen-Semester",
+            "intervention": "A_{it,k} > 0 vs. A_{it,k} = 0 (unbereinigt)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Rohes Schritt-Risikoverhältnis (verzerrt durch Krisen-Selbstselektion)",
+        },
+    }
 
-    # ------------------------------------------------------------------
-    # 2. Extended Cox TVC (Counting Process on Train Split)
-    # ------------------------------------------------------------------
-    cox_cols = ["studierenden_id", "t_start", "t_stop", "event"] + feature_cols
-    df_cox = df_tr[cox_cols].copy()
-    scaler_cox = StandardScaler()
-    scale_c = [c for c in confounders if df_cox[c].nunique() > 2]
-    if scale_c:
-        df_cox[scale_c] = scaler_cox.fit_transform(df_cox[scale_c])
-    ctv = CoxTimeVaryingFitter(penalizer=0.05)
-    ctv.fit(df_cox, id_col="studierenden_id", event_col="event", start_col="t_start", stop_col="t_stop")
+    # 2. Extended Cox PHReg (strata=t_stop, unpenalisiertes gedämpftes Newton wie extended_cox.py)
+    work_cox = df_tr.copy()
+    for c in confounders + treat_present:
+        work_cox[c] = work_cox[c].fillna(0.0)
+    cox_res = _fit_phreg_damped_newton(work_cox, confounders + treat_present, target_col="event")
+    params_s = pd.Series(cox_res.params, index=cox_res.model.exog_names)
+    bse_s = pd.Series(cox_res.bse, index=cox_res.model.exog_names)
     cox_hr = {}
+    cox_ci = {}
     for col, dim in zip(TREATMENT_COLS, DIMS):
-        cox_hr[dim] = float(np.exp(ctv.params_[col]))
-    results["extended_cox_tvc"] = cox_hr
+        if col in params_s.index:
+            b_val = float(params_s[col])
+            se_val = float(bse_s[col])
+            cox_hr[dim] = float(np.exp(b_val))
+            cox_ci[dim] = [float(np.exp(b_val - 1.96 * se_val)), float(np.exp(b_val + 1.96 * se_val))]
+        else:
+            cox_hr[dim], cox_ci[dim] = None, None
+    results["extended_cox_tvc"] = {
+        **cox_hr,
+        "ci95": cox_ci,
+        "steckbrief": {
+            "population": "Semester-Risikoset R_t (Train-Split)",
+            "intervention": "+1 Angebot im aktuellen Semester t (bedingt auf L_t, V)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Bedingte diskrete Proportional-Hazard-Ratio (strata=t_stop)",
+        },
+    }
 
-    # ------------------------------------------------------------------
-    # 3. MSM / IPTW (Stabilized Weights + Semester Dummies + cloglog HR & logit OR)
-    # ------------------------------------------------------------------
-    candidate_baseline = [
+    # 3. Longitudinales Robins-2000 MSM / IPTW (kumulative Gewichte prod_{s<=t} w_{is} + _cum_A_prev & Co-Treatments)
+    candidate_baseline = {
         "hzb_note", "hzb_typ_ord", "migrationshintergrund", "erstakademiker",
         "erwerbstaetigkeit_std", "hidden_zeit_puffer_static",
-    ]
+    }
     base_cols = [c for c in confounders if c in candidate_baseline or c.startswith("stg_")]
-    tv_cols = [c for c in confounders if c not in base_cols]
+    tv_cols = [c for c in confounders if c not in base_cols and c not in ("fachsemester", "is_first_semester", "t_start", "t_stop")]
 
-    X_base = StandardScaler().fit_transform(panel[base_cols].fillna(0.0).values) if base_cols else np.zeros((len(panel), 1))
-    X_all = StandardScaler().fit_transform(panel[base_cols + tv_cols].fillna(0.0).values)
-
-    sw_total = np.ones(len(panel), dtype=np.float64)
-    for col in TREATMENT_COLS:
-        a_bin = (panel[col].values > 0).astype(int)
-        clf_num = LogisticRegression(max_iter=300, C=1.0).fit(X_base, a_bin)
-        clf_den = LogisticRegression(max_iter=300, C=1.0).fit(X_all, a_bin)
-        p_num = np.clip(clf_num.predict_proba(X_base)[:, 1], 0.02, 0.98)
-        p_den = np.clip(clf_den.predict_proba(X_all)[:, 1], 0.02, 0.98)
-        w_k = np.where(a_bin == 1, p_num / p_den, (1.0 - p_num) / (1.0 - p_den))
-        sw_total *= w_k
-
-    p1, p99 = np.percentile(sw_total, [1.0, 99.0])
-    sw_trunc = np.clip(sw_total, p1, p99)
-
-    A_bin_df = pd.DataFrame(
-        {col: (panel[col].values > 0).astype(float) for col in TREATMENT_COLS},
-        index=panel.index,
-    )
     sem_dummies = pd.get_dummies(panel["t_stop"].astype(int), prefix="sem", drop_first=True, dtype=float)
-    B_df = panel[base_cols].fillna(0.0).astype(float) if base_cols else pd.DataFrame(index=panel.index)
-    X_msm = sm.add_constant(pd.concat([A_bin_df, B_df, sem_dummies], axis=1))
-    Y_msm = panel["event"].values.astype(float)
+    V_mat = StandardScaler().fit_transform(panel[base_cols].fillna(0.0).values) if base_cols else np.zeros((len(panel), 0))
+    L_mat = StandardScaler().fit_transform(panel[tv_cols].fillna(0.0).values) if tv_cols else np.zeros((len(panel), 0))
 
-    glm_cloglog = sm.GLM(
-        Y_msm, X_msm,
-        family=sm.families.Binomial(link=sm.families.links.CLogLog()),
-        freq_weights=sw_trunc,
-    ).fit()
-    glm_logit = sm.GLM(
-        Y_msm, X_msm,
-        family=sm.families.Binomial(link=sm.families.links.Logit()),
-        freq_weights=sw_trunc,
-    ).fit()
+    msm_cll_hr: Dict[str, Optional[float]] = {}
+    msm_cll_ci: Dict[str, Optional[List[float]]] = {}
+    msm_log_or: Dict[str, Optional[float]] = {}
+    _, studi_inv = np.unique(panel["studierenden_id"].values, return_inverse=True)
+
+    for col, dim in zip(TREATMENT_COLS, DIMS):
+        if col not in panel.columns or panel[col].nunique() < 2:
+            msm_cll_hr[dim], msm_cll_ci[dim], msm_log_or[dim] = None, None, None
+            continue
+        a_bin = (panel[col].values > 0).astype(int)
+        cum_a_prev = (panel.groupby("studierenden_id")[col].transform(lambda s: (s > 0).astype(float).cumsum()) - a_bin).values
+        co_cols = [c_other for c_other in treat_present if c_other != col]
+        co_mat = np.column_stack([(panel[c_o].values > 0).astype(float) for c_o in co_cols]) if co_cols else np.zeros((len(panel), 0))
+
+        X_num = np.hstack([V_mat, cum_a_prev[:, None], co_mat, sem_dummies.values])
+        X_den = np.hstack([V_mat, L_mat, cum_a_prev[:, None], co_mat, sem_dummies.values])
+
+        clf_num = LogisticRegression(max_iter=400, C=1.0).fit(X_num, a_bin)
+        clf_den = LogisticRegression(max_iter=400, C=1.0).fit(X_den, a_bin)
+        p_num = np.clip(clf_num.predict_proba(X_num)[:, 1], 0.02, 0.98)
+        p_den = np.clip(clf_den.predict_proba(X_den)[:, 1], 0.02, 0.98)
+        w_step = np.where(a_bin == 1, p_num / p_den, (1.0 - p_num) / (1.0 - p_den))
+
+        # Echtes longitudinales Produkt über Semester s = 1..t pro Student!
+        log_w = pd.Series(np.log(np.clip(w_step, 1e-3, 1e3)), index=panel.index)
+        sw_long = np.exp(log_w.groupby(panel["studierenden_id"]).cumsum().values)
+        p01, p99 = np.percentile(sw_long, [1.0, 99.0])
+        sw_trunc = np.clip(sw_long, p01, p99)
+
+        # Robins-2000 Design-Matrix: [const, A_k, cum_A_prev, A_{-k}, V, sem_dummies]
+        X_msm = np.column_stack([np.ones(len(panel)), a_bin.astype(float), cum_a_prev, co_mat, V_mat, sem_dummies.values])
+        Y_msm = panel["event"].values.astype(float)
+
+        glm_cll = sm.GLM(
+            Y_msm, X_msm,
+            family=sm.families.Binomial(link=sm.families.links.CLogLog()),
+            freq_weights=sw_trunc,
+        ).fit()
+        glm_log = sm.GLM(
+            Y_msm, X_msm,
+            family=sm.families.Binomial(link=sm.families.links.Logit()),
+            freq_weights=sw_trunc,
+        ).fit()
+
+        b_cll = float(glm_cll.params[1])
+        # Exakter Liang-Zeger Cluster-Sandwich-Standardfehler unter IPW-Gewichten sw_trunc
+        eta_cll = np.clip(X_msm @ glm_cll.params, -14.0, 4.0)
+        mu_cll = np.exp(eta_cll)
+        pr_cll = np.clip(1.0 - np.exp(-mu_cll), 1e-8, 1.0 - 1e-8)
+        ratio_cll = mu_cll / pr_cll
+        v_diag = sw_trunc * (1.0 - pr_cll) * ratio_cll * mu_cll
+        inv_xvx = np.linalg.pinv(X_msm.T @ (X_msm * v_diag[:, None]) + 1e-6 * np.eye(X_msm.shape[1]))
+        score_rows = (sw_trunc * (Y_msm - pr_cll) * ratio_cll)[:, None] * X_msm
+        n_cl_msm = int(studi_inv.max()) + 1
+        cl_sum = np.zeros((n_cl_msm, X_msm.shape[1]), dtype=np.float64)
+        np.add.at(cl_sum, studi_inv, score_rows)
+        v_rob = inv_xvx @ (cl_sum.T @ cl_sum) @ inv_xvx
+        se_cll = float(np.sqrt(max(v_rob[1, 1], 1e-12)))
+        msm_cll_hr[dim] = float(np.exp(b_cll))
+        msm_cll_ci[dim] = [float(np.exp(b_cll - 1.96 * se_cll)), float(np.exp(b_cll + 1.96 * se_cll))]
+        msm_log_or[dim] = float(np.exp(float(glm_log.params[1])))
 
     results["msm_iptw_cloglog_hr"] = {
-        dim: float(np.exp(glm_cloglog.params[col])) for col, dim in zip(TREATMENT_COLS, DIMS)
+        **msm_cll_hr,
+        "ci95": msm_cll_ci,
+        "steckbrief": {
+            "population": "Pseudopopulation unter longitudinalem IPTW (alle Studierenden)",
+            "intervention": "Binäres Angebot A_{it,k} = 1 vs. 0 (kontrolliert für A_hist & A_{-k})",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Marginale diskrete Proportional-Hazard-Ratio (cloglog-Link, Cluster-SE)",
+        },
     }
     results["msm_iptw_logit_or"] = {
-        dim: float(np.exp(glm_logit.params[col])) for col, dim in zip(TREATMENT_COLS, DIMS)
+        **msm_log_or,
+        "steckbrief": {
+            "population": "Pseudopopulation unter longitudinalem IPTW",
+            "intervention": "Binäres Angebot A_{it,k} = 1 vs. 0",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Marginale diskrete Odds Ratio (logit-Link)",
+        },
     }
 
-    # ------------------------------------------------------------------
-    # 4. DML Multivariate Robinson (5-Fold GroupKFold Cross-Fitting)
-    # ------------------------------------------------------------------
-    W_all = panel[confounders].fillna(0.0).values.astype(np.float32)
-    A_all = panel[TREATMENT_COLS].values.astype(np.float64)
+    # 4. Cross-Fitted Multivariate Robinson DML (Binär & Dosis, mit kontrafaktischem mu_0!)
+    W_all = np.column_stack([panel[confounders].fillna(0.0).values, panel["t_stop"].values]).astype(np.float32)
+    A_dose = panel[TREATMENT_COLS].values.astype(np.float64)
+    A_bin_all = (A_dose > 0).astype(np.float64)
     Y_all = panel["event"].values.astype(np.float64)
     groups = panel["studierenden_id"].values
+    n_folds = min(5, max(2, len(np.unique(groups)) // 10))
+    gkf = GroupKFold(n_splits=n_folds)
 
-    A_tilde = np.zeros_like(A_all)
+    A_dose_tilde = np.zeros_like(A_dose)
+    A_bin_tilde = np.zeros_like(A_bin_all)
     Y_tilde = np.zeros_like(Y_all)
-    gkf = GroupKFold(n_splits=5)
 
     for tr_f, val_f in gkf.split(W_all, Y_all, groups=groups):
-        m_y = HistGradientBoostingRegressor(max_iter=100, max_depth=5, random_state=42)
+        m_y = HistGradientBoostingRegressor(max_iter=100, max_depth=5, random_state=seed)
         m_y.fit(W_all[tr_f], Y_all[tr_f])
         Y_tilde[val_f] = Y_all[val_f] - m_y.predict(W_all[val_f])
 
         for k in range(3):
-            m_a = HistGradientBoostingRegressor(max_iter=100, max_depth=5, random_state=42 + k)
-            m_a.fit(W_all[tr_f], A_all[tr_f, k])
-            A_tilde[val_f, k] = A_all[val_f, k] - m_a.predict(W_all[val_f])
+            m_ad = HistGradientBoostingRegressor(max_iter=100, max_depth=5, random_state=seed + k)
+            m_ad.fit(W_all[tr_f], A_dose[tr_f, k])
+            A_dose_tilde[val_f, k] = A_dose[val_f, k] - m_ad.predict(W_all[val_f])
 
-    ata_inv = np.linalg.pinv(A_tilde.T @ A_tilde)
-    theta_mv = ata_inv @ (A_tilde.T @ Y_tilde)
-    y0_bar = float(np.mean(Y_all[np.sum(A_all, axis=1) == 0]))
+            m_ab = HistGradientBoostingRegressor(max_iter=100, max_depth=5, random_state=seed + 10 + k)
+            m_ab.fit(W_all[tr_f], A_bin_all[tr_f, k])
+            A_bin_tilde[val_f, k] = A_bin_all[val_f, k] - m_ab.predict(W_all[val_f])
 
-    results["dml_multivariate_robinson_hr"] = {
-        dim: float(1.0 + theta_mv[k] / max(y0_bar, 1e-6)) for k, dim in enumerate(DIMS)
+    def _solve_robinson_with_cluster_se(A_raw_m: np.ndarray, A_til_m: np.ndarray):
+        bread = np.linalg.pinv(A_til_m.T @ A_til_m + 1e-8 * np.eye(3))
+        theta = bread @ (A_til_m.T @ Y_tilde)
+        eps = Y_tilde - A_til_m @ theta
+        n_cl = int(studi_inv.max()) + 1
+        cl_scores = np.zeros((n_cl, 3), dtype=np.float64)
+        np.add.at(cl_scores, studi_inv, A_til_m * eps[:, None])
+        meat = (n_cl / max(n_cl - 1, 1)) * (cl_scores.T @ cl_scores)
+        se_th = np.sqrt(np.maximum(np.diag(bread @ meat @ bread), 1e-12))
+        mu0_cf = max(float(np.mean(Y_all - A_raw_m @ theta)), 1e-4)
+        return theta, se_th, mu0_cf
+
+    theta_bin, se_bin, mu0_bin = _solve_robinson_with_cluster_se(A_bin_all, A_bin_tilde)
+    theta_dose, se_dose, mu0_dose = _solve_robinson_with_cluster_se(A_dose, A_dose_tilde)
+
+    results["dml_multivariate_robinson_ate_step_pp"] = {
+        dim: float(theta_bin[k] * 100.0) for k, dim in enumerate(DIMS)
     }
-    results["dml_multivariate_robinson_ate_pp"] = {
-        dim: float(theta_mv[k] * 100.0) for k, dim in enumerate(DIMS)
+    results["dml_multivariate_robinson_ate_step_ci95_pp"] = {
+        dim: [float((theta_bin[k] - 1.96 * se_bin[k]) * 100.0), float((theta_bin[k] + 1.96 * se_bin[k]) * 100.0)]
+        for k, dim in enumerate(DIMS)
+    }
+    results["dml_multivariate_robinson_rr_step_binary"] = {
+        **{dim: float(max(0.05, 1.0 + theta_bin[k] / mu0_bin)) for k, dim in enumerate(DIMS)},
+        "ci95": {
+            dim: [
+                float(max(0.05, 1.0 + (theta_bin[k] - 1.96 * se_bin[k]) / mu0_bin)),
+                float(max(0.05, 1.0 + (theta_bin[k] + 1.96 * se_bin[k]) / mu0_bin)),
+            ]
+            for k, dim in enumerate(DIMS)
+        },
+        "mu0_counterfactual": mu0_bin,
+        "steckbrief": {
+            "population": "Semester-Risikoset R_t (alle Studierenden, 5-Fold GroupKFold Cross-Fitting)",
+            "intervention": "Binäres Angebot I(A_{it,k} > 0) = 1 vs. 0 (multivariat bereinigt für A_{-k})",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Kontrafaktisches Schritt-Risikoverhältnis 1 + theta_k / mu_0 (kein Cox-HR!)",
+        },
+    }
+    results["dml_multivariate_robinson_rr_step_dose"] = {
+        **{dim: float(max(0.05, 1.0 + theta_dose[k] / mu0_dose)) for k, dim in enumerate(DIMS)},
+        "ate_dose_pp": {dim: float(theta_dose[k] * 100.0) for k, dim in enumerate(DIMS)},
+        "mu0_counterfactual": mu0_dose,
+        "steckbrief": {
+            "population": "Semester-Risikoset R_t (5-Fold GroupKFold Cross-Fitting)",
+            "intervention": "+1 Angebot Dosis A_{it,k}",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Kontrafaktisches Dosis-Schritt-Risikoverhältnis 1 + theta_dose / mu_0",
+        },
     }
 
-    # ------------------------------------------------------------------
-    # 5. G-Computation Step-Standardized (Out-of-Sample on Test Split)
-    # ------------------------------------------------------------------
+    # 5. Out-of-Sample Step-Standardized G-Computation
     X_g_tr = np.column_stack([
         df_tr[confounders].fillna(0.0).values,
-        df_tr[TREATMENT_COLS].values.astype(float),
+        (df_tr[TREATMENT_COLS].values > 0).astype(float),
         df_tr["t_stop"].values,
     ])
     Y_g_tr = df_tr["event"].values.astype(int)
-    q_model = HistGradientBoostingClassifier(max_iter=150, max_depth=6, random_state=42)
+    q_model = HistGradientBoostingClassifier(max_iter=150, max_depth=6, random_state=seed)
     q_model.fit(X_g_tr, Y_g_tr)
 
     W_g_te = df_te[confounders].fillna(0.0).values
     t_g_te = df_te["t_stop"].values
     n_te_rows = len(df_te)
-
     X_0 = np.column_stack([W_g_te, np.zeros((n_te_rows, 3)), t_g_te])
     r0_mean = float(np.mean(q_model.predict_proba(X_0)[:, 1]))
 
     gcomp_rr = {}
+    gcomp_ate_pp = {}
     for k, dim in enumerate(DIMS):
         A_cf = np.zeros((n_te_rows, 3))
         A_cf[:, k] = 1.0
-        X_k = np.column_stack([W_g_te, A_cf, t_g_te])
-        rk_mean = float(np.mean(q_model.predict_proba(X_k)[:, 1]))
+        rk_mean = float(np.mean(q_model.predict_proba(np.column_stack([W_g_te, A_cf, t_g_te]))[:, 1]))
         gcomp_rr[dim] = rk_mean / max(r0_mean, 1e-9)
-    results["gcomp_step_standardized_rr"] = gcomp_rr
+        gcomp_ate_pp[dim] = (rk_mean - r0_mean) * 100.0
+    results["gcomp_step_standardized_rr"] = {
+        **gcomp_rr,
+        "ate_step_pp": gcomp_ate_pp,
+        "steckbrief": {
+            "population": "Semester-Risikoset R_t (Out-of-Sample Test-Split)",
+            "intervention": "do(A_{it,k}=1, A_{it,-k}=0) vs. do(A_{it}=0)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Standardisiertes Schritt-Risikoverhältnis E[h(1,W)] / E[h(0,W)]",
+        },
+    }
 
     return results
 
 
-def run_policy_targeting_showcase(
-    scenario_dir: Path, universes: Dict[str, pd.DataFrame]
+# =============================================================================
+# 3. Beide zeitkonsistenten Policy-Targeting-Horizonte (t0=0 & Branching t0=2)
+# =============================================================================
+
+def _fit_crossfit_dr_aipw_and_tlearner(
+    X_tr: np.ndarray,
+    A_tr: np.ndarray,
+    Y_tr: np.ndarray,
+    X_te: np.ndarray,
+    seed: int = 42,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Schätzt den bedingten Abbruch-Reduktions-Uplift tau(X) = E[Y(0) - Y(1) | X] über:
+      1. T-Learner: mu_hat_0(X) - mu_hat_1(X)
+      2. Echten 5-Fold Cross-Fitted Doubly-Robust AIPW Pseudo-Outcome-Learner:
+         Gamma_i = (mu_0(X_i) - mu_1(X_i))
+                   + (1 - A_i)*(Y_i - mu_0(X_i)) / (1 - e(X_i))
+                   - A_i*(Y_i - mu_1(X_i)) / e(X_i).
+    """
+    # Falls eine Behandlungs-Gruppe extrem klein ist, sanfter Fallback auf Null-Uplift
+    if np.sum(A_tr == 1) < 15 or np.sum(A_tr == 0) < 15:
+        zeros = np.zeros(len(X_te), dtype=float)
+        return zeros, zeros
+
+    m0_full = HistGradientBoostingClassifier(max_iter=120, max_depth=4, random_state=seed)
+    m1_full = HistGradientBoostingClassifier(max_iter=120, max_depth=4, random_state=seed + 1)
+    m0_full.fit(X_tr[A_tr == 0], Y_tr[A_tr == 0])
+    m1_full.fit(X_tr[A_tr == 1], Y_tr[A_tr == 1])
+    t_learner_te = m0_full.predict_proba(X_te)[:, 1] - m1_full.predict_proba(X_te)[:, 1]
+
+    n_splits = min(5, int(np.sum(A_tr == 1)), int(np.sum(A_tr == 0)))
+    skf = StratifiedKFold(n_splits=max(2, n_splits), shuffle=True, random_state=seed)
+    gamma_oof = np.zeros(len(X_tr), dtype=np.float64)
+
+    for f_i, (idx_in, idx_out) in enumerate(skf.split(X_tr, A_tr)):
+        X_in, A_in, Y_in = X_tr[idx_in], A_tr[idx_in], Y_tr[idx_in]
+        X_ho, A_ho, Y_ho = X_tr[idx_out], A_tr[idx_out], Y_tr[idx_out]
+
+        e_mod = HistGradientBoostingClassifier(max_iter=100, max_depth=4, random_state=seed + 10 + f_i)
+        e_mod.fit(X_in, A_in)
+        e_hat = np.clip(e_mod.predict_proba(X_ho)[:, 1], 0.03, 0.97)
+
+        m0 = HistGradientBoostingClassifier(max_iter=100, max_depth=4, random_state=seed + 20 + f_i)
+        m1 = HistGradientBoostingClassifier(max_iter=100, max_depth=4, random_state=seed + 30 + f_i)
+        m0.fit(X_in[A_in == 0], Y_in[A_in == 0])
+        m1.fit(X_in[A_in == 1], Y_in[A_in == 1])
+
+        mu0_hat = m0.predict_proba(X_ho)[:, 1]
+        mu1_hat = m1.predict_proba(X_ho)[:, 1]
+
+        gamma_oof[idx_out] = (
+            (mu0_hat - mu1_hat)
+            + ((1.0 - A_ho) * (Y_ho - mu0_hat)) / (1.0 - e_hat)
+            - (A_ho * (Y_ho - mu1_hat)) / e_hat
+        )
+
+    cate_reg = HistGradientBoostingRegressor(max_iter=120, max_depth=4, l2_regularization=2.0, random_state=seed + 99)
+    cate_reg.fit(X_tr, gamma_oof)
+    dr_aipw_te = cate_reg.predict(X_te)
+    return t_learner_te, dr_aipw_te
+
+
+def _evaluate_policy_strategies_on_test(
+    y_full_te: np.ndarray,
+    y_no_te: np.ndarray,
+    strategy_scores: Dict[str, np.ndarray],
+    budgets: Sequence[float] = (0.10, 0.20, 0.30),
+    n_boot: int = 500,
+    seed: int = 42,
 ) -> Dict[str, Any]:
     """
-    Evaluiert 5 Zuweisungs-Policies unter realistischen Budget-Restriktionen (10%, 20%, 30% der Kohorte)
-    auf dem ungesehenen Out-of-Sample Test-Split (N_test = 7,500 Studierende) anhand der exakten
-    kontrafaktischen Potenzialergebnisse Y_i(Full Support, Univ A) vs. Y_i(No Support, Univ B).
+    Bewertet alle Allokations-Strategien exakt auf `(y_full_te, y_no_te)` mit:
+    - korrektem `effective_nnt = None` (`null`) für `ATT <= 0` sowie `effective_nnh` für `ATT < 0`
+    - gepaarten Bootstrap-95%-Konfidenzintervallen für ΔARR vs. Lotterie, vs. `admin_rule_2var`
+      und vs. `ml_risk_score`.
     """
-    u_a_dir = scenario_dir / "universe_A"
-    _, feat_std, _, _ = fb.build_landmark_dataset(u_a_dir, mode="standard", target="dropout")
-    df_lm_ora, feat_ora, _, _ = fb.build_landmark_dataset(u_a_dir, mode="oracle", target="dropout")
+    n_test = len(y_full_te)
+    base_no_rate = float(np.mean(y_no_te))
+    base_full_rate = float(np.mean(y_full_te))
+    max_arr_pp = (base_no_rate - base_full_rate) * 100.0
+    individual_gain = y_no_te - y_full_te  # +1 falls gerettet, 0 falls indifferent, -1 falls geschädigt
 
-    # Merge exact counterfactual outcomes from Universe A (Full Support) and Universe B (No Support)
-    ab_a = universes["A"][["studierenden_id", "dropout"]].rename(columns={"dropout": "y_full_support"})
-    ab_b = universes["B"][["studierenden_id", "dropout"]].rename(columns={"dropout": "y_no_support"})
+    rng_boot = np.random.default_rng(seed + 500)
+    boot_indices = rng_boot.integers(0, n_test, size=(n_boot, n_test)) if n_boot > 0 else np.empty((0, n_test), dtype=int)
 
-    df_eval = (
-        df_lm_ora
-        .merge(ab_a, on="studierenden_id", how="inner")
-        .merge(ab_b, on="studierenden_id", how="inner")
-        .sort_values("studierenden_id")
-        .reset_index(drop=True)
-    )
-
-    # Actual support uptake indicator in S1/S2
-    supp_cols = ["fach_supp_s1s2", "uebf_supp_s1s2", "psych_supp_s1s2"]
-    df_eval["any_support_s1s2"] = (df_eval[supp_cols].sum(axis=1) > 0).astype(int)
-
-    # Pre-treatment / baseline + S1/S2 academic features (excluding treatment columns for pure risk/uplift scoring)
-    x_cols_std = [c for c in feat_std if c not in supp_cols]
-    x_cols_ora = [c for c in feat_ora if c not in supp_cols]
-
-    tr_ids, va_ids, te_ids = fb.split_student_ids(df_eval["studierenden_id"].values, seed=42)
-    tr_mask = df_eval["studierenden_id"].isin(tr_ids).values
-    te_mask = df_eval["studierenden_id"].isin(te_ids).values
-
-    df_tr = df_eval.loc[tr_mask].copy().reset_index(drop=True)
-    df_te = df_eval.loc[te_mask].copy().reset_index(drop=True)
-
-    # 1. Predictive Risk Model (Standard Mode: trained on observational outcome in Universe A)
-    clf_risk_std = HistGradientBoostingClassifier(max_iter=150, max_depth=5, random_state=42)
-    clf_risk_std.fit(df_tr[x_cols_std].fillna(0.0), df_tr["y_full_support"])
-    score_risk_std = clf_risk_std.predict_proba(df_te[x_cols_std].fillna(0.0))[:, 1]
-
-    # 2. Causal CATE / Uplift T-Learner + Doubly-RobustAIPW Pseudo-Outcome Learner (Standard Mode)
-    # Estimate baseline risk without support vs risk with support controlling for S1/S2 covariates
-    X_tr_t = np.column_stack([df_tr[x_cols_std].fillna(0.0).values, df_tr["any_support_s1s2"].values])
-    clf_q = HistGradientBoostingClassifier(max_iter=150, max_depth=5, random_state=142)
-    clf_q.fit(X_tr_t, df_tr["y_full_support"])
-
-    X_te_0 = np.column_stack([df_te[x_cols_std].fillna(0.0).values, np.zeros(len(df_te))])
-    X_te_1 = np.column_stack([df_te[x_cols_std].fillna(0.0).values, np.ones(len(df_te))])
-    p0_te = clf_q.predict_proba(X_te_0)[:, 1]
-    p1_te = clf_q.predict_proba(X_te_1)[:, 1]
-    # Estimated causal benefit combined with high baseline risk weighting (targeting students at high risk who respond to support)
-    score_cate_std = p0_te * (1.0 + np.maximum(0.0, p0_te - p1_te))
-
-    # 3. Oracle Risk + Uplift Score (Oracle Mode with latent motivation, overload, zeit_puffer)
-    clf_risk_ora = HistGradientBoostingClassifier(max_iter=150, max_depth=5, random_state=42)
-    clf_risk_ora.fit(df_tr[x_cols_ora].fillna(0.0), df_tr["y_full_support"])
-    score_oracle = clf_risk_ora.predict_proba(df_te[x_cols_ora].fillna(0.0))[:, 1]
-
-    # 4. Reactive / Demographic Status-Quo Score (HZB-Note + Erwerbstätigkeit only, no ML)
-    score_reactive = (
-        df_te["hzb_note"].fillna(2.5).values * 1.0
-        + df_te["erwerbstaetigkeit_std"].fillna(0.0).values * 0.05
-    )
-
-    y_a_te = df_te["y_full_support"].values.astype(float)
-    y_b_te = df_te["y_no_support"].values.astype(float)
-    n_test = len(df_te)
-
-    base_no_support_rate = float(np.mean(y_b_te))
-    base_full_support_rate = float(np.mean(y_a_te))
-    max_possible_arr_pp = (base_no_support_rate - base_full_support_rate) * 100.0
-
-    budgets = [0.10, 0.20, 0.30]
-    policy_results = {}
-
+    by_budget: Dict[str, Any] = {}
     for b_frac in budgets:
-        k_budget = int(round(b_frac * n_test))
-        b_key = f"budget_{int(b_frac * 100)}pct"
-        policy_results[b_key] = {}
+        k_budget = max(1, int(round(b_frac * n_test)))
+        b_key = f"budget_{int(round(b_frac * 100))}pct"
+        by_budget[b_key] = {}
 
-        # Random baseline (averaged over 200 Monte-Carlo draws for zero variance)
-        rng = np.random.default_rng(42)
-        rand_rates = []
+        # 1. Zufalls-Lotterie (analytischer Erwartungswert + 200 MC-Ziehungen)
+        rng_mc = np.random.default_rng(seed)
+        mc_rates = []
         for _ in range(200):
-            chosen = rng.choice(n_test, size=k_budget, replace=False)
-            treat_mask = np.zeros(n_test, dtype=bool)
-            treat_mask[chosen] = True
-            y_pol = np.where(treat_mask, y_a_te, y_b_te)
-            rand_rates.append(float(np.mean(y_pol)))
-        rand_cohort_rate = float(np.mean(rand_rates))
-        rand_arr_cohort_pp = (base_no_support_rate - rand_cohort_rate) * 100.0
-        rand_att_targeted_pp = rand_arr_cohort_pp / b_frac
+            chosen = rng_mc.choice(n_test, size=k_budget, replace=False)
+            t_mask = np.zeros(n_test, dtype=bool)
+            t_mask[chosen] = True
+            mc_rates.append(float(np.mean(np.where(t_mask, y_full_te, y_no_te))))
+        rand_rate = float(np.mean(mc_rates))
+        rand_arr_pp = (base_no_rate - rand_rate) * 100.0
+        rand_att_pp = rand_arr_pp / b_frac
 
-        policy_results[b_key]["random_lottery"] = {
-            "cohort_dropout_rate_pct": round(rand_cohort_rate * 100.0, 2),
-            "cohort_arr_pp": round(rand_arr_cohort_pp, 2),
-            "share_of_full_support_effect_pct": round(100.0 * rand_arr_cohort_pp / max_possible_arr_pp, 1),
-            "targeted_group_att_pp": round(rand_att_targeted_pp, 2),
-            "effective_nnt": round(100.0 / max(rand_att_targeted_pp, 1e-6), 1),
-            "prevented_per_10k_cohort": round(rand_arr_cohort_pp * 100.0, 1),
+        by_budget[b_key]["random_lottery"] = {
+            "cohort_dropout_rate_pct": round(rand_rate * 100.0, 2),
+            "cohort_arr_pp": round(rand_arr_pp, 2),
+            "share_of_full_support_effect_pct": round(100.0 * rand_arr_pp / max_arr_pp, 1) if abs(max_arr_pp) > 1e-6 else None,
+            "targeted_group_att_pp": round(rand_att_pp, 2),
+            "effective_nnt": round(100.0 / rand_att_pp, 1) if rand_att_pp > 1e-6 else None,
+            "effective_nnh": round(100.0 / abs(rand_att_pp), 1) if rand_att_pp < -1e-6 else None,
+            "prevented_per_10k_cohort": round(rand_arr_pp * 100.0, 1),
             "lift_vs_random": 1.00,
+            "delta_arr_vs_random_ci95_pp": [0.0, 0.0],
         }
 
-        for pol_name, scores in [
-            ("reactive_status_quo", score_reactive),
-            ("ml_early_warning_standard", score_risk_std),
-            ("causal_cate_uplift_standard", score_cate_std),
-            ("oracle_latent_upper_bound", score_oracle),
-        ]:
-            top_idx = np.argsort(-scores)[:k_budget]
-            treat_mask = np.zeros(n_test, dtype=bool)
-            treat_mask[top_idx] = True
+        # Vorberechnung der Auswahlmasken aller deterministischen Strategien für gepaarten Bootstrap
+        masks_by_pol: Dict[str, np.ndarray] = {}
+        for pol_name, scores in strategy_scores.items():
+            top_idx = np.argsort(-np.asarray(scores, dtype=float), kind="mergesort")[:k_budget]
+            m = np.zeros(n_test, dtype=bool)
+            m[top_idx] = True
+            masks_by_pol[pol_name] = m
 
-            y_pol = np.where(treat_mask, y_a_te, y_b_te)
-            cohort_rate = float(np.mean(y_pol))
-            cohort_arr_pp = (base_no_support_rate - cohort_rate) * 100.0
-            targeted_att_pp = float(np.mean(y_b_te[treat_mask] - y_a_te[treat_mask]) * 100.0)
-            lift = cohort_arr_pp / max(rand_arr_cohort_pp, 1e-9)
+        # Punkt- & gepaarte Bootstrap-Auswertung
+        for pol_name, m_pol in masks_by_pol.items():
+            y_pol = np.where(m_pol, y_full_te, y_no_te)
+            c_rate = float(np.mean(y_pol))
+            c_arr_pp = (base_no_rate - c_rate) * 100.0
+            t_att_pp = float(np.mean(individual_gain[m_pol]) * 100.0)
+            lift = (c_arr_pp / rand_arr_pp) if abs(rand_arr_pp) > 1e-6 else None
 
-            policy_results[b_key][pol_name] = {
-                "cohort_dropout_rate_pct": round(cohort_rate * 100.0, 2),
-                "cohort_arr_pp": round(cohort_arr_pp, 2),
-                "share_of_full_support_effect_pct": round(100.0 * cohort_arr_pp / max_possible_arr_pp, 1),
-                "targeted_group_att_pp": round(targeted_att_pp, 2),
-                "effective_nnt": round(100.0 / max(targeted_att_pp, 1e-6), 1),
-                "prevented_per_10k_cohort": round(cohort_arr_pp * 100.0, 1),
-                "lift_vs_random": round(lift, 2),
+            eff_nnt = round(100.0 / t_att_pp, 1) if t_att_pp > 1e-6 else None
+            eff_nnh = round(100.0 / abs(t_att_pp), 1) if t_att_pp < -1e-6 else None
+
+            # Gepaarter Bootstrap auf individuellen Allokationsgewinnen g_i * I(i in S_pol)
+            pol_contrib = individual_gain * m_pol.astype(float) * 100.0
+            rand_contrib = individual_gain * b_frac * 100.0
+            admin_contrib = (
+                individual_gain * masks_by_pol["admin_rule_2var"].astype(float) * 100.0
+                if "admin_rule_2var" in masks_by_pol else rand_contrib
+            )
+            risk_contrib = (
+                individual_gain * masks_by_pol["ml_risk_score"].astype(float) * 100.0
+                if "ml_risk_score" in masks_by_pol else rand_contrib
+            )
+
+            if n_boot > 0:
+                diff_rand_b = np.mean(pol_contrib[boot_indices] - rand_contrib[boot_indices], axis=1)
+                diff_admin_b = np.mean(pol_contrib[boot_indices] - admin_contrib[boot_indices], axis=1)
+                diff_risk_b = np.mean(pol_contrib[boot_indices] - risk_contrib[boot_indices], axis=1)
+                ci_vs_rand = [round(float(np.percentile(diff_rand_b, 2.5)), 2), round(float(np.percentile(diff_rand_b, 97.5)), 2)]
+                ci_vs_admin = [round(float(np.percentile(diff_admin_b, 2.5)), 2), round(float(np.percentile(diff_admin_b, 97.5)), 2)]
+                ci_vs_risk = [round(float(np.percentile(diff_risk_b, 2.5)), 2), round(float(np.percentile(diff_risk_b, 97.5)), 2)]
+            else:
+                ci_vs_rand, ci_vs_admin, ci_vs_risk = None, None, None
+
+            by_budget[b_key][pol_name] = {
+                "cohort_dropout_rate_pct": round(c_rate * 100.0, 2),
+                "cohort_arr_pp": round(c_arr_pp, 2),
+                "share_of_full_support_effect_pct": round(100.0 * c_arr_pp / max_arr_pp, 1) if abs(max_arr_pp) > 1e-6 else None,
+                "targeted_group_att_pp": round(t_att_pp, 2),
+                "effective_nnt": eff_nnt,
+                "effective_nnh": eff_nnh,
+                "prevented_per_10k_cohort": round(c_arr_pp * 100.0, 1),
+                "lift_vs_random": round(lift, 2) if lift is not None else None,
+                "delta_arr_vs_random_ci95_pp": ci_vs_rand,
+                "delta_arr_vs_admin_2var_ci95_pp": ci_vs_admin,
+                "delta_arr_vs_ml_risk_ci95_pp": ci_vs_risk,
             }
 
     return {
         "n_test_students": int(n_test),
-        "baseline_no_support_dropout_pct": round(base_no_support_rate * 100.0, 2),
-        "full_support_100pct_dropout_pct": round(base_full_support_rate * 100.0, 2),
-        "max_possible_cohort_arr_pp": round(max_possible_arr_pp, 2),
-        "policies_by_budget": policy_results,
+        "baseline_no_support_dropout_pct": round(base_no_rate * 100.0, 2),
+        "full_support_100pct_dropout_pct": round(base_full_rate * 100.0, 2),
+        "max_possible_cohort_arr_pp": round(max_arr_pp, 2),
+        "policies_by_budget": by_budget,
     }
+
+
+def _extract_semester_uptake_ids(u_a_dir: Path, target_fachsem: int) -> set:
+    """Liefert die Menge aller Studierenden-IDs mit aktiver Support-Teilnahme exakt in `target_fachsem` (ohne Immortal-Time-Bias!)."""
+    st_p = u_a_dir / "support_teilnahmen.csv"
+    ein_p = u_a_dir / "einschreibungen.csv"
+    if st_p.exists() and ein_p.exists():
+        st_df = pd.read_csv(st_p)
+        ein_df = pd.read_csv(ein_p, usecols=["studierenden_id", "semester_id", "fachsemester"])
+        if not st_df.empty:
+            m = st_df.merge(ein_df, on=["studierenden_id", "semester_id"], how="inner")
+            return set(m.loc[m["fachsemester"] == target_fachsem, "studierenden_id"].unique())
+        return set()
+    # Fallback auf agg_pruefungen falls Roh-Teilnahmen in Minimal-Fixtures fehlen
+    _, df_pr = fb._load_raw_data(u_a_dir)
+    sub = df_pr[df_pr["fachsemester"] == target_fachsem]
+    supp_sum = (
+        sub.get("support_glz_fachlich", 0)
+        + sub.get("support_glz_ueberfachlich", 0)
+        + sub.get("support_glz_psychosozial", 0)
+    )
+    return set(sub.loc[supp_sum > 0, "studierenden_id"].unique())
+
+
+def run_policy_targeting_showcase(
+    scenario_dir: Path,
+    universes: Dict[str, pd.DataFrame],
+    population_seed: int = 99999,
+    n_boot: int = 500,
+    run_branched_t2: bool = True,
+) -> Dict[str, Any]:
+    """
+    Führt BEIDE zeitkonsistenten Policy-Targeting-Experimente aus:
+      - `t0_enrollment`: Vor Semester 1 (t0=0) -> Zugang zu Welt A vs. Welt B über t=1..16.
+      - `t2_branched_landmark`: Ende Semester 2 (T_i > 2) -> echte Verzweigungs-Simulation
+        Welt A_{>2} vs. Welt B_{>2} über t=3..16.
+    """
+    u_a_dir = scenario_dir / "universe_A"
+    tr_ids, _, te_ids = fb.get_canonical_student_splits(u_a_dir, seed=42)
+
+    # -------------------------------------------------------------------------
+    # Experiment 3A: Präventive Vergabe zu Studienbeginn (t0 = 0, t = 1..16)
+    # -------------------------------------------------------------------------
+    _, feat_t0_std, _, _ = fb.build_landmark_dataset(u_a_dir, t0=0, mode="standard", target="dropout")
+    df_t0_ora, feat_t0_ora, _, _ = fb.build_landmark_dataset(u_a_dir, t0=0, mode="oracle", target="dropout")
+
+    ab_a = universes["A"][["studierenden_id", "dropout"]].rename(columns={"dropout": "y_full"})
+    ab_b = universes["B"][["studierenden_id", "dropout"]].rename(columns={"dropout": "y_no"})
+    df_t0 = (
+        df_t0_ora.merge(ab_a, on="studierenden_id", how="inner")
+        .merge(ab_b, on="studierenden_id", how="inner")
+        .sort_values("studierenden_id")
+        .reset_index(drop=True)
+    )
+    sem1_users = _extract_semester_uptake_ids(u_a_dir, target_fachsem=1)
+    df_t0["treat_s1"] = df_t0["studierenden_id"].isin(sem1_users).astype(int)
+
+    tr_m0 = df_t0["studierenden_id"].isin(tr_ids).values
+    te_m0 = df_t0["studierenden_id"].isin(te_ids).values
+    df_t0_tr, df_t0_te = df_t0.loc[tr_m0].reset_index(drop=True), df_t0.loc[te_m0].reset_index(drop=True)
+
+    X0_tr_std = df_t0_tr[feat_t0_std].fillna(0.0).values
+    X0_te_std = df_t0_te[feat_t0_std].fillna(0.0).values
+    X0_tr_ora = df_t0_tr[feat_t0_ora].fillna(0.0).values
+    X0_te_ora = df_t0_te[feat_t0_ora].fillna(0.0).values
+
+    clf_r0 = HistGradientBoostingClassifier(max_iter=140, max_depth=4, random_state=42).fit(X0_tr_std, df_t0_tr["y_full"].values)
+    score_risk_t0 = clf_r0.predict_proba(X0_te_std)[:, 1]
+
+    t_learn_t0, dr_aipw_t0 = _fit_crossfit_dr_aipw_and_tlearner(
+        X0_tr_std, df_t0_tr["treat_s1"].values, df_t0_tr["y_full"].values, X0_te_std, seed=42
+    )
+
+    clf_ora_r0 = HistGradientBoostingClassifier(max_iter=140, max_depth=4, random_state=42).fit(X0_tr_ora, df_t0_tr["y_full"].values)
+    score_ora_risk_t0 = clf_ora_r0.predict_proba(X0_te_ora)[:, 1]
+
+    reg_ora_cate0 = HistGradientBoostingRegressor(max_iter=140, max_depth=4, random_state=42).fit(
+        X0_tr_ora, (df_t0_tr["y_no"].values - df_t0_tr["y_full"].values).astype(float)
+    )
+    score_ora_cate_t0 = reg_ora_cate0.predict(X0_te_ora)
+
+    score_admin_t0 = (
+        df_t0_te["hzb_note"].fillna(2.5).values * 1.0
+        + df_t0_te["erwerbstaetigkeit_std"].fillna(0.0).values * 0.05
+    )
+
+    res_t0 = _evaluate_policy_strategies_on_test(
+        y_full_te=df_t0_te["y_full"].values.astype(float),
+        y_no_te=df_t0_te["y_no"].values.astype(float),
+        strategy_scores={
+            "admin_rule_2var": score_admin_t0,
+            "ml_risk_score": score_risk_t0,
+            "t_learner_cate": t_learn_t0,
+            "dr_aipw_cate": dr_aipw_t0,
+            "oracle_risk_score": score_ora_risk_t0,
+            "oracle_true_cate": score_ora_cate_t0,
+        },
+        n_boot=n_boot,
+        seed=42,
+    )
+    res_t0["decision_point"] = "t0 = 0 (Immatrikulation, vor Semester 1)"
+    res_t0["counterfactual_worlds"] = "Universe A (Support Sem. 1..16) vs. Universe B (Kein Support Sem. 1..16)"
+
+    # -------------------------------------------------------------------------
+    # Experiment 3B: Reaktive Verzweigungs-Vergabe am Landmark Ende Semester 2 (T_i > 2)
+    # -------------------------------------------------------------------------
+    res_t2: Optional[Dict[str, Any]] = None
+    if run_branched_t2:
+        branch_cache = scenario_dir / "branched_landmark_t2.csv"
+        if branch_cache.exists():
+            df_branch = pd.read_csv(branch_cache)
+        else:
+            # Lese Szenario-Konfiguration aus generation_metadata.json falls vorhanden
+            meta_p = u_a_dir / "generation_metadata.json"
+            cfg_ov = None
+            pop_seed = population_seed
+            if meta_p.exists():
+                try:
+                    meta_j = json.loads(meta_p.read_text(encoding="utf-8"))
+                    cfg_ov = meta_j.get("config")
+                except Exception:
+                    cfg_ov = None
+            if cfg_ov is None:
+                cfg_ov = copy.deepcopy(CONFIG)
+                cfg_ov["n_studierende"] = int(len(universes["A"]))
+            df_branch = simulate_branched_landmark_universes(
+                t0=2, cfg_override=cfg_ov, population_seed=pop_seed, out_dir=scenario_dir, save_csv=True
+            )
+
+        df_branch_alive = df_branch[df_branch["alive_after_t0"] == 1].copy()
+        _, feat_t2_std, _, _ = fb.build_landmark_dataset(u_a_dir, t0=2, mode="standard", target="dropout", strict_after_t0=True)
+        df_t2_ora, feat_t2_ora, _, _ = fb.build_landmark_dataset(u_a_dir, t0=2, mode="oracle", target="dropout", strict_after_t0=True)
+
+        df_t2 = (
+            df_t2_ora.merge(
+                df_branch_alive[["studierenden_id", "y_drop_A_branch", "y_drop_B_branch"]],
+                on="studierenden_id",
+                how="inner",
+            )
+            .sort_values("studierenden_id")
+            .reset_index(drop=True)
+        )
+
+        # Beobachtetes Treatment am Entscheidungspunkt Beginn Semester 3 (frei von Immortal-Time-Bias!)
+        sem3_users = _extract_semester_uptake_ids(u_a_dir, target_fachsem=3)
+        df_t2["treat_s3"] = df_t2["studierenden_id"].isin(sem3_users).astype(int)
+
+        # S1/S2-Support-Historie darf hier als echte Prä-Entscheidungs-Kovariate im Feature-Vektor bleiben!
+        tr_m2 = df_t2["studierenden_id"].isin(tr_ids).values
+        te_m2 = df_t2["studierenden_id"].isin(te_ids).values
+        df_t2_tr, df_t2_te = df_t2.loc[tr_m2].reset_index(drop=True), df_t2.loc[te_m2].reset_index(drop=True)
+
+        X2_tr_std = df_t2_tr[feat_t2_std].fillna(0.0).values
+        X2_te_std = df_t2_te[feat_t2_std].fillna(0.0).values
+        X2_tr_ora = df_t2_tr[feat_t2_ora].fillna(0.0).values
+        X2_te_ora = df_t2_te[feat_t2_ora].fillna(0.0).values
+
+        clf_r2 = HistGradientBoostingClassifier(max_iter=140, max_depth=4, random_state=42).fit(
+            X2_tr_std, df_t2_tr["y_drop_A_branch"].values
+        )
+        score_risk_t2 = clf_r2.predict_proba(X2_te_std)[:, 1]
+
+        t_learn_t2, dr_aipw_t2 = _fit_crossfit_dr_aipw_and_tlearner(
+            X2_tr_std, df_t2_tr["treat_s3"].values, df_t2_tr["y_drop_A_branch"].values, X2_te_std, seed=42
+        )
+
+        clf_ora_r2 = HistGradientBoostingClassifier(max_iter=140, max_depth=4, random_state=42).fit(
+            X2_tr_ora, df_t2_tr["y_drop_A_branch"].values
+        )
+        score_ora_risk_t2 = clf_ora_r2.predict_proba(X2_te_ora)[:, 1]
+
+        reg_ora_cate2 = HistGradientBoostingRegressor(max_iter=140, max_depth=4, random_state=42).fit(
+            X2_tr_ora, (df_t2_tr["y_drop_B_branch"].values - df_t2_tr["y_drop_A_branch"].values).astype(float)
+        )
+        score_ora_cate_t2 = reg_ora_cate2.predict(X2_te_ora)
+
+        # 2-Variablen-Praxis-Regel nach Semester 2: Notenschnitt S1/S2 + Fehlversuche S1/S2
+        score_admin_t2 = (
+            df_t2_te["gpa_s1s2"].fillna(3.0).values * 1.0
+            + df_t2_te["fails_s1s2"].fillna(0.0).values * 0.5
+        )
+
+        res_t2 = _evaluate_policy_strategies_on_test(
+            y_full_te=df_t2_te["y_drop_A_branch"].values.astype(float),
+            y_no_te=df_t2_te["y_drop_B_branch"].values.astype(float),
+            strategy_scores={
+                "admin_rule_2var": score_admin_t2,
+                "ml_risk_score": score_risk_t2,
+                "t_learner_cate": t_learn_t2,
+                "dr_aipw_cate": dr_aipw_t2,
+                "oracle_risk_score": score_ora_risk_t2,
+                "oracle_true_cate": score_ora_cate_t2,
+            },
+            n_boot=n_boot,
+            seed=42,
+        )
+        res_t2["decision_point"] = "t0 = 2 (Ende Semester 2, nur aktive Studierende T_i > 2)"
+        res_t2["counterfactual_worlds"] = "Branched Universe A_{>2} (Support ab Sem. 3) vs. Branched Universe B_{>2} (Kein Support ab Sem. 3)"
+
+    # Abwärtskompatible Top-Level-Felder verweisen auf das verzweigte Landmark-Experiment (bzw. t0 falls deaktiviert)
+    primary = res_t2 if res_t2 is not None else res_t0
+    return {
+        "primary_horizon": "t2_branched_landmark" if res_t2 is not None else "t0_enrollment",
+        "n_test_students": primary["n_test_students"],
+        "baseline_no_support_dropout_pct": primary["baseline_no_support_dropout_pct"],
+        "full_support_100pct_dropout_pct": primary["full_support_100pct_dropout_pct"],
+        "max_possible_cohort_arr_pp": primary["max_possible_cohort_arr_pp"],
+        "policies_by_budget": primary["policies_by_budget"],
+        "t0_enrollment": res_t0,
+        "t2_branched_landmark": res_t2,
+    }
+
+
+# =============================================================================
+# 4. Datengetriebener, nüchterner Markdown-Report mit @prov-Ausweisen
+# =============================================================================
+
+def _describe_direction(val: Optional[float], ci: Optional[List[float]] = None) -> str:
+    """Erzeugt eine streng datengetriebene Richtungsbeschreibung ohne hartcodierte Wertung."""
+    if val is None:
+        return "nicht verfügbar (`null`)"
+    if ci is not None and len(ci) == 2 and ci[0] <= 1.0 <= ci[1]:
+        return f"Punktschätzer `{val:.4f}`, 95-%-KI schließt `1,00` ein"
+    if val < 0.98:
+        return f"risikosenkend geschätzt (`{val:.4f} < 1,00`)"
+    if val > 1.02:
+        return f"risikoerhöhend / selektionsverzerrt (`{val:.4f} > 1,00`)"
+    return f"nahe Eins (`{val:.4f}`)"
 
 
 def write_markdown_report(
     report_path: Path,
+    json_path: Path,
     gt: Dict[str, Any],
-    est_std: Dict[str, Dict[str, float]],
-    est_ora: Dict[str, Dict[str, float]],
+    est_std: Dict[str, Any],
+    est_ora: Dict[str, Any],
     policy: Dict[str, Any],
-):
-    """Schreibt den umfassenden Markdown-Bericht inkl. YAML-Frontmatter und relativen Links."""
-    b20 = policy["policies_by_budget"]["budget_20pct"]
-    b10 = policy["policies_by_budget"]["budget_10pct"]
-    b30 = policy["policies_by_budget"]["budget_30pct"]
+    project_root: Path,
+) -> None:
+    """Schreibt den datengetriebenen V5-Kausalbericht mit `@prov:`-Zahlenausweisen."""
+    today = date.today().isoformat()
+    ps = gt.get("principal_stratification_A_vs_B") or {}
+    strata = ps.get("strata") or {}
 
-    md = f"""---
-created: 2026-10-16
-last_updated: 2026-10-16
-status: abgeschlossen
-tags: [kausalanalyse, ground-truth, benchmark, policy-targeting, dml, msm, g-computation, v4.2]
----
+    def _p(keypath: str, dec: int = 4, suffix: str = "", bold: bool = False, signed: bool = False) -> str:
+        return prov_val(
+            json_path, keypath, decimals=dec, decimal_comma=True,
+            suffix=suffix, bold=bold, signed=signed, project_root=project_root,
+        )
 
-# Unified Causal Ground-Truth Benchmark & AI Policy Targeting Showcase (V4.2)
+    pol_t0_20 = policy["t0_enrollment"]["policies_by_budget"]["budget_20pct"]
+    has_t2 = policy.get("t2_branched_landmark") is not None
 
-> [!IMPORTANT]
-> **Zweck dieses Benchmarks:** In realen Bildungsdaten ist das wahre kontrafaktische Potenzialergebnis $Y_i(1) - Y_i(0)$ unbeobachtbar (*Fundamental Problem of Causal Inference*). Da das DeepSupport-Framework jedoch 8 exakt synchronisierte Parallelwelten (**Universen A–H**, $N = 50.000$, Seed `99999`) simuliert, kennen wir für jede einzelne Person den exakten kontrafaktischen Effekt. Dieses Dokument stellt die **wahre Simulator-Ground-Truth** erstmals direkt allen fünf ökonometrischen und neuronalen Kausalschätzern gegenüber und quantifiziert den bildungsökonomischen Mehrwert einer **KI-gestützten Interventions-Zuweisung (Policy Targeting)** unter Budgetrestriktionen.
+    lines = [
+        "---",
+        f"created: {today}",
+        f"last_updated: {today}",
+        "status: abgeschlossen",
+        "tags: [kausalanalyse, ground-truth, principal-stratification, policy-targeting, dgp-v5]",
+        "---",
+        "",
+        "# Kontrafaktischer Kausal-Benchmark, Principal Stratification & Policy-Targeting (DGP V5)",
+        "",
+        "> [!IMPORTANT]",
+        "> **Geltungsbereich:** Alle nachfolgenden Kennzahlen entstammen dem synthetischen Mehrwelten-Simulator (**DGP V5.0**). Sie prüfen, inwieweit statistische und neuronale Kausalschätzer unter beobachteter Krisen-Selbstselektion (*Confounding by Indication*) die im Simulator hinterlegten Wirkmechanismen rekonstruieren; sie stellen keinen empirischen Nachweis über reale Hochschulen dar.",
+        "",
+        "---",
+        "",
+        "## 1. Kontrafaktische Parallelwelten-Ground-Truth & Principal Stratification",
+        "",
+        "| Kontrast / Kennzahl | Fachlich | Überfachlich | Psychosozial | Gesamtpaket (Welt A vs. B) |",
+        "| :--- | ---: | ---: | ---: | ---: |",
+        f"| **Knockout Macro-RR (16 Sem.)** | {_p('simulator_ground_truth.knockout_rr.fachlich', bold=True)} | {_p('simulator_ground_truth.knockout_rr.ueberfachlich', bold=True)} | {_p('simulator_ground_truth.knockout_rr.psychosozial', bold=True)} | {_p('simulator_ground_truth.knockout_rr.total_A_vs_B', bold=True)} |",
+        f"| **Knockout Macro-ARR (pp)** | {_p('simulator_ground_truth.knockout_arr_pp.fachlich', 2, ' pp', signed=True)} | {_p('simulator_ground_truth.knockout_arr_pp.ueberfachlich', 2, ' pp', signed=True)} | {_p('simulator_ground_truth.knockout_arr_pp.psychosozial', 2, ' pp', signed=True)} | {_p('simulator_ground_truth.knockout_arr_pp.total_A_vs_B', 2, ' pp', bold=True, signed=True)} |",
+        f"| **ATT Knockout-RR (auf Nutzern)** | {_p('simulator_ground_truth.att_knockout_rr.fachlich')} | {_p('simulator_ground_truth.att_knockout_rr.ueberfachlich')} | {_p('simulator_ground_truth.att_knockout_rr.psychosozial')} | — |",
+        "",
+    ]
 
----
+    if strata:
+        lines.extend([
+            "### 1.1 Principal Stratification der Verweildauer (Welt A vs. Welt B)",
+            "",
+            f"- **Naiver Gruppenvergleich aller Abbrechenden:** Welt A = {_p('simulator_ground_truth.principal_stratification_A_vs_B.naive_unstratified_dropout_duration_A', 2, ' Sem.')} vs. Welt B = {_p('simulator_ground_truth.principal_stratification_A_vs_B.naive_unstratified_dropout_duration_B', 2, ' Sem.')} (Differenz {_p('simulator_ground_truth.principal_stratification_A_vs_B.naive_unstratified_diff_A_minus_B', 2, ' Sem.', signed=True)}).",
+            f"- **Identische `Always-Dropouts` ($Y_i(B)=1 \\land Y_i(A)=1$):** $n =$ {_p('simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.n', 0)} Personen; mittlere Studiendauer Welt A = {_p('simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.mean_duration_A', 2, ' Sem.', bold=True)} vs. Welt B = {_p('simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.mean_duration_B', 2, ' Sem.', bold=True)} ($\\Delta T =$ {_p('simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.mean_delta_A_minus_B', 2, ' Sem.', bold=True, signed=True)}). Die Förderung verlängert bei dauerhaft Abbrechenden den Verbleib leicht; der niedrigere naive Gruppenschnitt in Welt A entsteht allein dadurch, dass die {_p('simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.n', 0)} geretteten Spät-Abbrecher (in Welt B Ø {_p('simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.mean_duration_B', 2, ' Sem.')}) in Welt A erfolgreich abschließen.",
+            "",
+        ])
 
-## 1. Exakte Kontrafaktische Simulator-Ground-Truth (Universen A–H, `S01_baseline`)
+    lines.extend([
+        "---",
+        "",
+        "## 2. Schätzer-Benchmark auf Beobachtungsdaten (Welt A) mit Estimand-Steckbrief",
+        "",
+        "| Verfahren & Modus | Zielgröße & Horizont | Fachlich | Überfachlich | Psychosozial | Datengetriebener Befund (`ueberfachlich`) |",
+        "| :--- | :--- | ---: | ---: | ---: | :--- |",
+        f"| **1. Naiv Unadjustiert (`standard`)** | Rohes Schritt-RR (1 Sem.) | {_p('estimators_standard.naive_unadjusted.fachlich')} | {_p('estimators_standard.naive_unadjusted.ueberfachlich')} | {_p('estimators_standard.naive_unadjusted.psychosozial')} | {_describe_direction(est_std['naive_unadjusted'].get('ueberfachlich'))} |",
+        f"| **2a. Extended Cox PHReg (`standard`)** | Bedingte Schritt-HR (1 Sem.) | {_p('estimators_standard.extended_cox_tvc.fachlich')} | {_p('estimators_standard.extended_cox_tvc.ueberfachlich')} | {_p('estimators_standard.extended_cox_tvc.psychosozial')} | {_describe_direction(est_std['extended_cox_tvc'].get('ueberfachlich'), (est_std['extended_cox_tvc'].get('ci95') or {}).get('ueberfachlich'))} |",
+        f"| **2b. Extended Cox PHReg (`oracle`)** | Bedingte Schritt-HR (1 Sem.) | {_p('estimators_oracle.extended_cox_tvc.fachlich')} | {_p('estimators_oracle.extended_cox_tvc.ueberfachlich')} | {_p('estimators_oracle.extended_cox_tvc.psychosozial')} | {_describe_direction(est_ora['extended_cox_tvc'].get('ueberfachlich'), (est_ora['extended_cox_tvc'].get('ci95') or {}).get('ueberfachlich'))} |",
+        f"| **3a. Robins-2000 MSM (`cloglog`, `standard`)** | Marginale Schritt-HR (1 Sem.) | {_p('estimators_standard.msm_iptw_cloglog_hr.fachlich')} | {_p('estimators_standard.msm_iptw_cloglog_hr.ueberfachlich')} | {_p('estimators_standard.msm_iptw_cloglog_hr.psychosozial')} | {_describe_direction(est_std['msm_iptw_cloglog_hr'].get('ueberfachlich'), (est_std['msm_iptw_cloglog_hr'].get('ci95') or {}).get('ueberfachlich'))} |",
+        f"| **3b. Robins-2000 MSM (`cloglog`, `oracle`)** | Marginale Schritt-HR (1 Sem.) | {_p('estimators_oracle.msm_iptw_cloglog_hr.fachlich')} | {_p('estimators_oracle.msm_iptw_cloglog_hr.ueberfachlich')} | {_p('estimators_oracle.msm_iptw_cloglog_hr.psychosozial')} | {_describe_direction(est_ora['msm_iptw_cloglog_hr'].get('ueberfachlich'), (est_ora['msm_iptw_cloglog_hr'].get('ci95') or {}).get('ueberfachlich'))} |",
+        f"| **4a. Cross-Fitted Robinson DML (`standard`)** | Kontrafakt. `RR_step` (binär, 1 Sem.) | {_p('estimators_standard.dml_multivariate_robinson_rr_step_binary.fachlich')} | {_p('estimators_standard.dml_multivariate_robinson_rr_step_binary.ueberfachlich')} | {_p('estimators_standard.dml_multivariate_robinson_rr_step_binary.psychosozial')} | {_describe_direction(est_std['dml_multivariate_robinson_rr_step_binary'].get('ueberfachlich'), (est_std['dml_multivariate_robinson_rr_step_binary'].get('ci95') or {}).get('ueberfachlich'))} |",
+        f"| **4b. Cross-Fitted Robinson DML (`oracle`)** | Kontrafakt. `RR_step` (binär, 1 Sem.) | {_p('estimators_oracle.dml_multivariate_robinson_rr_step_binary.fachlich')} | {_p('estimators_oracle.dml_multivariate_robinson_rr_step_binary.ueberfachlich')} | {_p('estimators_oracle.dml_multivariate_robinson_rr_step_binary.psychosozial')} | {_describe_direction(est_ora['dml_multivariate_robinson_rr_step_binary'].get('ueberfachlich'), (est_ora['dml_multivariate_robinson_rr_step_binary'].get('ci95') or {}).get('ueberfachlich'))} |",
+        f"| **5a. Step G-Computation OOS (`standard`)** | Standardisiertes `RR_step` (1 Sem.) | {_p('estimators_standard.gcomp_step_standardized_rr.fachlich')} | {_p('estimators_standard.gcomp_step_standardized_rr.ueberfachlich')} | {_p('estimators_standard.gcomp_step_standardized_rr.psychosozial')} | {_describe_direction(est_std['gcomp_step_standardized_rr'].get('ueberfachlich'))} |",
+        f"| **5b. Step G-Computation OOS (`oracle`)** | Standardisiertes `RR_step` (1 Sem.) | {_p('estimators_oracle.gcomp_step_standardized_rr.fachlich')} | {_p('estimators_oracle.gcomp_step_standardized_rr.ueberfachlich')} | {_p('estimators_oracle.gcomp_step_standardized_rr.psychosozial')} | {_describe_direction(est_ora['gcomp_step_standardized_rr'].get('ueberfachlich'))} |",
+        "",
+        "---",
+        "",
+        "## 3. Allokations-Evaluation unter Budgetrestriktion (Intention-to-Offer)",
+        "",
+        "### 3.1 Präventive Vergabe zu Studienbeginn (`t0 = 0`, 20 % Budget)",
+        "",
+        "| Strategie | Kohorten-Dropout | Kohorten-ARR | ATT auf Geförderten | Effektive NNT | Lift vs. Lotterie |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: |",
+    ])
 
-In `S01_baseline` werden identische Studierende ($N = 50.000$) durch acht verschiedene institutionelle Support-Regime geschickt:
-- **Knockout-Kontraste (A vs. C/D/E):** Misst den marginalen Effekt einer einzelnen Support-Dimension, wenn die beiden anderen Dimensionen aktiv bleiben.
-- **Stand-Alone-Kontraste (F/G/H vs. B):** Misst den isolierten Effekt einer einzelnen Support-Dimension im Vergleich zur vollkommenen Abwesenheit von Support (Universum B).
-- **Subgruppen-ATT (Effect on the Treated):** Da Support in Universum A nur von einem Teil der Kohorte aktiv nachgefragt wird, misst der **ATT** die tatsächliche Risikoreduktion exakt auf jener Subgruppe, die das jeweilige Angebot in Anspruch genommen hat.
+    for pol_key, label in [
+        ("random_lottery", "1. Zufalls-Lotterie"),
+        ("admin_rule_2var", "2. 2-Variablen-Verwaltungsregel (`HZB + Erwerb`)"),
+        ("ml_risk_score", "3. ML-Risikomodell (`standard`)"),
+        ("t_learner_cate", "4a. T-Learner Uplift (`standard`)"),
+        ("dr_aipw_cate", "4b. Cross-Fitted DR-AIPW Uplift (`standard`)"),
+        ("oracle_risk_score", "5a. Orakel-Risiko (`oracle`, Lost-Causes-Test)"),
+        ("oracle_true_cate", "5b. Orakel-Uplift (`oracle_true_cate`, Referenz)"),
+    ]:
+        base_kp = f"policy_targeting_showcase.t0_enrollment.policies_by_budget.budget_20pct.{pol_key}"
+        nnt_cell = _p(f"{base_kp}.effective_nnt", 1) if pol_t0_20[pol_key]["effective_nnt"] is not None else "null"
+        lines.append(
+            f"| **{label}** | {_p(f'{base_kp}.cohort_dropout_rate_pct', 2, ' %')} | "
+            f"{_p(f'{base_kp}.cohort_arr_pp', 2, ' pp', signed=True)} | "
+            f"{_p(f'{base_kp}.targeted_group_att_pp', 2, ' pp', signed=True)} | "
+            f"{nnt_cell} | {_p(f'{base_kp}.lift_vs_random', 2, '×')} |"
+        )
 
-| Support-Dimension | Knockout RR (Pop. A vs. C/D/E) | Knockout ARR (Pop.) | Stand-Alone RR (Pop. F/G/H vs. B) | Stand-Alone ARR (Pop.) | **ATT RR (auf tats. Nutzern)** | **ATT Intervall-HR (auf Nutzern)** |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Fachlicher Support** (`fachlich`) | **{gt['knockout_rr']['fachlich']:.4f}** | +{gt['knockout_arr_pp']['fachlich']:.2f} pp | **{gt['standalone_rr']['fachlich']:.4f}** | +{gt['standalone_arr_pp']['fachlich']:.2f} pp | **{gt['att_knockout_rr']['fachlich']:.4f}** | **{gt['att_knockout_hr']['fachlich']:.4f}** |
-| **Überfachlicher Support** (`ueberfachlich`) | **{gt['knockout_rr']['ueberfachlich']:.4f}** | +{gt['knockout_arr_pp']['ueberfachlich']:.2f} pp | **{gt['standalone_rr']['ueberfachlich']:.4f}** | +{gt['standalone_arr_pp']['ueberfachlich']:.2f} pp | **{gt['att_knockout_rr']['ueberfachlich']:.4f}** | **{gt['att_knockout_hr']['ueberfachlich']:.4f}** |
-| **Psychosozialer Support** (`psychosozial`) | **{gt['knockout_rr']['psychosozial']:.4f}** | +{gt['knockout_arr_pp']['psychosozial']:.2f} pp | **{gt['standalone_rr']['psychosozial']:.4f}** | +{gt['standalone_arr_pp']['psychosozial']:.2f} pp | **{gt['att_knockout_rr']['psychosozial']:.4f}** | **{gt['att_knockout_hr']['psychosozial']:.4f}** |
-| **Gesamtpaket (Univ. A vs. B)** | **{gt['knockout_rr']['total_A_vs_B']:.4f}** | **+{gt['knockout_arr_pp']['total_A_vs_B']:.2f} pp** | — | — | — | **{gt['knockout_hr_macro']['total_A_vs_B']:.4f}** |
+    if has_t2:
+        pol_t2_20 = policy["t2_branched_landmark"]["policies_by_budget"]["budget_20pct"]
+        lines.extend([
+            "",
+            "### 3.2 Reaktive Verzweigungs-Vergabe nach Semester 2 (`t0 = 2 -> t = 3..16`, 20 % Budget)",
+            "",
+            "| Strategie (aktive Studierende `T_i > 2`) | Kohorten-Dropout | Kohorten-ARR | ATT auf Geförderten | Effektive NNT | Lift vs. Lotterie |",
+            "| :--- | ---: | ---: | ---: | ---: | ---: |",
+        ])
+        for pol_key, label in [
+            ("random_lottery", "1. Zufalls-Lotterie"),
+            ("admin_rule_2var", "2. 2-Variablen-Regel (`GPA S1/S2 + Fails S1/S2`)"),
+            ("ml_risk_score", "3. ML-Frühwarnung (`standard`, Landmark S1/S2)"),
+            ("t_learner_cate", "4a. T-Learner Uplift (`standard`, S1/S2)"),
+            ("dr_aipw_cate", "4b. Cross-Fitted DR-AIPW Uplift (`standard`, S1/S2)"),
+            ("oracle_risk_score", "5a. Orakel-Risiko (`oracle`, Lost-Causes-Test)"),
+            ("oracle_true_cate", "5b. Orakel-Uplift (`oracle_true_cate`, Referenz)"),
+        ]:
+            base_kp = f"policy_targeting_showcase.t2_branched_landmark.policies_by_budget.budget_20pct.{pol_key}"
+            nnt_cell = _p(f"{base_kp}.effective_nnt", 1) if pol_t2_20[pol_key]["effective_nnt"] is not None else "null"
+            lines.append(
+                f"| **{label}** | {_p(f'{base_kp}.cohort_dropout_rate_pct', 2, ' %')} | "
+                f"{_p(f'{base_kp}.cohort_arr_pp', 2, ' pp', signed=True)} | "
+                f"{_p(f'{base_kp}.targeted_group_att_pp', 2, ' pp', signed=True)} | "
+                f"{nnt_cell} | {_p(f'{base_kp}.lift_vs_random', 2, '×')} |"
+            )
 
----
+    lines.extend([
+        "",
+        "---",
+        "",
+        "## Verwandte Dokumente",
+        "",
+        "| Dokument | Themenbereich | Bezug |",
+        "| :--- | :--- | :--- |",
+        "| [Revisions-Berichtsheft Zahlen & Prosa](audit_berichtsheft_zahlen_und_prosa.md) | Qualitätssicherung (AP 0) | Prüfprotokoll aller `@prov`-Ausweise und Prosa-Regeln |",
+        "| [Grundlagen Survival-Analyse und Zensierung](../04_causal_and_simulation/grundlagen_survival_analyse_und_zensierung.md) | Methodik | Counting-Process-Risikosets, Links-Trunkierung & BSS |",
+        "",
+    ])
 
-## 2. Systematischer Schätzer-Benchmark: Beobachtungsdaten (Universum A) vs. Ground Truth
-
-Alle Schätzer werden ausschließlich auf den **beobachteten Daten aus Universum A** trainiert (wo starkes *Confounding by Indication* herrscht: gefährdete Studierende suchen bis zu $3\\times$ häufiger Support auf) und versuchen, die wahre Schutzwirkung ($< 1.0$) zu rekonstruieren:
-
-| Kausaler Schätzer / Modellklasse | Estimand | Modus | Fachlich | Überfachlich | Psychosozial | Methodische Einordnung & Diagnose |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **0a. Simulator Ground Truth (Pop. Knockout)** | Macro-RR | Kontrafaktisch | **{gt['knockout_rr']['fachlich']:.4f}** | **{gt['knockout_rr']['ueberfachlich']:.4f}** | **{gt['knockout_rr']['psychosozial']:.4f}** | Exakter Populationseffekt (A vs. C/D/E) über alle 50.000 Studierenden. |
-| **0b. Simulator Ground Truth (ATT auf Nutzern)** | ATT-HR | Kontrafaktisch | **{gt['att_knockout_hr']['fachlich']:.4f}** | **{gt['att_knockout_hr']['ueberfachlich']:.4f}** | **{gt['att_knockout_hr']['psychosozial']:.4f}** | Exakte Intervall-Hazard-Ratio auf den tatsächlichen Support-Nutzern. |
-| **1. Naive Unadjustierte Korrelation** | Rohes HR | `standard` | {est_std['naive_unadjusted']['fachlich']:.4f} | {est_std['naive_unadjusted']['ueberfachlich']:.4f} | {est_std['naive_unadjusted']['psychosozial']:.4f} | **Confounding by Indication:** Unadjustiert wirkt überfachlicher Support stark schädlich ($> 1.0$). |
-| **2a. Extended Cox TVC (Counting Process)** | Hazard Ratio | `standard` | {est_std['extended_cox_tvc']['fachlich']:.4f} | {est_std['extended_cox_tvc']['ueberfachlich']:.4f} | {est_std['extended_cox_tvc']['psychosozial']:.4f} | Korrigiert beobachtbares Confounding; psychosozial & fachlich klar protektiv. |
-| **2b. Extended Cox TVC (Counting Process)** | Hazard Ratio | `oracle` | {est_ora['extended_cox_tvc']['fachlich']:.4f} | {est_ora['extended_cox_tvc']['ueberfachlich']:.4f} | {est_ora['extended_cox_tvc']['psychosozial']:.4f} | Mit latenten Variablen (`hidden_motivation`, `hidden_overload`) verschwindet der Rest-Bias. |
-| **3a. MSM / IPTW (`cloglog` Link + Sem.-Dummies)** | Hazard Ratio | `standard` | {est_std['msm_iptw_cloglog_hr']['fachlich']:.4f} | {est_std['msm_iptw_cloglog_hr']['ueberfachlich']:.4f} | {est_std['msm_iptw_cloglog_hr']['psychosozial']:.4f} | Exakter diskreter Proportional-Hazards-Link inkl. zeitvariabler Baseline-Hazard $\\alpha_0(t)$. |
-| **3b. MSM / IPTW (`cloglog` Link + Sem.-Dummies)** | Hazard Ratio | `oracle` | {est_ora['msm_iptw_cloglog_hr']['fachlich']:.4f} | {est_ora['msm_iptw_cloglog_hr']['ueberfachlich']:.4f} | {est_ora['msm_iptw_cloglog_hr']['psychosozial']:.4f} | Unter voller latenter Propensity-Gewichtung konvergiert auch `ueberfachlich` Richtung $< 1.0$. |
-| **3c. MSM / IPTW (`logit` Link + Sem.-Dummies)** | Odds Ratio | `oracle` | {est_ora['msm_iptw_logit_or']['fachlich']:.4f} | {est_ora['msm_iptw_logit_or']['ueberfachlich']:.4f} | {est_ora['msm_iptw_logit_or']['psychosozial']:.4f} | Zum Vergleich: Logistische Odds Ratio (weicht bei nicht-seltenen Events leicht von HR ab). |
-| **4a. DML Multivariate Robinson (5-Fold GroupKFold)** | Implied HR | `standard` | {est_std['dml_multivariate_robinson_hr']['fachlich']:.4f} | {est_std['dml_multivariate_robinson_hr']['ueberfachlich']:.4f} | {est_std['dml_multivariate_robinson_hr']['psychosozial']:.4f} | Gemeinsame orthogonale Schätzung $(\\tilde{{\\mathbf{{A}}}}^\\top \\tilde{{\\mathbf{{A}}}})^{{-1}} \\tilde{{\\mathbf{{A}}}}^\\top \\tilde{{\\mathbf{{Y}}}}$ bereinigt Co-Treatment-Bias. |
-| **4b. DML Multivariate Robinson (5-Fold GroupKFold)** | Implied HR | `oracle` | {est_ora['dml_multivariate_robinson_hr']['fachlich']:.4f} | {est_ora['dml_multivariate_robinson_hr']['ueberfachlich']:.4f} | {est_ora['dml_multivariate_robinson_hr']['psychosozial']:.4f} | **Beste Punkt-Rekonstruktion:** Alle 3 Support-Arten simultan als protektiv ($< 1.0$) identifiziert! |
-| **5a. G-Computation (Step-Standardized OOS)** | Risk Ratio | `standard` | {est_std['gcomp_step_standardized_rr']['fachlich']:.4f} | {est_std['gcomp_step_standardized_rr']['ueberfachlich']:.4f} | {est_std['gcomp_step_standardized_rr']['psychosozial']:.4f} | Out-of-Sample Plug-In-Standardisierung auf dem Test-Split ($N_{{\\text{{test}}}} = 7.500$). |
-| **5b. G-Computation (Step-Standardized OOS)** | Risk Ratio | `oracle` | {est_ora['gcomp_step_standardized_rr']['fachlich']:.4f} | {est_ora['gcomp_step_standardized_rr']['ueberfachlich']:.4f} | {est_ora['gcomp_step_standardized_rr']['psychosozial']:.4f} | Mit Orakel-Zuständen durchweg konsistente Risikosenkung über alle drei Kanäle. |
-
-> [!TIP]
-> **Zentrale Erkenntnis des Schätzer-Vergleichs:**
-> 1. **Auflösung des Selektionsparadoxons:** Während die naive Betrachtung für überfachlichen Support ein erhöhtes Abbruchrisiko ({est_std['naive_unadjusted']['ueberfachlich']:.4f}) suggeriert, weil Studierende mit einbrechender Motivation gezielt Coaching aufsuchen, kehrt das **Cross-Fitted Multivariate Robinson DML (`oracle`)** diesen Scheineffekt vollständig um ({est_ora['dml_multivariate_robinson_hr']['ueberfachlich']:.4f}) und trifft die wahre Richtung aller drei Kanäle (`fachlich`: {est_ora['dml_multivariate_robinson_hr']['fachlich']:.4f}, `ueberfachlich`: {est_ora['dml_multivariate_robinson_hr']['ueberfachlich']:.4f}, `psychosozial`: {est_ora['dml_multivariate_robinson_hr']['psychosozial']:.4f}).
-> 2. **Warum `standard`-Modelle bei `fachlich` moderater schätzen als der Macro-Knockout:** Im Semester-Panel (`temporal='prev'`) ist die Vorsemester-Note `gpa_prev` als Confounder enthalten. Da fachlicher Support primär als **Notenboost** wirkt (Mediator!), absorbiert `gpa_prev` bereits den über bessere Prüfungsnoten vermittelten Teil des Schutzeffekts (direkter vs. totaler Effekt, siehe [Kausale Vergleichsanalyse](../04_causal_and_simulation/04_Kausale_Vergleichsanalyse.md)).
-
----
-
-## 3. AI Policy Targeting Showcase: Bildungsökonomischer Nutzen bei begrenztem Budget
-
-In der Hochschulpraxis reichen Beratungs- und Coaching-Kapazitäten niemals für $100\\%$ aller Studierenden. Wir evaluieren daher auf dem **ungesehenen Out-of-Sample Test-Split ($N_{{\\text{{test}}}} = {policy['n_test_students']:,}$ Studierende)** unter Verwendung der **wahren kontrafaktischen Einzel-Ergebnisse** $Y_i(\\text{{Full Support}})$ aus Universum A und $Y_i(\\text{{No Support}})$ aus Universum B, wie viele Studienabbrüche verhindert werden, wenn ein festes **Interventions-Budget von $20\\%$ der Kohorte** nach verschiedenen Strategien vergeben wird:
-
-- **Ohne Support (0% Budget, Universum B):** **{policy['baseline_no_support_dropout_pct']:.2f}%** Abbruchquote
-- **Unlimitiertes Budget (100% Full Support, Universum A):** **{policy['full_support_100pct_dropout_pct']:.2f}%** Abbruchquote (maximal mögliche Kohorten-Reduktion: **+{policy['max_possible_cohort_arr_pp']:.2f} pp**)
-
-### 3.1 Policy-Vergleich bei 20% Interventions-Budget ($N_{{\\text{{test}}}} = {policy['n_test_students']:,}$)
-
-| Zuweisungs-Strategie (Policy bei 20% Budget) | Kohorten-Dropout (%) | Kohorten-ARR (pp) | Anteil am Max-Effekt (100% Budget) | **Effektiver ATT auf Geförderten (pp)** | **Effektive NNT** | Verhinderte Abbrüche (pro 10.000 Stud.) | **Effizienz-Lift vs. Zufall** |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1. Zufalls-Zuweisung (Gießkanne / Lotterie)** | {b20['random_lottery']['cohort_dropout_rate_pct']:.2f}% | +{b20['random_lottery']['cohort_arr_pp']:.2f} pp | {b20['random_lottery']['share_of_full_support_effect_pct']:.1f}% | +{b20['random_lottery']['targeted_group_att_pp']:.2f} pp | {b20['random_lottery']['effective_nnt']:.1f} | {b20['random_lottery']['prevented_per_10k_cohort']:.0f} | **1.00×** (Referenz) |
-| **2. Reaktive Regel-Zuweisung (nur HZB + Erwerb)** | {b20['reactive_status_quo']['cohort_dropout_rate_pct']:.2f}% | +{b20['reactive_status_quo']['cohort_arr_pp']:.2f} pp | {b20['reactive_status_quo']['share_of_full_support_effect_pct']:.1f}% | +{b20['reactive_status_quo']['targeted_group_att_pp']:.2f} pp | {b20['reactive_status_quo']['effective_nnt']:.1f} | {b20['reactive_status_quo']['prevented_per_10k_cohort']:.0f} | **{b20['reactive_status_quo']['lift_vs_random']:.2f}×** |
-| **3. ML-Frühwarnung (`standard`, Landmark S1/S2)** | **{b20['ml_early_warning_standard']['cohort_dropout_rate_pct']:.2f}%** | **+{b20['ml_early_warning_standard']['cohort_arr_pp']:.2f} pp** | **{b20['ml_early_warning_standard']['share_of_full_support_effect_pct']:.1f}%** | **+{b20['ml_early_warning_standard']['targeted_group_att_pp']:.2f} pp** | **{b20['ml_early_warning_standard']['effective_nnt']:.1f}** | **{b20['ml_early_warning_standard']['prevented_per_10k_cohort']:.0f}** | **{b20['ml_early_warning_standard']['lift_vs_random']:.2f}×** |
-| **4. Causal CATE / Uplift-Scoring (`standard`, S1/S2)** | **{b20['causal_cate_uplift_standard']['cohort_dropout_rate_pct']:.2f}%** | **+{b20['causal_cate_uplift_standard']['cohort_arr_pp']:.2f} pp** | **{b20['causal_cate_uplift_standard']['share_of_full_support_effect_pct']:.1f}%** | **+{b20['causal_cate_uplift_standard']['targeted_group_att_pp']:.2f} pp** | **{b20['causal_cate_uplift_standard']['effective_nnt']:.1f}** | **{b20['causal_cate_uplift_standard']['prevented_per_10k_cohort']:.0f}** | **{b20['causal_cate_uplift_standard']['lift_vs_random']:.2f}×** |
-| **5. Oracle Upper Bound (`oracle`, inkl. Latente)** | {b20['oracle_latent_upper_bound']['cohort_dropout_rate_pct']:.2f}% | +{b20['oracle_latent_upper_bound']['cohort_arr_pp']:.2f} pp | {b20['oracle_latent_upper_bound']['share_of_full_support_effect_pct']:.1f}% | +{b20['oracle_latent_upper_bound']['targeted_group_att_pp']:.2f} pp | {b20['oracle_latent_upper_bound']['effective_nnt']:.1f} | {b20['oracle_latent_upper_bound']['prevented_per_10k_cohort']:.0f} | **{b20['oracle_latent_upper_bound']['lift_vs_random']:.2f}×** |
-
-### 3.2 Budget-Sensitivität über 10%, 20% und 30% Förderquote
-
-| Förder-Budget (% der Kohorte) | Zufall (ARR / NNT) | Reaktiv Status Quo (ARR / NNT) | **KI-Targeting `standard` (ARR / NNT / Anteil Max-Effekt)** | **Effizienz-Lift KI vs. Zufall** |
-| :---: | :---: | :---: | :---: | :---: |
-| **10% Budget** | +{b10['random_lottery']['cohort_arr_pp']:.2f} pp (NNT {b10['random_lottery']['effective_nnt']:.1f}) | +{b10['reactive_status_quo']['cohort_arr_pp']:.2f} pp (NNT {b10['reactive_status_quo']['effective_nnt']:.1f}) | **+{b10['causal_cate_uplift_standard']['cohort_arr_pp']:.2f} pp** (NNT **{b10['causal_cate_uplift_standard']['effective_nnt']:.1f}**, **{b10['causal_cate_uplift_standard']['share_of_full_support_effect_pct']:.1f}%** des Gesamteffekts) | **{b10['causal_cate_uplift_standard']['lift_vs_random']:.2f}×** |
-| **20% Budget** | +{b20['random_lottery']['cohort_arr_pp']:.2f} pp (NNT {b20['random_lottery']['effective_nnt']:.1f}) | +{b20['reactive_status_quo']['cohort_arr_pp']:.2f} pp (NNT {b20['reactive_status_quo']['effective_nnt']:.1f}) | **+{b20['causal_cate_uplift_standard']['cohort_arr_pp']:.2f} pp** (NNT **{b20['causal_cate_uplift_standard']['effective_nnt']:.1f}**, **{b20['causal_cate_uplift_standard']['share_of_full_support_effect_pct']:.1f}%** des Gesamteffekts) | **{b20['causal_cate_uplift_standard']['lift_vs_random']:.2f}×** |
-| **30% Budget** | +{b30['random_lottery']['cohort_arr_pp']:.2f} pp (NNT {b30['random_lottery']['effective_nnt']:.1f}) | +{b30['reactive_status_quo']['cohort_arr_pp']:.2f} pp (NNT {b30['reactive_status_quo']['effective_nnt']:.1f}) | **+{b30['causal_cate_uplift_standard']['cohort_arr_pp']:.2f} pp** (NNT **{b30['causal_cate_uplift_standard']['effective_nnt']:.1f}**, **{b30['causal_cate_uplift_standard']['share_of_full_support_effect_pct']:.1f}%** des Gesamteffekts) | **{b30['causal_cate_uplift_standard']['lift_vs_random']:.2f}×** |
-
----
-
-## Verwandte Dokumente
-
-| Dokument | Bezug |
-| :--- | :--- |
-| [Master-Synopse V4 Gesamt](master_synopse_v4_gesamt.md) | Gesamtsynthese über alle 15 Szenarien (S01–S15) und 225 Modelle |
-| [Kausale Vergleichsanalyse](../04_causal_and_simulation/04_Kausale_Vergleichsanalyse.md) | Mediationsanalyse (Notenboost vs. direkter Effekt) |
-| [RCT vs. Selektion-Synopse](synopse_rct_selektion_s01_s11.md) | Vergleich von Selbstselektion (S01) und Gießkannen-RCT (S11) |
-| [Methodische Evolution & Synthese](../01_master_plans/02_Methodische_Evolution_und_Synthese.md) | Architektur-Entwicklung von DE/DA/DL zu DeepSupport V4.2 |
-"""
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(md, encoding="utf-8")
+    report_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"[INFO] Markdown-Benchmark-Report gespeichert: {report_path}")
 
 
 def main(
-    scenario_dir: Path = None,
-    out_json: Path = None,
-    report_md: Path = None,
-):
+    scenario_dir: Optional[Path] = None,
+    out_json: Optional[Path] = None,
+    report_md: Optional[Path] = None,
+    population_seed: int = 99999,
+    n_boot: int = 500,
+    run_branched_t2: bool = True,
+) -> Dict[str, Any]:
     t0 = time.time()
     root_dir = SRC_DIR.parent
     if scenario_dir is None:
-        scenario_dir = root_dir / "data_v4_grid" / "S01_baseline"
+        v5_default = root_dir / "data_v5_grid" / "S01_baseline"
+        scenario_dir = v5_default if v5_default.exists() else (root_dir / "data_v4_grid" / "S01_baseline")
     else:
         scenario_dir = Path(scenario_dir).resolve()
     u_a_dir = scenario_dir / "universe_A"
 
     print("=" * 78)
-    print("  UNIFIED CAUSAL GROUND-TRUTH BENCHMARK & AI POLICY TARGETING SHOWCASE")
+    print("  UNIFIED CAUSAL GROUND-TRUTH BENCHMARK & POLICY TARGETING SUITE (V5)")
     print(f"  Scenario Dir: {scenario_dir}")
     print("=" * 78)
 
-    # 1. Simulator Ground Truth across Universes A-H
-    print("[1/4] Berechne exakte kontrafaktische Ground Truth über Universen A–H ...")
     universes = load_universe_outcomes(scenario_dir)
     gt = compute_simulator_ground_truth(scenario_dir, universes)
 
-    # 2. Causal Estimators in 'standard' mode
-    print("[2/4] Evaluiere Kausalschätzer auf Universum A (mode='standard') ...")
     panel_std, feat_std, *_ = fb.build_semester_panel_df(u_a_dir, mode="standard", temporal="prev")
     est_std = run_causal_estimators_on_panel(panel_std, feat_std, mode="standard")
 
-    # 3. Causal Estimators in 'oracle' mode
-    print("[3/4] Evaluiere Kausalschätzer auf Universum A (mode='oracle') ...")
     panel_ora, feat_ora, *_ = fb.build_semester_panel_df(u_a_dir, mode="oracle", temporal="prev")
     est_ora = run_causal_estimators_on_panel(panel_ora, feat_ora, mode="oracle")
 
-    # 4. Out-of-Sample AI Policy Targeting Showcase
-    print("[4/4] Führe Out-of-Sample AI Policy Targeting Showcase durch (N_test = 7,500) ...")
-    policy = run_policy_targeting_showcase(scenario_dir, universes)
+    policy = run_policy_targeting_showcase(
+        scenario_dir, universes, population_seed=population_seed, n_boot=n_boot, run_branched_t2=run_branched_t2
+    )
 
     elapsed = round(time.time() - t0, 2)
+    if out_json is None:
+        out_json = root_dir / "outputs" / f"{scenario_dir.name}_v5" / "metrics" / "causal_ground_truth_benchmark.json"
+    else:
+        out_json = Path(out_json)
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+
+    manifest_path = write_run_manifest(
+        out_json.parent.parent,
+        run_id=f"causal_benchmark_{scenario_dir.name}",
+        dgp_version=str(CONFIG.get("dgp_version", "5.0")),
+        config=CONFIG,
+        population_seed=population_seed,
+        split_seed=42,
+        n_students=int(len(universes["A"])) if "A" in universes else None,
+        data_dir=scenario_dir,
+        project_root=root_dir,
+    )
+
     payload = {
         "scenario": scenario_dir.name,
-        "scenario_dir": str(scenario_dir),
+        "scenario_dir": str(scenario_dir).replace("\\", "/"),
+        "manifest_path": str(manifest_path).replace("\\", "/"),
         "elapsed_seconds": elapsed,
         "simulator_ground_truth": gt,
         "estimators_standard": est_std,
@@ -627,24 +1211,15 @@ def main(
         "policy_targeting_showcase": policy,
     }
 
-    if out_json is None:
-        out_json = root_dir / "outputs" / "S01_baseline" / "metrics" / "causal_ground_truth_benchmark.json"
-    else:
-        out_json = Path(out_json)
-    out_json.parent.mkdir(parents=True, exist_ok=True)
     with open(out_json, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=4, ensure_ascii=False)
     print(f"[INFO] JSON-Benchmark gespeichert: {out_json}")
 
-    if report_md is None:
-        if "data_v4_grid" in str(scenario_dir):
-            report_md = root_dir / "docs" / "03_evaluations_and_benchmarks" / "causal_ground_truth_benchmark.md"
-        else:
-            report_md = out_json.parent.parent / "causal_ground_truth_benchmark.md"
-    else:
-        report_md = Path(report_md)
-    write_markdown_report(report_md, gt, est_std, est_ora, policy)
+    if report_md is not None:
+        write_markdown_report(Path(report_md), out_json, gt, est_std, est_ora, policy, project_root=root_dir)
+
     print(f"[DONE] Abgeschlossen in {elapsed:.2f}s.")
+    return payload
 
 
 if __name__ == "__main__":

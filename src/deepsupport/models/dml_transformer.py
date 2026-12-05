@@ -77,48 +77,79 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
                           temporal: str = 'prev',
                           mode: str = 'standard',
                           epochs_pretrain: int = 20,
-                          epochs_dml: int = 30):
+                          epochs_dml: int = 30,
+                          output_dir: Path = None):
     print("\n" + "=" * 74)
     print(f"   DEEP TRANSFORMER-DML BENCHMARK (temporal={temporal}, mode={mode})")
     print("=" * 74)
 
     # 1. 3D-Sequenz und 2D-Panel laden
-    studis, X_3d, y_3d, studi_events, feature_names, _ = fb.build_semester_sequence_tensor(
+    studis, X_3d_full, y_3d, studi_events, feature_names, _ = fb.build_semester_sequence_tensor(
         data_dir, max_semesters=16, mode=mode, temporal=temporal
     )
     panel_df, feature_cols, target_col, _ = fb.build_semester_panel_df(
         data_dir, mode=mode, temporal=temporal
     )
+
+    # KRITISCHER FIX (P0.4): Aktuelle Treatment-Spalten STRIKT aus dem Confounder-Sequenztensor X_3d entfernen!
+    # Andernfalls enthält Z_emb bereits A_{it}, sodass die Orthogonalisierung A_it - E[A_it | W, Z_emb] kollabiert.
+    treatment_candidates = ['fach_supp_count', 'uebf_supp_count', 'psych_supp_count']
+    conf_seq_indices = [i for i, fname in enumerate(feature_names) if fname not in treatment_candidates]
+    X_3d = X_3d_full[:, :, conf_seq_indices]
     n_samples, sequence_length, feature_dim = X_3d.shape
 
-    # 2. Strikter 70/15/15 Student-Split VOR jeglicher Skalierung und VOR dem Transformer-Pretraining!
-    unique_studis = np.array(panel_df['studierenden_id'].unique().tolist())
-    train_ids, temp_ids = train_test_split(unique_studis, test_size=0.30, random_state=42)
-    val_ids, test_ids = train_test_split(temp_ids, test_size=0.50, random_state=42)
+    # 2. Kanonischer 70/15/15 Student-Split VOR Skalierung und VOR Out-of-Fold Transformer-Pretraining
+    train_ids, val_ids, test_ids = fb.get_canonical_student_splits(data_dir, seed=42)
 
     train_id_set, val_id_set, test_id_set = set(train_ids), set(val_ids), set(test_ids)
     seq_tr_mask = np.array([s in train_id_set for s in studis], dtype=bool)
     seq_va_mask = np.array([s in val_id_set for s in studis], dtype=bool)
     seq_te_mask = np.array([s in test_id_set for s in studis], dtype=bool)
 
+    d_model = 64
+    emb_3d_all = np.zeros((n_samples, sequence_length, d_model), dtype=np.float32)
+
+    # 3a. Out-of-Fold Transformer-Pretraining auf Train-Studierenden (verhindert In-Sample Overfitting von Z_emb!)
+    tr_seq_indices = np.where(seq_tr_mask)[0]
+    n_pre_folds = min(5, max(2, len(tr_seq_indices) // 20))
+    rng_pf = np.random.default_rng(42)
+    perm_tr = rng_pf.permutation(len(tr_seq_indices))
+    fold_slices = np.array_split(perm_tr, n_pre_folds)
+
+    print(f"\n[Stufe 1] {n_pre_folds}-Fold Out-of-Fold Pretraining Deep Causal Transformer (Confounder-Only, {feature_dim} Features)...")
+    for pf_idx in range(n_pre_folds):
+        ho_local = fold_slices[pf_idx]
+        tr_local = np.concatenate([fold_slices[j] for j in range(n_pre_folds) if j != pf_idx])
+        idx_f_tr = tr_seq_indices[tr_local]
+        idx_f_ho = tr_seq_indices[ho_local]
+
+        sc_fold, _ = fb.scale_3d_sequences(
+            {"train": X_3d[idx_f_tr], "ho": X_3d[idx_f_ho]},
+            fit_key="train",
+        )
+        tf.random.set_seed(42 + pf_idx)
+        m_fold, emb_fold = build_deep_causal_transformer_model(
+            sequence_length=sequence_length, feature_dim=feature_dim, d_model=d_model, num_heads=4, num_blocks=2
+        )
+        m_fold.compile(optimizer=tf.keras.optimizers.Adam(learning_rate=0.001), loss=masked_binary_crossentropy)
+        es_f = tf.keras.callbacks.EarlyStopping(monitor='val_loss', patience=4, restore_best_weights=True)
+        m_fold.fit(
+            sc_fold["train"], y_3d[idx_f_tr],
+            validation_data=(sc_fold["ho"], y_3d[idx_f_ho]),
+            epochs=epochs_pretrain, batch_size=128, callbacks=[es_f], verbose=0,
+        )
+        emb_3d_all[idx_f_ho] = emb_fold.predict(sc_fold["ho"], batch_size=256, verbose=0)
+
+    # 3b. Voll-Train-Transformer für Val- und Test-Studierende
     scaled_3d, _ = fb.scale_3d_sequences(
         {
             "train": X_3d[seq_tr_mask],
             "val": X_3d[seq_va_mask],
             "test": X_3d[seq_te_mask],
-            "all": X_3d,
         },
         fit_key="train",
     )
-    X_3d_train = scaled_3d["train"]
-    X_3d_val   = scaled_3d["val"]
-    X_3d_all   = scaled_3d["all"]
-    y_3d_train = y_3d[seq_tr_mask]
-    y_3d_val   = y_3d[seq_va_mask]
-
-    # 3. Transformer Modell bauen & ausschließlich auf Train-Studierenden vortrainieren
     tf.random.set_seed(42)
-    d_model = 64
     deep_transformer, embedding_extractor = build_deep_causal_transformer_model(
         sequence_length=sequence_length,
         feature_dim=feature_dim,
@@ -126,22 +157,18 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
         num_heads=4,
         num_blocks=2
     )
-
     deep_transformer.compile(optimizer=tf.keras.optimizers.Adam(learning_rate=0.001), loss=masked_binary_crossentropy)
     es_pre = tf.keras.callbacks.EarlyStopping(monitor='val_loss', patience=5, restore_best_weights=True)
-
-    print(f"\n[Stufe 1] Pretraining Deep Causal Transformer nur auf Train-Split ({epochs_pretrain} Epochen)...")
     deep_transformer.fit(
-        X_3d_train, y_3d_train,
-        validation_data=(X_3d_val, y_3d_val),
+        scaled_3d["train"], y_3d[seq_tr_mask],
+        validation_data=(scaled_3d["val"], y_3d[seq_va_mask]),
         epochs=epochs_pretrain,
         batch_size=128,
         callbacks=[es_pre],
         verbose=0
     )
-
-    # 4. 64-dimensionale kausale Sequenz-Embeddings extrahieren und auf (studierenden_id, t_stop) mappen
-    emb_3d_all = embedding_extractor.predict(X_3d_all, batch_size=256, verbose=0)  # (N_studis, 16, 64)
+    emb_3d_all[seq_va_mask] = embedding_extractor.predict(scaled_3d["val"], batch_size=256, verbose=0)
+    emb_3d_all[seq_te_mask] = embedding_extractor.predict(scaled_3d["test"], batch_size=256, verbose=0)
     studi_to_seq_idx = {str(s): idx for idx, s in enumerate(studis)}
 
     def _extract_panel_embeddings(df_sub: pd.DataFrame) -> np.ndarray:
@@ -227,8 +254,7 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
     se_theta_vec = np.sqrt(np.maximum(np.diag(bread_inv @ meat @ bread_inv), 1e-12))
 
     A_train_raw = train_panel[treatment_cols].values.astype(float)
-    untreated_mask = np.sum(A_train_raw, axis=1) == 0
-    baseline_y0 = max(float(np.mean(y_train[untreated_mask])) if np.any(untreated_mask) else float(np.mean(y_train)), 1e-4)
+    mu0_counterfactual = max(float(np.mean(y_train - A_train_raw @ theta_vec)), 1e-4)
 
     # DML Stufe 2: Transformer-DML Hazard Head
     print(f"[Stufe 3] DML Hazard-Modell Training ({epochs_dml} Epochen)...")
@@ -274,19 +300,26 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
 
         theta_k = float(theta_vec[idx_treat])
         se_k = float(se_theta_vec[idx_treat])
-        robinson_hr = float(max(0.05, 1.0 + theta_k / baseline_y0))
-        robinson_hr_se = float(se_k / baseline_y0)
+        rr_step_cf = float(max(0.05, 1.0 + theta_k / mu0_counterfactual))
+        rr_step_cf_se = float(se_k / mu0_counterfactual)
 
         short_name = supp_col.replace('_supp_count', '').replace('support_glz_', '')
         full_name = name_map.get(short_name, short_name)
-        hr_estimates[f"hr_{full_name}"] = robinson_hr
-        hr_se[f"hr_{full_name}"] = robinson_hr_se
+        hr_estimates[f"rr_step_{full_name}"] = rr_step_cf
+        hr_se[f"rr_step_{full_name}"] = rr_step_cf_se
 
         causal_results[short_name] = {
-            "robinson": {"ate": theta_k, "ate_se": se_k, "implied_hr": robinson_hr, "implied_hr_se": robinson_hr_se},
+            "robinson": {
+                "ate_step": theta_k,
+                "ate_step_pp": theta_k * 100.0,
+                "ate_step_se": se_k,
+                "rr_step_cf": rr_step_cf,
+                "rr_step_cf_se": rr_step_cf_se,
+                "mu0_counterfactual": mu0_counterfactual,
+            },
             "partial": {"mean_rr": rr_partial, "median_rr": rr_partial, "ate": ate_partial}
         }
-        print(f"  • {short_name.upper():<14}: Robinson HR = {robinson_hr:.4f} (ATE={theta_k:+.4f}), Partial RR = {rr_partial:.4f}")
+        print(f"  • {short_name.upper():<14}: RR_step = {rr_step_cf:.4f} (ATE_step={theta_k*100:+.3f} pp), Partial RR = {rr_partial:.4f}")
 
     print("\n" + "=" * 74)
     print("   ERGEBNISSE DEEP TRANSFORMER-DML (TEST-SET)")
@@ -296,14 +329,16 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
     print(f"  • Brier Score : {brier:.4f}")
     print("=" * 74)
 
-    # Logging
-    base_dir = data_dir
-    model_name = f"transformer_dml_{temporal}_{mode}" if (temporal != 'prev' or mode != 'standard') else "transformer_dml"
+    # Logging (ohne Twin-JSON ohne mode/temporal)
+    base_dir = Path(output_dir) if output_dir is not None else data_dir
+    model_name = "transformer_dml"
 
     metrics_dict = {
         "model_type": model_name,
         "temporal": temporal,
         "mode": mode,
+        "confounder_only_3d_encoder": True,
+        "oof_encoder_folds": int(n_pre_folds),
         "ROC-AUC_Panel": auc,
         "PR-AUC_Panel": pr_auc,
         "Brier_Score": brier,
@@ -315,7 +350,7 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
         model_name=model_name,
         temporal=temporal,
         mode=mode,
-        estimand_type="HR",
+        estimand_type="RR_STEP",
         se_scale="natural",
     )
     evaluator.evaluate_and_log(
@@ -325,12 +360,10 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
         keras_model=dml_net,
         mode=mode,
         temporal_type=temporal,
-        estimand_type="HR",
+        estimand_type="RR_STEP",
         se_scale="natural",
     )
-    save_metrics(model_name, metrics_dict, base_dir)
-    save_keras_model(deep_transformer, f"{model_name}_encoder", base_dir)
-    save_keras_model(dml_net, f"{model_name}_hazard", base_dir)
+    save_keras_model(deep_transformer, f"{model_name}_{mode}_{temporal}_encoder", base_dir)
 
     print(f"[OK] Deep Transformer-DML erfolgreich gespeichert unter {base_dir}.")
     return deep_transformer, dml_net

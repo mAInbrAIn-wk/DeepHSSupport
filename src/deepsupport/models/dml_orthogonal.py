@@ -64,10 +64,8 @@ def train_dml_orthogonal_survival(data_dir: Path = Path('src/output_dl'),
 
     print(f"Panel: {len(panel_df)} Zeilen | Confounder: {len(confounder_cols)} | Treatments: {treatment_cols}")
 
-    # 3-Way Student Group Split
-    unique_studis = np.array(panel_df['studierenden_id'].unique().tolist())
-    train_ids, temp_ids = train_test_split(unique_studis, test_size=0.30, random_state=42)
-    val_ids, test_ids = train_test_split(temp_ids, test_size=0.50, random_state=42)
+    # Kanonischer 3-Way Student Group Split
+    train_ids, val_ids, test_ids = fb.get_canonical_student_splits(data_dir, seed=42)
 
     train_panel = panel_df[panel_df['studierenden_id'].isin(train_ids)].copy().reset_index(drop=True)
     val_panel   = panel_df[panel_df['studierenden_id'].isin(val_ids)].copy().reset_index(drop=True)
@@ -134,9 +132,26 @@ def train_dml_orthogonal_survival(data_dir: Path = Path('src/output_dl'),
     meat = (n_clusters_tr / max(n_clusters_tr - 1, 1)) * (cluster_scores.T @ cluster_scores)
     se_theta_vec = np.sqrt(np.maximum(np.diag(bread_inv @ meat @ bread_inv), 1e-12))
 
+    # Unkonfundierte kontrafaktische Baseline-Schritt-Risikorate mu_0 = E[Y - A^T theta]
     A_train_raw = train_panel[treatment_cols].values.astype(float)
-    untreated_mask = np.sum(A_train_raw, axis=1) == 0
-    baseline_y0 = max(float(np.mean(y_train[untreated_mask])) if np.any(untreated_mask) else float(np.mean(y_train)), 1e-4)
+    mu0_counterfactual = max(float(np.mean(y_train - A_train_raw @ theta_vec)), 1e-4)
+
+    # Zusätzlich binäre Robinson-DML-Variante I(A_k > 0) für direkten Skalenvergleich mit MSM/G-Comp
+    A_bin_tr = (A_train_raw > 0).astype(np.float64)
+    A_bin_tilde = np.zeros_like(A_bin_tr)
+    for f_tr_idx, f_va_idx in gkf.split(train_panel, groups=studis_tr):
+        W_f_tr, W_f_va = W_train[f_tr_idx], W_train[f_va_idx]
+        for k in range(n_treat):
+            reg_b = Ridge(alpha=1.0).fit(W_f_tr, A_bin_tr[f_tr_idx, k])
+            A_bin_tilde[f_va_idx, k] = A_bin_tr[f_va_idx, k] - reg_b.predict(W_f_va)
+    bread_bin_inv = np.linalg.inv(A_bin_tilde.T @ A_bin_tilde + 1e-8 * np.eye(n_treat))
+    theta_bin_vec = bread_bin_inv @ (A_bin_tilde.T @ y_tilde_train)
+    eps_bin_vec = y_tilde_train - A_bin_tilde @ theta_bin_vec
+    cluster_scores_bin = np.zeros((n_clusters_tr, n_treat), dtype=np.float64)
+    np.add.at(cluster_scores_bin, cluster_inv_tr, A_bin_tilde * eps_bin_vec[:, None])
+    meat_bin = (n_clusters_tr / max(n_clusters_tr - 1, 1)) * (cluster_scores_bin.T @ cluster_scores_bin)
+    se_theta_bin_vec = np.sqrt(np.maximum(np.diag(bread_bin_inv @ meat_bin @ bread_bin_inv), 1e-12))
+    mu0_bin_cf = max(float(np.mean(y_train - A_bin_tr @ theta_bin_vec)), 1e-4)
 
     # -------------------------------------------------------------------------
     # STUFE 2: NEURONALES DML DISCRETE-TIME HAZARD MODELL
@@ -212,20 +227,52 @@ def train_dml_orthogonal_survival(data_dir: Path = Path('src/output_dl'),
 
         theta_k = float(theta_vec[idx_treat])
         se_k = float(se_theta_vec[idx_treat])
-        robinson_hr = float(max(0.05, 1.0 + theta_k / baseline_y0))
-        robinson_hr_se = float(se_k / baseline_y0)
+        rr_step_count = float(max(0.05, 1.0 + theta_k / mu0_counterfactual))
+        rr_step_count_se = float(se_k / mu0_counterfactual)
+
+        theta_bin_k = float(theta_bin_vec[idx_treat])
+        se_bin_k = float(se_theta_bin_vec[idx_treat])
+        rr_step_binary = float(max(0.05, 1.0 + theta_bin_k / mu0_bin_cf))
+        rr_step_binary_se = float(se_bin_k / mu0_bin_cf)
 
         short_name = supp_col.replace('_supp_count', '').replace('support_glz_', '')
         full_name = name_map.get(short_name, short_name)
-        hr_estimates[f"hr_{full_name}"] = robinson_hr
-        hr_se[f"hr_{full_name}"] = robinson_hr_se
+        hr_estimates[f"rr_step_binary_{full_name}"] = rr_step_binary
+        hr_se[f"rr_step_binary_{full_name}"] = rr_step_binary_se
+        hr_estimates[f"rr_step_dose_{full_name}"] = rr_step_count
+        hr_se[f"rr_step_dose_{full_name}"] = rr_step_count_se
 
         causal_results[short_name] = {
-            "robinson": {"ate": theta_k, "ate_se": se_k, "implied_hr": robinson_hr, "implied_hr_se": robinson_hr_se},
+            "estimand_steckbrief": {
+                "population": "Aktive Studierende im Semester-Risikoset R_t",
+                "intervention_binary": "1 vs. 0 Angebote im aktuellen Semester t",
+                "intervention_dose": "+1 zusätzliches Angebot im aktuellen Semester t",
+                "horizon": "1 Semester (t-1 -> t]",
+                "scale": "Additive Risikodifferenz (ATE_step) & kontrafaktisches Schritt-Risikoverhältnis (RR_step)",
+            },
+            "robinson_binary": {
+                "ate_step": theta_bin_k,
+                "ate_step_pp": theta_bin_k * 100.0,
+                "ate_step_se": se_bin_k,
+                "rr_step_cf": rr_step_binary,
+                "rr_step_cf_se": rr_step_binary_se,
+                "mu0_counterfactual": mu0_bin_cf,
+            },
+            "robinson_dose": {
+                "ate_step": theta_k,
+                "ate_step_pp": theta_k * 100.0,
+                "ate_step_se": se_k,
+                "rr_step_cf": rr_step_count,
+                "rr_step_cf_se": rr_step_count_se,
+                "mu0_counterfactual": mu0_counterfactual,
+            },
             "partial": {"mean_rr": rr_partial, "median_rr": rr_partial, "ate": ate_partial},
             "isolated": {"mean_rr": rr_isolated, "median_rr": rr_isolated, "ate": ate_isolated}
         }
-        print(f"  • {short_name.upper():<14}: Robinson HR = {robinson_hr:.4f} (ATE={theta_k:+.4f}), Partial RR = {rr_partial:.4f}, Isolated RR = {rr_isolated:.4f}")
+        print(
+            f"  • {short_name.upper():<14}: ATE_step(bin)={theta_bin_k*100:+.3f} pp "
+            f"| RR_step(bin)={rr_step_binary:.4f} | RR_step(dose)={rr_step_count:.4f} | Isolated RR={rr_isolated:.4f}"
+        )
 
     print("\n" + "=" * 74)
     print("   ERGEBNISSE DOUBLE MACHINE LEARNING SURVIVAL (TEST-SET)")
@@ -237,7 +284,7 @@ def train_dml_orthogonal_survival(data_dir: Path = Path('src/output_dl'),
 
     # Logging
     base_dir = output_dir
-    model_name = f"dml_orthogonal_survival_{temporal}_{mode}" if (temporal != 'prev' or mode != 'standard') else "dml_orthogonal_survival"
+    model_name = "dml_orthogonal_survival"
 
     metrics_dict = {
         "model_type": model_name,
@@ -254,7 +301,7 @@ def train_dml_orthogonal_survival(data_dir: Path = Path('src/output_dl'),
         model_name=model_name,
         temporal=temporal,
         mode=mode,
-        estimand_type="HR",
+        estimand_type="RR_STEP",
         se_scale="natural",
     )
     evaluator.evaluate_and_log(
@@ -265,11 +312,9 @@ def train_dml_orthogonal_survival(data_dir: Path = Path('src/output_dl'),
         history=history.history,
         mode=mode,
         temporal_type=temporal,
-        estimand_type="HR",
+        estimand_type="RR_STEP",
         se_scale="natural",
     )
-    save_metrics(model_name, metrics_dict, base_dir)
-    save_keras_model(dml_model, model_name, base_dir)
 
     print(f"[OK] DML-Modell und Kausal-Inferenz erfolgreich gespeichert unter {base_dir}.")
     return dml_model

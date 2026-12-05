@@ -240,10 +240,8 @@ class PyTorchDMLSurvival:
         print(f"Confounder ({len(confounder_cols)}): {confounder_cols}")
         print(f"Treatments ({len(treatment_cols)}): {treatment_cols}")
 
-        # 2. Student-konsistenter 70/15/15 Split (identisch zur übrigen Suite)
-        unique_studis = np.array(panel_df["studierenden_id"].unique().tolist())
-        train_ids, temp_ids = train_test_split(unique_studis, test_size=0.30, random_state=self.seed)
-        val_ids, test_ids = train_test_split(temp_ids, test_size=0.50, random_state=self.seed)
+        # 2. Kanonischer 70/15/15 Split auf globalen Studierenden-IDs
+        train_ids, val_ids, test_ids = fb.get_canonical_student_splits(self.data_dir, seed=self.seed)
 
         df_train = panel_df[panel_df["studierenden_id"].isin(train_ids)].copy().reset_index(drop=True)
         df_val   = panel_df[panel_df["studierenden_id"].isin(val_ids)].copy().reset_index(drop=True)
@@ -336,11 +334,9 @@ class PyTorchDMLSurvival:
         cov_theta = bread_inv @ meat @ bread_inv
         se_theta_vec = np.sqrt(np.maximum(np.diag(cov_theta), 1e-12))
 
-        # Baseline-Hazard-Rate (ohne Support im Intervall) zur Umrechnung von ATE auf implizites HR/RR
+        # Unkonfundiertes kontrafaktisches Basisrisiko mu_0 = E[Y - A^T theta] (statt verzerrtem beobachtetem y0_bar!)
         A_train_raw = df_train[treatment_cols].values.astype(np.float64)
-        untreated_mask = np.sum(A_train_raw, axis=1) == 0
-        baseline_y0 = float(np.mean(y_train[untreated_mask])) if np.any(untreated_mask) else float(np.mean(y_train))
-        baseline_y0 = max(baseline_y0, 1e-4)
+        mu0_cf = max(float(np.mean(y_train - A_train_raw @ theta_vec)), 1e-4)
 
         robinson_effects = {}
         causal_hr_estimates = {}
@@ -349,18 +345,19 @@ class PyTorchDMLSurvival:
         for k, treat_col in enumerate(treatment_cols):
             theta_hat = float(theta_vec[k])
             se_hat = float(se_theta_vec[k])
-            hr_robinson = float(max(0.05, 1.0 + theta_hat / baseline_y0))
-            hr_se_robinson = float(se_hat / baseline_y0)
+            rr_step_cf = float(max(0.05, 1.0 + theta_hat / mu0_cf))
+            rr_step_se = float(se_hat / mu0_cf)
 
             short_name = treat_col.replace("_supp_count", "").replace("support_glz_", "")
-            robinson_effects[f"dml_ate_{short_name}"] = theta_hat
+            robinson_effects[f"dml_ate_step_{short_name}"] = theta_hat
+            robinson_effects[f"dml_ate_step_pp_{short_name}"] = theta_hat * 100.0
             robinson_effects[f"dml_ate_se_{short_name}"] = se_hat
-            robinson_effects[f"dml_robinson_hr_{short_name}"] = hr_robinson
-            causal_hr_estimates[f"hr_{short_name}"] = hr_robinson
-            causal_hr_se[f"hr_{short_name}"] = hr_se_robinson
+            robinson_effects[f"dml_rr_step_cf_{short_name}"] = rr_step_cf
+            causal_hr_estimates[f"rr_step_{short_name}"] = rr_step_cf
+            causal_hr_se[f"rr_step_{short_name}"] = rr_step_se
             print(
-                f"  • {short_name.upper():<14}: ATE = {theta_hat:+.5f} (SE={se_hat:.5f}) "
-                f"| Implied HR = {hr_robinson:.4f} (SE={hr_se_robinson:.4f})"
+                f"  • {short_name.upper():<14}: ATE_step = {theta_hat*100:+.3f} pp (SE={se_hat*100:.3f} pp) "
+                f"| RR_step = {rr_step_cf:.4f} (SE={rr_step_se:.4f})"
             )
 
         # =====================================================================
@@ -458,7 +455,7 @@ class PyTorchDMLSurvival:
             robinson_effects[f"neural_plug_in_ate_partial_{short_name}"] = ate_partial
 
             print(
-                f"  • {short_name.upper():<14}: Robinson HR = {causal_hr_estimates[f'hr_{short_name}']:.4f} "
+                f"  • {short_name.upper():<14}: RR_step = {causal_hr_estimates[f'rr_step_{short_name}']:.4f} "
                 f"| Neural Isolated RR = {rr_isolated:.4f} | Neural ATE = {ate_isolated:+.4f}"
             )
 
@@ -479,8 +476,9 @@ class PyTorchDMLSurvival:
             w_tr = counts_tr[cluster_inv_tr]
             Aw = A_tilde_64 * w_tr[:, None]
             theta_b = np.linalg.lstsq(Aw.T @ A_tilde_64 + 1e-8 * np.eye(n_treat), Aw.T @ y_tilde_64, rcond=None)[0]
-            y0_b = float(np.average(y_train[untreated_mask], weights=w_tr[untreated_mask])) if np.any(untreated_mask) and np.sum(w_tr[untreated_mask]) > 0 else baseline_y0
-            boot_samples[b, :] = np.maximum(0.05, 1.0 + theta_b / max(y0_b, 1e-4)).astype(np.float32)
+            w_tr_norm = w_tr / max(float(np.sum(w_tr)), 1e-8)
+            mu0_b = max(float(np.sum(w_tr_norm * (y_train - A_train_raw @ theta_b))), 1e-4)
+            boot_samples[b, :] = np.maximum(0.05, 1.0 + theta_b / mu0_b).astype(np.float32)
 
             # Multinomial-Gewichte für Test-Cluster (Neuronales Plug-In)
             counts_te = np.random.multinomial(n_clusters_te, probs_te).astype(np.float64)
@@ -504,7 +502,7 @@ class PyTorchDMLSurvival:
             base_dir=self.output_dir,
             mode=self.mode,
             temporal=self.temporal,
-            estimand_type="HR",
+            estimand_type="RR_STEP",
             se_scale="natural",
         )
 
@@ -512,7 +510,7 @@ class PyTorchDMLSurvival:
             "factual_roc_auc": auc_dml,
             "factual_pr_auc": pr_auc_dml,
             "factual_brier": brier_dml,
-            "baseline_unassisted_hazard": baseline_y0,
+            "counterfactual_mu0_step": mu0_cf,
             "training_time_s": duration,
             "device": str(self.device),
             **robinson_effects,
@@ -523,7 +521,7 @@ class PyTorchDMLSurvival:
             hr_se=causal_hr_se,
             bootstrap_samples=boot_samples,
             extra_metrics=extra_info,
-            estimand_type="HR",
+            estimand_type="RR_STEP",
             se_scale="natural",
         )
 

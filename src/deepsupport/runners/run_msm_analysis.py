@@ -12,7 +12,7 @@ import sys
 import argparse
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[0].parent
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
@@ -38,7 +38,7 @@ def main():
     args = parser.parse_args()
 
     data_path = Path(args.data_dir)
-    out_path = Path(args.output_dir) if args.output_dir else Path("output_v4_models/S01_baseline/universe_A")
+    out_path = Path(args.output_dir) if args.output_dir else data_path
 
     run_full_msm_suite(data_dir=data_path, output_dir=out_path)
 

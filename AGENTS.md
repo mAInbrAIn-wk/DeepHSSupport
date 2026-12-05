@@ -18,7 +18,7 @@ C:\GitHub_public\.venv\Scripts\python.exe <script_path> [args]
 ```
 
 ### Why?
-1. **Windows Application Control Policy:** The system-wide Python interpreter (`C:\Users\wilfr\AppData\Local\Programs\Python\Python312\python.exe` or `python` from default PATH) is subject to strict Windows Defender Application Control policies. Core scientific native DLLs (such as `scipy.optimize._highspy._core` / HiGHS solver, C++ bindings, etc.) are **blocked** by security policy when invoked through the system Python.
+1. **Windows Application Control Policy:** The system-wide Python interpreter (`C:\Users\<username>\AppData\Local\Programs\Python\Python312\python.exe` or `python` from default PATH) is subject to strict Windows Defender Application Control policies. Core scientific native DLLs (such as `scipy.optimize._highspy._core` / HiGHS solver, C++ bindings, etc.) are **blocked** by security policy when invoked through the system Python.
 2. **Whitelisted venv:** The virtual environment at `C:\GitHub_public\.venv` is fully configured, whitelisted, and contains all compatible wheels:
    - TensorFlow / Keras 3.x
    - PyTorch 2.x

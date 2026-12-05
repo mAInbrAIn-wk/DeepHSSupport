@@ -39,6 +39,120 @@ HZB_ORDINAL_MAP = {
 
 STUDIENGAENGE_LIST = ['Informatik', 'BWL', 'Maschinenbau', 'Psychologie', 'Soziale Arbeit']
 
+try:
+    from deepsupport.data_engine.config import STUDIENGAENGE as _CFG_STUDIENGAENGE
+    STUDIENGAENGE_CP_PER_SEM: Dict[str, float] = {
+        sg['name']: float(sg['cp_gesamt']) / float(sg['regelstudienzeit'])
+        for sg in _CFG_STUDIENGAENGE
+    }
+except Exception:
+    STUDIENGAENGE_CP_PER_SEM = {
+        'Informatik': 20.0,
+        'BWL': 20.0,
+        'Maschinenbau': 153.0 / 8.0,
+        'Psychologie': 132.0 / 7.0,
+        'Soziale Arbeit': 132.0 / 7.0,
+    }
+
+_CANONICAL_SPLIT_CACHE: Dict[Tuple[str, int], Tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+
+
+def _map_cp_per_semester(stg_series: pd.Series) -> np.ndarray:
+    """Ordnet jedem Studiengang das exakte curriculare Soll-CP/Semester aus `config.py` zu."""
+    return stg_series.map(STUDIENGAENGE_CP_PER_SEM).fillna(20.0).values.astype(float)
+
+
+def _merge_enrolled_semesters_and_support(
+    data_dir: Union[str, Path],
+    df_abschluesse: pd.DataFrame,
+    pr_sem_agg: pd.DataFrame,
+) -> pd.DataFrame:
+    """
+    Ergänzt prüfungslose eingeschriebene Semester per Left-Join aus `einschreibungen.csv`
+    und berechnet — falls `support_teilnahmen.csv` vorliegt — die exakten Semester-Support-Zähler
+    unabhängig von der Klausuranzahl (verhindert Multiplikation mit Klausuranzahl sowie
+    Auslassung von 2.199 prüfungslosen Semestern / 109 Dropouts).
+    """
+    base_dir = Path(data_dir)
+    ein_path = base_dir / 'einschreibungen.csv'
+    if not ein_path.exists():
+        return pr_sem_agg
+
+    ein_df = pd.read_csv(ein_path, usecols=['studierenden_id', 'semester_id', 'fachsemester'])
+    ein_df['studierenden_id'] = ein_df['studierenden_id'].astype(str).str.strip()
+    ein_df['fachsemester'] = pd.to_numeric(ein_df['fachsemester'], errors='coerce').fillna(1).astype(int)
+    ein_df = ein_df.drop_duplicates(subset=['studierenden_id', 'fachsemester']).sort_values(
+        ['studierenden_id', 'fachsemester']
+    ).reset_index(drop=True)
+
+    merged = ein_df.merge(pr_sem_agg, on=['studierenden_id', 'fachsemester'], how='left')
+
+    st_path = base_dir / 'support_teilnahmen.csv'
+    sa_path = base_dir / 'support_angebote.csv'
+    if st_path.exists() and sa_path.exists():
+        st_df = pd.read_csv(st_path)
+        sa_df = pd.read_csv(sa_path, usecols=['angebot_id', 'typ'])
+        if not st_df.empty:
+            st_df['studierenden_id'] = st_df['studierenden_id'].astype(str).str.strip()
+            st_typed = st_df.merge(sa_df, on='angebot_id', how='left')
+            st_counts = (
+                st_typed.groupby(['studierenden_id', 'semester_id', 'typ'])
+                .size()
+                .unstack(fill_value=0)
+                .reset_index()
+            )
+            for t_name, col_out in [
+                ('fachlich', '_true_supp_fach'),
+                ('ueberfachlich', '_true_supp_uebf'),
+                ('psychosozial', '_true_supp_psych'),
+            ]:
+                st_counts[col_out] = st_counts[t_name] if t_name in st_counts.columns else 0
+            merged = merged.merge(
+                st_counts[['studierenden_id', 'semester_id', '_true_supp_fach', '_true_supp_uebf', '_true_supp_psych']],
+                on=['studierenden_id', 'semester_id'],
+                how='left',
+            )
+            merged['support_glz_fachlich'] = merged['_true_supp_fach'].fillna(0).astype(float)
+            merged['support_glz_ueberfachlich'] = merged['_true_supp_uebf'].fillna(0).astype(float)
+            merged['support_glz_psychosozial'] = merged['_true_supp_psych'].fillna(0).astype(float)
+            merged = merged.drop(columns=['_true_supp_fach', '_true_supp_uebf', '_true_supp_psych'])
+        else:
+            for sc in ('support_glz_fachlich', 'support_glz_ueberfachlich', 'support_glz_psychosozial'):
+                if sc in merged.columns:
+                    merged[sc] = 0.0
+
+    zero_fill_cols = [
+        'sem_cp', 'sem_cp_attempted', 'sem_fails',
+        'cp_earned', 'is_fail', 'n_zweitversuche', 'n_drittversuche',
+        'max_versuch', 'mean_schwierigkeit',
+        'support_glz_fachlich', 'support_glz_ueberfachlich', 'support_glz_psychosozial',
+        'hidden_overload',
+    ]
+    for zc in zero_fill_cols:
+        if zc in merged.columns:
+            merged[zc] = merged[zc].fillna(0.0)
+
+    init_cols = [c for c in ['studierenden_id', 'motivation_initial', 'soziale_integration_initial', 'hidden_erwartete_note_initial'] if c in df_abschluesse.columns]
+    if len(init_cols) > 1:
+        merged = merged.merge(df_abschluesse[init_cols], on='studierenden_id', how='left')
+
+    for h_col, init_col, fallback in [
+        ('hidden_motivation', 'motivation_initial', 0.5),
+        ('hidden_soziale_integration', 'soziale_integration_initial', 0.5),
+        ('hidden_erwartete_note', 'hidden_erwartete_note_initial', 3.0),
+    ]:
+        if h_col in merged.columns:
+            merged[h_col] = merged.groupby('studierenden_id')[h_col].ffill()
+            if init_col in merged.columns:
+                merged[h_col] = merged[h_col].fillna(merged[init_col])
+            merged[h_col] = merged[h_col].fillna(fallback)
+
+    for drop_init in ('motivation_initial', 'soziale_integration_initial', 'hidden_erwartete_note_initial'):
+        if drop_init in merged.columns:
+            merged = merged.drop(columns=[drop_init])
+
+    return merged.drop(columns=['semester_id']).sort_values(['studierenden_id', 'fachsemester']).reset_index(drop=True)
+
 
 def _resolve_modes(mode: str = 'standard',
                    gradeblind: bool = False,
@@ -156,43 +270,55 @@ def build_semester_sequence_tensor(
         agg_dict['hidden_overload'] = ('hidden_overload', 'mean')
 
     sem_agg = df_pruefungen.groupby(['studierenden_id', 'fachsemester']).agg(**agg_dict).reset_index().sort_values(['studierenden_id', 'fachsemester']).reset_index(drop=True)
+    sem_agg = _merge_enrolled_semesters_and_support(data_dir, df_abschluesse, sem_agg)
+    stg_lookup = df_abschluesse.set_index('studierenden_id')['stg_name']
+    cp_soll_sem = _map_cp_per_semester(sem_agg['studierenden_id'].map(stg_lookup))
 
     sem_agg['cum_cp'] = sem_agg.groupby('studierenden_id')['sem_cp'].cumsum()
     sem_agg['cum_cp_vorher'] = sem_agg.groupby('studierenden_id')['cum_cp'].shift(1).fillna(0.0)
     sem_agg['cum_fails'] = sem_agg.groupby('studierenden_id')['sem_fails'].cumsum()
-    sem_agg['cum_fails_vorher'] = sem_agg.groupby('studierenden_id')['sem_fails'].shift(1).fillna(0.0)
+    sem_agg['cum_fails_vorher'] = sem_agg.groupby('studierenden_id')['cum_fails'].shift(1).fillna(0.0)
     sem_agg['fails_prev'] = sem_agg.groupby('studierenden_id')['sem_fails'].shift(1).fillna(0.0)
     sem_agg['delta_cp_prev'] = sem_agg.groupby('studierenden_id')['sem_cp'].shift(1).fillna(0.0)
 
-    sem_agg['gpa_clean'] = sem_agg['sem_gpa'].fillna(3.0)
+    sem_agg['gpa_clean'] = sem_agg.groupby('studierenden_id')['sem_gpa'].ffill().fillna(3.0)
     sem_agg['gpa_prev'] = sem_agg.groupby('studierenden_id')['gpa_clean'].shift(1).fillna(3.0)
-    sem_agg['gpa_cum'] = sem_agg.groupby('studierenden_id')['gpa_clean'].expanding().mean().reset_index(drop=True)
+    sem_agg['gpa_cum'] = sem_agg.groupby('studierenden_id')['gpa_clean'].expanding().mean().reset_index(level=0, drop=True)
     sem_agg['gpa_cum_vorher'] = sem_agg.groupby('studierenden_id')['gpa_cum'].shift(1).fillna(3.0)
     sem_agg['is_first_semester'] = (sem_agg['fachsemester'] == 1).astype(float)
 
     sem_agg['fach_supp_count'] = sem_agg['support_glz_fachlich']
     sem_agg['uebf_supp_count'] = sem_agg['support_glz_ueberfachlich']
     sem_agg['psych_supp_count'] = sem_agg['support_glz_psychosozial']
-    sem_agg['cp_rueckstand_vorher'] = np.maximum(0.0, (sem_agg['fachsemester'] - 1) * 30.0 - sem_agg['cum_cp_vorher'])
+    sem_agg['cp_rueckstand_vorher'] = np.maximum(0.0, (sem_agg['fachsemester'] - 1) * cp_soll_sem - sem_agg['cum_cp_vorher'])
 
     if 'hidden_motivation' in sem_agg.columns:
-        sem_agg['hidden_motivation_prev'] = sem_agg.groupby('studierenden_id')['hidden_motivation'].shift(1).fillna(0.5)
-        sem_agg['hidden_soziale_integration_prev'] = sem_agg.groupby('studierenden_id')['hidden_soziale_integration'].shift(1).fillna(0.5)
-        sem_agg['hidden_erwartete_note_prev'] = sem_agg.groupby('studierenden_id')['hidden_erwartete_note'].shift(1).fillna(3.0)
+        init_map = df_abschluesse.set_index('studierenden_id')
+        sem_agg['hidden_motivation_prev'] = sem_agg.groupby('studierenden_id')['hidden_motivation'].shift(1)
+        if 'motivation_initial' in init_map.columns:
+            sem_agg['hidden_motivation_prev'] = sem_agg['hidden_motivation_prev'].fillna(sem_agg['studierenden_id'].map(init_map['motivation_initial']))
+        sem_agg['hidden_motivation_prev'] = sem_agg['hidden_motivation_prev'].fillna(0.5)
+
+        sem_agg['hidden_soziale_integration_prev'] = sem_agg.groupby('studierenden_id')['hidden_soziale_integration'].shift(1)
+        if 'soziale_integration_initial' in init_map.columns:
+            sem_agg['hidden_soziale_integration_prev'] = sem_agg['hidden_soziale_integration_prev'].fillna(sem_agg['studierenden_id'].map(init_map['soziale_integration_initial']))
+        sem_agg['hidden_soziale_integration_prev'] = sem_agg['hidden_soziale_integration_prev'].fillna(0.5)
+
+        sem_agg['hidden_erwartete_note_prev'] = sem_agg['hidden_erwartete_note'].fillna(3.0)
         sem_agg['hidden_overload_prev'] = sem_agg.groupby('studierenden_id')['hidden_overload'].shift(1).fillna(0.0)
 
     if inside_view:
         feature_names: List[str] = [
             'hzb_note',
-            'stg_Informatik', 'stg_BWL', 'stg_Maschinenbau', 'stg_Psychologie', 'stg_Soziale_Arbeit',
+            'stg_BWL', 'stg_Maschinenbau', 'stg_Psychologie', 'stg_Soziale_Arbeit',
             'erwerbstaetigkeit_std',
             'fach_supp_count', 'uebf_supp_count', 'psych_supp_count',
             'hidden_motivation_prev',
             'hidden_soziale_integration_prev',
-            'hidden_erwartete_note_prev',
-            'hidden_overload_prev',
-            'hidden_zeit_puffer'
         ]
+        if not gradeblind:
+            feature_names.append('hidden_erwartete_note_prev')
+        feature_names.extend(['hidden_overload_prev', 'hidden_zeit_puffer'])
     else:
         feature_names: List[str] = [
             'hzb_note',
@@ -222,7 +348,10 @@ def build_semester_sequence_tensor(
             feature_names.extend([
                 'hidden_motivation_prev',
                 'hidden_soziale_integration_prev',
-                'hidden_erwartete_note_prev',
+            ])
+            if not gradeblind:
+                feature_names.append('hidden_erwartete_note_prev')
+            feature_names.extend([
                 'hidden_overload_prev',
                 'hidden_zeit_puffer'
             ])
@@ -375,25 +504,43 @@ def build_exam_sequence_tensor(
     df_pruefungen['fails_prev_exam'] = df_pruefungen.groupby('studierenden_id')['is_fail'].shift(1).fillna(0)
     df_pruefungen['cp_earned_prev_exam'] = df_pruefungen.groupby('studierenden_id')['cp_earned'].shift(1).fillna(0.0)
     df_pruefungen['note_prev_exam'] = df_pruefungen.groupby('studierenden_id')['note_clean'].shift(1).fillna(3.0)
-    
-    # Note: fails_cum, cp_cum, gpa_cum are ONLY used in temporal='cum' mode. 
-    # They are inclusive of the current exam, which is technically leakage, 
-    # but since temporal='cum' represents 'history up to and including now', this is a design choice.
-    df_pruefungen['cp_cum_prev'] = df_pruefungen.groupby('studierenden_id')['cp_earned'].cumsum().groupby(df_pruefungen['studierenden_id']).shift(1).fillna(0.0)
-    df_pruefungen['cp_rueckstand'] = np.maximum(0.0, (df_pruefungen['fachsemester'] - 1) * 30.0 - df_pruefungen['cp_cum_prev'])
+    df_pruefungen['fails_cum_prev'] = df_pruefungen.groupby('studierenden_id')['fails_cum'].shift(1).fillna(0.0)
+    df_pruefungen['cp_cum_prev'] = df_pruefungen.groupby('studierenden_id')['cp_cum'].shift(1).fillna(0.0)
+    df_pruefungen['gpa_cum_prev'] = df_pruefungen.groupby('studierenden_id')['gpa_cum'].shift(1).fillna(3.0)
+
+    stg_lookup_ex = df_abschluesse.set_index('studierenden_id')['stg_name']
+    cp_soll_ex = _map_cp_per_semester(df_pruefungen['studierenden_id'].map(stg_lookup_ex))
+    df_pruefungen['cp_rueckstand'] = np.maximum(0.0, (df_pruefungen['fachsemester'] - 1) * cp_soll_ex - df_pruefungen['cp_cum_prev'])
+
+    if 'hidden_motivation' in df_pruefungen.columns:
+        init_map_ex = df_abschluesse.set_index('studierenden_id')
+        df_pruefungen['hidden_motivation_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_motivation'].shift(1)
+        if 'motivation_initial' in init_map_ex.columns:
+            df_pruefungen['hidden_motivation_prev'] = df_pruefungen['hidden_motivation_prev'].fillna(df_pruefungen['studierenden_id'].map(init_map_ex['motivation_initial']))
+        df_pruefungen['hidden_motivation_prev'] = df_pruefungen['hidden_motivation_prev'].fillna(0.5)
+
+        df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_soziale_integration'].shift(1)
+        if 'soziale_integration_initial' in init_map_ex.columns:
+            df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen['hidden_soziale_integration_prev'].fillna(df_pruefungen['studierenden_id'].map(init_map_ex['soziale_integration_initial']))
+        df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen['hidden_soziale_integration_prev'].fillna(0.5)
+
+        df_pruefungen['hidden_erwartete_note_prev'] = df_pruefungen['hidden_erwartete_note'].fillna(3.0)
+        df_pruefungen['hidden_overload_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_overload'].shift(1).fillna(0.0)
 
     if inside_view:
         feature_names: List[str] = [
             'hzb_note',
-            'stg_Informatik', 'stg_BWL', 'stg_Maschinenbau', 'stg_Psychologie', 'stg_Soziale_Arbeit',
+            'stg_BWL', 'stg_Maschinenbau', 'stg_Psychologie', 'stg_Soziale_Arbeit',
             'erwerbstaetigkeit_std',
             'fachsemester', 'versuch', 'cp_value', 'schwierigkeit',
             'support_vorher_fachlich', 'support_glz_fachlich',
             'support_vorher_ueberfachlich', 'support_glz_ueberfachlich',
             'support_vorher_psychosozial', 'support_glz_psychosozial',
-            'hidden_motivation', 'hidden_soziale_integration', 'hidden_erwartete_note',
-            'hidden_overload', 'hidden_zeit_puffer'
+            'hidden_motivation_prev', 'hidden_soziale_integration_prev',
         ]
+        if not gradeblind:
+            feature_names.append('hidden_erwartete_note_prev')
+        feature_names.extend(['hidden_overload_prev', 'hidden_zeit_puffer'])
     else:
         feature_names: List[str] = [
             'hzb_note',
@@ -410,9 +557,9 @@ def build_exam_sequence_tensor(
 
         if not blind:
             if temporal == 'cum':
-                feature_names.extend(['fails_cum', 'cp_cum', 'cp_rueckstand'])
+                feature_names.extend(['fails_cum_prev', 'cp_cum_prev', 'cp_rueckstand'])
                 if not gradeblind:
-                    feature_names.append('gpa_cum')
+                    feature_names.append('gpa_cum_prev')
             else:
                 feature_names.extend(['fails_prev_exam', 'cp_earned_prev_exam', 'cp_rueckstand'])
                 if not gradeblind:
@@ -426,8 +573,10 @@ def build_exam_sequence_tensor(
             feature_names.extend(['support_vorher_psychosozial', 'support_glz_psychosozial'])
 
         if oracle:
-            feature_names.extend(['hidden_motivation', 'hidden_soziale_integration', 'hidden_erwartete_note',
-                                  'hidden_overload', 'hidden_zeit_puffer'])
+            feature_names.extend(['hidden_motivation_prev', 'hidden_soziale_integration_prev'])
+            if not gradeblind:
+                feature_names.append('hidden_erwartete_note_prev')
+            feature_names.extend(['hidden_overload_prev', 'hidden_zeit_puffer'])
 
     feature_indices: Dict[str, Optional[int]] = {
         'fach_glz': feature_names.index('support_glz_fachlich') if 'support_glz_fachlich' in feature_names else None,
@@ -491,11 +640,11 @@ def build_exam_sequence_tensor(
 
     if not blind and not inside_view:
         if temporal == 'cum':
-            X_seq[v_i, v_k, feature_names.index('fails_cum')] = df_pruefungen.loc[mask, 'fails_cum'].values
-            X_seq[v_i, v_k, feature_names.index('cp_cum')] = df_pruefungen.loc[mask, 'cp_cum'].values
+            X_seq[v_i, v_k, feature_names.index('fails_cum_prev')] = df_pruefungen.loc[mask, 'fails_cum_prev'].values
+            X_seq[v_i, v_k, feature_names.index('cp_cum_prev')] = df_pruefungen.loc[mask, 'cp_cum_prev'].values
             X_seq[v_i, v_k, feature_names.index('cp_rueckstand')] = df_pruefungen.loc[mask, 'cp_rueckstand'].values
             if not gradeblind:
-                X_seq[v_i, v_k, feature_names.index('gpa_cum')] = df_pruefungen.loc[mask, 'gpa_cum'].values
+                X_seq[v_i, v_k, feature_names.index('gpa_cum_prev')] = df_pruefungen.loc[mask, 'gpa_cum_prev'].values
         else:
             X_seq[v_i, v_k, feature_names.index('fails_prev_exam')] = df_pruefungen.loc[mask, 'fails_prev_exam'].values
             X_seq[v_i, v_k, feature_names.index('cp_earned_prev_exam')] = df_pruefungen.loc[mask, 'cp_earned_prev_exam'].values
@@ -517,17 +666,17 @@ def build_exam_sequence_tensor(
     if 'support_glz_psychosozial' in feature_names:
         X_seq[v_i, v_k, feature_names.index('support_glz_psychosozial')] = df_pruefungen.loc[mask, 'support_glz_psychosozial'].values
 
-    if oracle and 'hidden_motivation' in df_pruefungen.columns:
-        if 'hidden_motivation' in feature_names:
-            X_seq[v_i, v_k, feature_names.index('hidden_motivation')] = df_pruefungen.loc[mask, 'hidden_motivation'].fillna(0.5).values
-        if 'hidden_soziale_integration' in feature_names:
-            X_seq[v_i, v_k, feature_names.index('hidden_soziale_integration')] = df_pruefungen.loc[mask, 'hidden_soziale_integration'].fillna(0.5).values
-        if 'hidden_erwartete_note' in feature_names:
-            X_seq[v_i, v_k, feature_names.index('hidden_erwartete_note')] = df_pruefungen.loc[mask, 'hidden_erwartete_note'].fillna(3.0).values
-        if 'hidden_overload' in feature_names:
-            X_seq[v_i, v_k, feature_names.index('hidden_overload')] = df_pruefungen.loc[mask, 'hidden_overload'].fillna(0.0).values
+    if oracle and 'hidden_motivation_prev' in df_pruefungen.columns:
+        if 'hidden_motivation_prev' in feature_names:
+            X_seq[v_i, v_k, feature_names.index('hidden_motivation_prev')] = df_pruefungen.loc[mask, 'hidden_motivation_prev'].values
+        if 'hidden_soziale_integration_prev' in feature_names:
+            X_seq[v_i, v_k, feature_names.index('hidden_soziale_integration_prev')] = df_pruefungen.loc[mask, 'hidden_soziale_integration_prev'].values
+        if 'hidden_erwartete_note_prev' in feature_names:
+            X_seq[v_i, v_k, feature_names.index('hidden_erwartete_note_prev')] = df_pruefungen.loc[mask, 'hidden_erwartete_note_prev'].values
+        if 'hidden_overload_prev' in feature_names:
+            X_seq[v_i, v_k, feature_names.index('hidden_overload_prev')] = df_pruefungen.loc[mask, 'hidden_overload_prev'].values
         if 'hidden_zeit_puffer' in feature_names:
-            X_seq[v_i, v_k, feature_names.index('hidden_zeit_puffer')] = df_pruefungen.loc[mask, 'hidden_zeit_puffer'].fillna(60.0).values
+            X_seq[v_i, v_k, feature_names.index('hidden_zeit_puffer')] = df_abschluesse.loc[v_i, 'hidden_zeit_puffer'].fillna(60.0).values
 
     # 3. Targets zuweisen
     df_abschluesse['is_dropout'] = df_abschluesse['status'].str.strip().str.lower().isin(['abgebrochen', 'exmatrikuliert', 'zeitueberschreitung']).astype(int)
@@ -596,12 +745,18 @@ def build_semester_panel_df(
         'schwierigkeit': 'mean_schwierigkeit',
     }).sort_values(['studierenden_id', 'fachsemester']).reset_index(drop=True)
 
+    pr_sem = _merge_enrolled_semesters_and_support(data_dir, df_abschluesse, pr_sem)
+    stg_lookup_p = df_abschluesse.set_index('studierenden_id')['stg_name']
+    cp_soll_p = _map_cp_per_semester(pr_sem['studierenden_id'].map(stg_lookup_p))
+
     pr_sem['t_start'] = pr_sem['fachsemester'] - 1
     pr_sem['t_stop'] = pr_sem['fachsemester']
 
     pr_sem['cum_cp'] = pr_sem.groupby('studierenden_id')['cp_earned'].cumsum()
     pr_sem['cum_fails'] = pr_sem.groupby('studierenden_id')['is_fail'].cumsum()
-    pr_sem['note_clean'] = pr_sem['note'].fillna(3.0)
+    pr_sem['note_clean'] = pr_sem.groupby('studierenden_id')['note'].ffill().fillna(3.0)
+    pr_sem['gpa_cum'] = pr_sem.groupby('studierenden_id')['note_clean'].expanding().mean().reset_index(level=0, drop=True)
+    pr_sem['gpa_cum_vorher'] = pr_sem.groupby('studierenden_id')['gpa_cum'].shift(1).fillna(3.0)
 
     pr_sem['cum_cp_vorher'] = pr_sem.groupby('studierenden_id')['cum_cp'].shift(1).fillna(0.0)
     pr_sem['cum_fails_vorher'] = pr_sem.groupby('studierenden_id')['cum_fails'].shift(1).fillna(0.0)
@@ -609,7 +764,7 @@ def build_semester_panel_df(
     pr_sem['delta_cp_prev'] = pr_sem.groupby('studierenden_id')['cp_earned'].shift(1).fillna(0.0)
     pr_sem['gpa_prev'] = pr_sem.groupby('studierenden_id')['note_clean'].shift(1).fillna(3.0)
     pr_sem['is_first_semester'] = (pr_sem['fachsemester'] == 1).astype(float)
-    pr_sem['cp_rueckstand'] = np.maximum(0.0, (pr_sem['fachsemester'] - 1) * 30.0 - pr_sem['cum_cp_vorher'])
+    pr_sem['cp_rueckstand'] = np.maximum(0.0, (pr_sem['fachsemester'] - 1) * cp_soll_p - pr_sem['cum_cp_vorher'])
 
     pr_sem['fach_supp_count'] = pr_sem['support_glz_fachlich']
     pr_sem['uebf_supp_count'] = pr_sem['support_glz_ueberfachlich']
@@ -667,7 +822,10 @@ def build_semester_panel_df(
             feature_cols.extend([
                 'hidden_motivation_prev',
                 'hidden_soziale_integration_prev',
-                'hidden_erwartete_note_prev',
+            ])
+            if not gradeblind:
+                feature_cols.append('hidden_erwartete_note_prev')
+            feature_cols.extend([
                 'hidden_overload_prev',
                 'hidden_zeit_puffer_static'
             ])
@@ -680,14 +838,16 @@ def build_semester_panel_df(
 
         if not blind:
             if temporal == 'cum':
-                feature_cols.extend(['cum_fails', 'cum_cp', 'cp_rueckstand'])
+                feature_cols.extend(['cum_fails_vorher', 'cum_cp_vorher', 'cp_rueckstand'])
+                if not gradeblind:
+                    feature_cols.append('gpa_cum_vorher')
             else:
                 feature_cols.extend(['fails_prev', 'delta_cp_prev', 'cp_rueckstand'])
+                if not gradeblind:
+                    feature_cols.append('gpa_prev')
             feature_cols.extend(['n_zweitversuche', 'n_drittversuche', 'max_versuch'])
             if not realistic:
                 feature_cols.append('mean_schwierigkeit')
-            if not gradeblind:
-                feature_cols.append('gpa_prev')
             feature_cols.append('is_first_semester')
 
         feature_cols.extend(['fach_supp_count', 'uebf_supp_count'])
@@ -698,7 +858,10 @@ def build_semester_panel_df(
             feature_cols.extend([
                 'hidden_motivation_prev',
                 'hidden_soziale_integration_prev',
-                'hidden_erwartete_note_prev',
+            ])
+            if not gradeblind:
+                feature_cols.append('hidden_erwartete_note_prev')
+            feature_cols.extend([
                 'hidden_overload_prev',
                 'hidden_zeit_puffer_static'
             ])
@@ -751,11 +914,29 @@ def build_exam_panel_df(
     df_pruefungen['fails_prev'] = df_pruefungen.groupby('studierenden_id')['is_fail'].shift(1).fillna(0)
     df_pruefungen['delta_cp_prev'] = df_pruefungen.groupby('studierenden_id')['cp_earned'].shift(1).fillna(0.0)
     df_pruefungen['gpa_prev'] = df_pruefungen.groupby('studierenden_id')['note_clean'].shift(1).fillna(3.0)
-    # Note: fails_cum, cp_cum, gpa_cum are inclusive of the current exam which is technically 
-    # leakage, but since temporal='cum' represents history up to and including now, this is a design choice.
-    df_pruefungen['cp_cum_prev'] = df_pruefungen.groupby('studierenden_id')['cp_earned'].cumsum().groupby(df_pruefungen['studierenden_id']).shift(1).fillna(0.0)
-    df_pruefungen['cp_rueckstand'] = np.maximum(0.0, (df_pruefungen['fachsemester'] - 1) * 30.0 - df_pruefungen['cp_cum_prev'])
+    df_pruefungen['fails_cum_prev'] = df_pruefungen.groupby('studierenden_id')['fails_cum'].shift(1).fillna(0.0)
+    df_pruefungen['cp_cum_prev'] = df_pruefungen.groupby('studierenden_id')['cp_cum'].shift(1).fillna(0.0)
+    df_pruefungen['gpa_cum_prev'] = df_pruefungen.groupby('studierenden_id')['gpa_cum'].shift(1).fillna(3.0)
+
+    stg_lookup_ep = df_abschluesse.set_index('studierenden_id')['stg_name']
+    cp_soll_ep = _map_cp_per_semester(df_pruefungen['studierenden_id'].map(stg_lookup_ep))
+    df_pruefungen['cp_rueckstand'] = np.maximum(0.0, (df_pruefungen['fachsemester'] - 1) * cp_soll_ep - df_pruefungen['cp_cum_prev'])
     df_pruefungen['cp_value'] = df_pruefungen['cp']
+
+    if 'hidden_motivation' in df_pruefungen.columns:
+        init_map_ep = df_abschluesse.set_index('studierenden_id')
+        df_pruefungen['hidden_motivation_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_motivation'].shift(1)
+        if 'motivation_initial' in init_map_ep.columns:
+            df_pruefungen['hidden_motivation_prev'] = df_pruefungen['hidden_motivation_prev'].fillna(df_pruefungen['studierenden_id'].map(init_map_ep['motivation_initial']))
+        df_pruefungen['hidden_motivation_prev'] = df_pruefungen['hidden_motivation_prev'].fillna(0.5)
+
+        df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_soziale_integration'].shift(1)
+        if 'soziale_integration_initial' in init_map_ep.columns:
+            df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen['hidden_soziale_integration_prev'].fillna(df_pruefungen['studierenden_id'].map(init_map_ep['soziale_integration_initial']))
+        df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen['hidden_soziale_integration_prev'].fillna(0.5)
+
+        df_pruefungen['hidden_erwartete_note_prev'] = df_pruefungen['hidden_erwartete_note'].fillna(3.0)
+        df_pruefungen['hidden_overload_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_overload'].shift(1).fillna(0.0)
 
     df_abschluesse['is_dropout'] = df_abschluesse['status'].str.strip().str.lower().isin(
         ['abgebrochen', 'exmatrikuliert', 'zeitueberschreitung']
@@ -782,12 +963,11 @@ def build_exam_panel_df(
         feature_cols.extend(['support_vorher_fachlich', 'support_glz_fachlich',
                              'support_vorher_ueberfachlich', 'support_glz_ueberfachlich',
                              'support_vorher_psychosozial', 'support_glz_psychosozial'])
-        if 'hidden_motivation' in panel_df.columns:
-            feature_cols.extend(['hidden_motivation', 'hidden_soziale_integration', 'hidden_erwartete_note', 'hidden_overload', 'hidden_zeit_puffer'])
-            panel_df['hidden_motivation'] = panel_df['hidden_motivation'].fillna(0.5)
-            panel_df['hidden_soziale_integration'] = panel_df['hidden_soziale_integration'].fillna(0.5)
-            panel_df['hidden_erwartete_note'] = panel_df['hidden_erwartete_note'].fillna(3.0)
-            panel_df['hidden_overload'] = panel_df['hidden_overload'].fillna(0.0)
+        if 'hidden_motivation_prev' in panel_df.columns:
+            feature_cols.extend(['hidden_motivation_prev', 'hidden_soziale_integration_prev'])
+            if not gradeblind:
+                feature_cols.append('hidden_erwartete_note_prev')
+            feature_cols.extend(['hidden_overload_prev', 'hidden_zeit_puffer'])
             panel_df['hidden_zeit_puffer'] = panel_df['hidden_zeit_puffer'].fillna(60.0)
     else:
         feature_cols: List[str] = ['hzb_note', 'hzb_typ_ord'] + [f"stg_{s.replace(' ', '_')}" for s in STUDIENGAENGE_LIST[1:]]
@@ -799,9 +979,9 @@ def build_exam_panel_df(
 
         if not blind:
             if temporal == 'cum':
-                feature_cols.extend(['fails_cum', 'cp_cum', 'cp_rueckstand'])
+                feature_cols.extend(['fails_cum_prev', 'cp_cum_prev', 'cp_rueckstand'])
                 if not gradeblind:
-                    feature_cols.append('gpa_cum')
+                    feature_cols.append('gpa_cum_prev')
             else:
                 feature_cols.extend(['fails_prev', 'delta_cp_prev', 'cp_rueckstand'])
                 if not gradeblind:
@@ -812,13 +992,11 @@ def build_exam_panel_df(
         if not realistic:
             feature_cols.extend(['support_vorher_psychosozial', 'support_glz_psychosozial'])
 
-        if oracle and 'hidden_motivation' in panel_df.columns:
-            # hidden_zeit_puffer kommt aus df_pruefungen (identisch pro Student), nicht aus dem Merge
-            feature_cols.extend(['hidden_motivation', 'hidden_soziale_integration', 'hidden_erwartete_note', 'hidden_overload', 'hidden_zeit_puffer'])
-            panel_df['hidden_motivation'] = panel_df['hidden_motivation'].fillna(0.5)
-            panel_df['hidden_soziale_integration'] = panel_df['hidden_soziale_integration'].fillna(0.5)
-            panel_df['hidden_erwartete_note'] = panel_df['hidden_erwartete_note'].fillna(3.0)
-            panel_df['hidden_overload'] = panel_df['hidden_overload'].fillna(0.0)
+        if oracle and 'hidden_motivation_prev' in panel_df.columns:
+            feature_cols.extend(['hidden_motivation_prev', 'hidden_soziale_integration_prev'])
+            if not gradeblind:
+                feature_cols.append('hidden_erwartete_note_prev')
+            feature_cols.extend(['hidden_overload_prev', 'hidden_zeit_puffer'])
             panel_df['hidden_zeit_puffer'] = panel_df['hidden_zeit_puffer'].fillna(60.0)
         panel_df['hidden_zeit_puffer'] = panel_df['hidden_zeit_puffer'].fillna(60.0)
     feature_indices = {
@@ -843,6 +1021,7 @@ def build_landmark_dataset(
     target: str = 'dropout',
     target_type: str = 'binary',
     graduates_only: bool = False,
+    strict_after_t0: bool = False,
     gradeblind: bool = False,
     blind: bool = False,
     oracle: bool = False,
@@ -851,14 +1030,22 @@ def build_landmark_dataset(
     backend: str = 'duckdb'
 ) -> Tuple[pd.DataFrame, List[str], str, Dict[str, Optional[str]]]:
     """
-    Erstellt ein statisches Landmark-Dataset mit Aggregaten bis Semester T0 (Default: 2).
+    Erstellt ein statisches Landmark-Dataset mit Aggregaten bis Semester T0 (Default: 2;
+    für T0=0 reine Immatrikulations-Stammdaten vor Semester 1).
+    Wenn `strict_after_t0=True`, werden nur zu Beginn von Semester `t0 + 1` noch aktive
+    Studierende (`studiendauer_semester > t0`) eingeschlossen.
     """
     gradeblind, blind, oracle, realistic, inside_view = _resolve_modes(
         mode, gradeblind, blind, oracle, realistic, inside_view
     )
     df_abschluesse, df_pruefungen = _load_raw_data(data_dir)
 
-    df_valid = df_abschluesse[df_abschluesse['studiendauer_semester'] >= t0].copy()
+    if t0 <= 0:
+        df_valid = df_abschluesse.copy()
+    elif strict_after_t0:
+        df_valid = df_abschluesse[df_abschluesse['studiendauer_semester'] > t0].copy()
+    else:
+        df_valid = df_abschluesse[df_abschluesse['studiendauer_semester'] >= t0].copy()
     if graduates_only:
         df_valid = df_valid[df_valid['status'].str.strip().str.lower().isin(
             ['abgeschlossen', 'absolviert', 'abschluss', 'bestanden', 'erfolgreich']
@@ -935,37 +1122,50 @@ def build_landmark_dataset(
     if inside_view:
         feature_cols: List[str] = ['hzb_note'] + [f"stg_{s.replace(' ', '_')}" for s in STUDIENGAENGE_LIST]
         feature_cols.extend(['erwerbstaetigkeit_std'])
-        feature_cols.extend(['fach_supp_s1s2', 'uebf_supp_s1s2', 'psych_supp_s1s2'])
-        feature_cols.extend([
-            'hidden_motivation_s1s2',
-            'hidden_soziale_integration_s1s2',
-            'hidden_erwartete_note_s1s2',
-            'hidden_overload_s1s2',
-            'hidden_zeit_puffer'
-        ])
+        if t0 > 0:
+            feature_cols.extend(['fach_supp_s1s2', 'uebf_supp_s1s2', 'psych_supp_s1s2'])
+            feature_cols.extend(['hidden_motivation_s1s2', 'hidden_soziale_integration_s1s2'])
+            if not gradeblind:
+                feature_cols.append('hidden_erwartete_note_s1s2')
+            feature_cols.extend(['hidden_overload_s1s2', 'hidden_zeit_puffer'])
+        else:
+            for c_init in ('motivation_initial', 'soziale_integration_initial'):
+                if c_init in df_lm.columns:
+                    feature_cols.append(c_init)
+            if not gradeblind and 'hidden_erwartete_note_initial' in df_lm.columns:
+                feature_cols.append('hidden_erwartete_note_initial')
+            if 'hidden_zeit_puffer' in df_lm.columns:
+                feature_cols.append('hidden_zeit_puffer')
     else:
         feature_cols: List[str] = ['hzb_note', 'hzb_typ_ord'] + [f"stg_{s.replace(' ', '_')}" for s in STUDIENGAENGE_LIST]
 
         if not realistic:
             feature_cols.extend(['migrationshintergrund', 'erstakademiker', 'erwerbstaetigkeit_std'])
 
-        if not blind:
+        if t0 > 0 and not blind:
             feature_cols.extend(['cp_s1s2', 'fails_s1s2'])
             if not gradeblind:
                 feature_cols.append('gpa_s1s2')
 
-        feature_cols.extend(['fach_supp_s1s2', 'uebf_supp_s1s2'])
-        if not realistic:
-            feature_cols.append('psych_supp_s1s2')
+        if t0 > 0:
+            feature_cols.extend(['fach_supp_s1s2', 'uebf_supp_s1s2'])
+            if not realistic:
+                feature_cols.append('psych_supp_s1s2')
 
         if oracle:
-            feature_cols.extend([
-                'hidden_motivation_s1s2',
-                'hidden_soziale_integration_s1s2',
-                'hidden_erwartete_note_s1s2',
-                'hidden_overload_s1s2',
-                'hidden_zeit_puffer'
-            ])
+            if t0 > 0:
+                feature_cols.extend(['hidden_motivation_s1s2', 'hidden_soziale_integration_s1s2'])
+                if not gradeblind:
+                    feature_cols.append('hidden_erwartete_note_s1s2')
+                feature_cols.extend(['hidden_overload_s1s2', 'hidden_zeit_puffer'])
+            else:
+                for c_init in ('motivation_initial', 'soziale_integration_initial'):
+                    if c_init in df_lm.columns:
+                        feature_cols.append(c_init)
+                if not gradeblind and 'hidden_erwartete_note_initial' in df_lm.columns:
+                    feature_cols.append('hidden_erwartete_note_initial')
+                if 'hidden_zeit_puffer' in df_lm.columns:
+                    feature_cols.append('hidden_zeit_puffer')
 
     feature_indices = {
         'fach_supp': 'fach_supp_s1s2',
@@ -1036,6 +1236,8 @@ def prepare_next_exam_dataset(
             ('hidden_erwartete_note', 3.0),
             ('hidden_overload', 0.0),
         ]:
+            if gradeblind and h_col == 'hidden_erwartete_note':
+                continue
             if h_col in df_pr.columns:
                 df_pr[h_col] = df_pr[h_col].fillna(default_val)
                 hist_feats.append(h_col)
@@ -1113,6 +1315,55 @@ def split_student_ids(
     else:
         tr_ids, temp_ids = train_test_split(unique_studis, test_size=test_size, random_state=seed)
         va_ids, te_ids = train_test_split(temp_ids, test_size=val_ratio_of_temp, random_state=seed)
+    return tr_ids, va_ids, te_ids
+
+
+def get_canonical_student_splits(
+    data_dir: Union[str, Path],
+    seed: int = 42,
+    save_json: bool = False,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Liefert den global kanonischen, leckagefreien 70/15/15 Studierenden-Split über die
+    GESAMTE Kohorte eines Datenordners (vor jeglicher Landmark- oder Absolventen-Filterung).
+    """
+    import json
+
+    base_path = Path(data_dir).resolve()
+    cache_key = (str(base_path), int(seed))
+    if cache_key in _CANONICAL_SPLIT_CACHE:
+        return _CANONICAL_SPLIT_CACHE[cache_key]
+
+    abs_csv = base_path / 'abschluesse.csv'
+    agg_abs_csv = base_path / 'agg_abschluesse.csv'
+    if abs_csv.exists():
+        df_s = pd.read_csv(abs_csv, usecols=['studierenden_id', 'status'])
+    elif agg_abs_csv.exists():
+        df_s = pd.read_csv(agg_abs_csv, usecols=['studierenden_id', 'status'])
+    else:
+        df_s, _ = _load_raw_data(base_path)
+        df_s = df_s[['studierenden_id', 'status']]
+
+    df_s = df_s.drop_duplicates(subset=['studierenden_id']).sort_values('studierenden_id').reset_index(drop=True)
+    stud_ids = df_s['studierenden_id'].values
+    is_drop = df_s['status'].astype(str).str.strip().str.lower().isin(
+        ['abgebrochen', 'exmatrikuliert', 'zeitueberschreitung']
+    ).astype(int).values
+
+    tr_ids, va_ids, te_ids = split_student_ids(stud_ids, seed=seed, stratify=is_drop)
+    _CANONICAL_SPLIT_CACHE[cache_key] = (tr_ids, va_ids, te_ids)
+
+    if save_json:
+        out_json = base_path / f"split_ids_seed{seed}.json"
+        with open(out_json, 'w', encoding='utf-8') as f:
+            json.dump({
+                "seed": int(seed),
+                "n_total": int(len(stud_ids)),
+                "train_ids": [str(x) for x in tr_ids],
+                "val_ids": [str(x) for x in va_ids],
+                "test_ids": [str(x) for x in te_ids],
+            }, f, indent=2)
+
     return tr_ids, va_ids, te_ids
 
 

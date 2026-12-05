@@ -8,8 +8,8 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 from typing import Dict, List, Optional
-from config import CONFIG
-from models import Student
+from deepsupport.data_engine.config import CONFIG
+from deepsupport.simulation.models import Student
 
 def as_dataframe(studierende: List[Student], stammdaten: Dict[str, pd.DataFrame] = None) -> Dict[str, pd.DataFrame]:
     studierende_rows = []
@@ -118,7 +118,7 @@ def _get_git_info() -> Dict[str, Optional[str]]:
     except Exception:
         branch = "unknown"
     try:
-        status_out = subprocess.check_output(["git", "status", "--porcelain"], stderr=subprocess.DEVNULL, timeout=2).decode().strip()
+        status_out = subprocess.check_output(["git", "status", "--porcelain", "src"], stderr=subprocess.DEVNULL, timeout=2).decode().strip()
         is_dirty = len(status_out) > 0
     except Exception:
         is_dirty = None

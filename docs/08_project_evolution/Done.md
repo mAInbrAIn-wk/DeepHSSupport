@@ -13,7 +13,7 @@ tags: [done, changelog, meilensteine, v4.2.5, v5.0]
   - Exakte Ground Truth V5.0: Universum A $= \mathbf{27{,}82\,\%}$ Dropout vs. Universum B $= \mathbf{35{,}47\,\%}$ Dropout ($\text{ARR}_{A \text{ vs. } B} = \mathbf{+7{,}65\,\text{pp}}$, $\text{RR}_{A/B} = \mathbf{0{,}7843}$, $\text{NNT} = 13{,}1$).
 - [x] **34-Schritte-Komplett-Benchmark auf DGP V5.0 (`outputs/S01_baseline_v5/`, `34/34 PASSED`):**
   - Training und Evaluierung aller >25 Modelle über sämtliche 6 Modellfamilien (Keras 3 & PyTorch 2.x + Kausaler Ground-Truth & Policy-Targeting Benchmark) in `220,28 Min.` (Peak RAM `2,83 GB`).
-  - Dokumentation der vollständigen Gegenüberstellung **DGP V4.1 vs. DGP V5.0** in [`modell_gegenueberstellung_v41_vs_v50.md`](docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md).
+  - Dokumentation der vollständigen Gegenüberstellung **DGP V4.1 vs. DGP V5.0** in [`modell_gegenueberstellung_v41_vs_v50.md`](../03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md).
 
 ## 2026-10-17: Post-Refactor Gesamt-Benchmark (V4.2.5), Kausales Policy-Targeting, DGP V5.0 Rollout & 23 Unit-Tests
 - [x] **Methoden- & Numerik-Refactoring (5 Arbeitspakete AP 1 – AP 5):**
@@ -23,7 +23,7 @@ tags: [done, changelog, meilensteine, v4.2.5, v5.0]
   - **AP 4 (Evaluatoren):** Skalen-getreue Konfidenzintervalle im `CausalEvaluator` (Log-Skala für `HR`/`RR` vs. lineare Skala für `ATE`/`ARR`).
   - **AP 5 (Kausaler Ground-Truth Benchmark & KI-Policy-Targeting):** `causal_ground_truth_benchmark.py` und Bericht `causal_ground_truth_benchmark.md` (Nachweis von $2{,}39\times$ mehr verhinderten Studienabbrüchen durch KI-gestütztes Targeting gegenüber Gießkannen-Allokation).
 - [x] **Vollständiger Post-Refactor Gesamt-Benchmark (`V4.2.5`, 34 Schritte):**
-  - Alle >25 Modelle über sämtliche 6 Modellfamilien auf `S01_baseline` neu trainiert und in [`modell_gegenueberstellung_gesamt_v425.md`](docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_gesamt_v425.md) dokumentiert.
+  - Alle >25 Modelle über sämtliche 6 Modellfamilien auf `S01_baseline` neu trainiert und in [`modell_gegenueberstellung_gesamt_v425.md`](../03_evaluations_and_benchmarks/modell_gegenueberstellung_gesamt_v425.md) dokumentiert.
 - [x] **Upgrade des Simulators auf DGP Version 5.0 (`config.py`, `engine.py`):**
   - Entfernung aller 3 historischen Zombie-Parameter, Explizierung aller 5 Szenario-Schalter und Parametrisierung aller >25 *Magic Numbers*.
   - Empirische Rekalibrierung: $\kappa_{\text{Motivation}} = 9{,}0$ ($\sigma_{\text{total}} = 0{,}1637$), Zero-Inflated Beta Erwerbstätigkeit nach 22. DSW-Sozialerhebung ($37{,}3\,\%$ bei $0\,\text{h}$, Median $15{,}0\,\text{h}$), $28\,\%$ Migrationsquote und Destatis-Frauenanteile pro Studiengang.
@@ -117,13 +117,13 @@ tags: [done, changelog, meilensteine, v4.2.5, v5.0]
 - [x] **Windows Application Control Policy & Whitelisted Venv:**
   - Fehlerursache nativer SciPy/C++-DLL-Blocks im System-Python analysiert; permanenter Wechsel auf das whitelisted `C:\GitHub_public\.venv`.
   - Verbindliche Regeln in [`AGENTS.md`](AGENTS.md), [`GEMINI.md`](GEMINI.md) und [`.agent/rules/python_environment.md`](.agent/rules/python_environment.md) hinterlegt.
-  - Hardware- und Systemdokumentation aktualisiert: [`docs/06_misc/system_and_hardware_stack.md`](docs/06_misc/system_and_hardware_stack.md).
+  - Hardware- und Systemdokumentation aktualisiert: [`docs/06_misc/system_and_hardware_stack.md`](../06_misc/system_and_hardware_stack.md).
 - [x] **Vollständiges Dokumenten-Cross-Linking & Frontmatter (Tier 1–3):**
   - 59 Markdown-Dokumente mit relativen GitHub-Links, Git-Zeitstempeln und `## Verwandte Dokumente`-Tabellen ausgestattet (Commit `6072107`).
   - Master-Synopse mit vollständiger Navigationstabelle zu allen 8 Szenario-Synopsen versehen.
 - [x] **Projektentwicklung & Kritische Gesamtevaluation:**
-  - [`DeepSupport_Projektentwicklung.md`](docs/08_project_evolution/DeepSupport_Projektentwicklung.md): Rekonstruktion aller 4 Phasen (DE → DA → DL → V4.2).
-  - [`DeepSupport_Kritische_Bewertung.md`](docs/08_project_evolution/DeepSupport_Kritische_Bewertung.md): Externe wissenschaftliche Bewertung (Note 8/10).
+  - [`DeepSupport_Projektentwicklung.md`](../08_project_evolution/DeepSupport_Projektentwicklung.md): Rekonstruktion aller 4 Phasen (DE → DA → DL → V4.2).
+  - [`DeepSupport_Kritische_Bewertung.md`](../08_project_evolution/DeepSupport_Kritische_Bewertung.md): Externe wissenschaftliche Bewertung (Note 8/10).
 
 ## 2026-09-04: Master Grid Run Vollendung (225 Modelle) & Heavy Suite Härtung
 - [x] **Vollendung V4.2 Master Sensitivity Grid (S01–S15):**
@@ -137,14 +137,14 @@ tags: [done, changelog, meilensteine, v4.2.5, v5.0]
   - Autonome Ausführung der rechenintensiven Exam-Level-Pipelines auf dem Homeserver LXC-Node (ThinkCentre M70q) und Re-Evaluation von Step 2 & 4 auf der Workstation.
   - Next-Exam Dual-Head GRU vs. Deep Transformer mit Sin/Cos Positional Encoding evaluiert: Transformer übertrifft GRU konsistent um $+0.08$ bis $+0.25$ $R^2$ in der Notenvorhersage.
   - Fail-Focus PR-AUC (Minderheitenklasse Nicht-Bestehen) und Landmark Representation Learning (Ende Sem 2: 79.5% 4-Klassen Status-Acc, $R^2 = 0.76$ auf die finale Abschlussnote) vollständig berechnet.
-  - Synoptischer Gesamtbericht erstellt: [`docs/03_evaluations_and_benchmarks/synopse_heavy_suite_s01_s07_s08.md`](docs/03_evaluations_and_benchmarks/synopse_heavy_suite_s01_s07_s08.md).
+  - Synoptischer Gesamtbericht erstellt: [`docs/03_evaluations_and_benchmarks/synopse_heavy_suite_s01_s07_s08.md`](../03_evaluations_and_benchmarks/synopse_heavy_suite_s01_s07_s08.md).
 - [x] **Vollständige Cross-Szenario-Synopsen V4.2 (S01–S15):**
   - Alle verbleibenden Dimensionen vollständig ausgewertet und dokumentiert:
-    - Zeitkosten (S01, S09, S10): [`synopse_zeitkosten_s01_s09_s10.md`](docs/03_evaluations_and_benchmarks/synopse_zeitkosten_s01_s09_s10.md)
-    - RCT-Selektionsparadoxon (S01, S11): [`synopse_rct_selektion_s01_s11.md`](docs/03_evaluations_and_benchmarks/synopse_rct_selektion_s01_s11.md)
-    - Overload-Penalty Kalibrierung (S01, S12, S13, S14): [`synopse_overload_s01_s12_s13_s14.md`](docs/03_evaluations_and_benchmarks/synopse_overload_s01_s12_s13_s14.md)
-    - Kombi-Effekt-Resilienz (S01, S15): [`synopse_kombination_s01_s15.md`](docs/03_evaluations_and_benchmarks/synopse_kombination_s01_s15.md)
-    - Master-Synopse über alle 225 Modelle: [`master_synopse_v4_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v4_gesamt.md)
+    - Zeitkosten (S01, S09, S10): [`synopse_zeitkosten_s01_s09_s10.md`](../03_evaluations_and_benchmarks/synopse_zeitkosten_s01_s09_s10.md)
+    - RCT-Selektionsparadoxon (S01, S11): [`synopse_rct_selektion_s01_s11.md`](../03_evaluations_and_benchmarks/synopse_rct_selektion_s01_s11.md)
+    - Overload-Penalty Kalibrierung (S01, S12, S13, S14): [`synopse_overload_s01_s12_s13_s14.md`](../03_evaluations_and_benchmarks/synopse_overload_s01_s12_s13_s14.md)
+    - Kombi-Effekt-Resilienz (S01, S15): [`synopse_kombination_s01_s15.md`](../03_evaluations_and_benchmarks/synopse_kombination_s01_s15.md)
+    - Master-Synopse über alle 225 Modelle: [`master_synopse_v4_gesamt.md`](../03_evaluations_and_benchmarks/master_synopse_v4_gesamt.md)
 - [x] **Infrastruktur-Dokumentation:**
   - `docs/06_misc/system_and_hardware_stack.md` erstellt (HP EliteDesk G5 Workstation vs. Lenovo ThinkCentre M70q LXC Debian).
 

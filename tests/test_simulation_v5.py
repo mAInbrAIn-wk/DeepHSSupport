@@ -399,6 +399,111 @@ class TestSimulationV5(unittest.TestCase):
         )
         self.assertAlmostEqual(p_capped, 0.12, places=5)
 
+    def test_counterfactual_rng_synchronization_and_prolonged_dropout_invariants(self):
+        """
+        Strict audit of counterfactual RNG synchronization across Parallel Universes:
+        1. Non-User Exact Trajectory Identity (G0): Every student with 0 support participations
+           in Universe A must have 100% identical duration, status, final latent states, and
+           exam grades/attempts in Universe B (and Knockout Universe C).
+        2. Branched Landmark Prefix Identity (t0=2): Universe A and Universe B_t2
+           (block_support_after_fachsem=2) must be 100% identical throughout Semesters 1 and 2.
+        3. Principal Stratification ("Verlaengertes Leiden"): Among identical Always-Dropouts
+           (Y_i(A)=1 and Y_i(B)=1), mean duration in Universe A exceeds Universe B.
+        """
+        pop_seed = 99999
+        cfg = deepcopy(CONFIG)
+        cfg["n_studierende"] = 2500
+        cfg["log_every_n_studis"] = 100000
+
+        # Universe A (full support)
+        stamm_a = generiere_stammdaten()
+        studis_a = generiere_studierende(stamm_a, np.random.default_rng(pop_seed), cfg=cfg)
+        simuliere_verlaeufe(studis_a, stamm_a, np.random.default_rng(pop_seed + 100), cfg=cfg, population_seed=pop_seed)
+
+        # Universe B (zero support)
+        stamm_b = generiere_stammdaten()
+        stamm_b["support_angebote_df"] = stamm_b["support_angebote_df"].iloc[0:0]
+        studis_b = generiere_studierende(stamm_b, np.random.default_rng(pop_seed), cfg=cfg)
+        simuliere_verlaeufe(studis_b, stamm_b, np.random.default_rng(pop_seed + 100), cfg=cfg, population_seed=pop_seed)
+
+        # Universe C (partial knockout: no fachlich support — tests Pad-Draw with active other offers)
+        stamm_c = generiere_stammdaten()
+        stamm_c["support_angebote_df"] = stamm_c["support_angebote_df"][stamm_c["support_angebote_df"]["typ"] != "fachlich"]
+        studis_c = generiere_studierende(stamm_c, np.random.default_rng(pop_seed), cfg=cfg)
+        simuliere_verlaeufe(studis_c, stamm_c, np.random.default_rng(pop_seed + 100), cfg=cfg, population_seed=pop_seed)
+
+        # Universe B_t2 (branched after Semester 2)
+        cfg_bt2 = deepcopy(cfg)
+        cfg_bt2["block_support_after_fachsem"] = 2
+        stamm_bt2 = generiere_stammdaten()
+        studis_bt2 = generiere_studierende(stamm_bt2, np.random.default_rng(pop_seed), cfg=cfg_bt2)
+        simuliere_verlaeufe(studis_bt2, stamm_bt2, np.random.default_rng(pop_seed + 100), cfg=cfg_bt2, population_seed=pop_seed)
+
+        # --- Check 1: 100% Exact Trajectory Identity for Non-Users ---
+        non_users = 0
+        for sa, sb in zip(studis_a, studis_b):
+            self.assertEqual(sa.studierenden_id, sb.studierenden_id)
+            if len(sa.support_teilnahmen) == 0:
+                non_users += 1
+                self.assertEqual(len(sb.support_teilnahmen), 0)
+                self.assertEqual(len(sa.einschreibungen), len(sb.einschreibungen))
+                self.assertEqual(sa.abschluss_erreicht, sb.abschluss_erreicht)
+                self.assertEqual(sa.abgebrochen, sb.abgebrochen)
+                self.assertEqual(sa.exmatrikuliert, sb.exmatrikuliert)
+                self.assertAlmostEqual(sa.motivation, sb.motivation, places=9)
+                self.assertAlmostEqual(sa.soziale_integration, sb.soziale_integration, places=9)
+                self.assertEqual(
+                    [(p.semester_id, p.modul_id, p.versuch, p.note) for p in sa.pruefungen],
+                    [(p.semester_id, p.modul_id, p.versuch, p.note) for p in sb.pruefungen],
+                )
+        self.assertGreater(non_users, 200, "Expected at least 200 non-users in N=2500 cohort")
+
+        # Also check non-fachlich users between Universe A and Knockout Universe C
+        fach_ids = set(
+            stamm_a["support_angebote_df"]
+            .loc[stamm_a["support_angebote_df"]["typ"] == "fachlich", "angebot_id"]
+            .tolist()
+        )
+        non_fach_users = 0
+        for sa, sc in zip(studis_a, studis_c):
+            used_fach = any(t["angebot_id"] in fach_ids for t in sa.support_teilnahmen)
+            if not used_fach:
+                non_fach_users += 1
+                self.assertEqual(len(sa.einschreibungen), len(sc.einschreibungen))
+                self.assertEqual(sa.abschluss_erreicht, sc.abschluss_erreicht)
+                self.assertEqual(sa.abgebrochen, sc.abgebrochen)
+                self.assertEqual(sa.exmatrikuliert, sc.exmatrikuliert)
+                self.assertEqual(
+                    [(p.semester_id, p.modul_id, p.versuch, p.note) for p in sa.pruefungen],
+                    [(p.semester_id, p.modul_id, p.versuch, p.note) for p in sc.pruefungen],
+                )
+        self.assertGreater(non_fach_users, 500)
+
+        # --- Check 2: 100% Exact S1-S2 Prefix Identity in Branched Universe B_t2 ---
+        for sa, sbt2 in zip(studis_a, studis_bt2):
+            sem_ids_s12_a = {e["semester_id"] for e in sa.einschreibungen if e["fachsemester"] <= 2}
+            sem_ids_s12_b = {e["semester_id"] for e in sbt2.einschreibungen if e["fachsemester"] <= 2}
+            self.assertEqual(sem_ids_s12_a, sem_ids_s12_b)
+            self.assertEqual(len(sa.einschreibungen) > 2, len(sbt2.einschreibungen) > 2)
+            pr_a_12 = [(p.semester_id, p.modul_id, p.versuch, p.note) for p in sa.pruefungen if p.semester_id in sem_ids_s12_a]
+            pr_b_12 = [(p.semester_id, p.modul_id, p.versuch, p.note) for p in sbt2.pruefungen if p.semester_id in sem_ids_s12_b]
+            self.assertEqual(pr_a_12, pr_b_12)
+
+        # --- Check 3: "Verlaengertes Leiden" among identical Always-Dropouts ---
+        always_drop_deltas = []
+        for sa, sb in zip(studis_a, studis_b):
+            drop_a = not (sa.abschluss_erreicht and not sa.exmatrikuliert)
+            drop_b = not (sb.abschluss_erreicht and not sb.exmatrikuliert)
+            if drop_a and drop_b:
+                always_drop_deltas.append(len(sa.einschreibungen) - len(sb.einschreibungen))
+        self.assertGreater(len(always_drop_deltas), 300)
+        mean_delta = float(np.mean(always_drop_deltas))
+        self.assertGreater(
+            mean_delta,
+            0.05,
+            f"Always-Dropouts must stay enrolled longer with support ('Verlaengertes Leiden'), got delta={mean_delta:.4f}",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

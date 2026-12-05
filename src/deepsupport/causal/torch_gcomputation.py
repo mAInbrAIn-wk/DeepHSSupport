@@ -170,10 +170,8 @@ class PyTorchGComputation:
         treatment_cols = [c for c in treatment_candidates if c in feature_cols]
         confounder_cols = [c for c in feature_cols if c not in treatment_cols]
 
-        # 2. Standardisierter Student-konsistenter 70/15/15 Split
-        unique_studis = np.array(panel_df["studierenden_id"].unique().tolist())
-        tr_ids, temp_ids = train_test_split(unique_studis, test_size=0.30, random_state=self.seed)
-        va_ids, te_ids = train_test_split(temp_ids, test_size=0.50, random_state=self.seed)
+        # 2. Kanonischer Student-konsistenter 70/15/15 Split
+        tr_ids, va_ids, te_ids = fb.get_canonical_student_splits(self.data_dir, seed=self.seed)
 
         df_train = panel_df[panel_df["studierenden_id"].isin(tr_ids)].copy().reset_index(drop=True)
         df_val   = panel_df[panel_df["studierenden_id"].isin(va_ids)].copy().reset_index(drop=True)
@@ -264,11 +262,20 @@ class PyTorchGComputation:
         )
 
         cov_transition_model = None
+        trans_residuals = None
         if tv_indices and np.any(same_student_next):
             X_prev_trans = np.hstack([X_tr_conf_sorted[:-1][same_student_next], A_tr_sorted[:-1][same_student_next]])
             L_next_trans = X_tr_conf_sorted[1:][same_student_next][:, tv_indices]
             cov_transition_model = Ridge(alpha=10.0)
             cov_transition_model.fit(X_prev_trans, L_next_trans)
+            trans_residuals = (L_next_trans - cov_transition_model.predict(X_prev_trans)).astype(np.float32)
+
+        # Propensity-Modelle für freiwilliges Angebotsregime (entspricht Universum A vs. B!)
+        prop_models = []
+        for k_t in range(len(treatment_cols)):
+            A_bin_k = (A_train[:, k_t] > 0).astype(np.float32)
+            A_bin_va_k = (A_val[:, k_t] > 0).astype(np.float32)
+            prop_models.append(self._train_binary_transition_net(X_train_conf, A_bin_k, X_val_conf, A_bin_va_k))
 
         # Startzustand pro Test-Student bei Semester 1
         df_test_s1 = df_test.sort_values(["studierenden_id", "t_stop"]).groupby("studierenden_id", as_index=False).first()
@@ -276,60 +283,96 @@ class PyTorchGComputation:
         X_s1_scaled = scaler.transform(X_s1_raw).astype(np.float32)
         n_test_studis = len(df_test_s1)
 
-        def _rollout_sequential_g(a_val: float, max_horizon: int = 16) -> np.ndarray:
-            X_curr = X_s1_scaled.copy()
-            A_curr = np.full((n_test_studis, len(treatment_cols)), a_val, dtype=np.float32)
-            s_active = np.ones(n_test_studis, dtype=np.float64)
-            cum_drop_risk = np.zeros(n_test_studis, dtype=np.float64)
+        def _rollout_sequential_g(regime: str = "never", max_horizon: int = 16, n_mc: int = 20) -> np.ndarray:
+            """
+            Stochastischer Monte-Carlo G-Formula Rollout (Robins 1986) mit empirischer Residuenziehung
+            zur Vermeidung von Jensenscher Glättungsverzerrung an nichtlinearen Risikoschwellen.
+            Unterstützt `regime in {'never', 'always_1', 'voluntary_offer'}`.
+            """
+            rng_mc = np.random.default_rng(self.seed + 777)
+            acc_drop_risk = np.zeros(n_test_studis, dtype=np.float64)
 
-            for t_sem in range(1, max_horizon + 1):
-                if t_sem > 1:
-                    if cov_transition_model is not None and tv_indices:
-                        L_pred = cov_transition_model.predict(np.hstack([X_curr, A_curr])).astype(np.float32)
-                        X_curr[:, tv_indices] = np.clip(L_pred, -5.0, 5.0)
-                    # Aktualisiere skalierte fachsemester- und is_first_semester-Spalten exakt
-                    if idx_fachsem is not None:
-                        X_curr[:, idx_fachsem] = float((t_sem - scaler.mean_[idx_fachsem]) / max(scaler.scale_[idx_fachsem], 1e-8))
-                    if idx_first_sem is not None:
-                        X_curr[:, idx_first_sem] = float((0.0 - scaler.mean_[idx_first_sem]) / max(scaler.scale_[idx_first_sem], 1e-8))
+            for m_draw in range(n_mc):
+                X_curr = X_s1_scaled.copy()
+                A_prev = np.zeros((n_test_studis, len(treatment_cols)), dtype=np.float32)
+                s_active = np.ones(n_test_studis, dtype=np.float64)
+                cum_drop_m = np.zeros(n_test_studis, dtype=np.float64)
 
-                XA_t = torch.tensor(np.hstack([X_curr, A_curr]), dtype=torch.float32, device=self.device)
-                with torch.no_grad():
-                    h_d = np.clip(model(XA_t).cpu().numpy().astype(np.float64), 1e-6, 1.0 - 1e-6)
-                    h_g = np.clip(grad_model(XA_t).cpu().numpy().astype(np.float64), 0.0, 1.0 - 1e-6)
+                for t_sem in range(1, max_horizon + 1):
+                    if t_sem > 1:
+                        if cov_transition_model is not None and tv_indices:
+                            L_mean = cov_transition_model.predict(np.hstack([X_curr, A_prev])).astype(np.float32)
+                            if trans_residuals is not None and len(trans_residuals) > 0:
+                                res_idx = rng_mc.integers(0, len(trans_residuals), size=n_test_studis)
+                                L_draw = L_mean + trans_residuals[res_idx]
+                            else:
+                                L_draw = L_mean
+                            X_curr[:, tv_indices] = np.clip(L_draw, -5.0, 5.0)
+                        if idx_fachsem is not None:
+                            X_curr[:, idx_fachsem] = float((t_sem - scaler.mean_[idx_fachsem]) / max(scaler.scale_[idx_fachsem], 1e-8))
+                        if idx_first_sem is not None:
+                            X_curr[:, idx_first_sem] = float((0.0 - scaler.mean_[idx_first_sem]) / max(scaler.scale_[idx_first_sem], 1e-8))
 
-                # Competing-Risks Normalisierung falls h_d + h_g > 0.999
-                total_h = h_d + h_g
-                scale_h = np.where(total_h > 0.999, 0.999 / np.maximum(total_h, 1e-6), 1.0)
-                h_d = h_d * scale_h
-                h_g = h_g * scale_h
+                    if regime == "never":
+                        A_curr = np.zeros((n_test_studis, len(treatment_cols)), dtype=np.float32)
+                    elif regime == "always_1":
+                        A_curr = np.ones((n_test_studis, len(treatment_cols)), dtype=np.float32)
+                    else:  # "voluntary_offer"
+                        X_t_dev = torch.tensor(X_curr, dtype=torch.float32, device=self.device)
+                        A_cols_draw = []
+                        with torch.no_grad():
+                            for pm in prop_models:
+                                pm.eval()
+                                p_up = np.clip(pm(X_t_dev).cpu().numpy(), 0.0, 1.0)
+                                A_cols_draw.append((rng_mc.random(n_test_studis) < p_up).astype(np.float32))
+                        A_curr = np.column_stack(A_cols_draw) if A_cols_draw else np.zeros((n_test_studis, 0), dtype=np.float32)
 
-                cum_drop_risk += s_active * h_d
-                s_active = s_active * (1.0 - h_d - h_g)
+                    XA_t = torch.tensor(np.hstack([X_curr, A_curr]), dtype=torch.float32, device=self.device)
+                    with torch.no_grad():
+                        h_d = np.clip(model(XA_t).cpu().numpy().astype(np.float64), 1e-6, 1.0 - 1e-6)
+                        h_g = np.clip(grad_model(XA_t).cpu().numpy().astype(np.float64), 0.0, 1.0 - 1e-6)
 
-            return np.clip(cum_drop_risk, 0.0, 1.0)
+                    total_h = h_d + h_g
+                    scale_h = np.where(total_h > 0.999, 0.999 / np.maximum(total_h, 1e-6), 1.0)
+                    h_d = h_d * scale_h
+                    h_g = h_g * scale_h
 
-        seq_drop_cf0 = _rollout_sequential_g(0.0, max_horizon=16)
-        seq_drop_cf1 = _rollout_sequential_g(1.0, max_horizon=16)
+                    cum_drop_m += s_active * h_d
+                    s_active = s_active * (1.0 - h_d - h_g)
+                    A_prev = A_curr
+
+                acc_drop_risk += np.clip(cum_drop_m, 0.0, 1.0) / float(n_mc)
+
+            return acc_drop_risk
+
+        seq_drop_cf0 = _rollout_sequential_g("never", max_horizon=16, n_mc=20)
+        seq_drop_cf1 = _rollout_sequential_g("always_1", max_horizon=16, n_mc=20)
+        seq_drop_offer = _rollout_sequential_g("voluntary_offer", max_horizon=16, n_mc=20)
 
         risk_seq_cf0 = float(np.mean(seq_drop_cf0))
         risk_seq_cf1 = float(np.mean(seq_drop_cf1))
+        risk_seq_offer = float(np.mean(seq_drop_offer))
         arr_seq = float(risk_seq_cf0 - risk_seq_cf1)
         rr_seq = float(risk_seq_cf1 / max(risk_seq_cf0, 1e-7))
+        arr_seq_offer = float(risk_seq_cf0 - risk_seq_offer)
+        rr_seq_offer = float(risk_seq_offer / max(risk_seq_cf0, 1e-7))
 
-        # Primäre G-Computation Schätzgrößen
+        # Primäre G-Computation Schätzgrößen (mit korrektem NNT=None bei ARR <= 0)
         risk_cf0 = risk_step_cf0
         risk_cf1 = risk_step_cf1
         arr_hat = arr_step
         rr_hat = rr_step
-        nnt_hat = float(1.0 / max(abs(arr_hat), 1e-6))
+        nnt_hat = float(1.0 / arr_hat) if arr_hat > 1e-9 else None
+        nnh_hat = float(1.0 / abs(arr_hat)) if arr_hat < -1e-9 else None
 
         print("\n" + "=" * 78)
         print("   G-COMPUTATION ESTIMATION RESULTS (TEST-SET)")
         print("=" * 78)
         print(f"  • [Step-Standardized] Risiko do(A=0) vs do(A=1) : {risk_step_cf0 * 100:.2f}% -> {risk_step_cf1 * 100:.2f}% | ARR = {arr_step * 100:+.2f} pp | RR = {rr_step:.4f}")
-        print(f"  • [Sequential Rollout] Risiko do(A=0) vs do(A=1): {risk_seq_cf0 * 100:.2f}% -> {risk_seq_cf1 * 100:.2f}% | ARR = {arr_seq * 100:+.2f} pp | RR = {rr_seq:.4f}")
-        print(f"  • Number Needed to Treat (NNT)                  : {nnt_hat:.1f} Studierende")
+        print(f"  • [Sequential Rollout do(A=1)] Risiko          : {risk_seq_cf0 * 100:.2f}% -> {risk_seq_cf1 * 100:.2f}% | ARR = {arr_seq * 100:+.2f} pp | RR = {rr_seq:.4f}")
+        print(f"  • [Sequential Rollout Angebots-Regime] Risiko  : {risk_seq_cf0 * 100:.2f}% -> {risk_seq_offer * 100:.2f}% | ARR = {arr_seq_offer * 100:+.2f} pp | RR = {rr_seq_offer:.4f}")
+        nnt_str = f"{nnt_hat:.1f} Studierende" if nnt_hat is not None else (f"null (NNH={nnh_hat:.1f})" if nnh_hat is not None else "null")
+        print(f"  • Number Needed to Treat (NNT)                  : {nnt_str}")
         print("=" * 78)
 
         # 5. Student-Cluster Bootstrap (B=100) für CIs
@@ -338,6 +381,7 @@ class PyTorchGComputation:
         boot_rr = np.zeros(n_boot, dtype=np.float32)
         boot_arr = np.zeros(n_boot, dtype=np.float32)
         boot_seq_rr = np.zeros(n_boot, dtype=np.float32)
+        boot_seq_offer_rr = np.zeros(n_boot, dtype=np.float32)
 
         s_cf0_arr = studi_surv_step_cf0.values
         s_cf1_arr = studi_surv_step_cf1.values
@@ -352,7 +396,9 @@ class PyTorchGComputation:
 
             sr0_b = float(np.mean(seq_drop_cf0[idx]))
             sr1_b = float(np.mean(seq_drop_cf1[idx]))
+            sro_b = float(np.mean(seq_drop_offer[idx]))
             boot_seq_rr[b] = sr1_b / max(sr0_b, 1e-7)
+            boot_seq_offer_rr[b] = sro_b / max(sr0_b, 1e-7)
 
         ci_rr_low = float(np.percentile(boot_rr, 2.5))
         ci_rr_high = float(np.percentile(boot_rr, 97.5))
@@ -376,10 +422,12 @@ class PyTorchGComputation:
         hr_estimates = {
             "gcomputation_rr_full_support": rr_hat,
             "gcomputation_seq_rollout_rr_full_support": rr_seq,
+            "gcomputation_seq_rollout_rr_voluntary_offer": rr_seq_offer,
         }
         hr_se = {
             "gcomputation_rr_full_support": float(np.std(boot_rr)),
             "gcomputation_seq_rollout_rr_full_support": float(np.std(boot_seq_rr)),
+            "gcomputation_seq_rollout_rr_voluntary_offer": float(np.std(boot_seq_offer_rr)),
         }
 
         extra_info = {
@@ -389,15 +437,21 @@ class PyTorchGComputation:
             "causal_arr_se": float(np.std(boot_arr)),
             "causal_arr_pp": arr_hat * 100.0,
             "causal_nnt": nnt_hat,
+            "causal_nnh": nnh_hat,
             "ci_arr_95_boot_lower": ci_arr_low,
             "ci_arr_95_boot_upper": ci_arr_high,
             "sequential_g_formula": {
+                "stochastic_residual_draws_mc": 20,
                 "risk_cf0_no_support": risk_seq_cf0,
-                "risk_cf1_full_support": risk_seq_cf1,
+                "risk_cf1_always_treated": risk_seq_cf1,
+                "risk_voluntary_offer_regime": risk_seq_offer,
                 "causal_arr": arr_seq,
                 "causal_arr_pp": arr_seq * 100.0,
                 "causal_rr": rr_seq,
                 "causal_rr_boot_se": float(np.std(boot_seq_rr)),
+                "voluntary_offer_arr_pp": arr_seq_offer * 100.0,
+                "voluntary_offer_rr": rr_seq_offer,
+                "voluntary_offer_rr_boot_se": float(np.std(boot_seq_offer_rr)),
             },
             "factual_roc_auc": auc_fac,
             "factual_brier": brier_fac,
@@ -405,7 +459,7 @@ class PyTorchGComputation:
             "device": str(self.device),
         }
 
-        boot_matrix = np.column_stack([boot_rr, boot_seq_rr])
+        boot_matrix = np.column_stack([boot_rr, boot_seq_rr, boot_seq_offer_rr])
         metrics_dict = evaluator.evaluate_and_log(
             hr_estimates=hr_estimates,
             hr_se=hr_se,

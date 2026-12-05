@@ -1,0 +1,499 @@
+"""
+Multi-Seed Monte-Carlo Kausal-Validierung nach ADEMP-Standard (Morris et al., 2019).
+===================================================================================
+Autarker, absturzsicherer Multi-Core-Runner (optimiert für Headless-Linux/LXC & Windows):
+  - Standard: R = 50 unabhängige Populations-Seeds mit je N = 20.000 Studierenden unter DGP V5.0
+  - Parallele Simulation der Welten A–E + Welt I (RCT-Volumen-Kontrolle) + 1-Schritt-GT pro Seed
+  - Sofortige Bereinigung temporärer Roh-CSVs nach jedem Seed -> ~0 GB dauerhafter Plattenbedarf
+  - Inkrementelles atomares Checkpointing (`checkpoints/multiseed_checkpoint.json`) + Auto-Resume
+  - Ungepuffertes Dual-Logging (`TeeLogger` -> Konsole + `logs/multiseed_lxc.log`) + Live-Heartbeat
+    (`logs/multiseed_heartbeat.json` mit Fortschritt, RAM, Sek./Seed, ETA und laufenden Schätzwerten)
+"""
+
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
+import copy
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+import time
+from typing import Any, Dict, List, Optional
+
+os.environ.setdefault("PYTHONUNBUFFERED", "1")
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+
+import numpy as np
+import psutil
+
+SRC_DIR = Path(__file__).resolve().parents[2]
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from deepsupport.data_engine.aggregate import aggregiere_daten
+from deepsupport.data_engine.config import CONFIG
+import deepsupport.data_engine.feature_builder as fb
+from deepsupport.evaluation.causal_ground_truth_benchmark import (
+    DIMS,
+    compute_simulator_ground_truth,
+    load_universe_outcomes,
+    run_causal_estimators_on_panel,
+)
+from deepsupport.evaluation.table_renderer import write_run_manifest
+from deepsupport.simulation.sensitivity_grid import (
+    CONTROL_UNIVERSES_V5,
+    UNIVERSES,
+    _simulate_single_universe_worker,
+)
+
+
+def _init_sim_worker_single_thread() -> None:
+    """Verhindert OpenBLAS/MKL/OMP-Thread-Überbuchung innerhalb von Multiprocessing-Workern."""
+    for env_var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        os.environ[env_var] = "1"
+
+
+class TeeFileLogger:
+    """Schreibt jede Konsolenausgabe sofort ungepuffert in eine Logdatei UND auf stdout."""
+
+    def __init__(self, log_path: Path):
+        self.log_path = Path(log_path)
+        self.log_path.parent.mkdir(parents=True, exist_ok=True)
+        self._orig_stdout = sys.stdout
+        self._orig_stderr = sys.stderr
+        self._fh = open(self.log_path, "a", encoding="utf-8", buffering=1)
+
+    def write(self, data: str) -> int:
+        if self._orig_stdout is not None:
+            self._orig_stdout.write(data)
+            self._orig_stdout.flush()
+        self._fh.write(data)
+        self._fh.flush()
+        return len(data)
+
+    def flush(self) -> None:
+        if self._orig_stdout is not None:
+            self._orig_stdout.flush()
+        self._fh.flush()
+
+    def close(self) -> None:
+        try:
+            self._fh.flush()
+            self._fh.close()
+        except Exception:
+            pass
+
+
+def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_path, path)
+
+
+def _run_single_step_world_worker(args: tuple) -> tuple:
+    """Worker für die 2-Semester-Kurzsimulation der exakt passenden 1-Schritt-Ground-Truth."""
+    allow_typ, n_students, pop_seed, target_fachsem = args
+    from deepsupport.simulation.engine import generiere_stammdaten, generiere_studierende, simuliere_verlaeufe
+
+    cfg_w = copy.deepcopy(CONFIG)
+    cfg_w["n_studierende"] = int(n_students)
+    cfg_w["max_simulations_semester"] = int(target_fachsem)
+    cfg_w["log_every_n_studis"] = max(100000, int(n_students) + 1)
+    cfg_w["step_intervention"] = {"fachsem": int(target_fachsem), "allow_only_typ": allow_typ}
+
+    stamm = generiere_stammdaten()
+    init_s = generiere_studierende(stamm, np.random.default_rng(pop_seed), cfg=cfg_w)
+    res_s = simuliere_verlaeufe(
+        init_s, stamm, np.random.default_rng(pop_seed + 100), cfg=cfg_w, population_seed=pop_seed
+    )
+    alive = [s for s in res_s if len(s.einschreibungen) >= target_fachsem]
+    drops_at_t = [
+        int((s.abgebrochen or s.exmatrikuliert) and not s.abschluss_erreicht and len(s.einschreibungen) == target_fachsem)
+        for s in alive
+    ]
+    return allow_typ, float(np.mean(drops_at_t)) if drops_at_t else 0.0
+
+
+def _compute_step_ground_truth_for_seed(
+    n_students: int,
+    pop_seed: int,
+    target_fachsem: int = 2,
+    executor: Optional[ProcessPoolExecutor] = None,
+) -> Dict[str, Dict[str, float]]:
+    """Berechnet die exakt passende 1-Semester-Interventions-Ground-Truth (Risikoset R_t)."""
+    step_keys = ["none"] + list(DIMS)
+    tasks = [(k, int(n_students), int(pop_seed), int(target_fachsem)) for k in step_keys]
+    rates: Dict[str, float] = {}
+    if executor is not None:
+        futs = [executor.submit(_run_single_step_world_worker, t) for t in tasks]
+        for fut in as_completed(futs):
+            k, val = fut.result()
+            rates[k] = val
+    else:
+        for t in tasks:
+            k, val = _run_single_step_world_worker(t)
+            rates[k] = val
+
+    r0 = max(rates["none"], 1e-6)
+    out_gt: Dict[str, Dict[str, float]] = {"ate_step_pp": {}, "rr_step": {}, "r0_step": r0}
+    for dim in DIMS:
+        rk = rates[dim]
+        out_gt["ate_step_pp"][dim] = float((rk - r0) * 100.0)
+        out_gt["rr_step"][dim] = float(rk / r0)
+    return out_gt
+
+
+def _aggregate_ademp_records(seed_records: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Aggregiert alle bisher abgeschlossenen Seed-Records nach ADEMP-Standard."""
+    ademp_summary: Dict[str, Any] = {}
+    # Jede Zeile wird gegen ihre EXAKT passende Ground-Truth-Skala ausgewertet:
+    #   - Hazard-basierte Längsschnittschätzer (Naive Cox, Extended Cox, Robins-MSM) -> gt_att_hr
+    #   - 1-Semester-Schritt-Risikoschätzer (Cross-Fitted Robinson DML, Step G-Comp) -> gt_step_rr
+    estimator_specs = [
+        ("naive_unadjusted_std", "est_standard", "naive_unadjusted", None, "gt_att_hr"),
+        ("extended_cox_std", "est_standard", "extended_cox_tvc", "ci95", "gt_att_hr"),
+        ("extended_cox_ora", "est_oracle", "extended_cox_tvc", "ci95", "gt_att_hr"),
+        ("msm_cloglog_std", "est_standard", "msm_iptw_cloglog_hr", "ci95", "gt_att_hr"),
+        ("msm_cloglog_ora", "est_oracle", "msm_iptw_cloglog_hr", "ci95", "gt_att_hr"),
+        ("dml_robinson_bin_std", "est_standard", "dml_multivariate_robinson_rr_step_binary", "ci95", "gt_step_rr"),
+        ("dml_robinson_bin_ora", "est_oracle", "dml_multivariate_robinson_rr_step_binary", "ci95", "gt_step_rr"),
+        ("gcomp_step_std", "est_standard", "gcomp_step_standardized_rr", None, "gt_step_rr"),
+        ("gcomp_step_ora", "est_oracle", "gcomp_step_standardized_rr", None, "gt_step_rr"),
+    ]
+
+    for est_label, mode_bucket, est_key, ci_subkey, gt_field in estimator_specs:
+        ademp_summary[est_label] = {"matched_ground_truth": gt_field}
+        for dim in DIMS:
+            vals = np.array([rec[mode_bucket][est_key][dim] for rec in seed_records], dtype=float)
+            trues = np.array([rec[gt_field][dim] for rec in seed_records], dtype=float)
+            errs = vals - trues
+
+            cov_pct: Optional[float] = None
+            mod_se_mean: Optional[float] = None
+            if ci_subkey is not None:
+                covered = []
+                mod_ses = []
+                for rec, tr_v in zip(seed_records, trues):
+                    ci_pair = (rec[mode_bucket][est_key].get(ci_subkey) or {}).get(dim)
+                    if ci_pair is not None and len(ci_pair) == 2:
+                        covered.append(float(ci_pair[0] <= tr_v <= ci_pair[1]))
+                        mod_ses.append(float((ci_pair[1] - ci_pair[0]) / 3.92))
+                if covered:
+                    cov_pct = round(100.0 * float(np.mean(covered)), 2)
+                    mod_se_mean = round(float(np.mean(mod_ses)), 5)
+
+            ademp_summary[est_label][dim] = {
+                "mean_est": round(float(np.mean(vals)), 4),
+                "mean_true": round(float(np.mean(trues)), 4),
+                "bias": round(float(np.mean(errs)), 4),
+                "emp_se": round(float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0, 4),
+                "mod_se": mod_se_mean,
+                "rmse": round(float(np.sqrt(np.mean(errs ** 2))), 4),
+                "coverage_95_pct": cov_pct,
+                "share_protective_lt_1_pct": round(100.0 * float(np.mean(vals < 1.0)), 1),
+            }
+
+    # Zusätzlich Monte-Carlo-Zusammenfassung für Principal Stratification ("Verlängertes Leiden") & Welt I
+    always_drop_deltas = [
+        rec["principal_strata_summary"]["always_dropouts_delta_sem"]
+        for rec in seed_records
+        if rec.get("principal_strata_summary") and rec["principal_strata_summary"].get("always_dropouts_delta_sem") is not None
+    ]
+    naive_drop_deltas = [
+        rec["principal_strata_summary"]["naive_unstratified_delta_sem"]
+        for rec in seed_records
+        if rec.get("principal_strata_summary") and rec["principal_strata_summary"].get("naive_unstratified_delta_sem") is not None
+    ]
+    vol_arrs = [
+        rec["rct_volume_decomposition"]["pure_volume_arr_I_vs_B_pp"]
+        for rec in seed_records
+        if rec.get("rct_volume_decomposition") and rec["rct_volume_decomposition"].get("pure_volume_arr_I_vs_B_pp") is not None
+    ]
+    sel_arrs = [
+        rec["rct_volume_decomposition"]["self_selection_allocation_gain_A_vs_I_pp"]
+        for rec in seed_records
+        if rec.get("rct_volume_decomposition") and rec["rct_volume_decomposition"].get("self_selection_allocation_gain_A_vs_I_pp") is not None
+    ]
+
+    ademp_summary["structural_paradox_summary"] = {
+        "always_dropouts_delta_duration_A_minus_B_sem": {
+            "mean": round(float(np.mean(always_drop_deltas)), 4) if always_drop_deltas else None,
+            "sd_across_seeds": round(float(np.std(always_drop_deltas, ddof=1)), 4) if len(always_drop_deltas) > 1 else 0.0,
+            "share_positive_prolonged_pct": round(100.0 * float(np.mean(np.array(always_drop_deltas) > 0)), 1) if always_drop_deltas else None,
+        },
+        "naive_unstratified_dropout_duration_A_minus_B_sem": {
+            "mean": round(float(np.mean(naive_drop_deltas)), 4) if naive_drop_deltas else None,
+            "sd_across_seeds": round(float(np.std(naive_drop_deltas, ddof=1)), 4) if len(naive_drop_deltas) > 1 else 0.0,
+        },
+        "rct_volume_control_world_I_pp": {
+            "mean_pure_volume_arr_I_vs_B_pp": round(float(np.mean(vol_arrs)), 3) if vol_arrs else None,
+            "mean_self_selection_gain_A_vs_I_pp": round(float(np.mean(sel_arrs)), 3) if sel_arrs else None,
+        },
+    }
+    return ademp_summary
+
+
+def run_multiseed_study(
+    n_students: int = 20000,
+    n_seeds: int = 50,
+    base_seed: int = 10000,
+    work_dir: Path = Path("data_v5_multiseed"),
+    out_json: Path = Path("outputs/multiseed_v5/metrics/multiseed_ademp_summary.json"),
+    keep_raw_csvs: bool = False,
+    max_workers: Optional[int] = None,
+    resume: bool = True,
+) -> Dict[str, Any]:
+    """Führt die vollständige R-Seed-Monte-Carlo-Studie mit Auto-Resume & Live-Heartbeat durch."""
+    t0_all = time.time()
+    work_dir = Path(work_dir)
+    out_json = Path(out_json)
+    out_root = out_json.parent.parent
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+
+    log_dir = out_root / "logs"
+    ckpt_path = out_root / "checkpoints" / "multiseed_checkpoint.json"
+    heartbeat_path = log_dir / "multiseed_heartbeat.json"
+
+    cpu_cores = os.cpu_count() or 4
+    if max_workers is None:
+        max_workers = max(1, min(6, cpu_cores - 1))
+
+    tee = TeeFileLogger(log_dir / "multiseed_lxc.log")
+    old_stdout = sys.stdout
+    sys.stdout = tee  # type: ignore[assignment]
+    proc = psutil.Process(os.getpid())
+
+    try:
+        print("=" * 88)
+        print("  DEEPSUPPORT V5.0 — MULTI-SEED ADEMP KAUSAL-VALIDIERUNG")
+        print(f"  Startzeit    : {time.strftime('%Y-%m-%d %H:%M:%S')}")
+        print(f"  Konfiguration: R = {n_seeds} Seeds | N = {n_students:,} Studierende/Seed | Workers = {max_workers}/{cpu_cores}")
+        print(f"  Ziel-JSON    : {out_json}")
+        print(f"  Live-Log     : {log_dir / 'multiseed_lxc.log'}")
+        print(f"  Heartbeat    : {heartbeat_path}")
+        print("=" * 88)
+
+        seed_records: List[Dict[str, Any]] = []
+        done_seeds: set = set()
+        if resume and ckpt_path.exists():
+            try:
+                with open(ckpt_path, "r", encoding="utf-8") as f:
+                    ckpt_data = json.load(f)
+                if (
+                    ckpt_data.get("n_students_per_seed") == int(n_students)
+                    and ckpt_data.get("base_seed") == int(base_seed)
+                ):
+                    seed_records = ckpt_data.get("seed_records", [])
+                    done_seeds = {int(r["seed"]) for r in seed_records}
+                    print(f"[RESUME] {len(done_seeds)}/{n_seeds} bereits abgeschlossene Seeds aus Checkpoint geladen.")
+            except Exception as exc:
+                print(f"[WARN] Checkpoint konnte nicht geladen werden ({exc}) — starte frisch.")
+
+        counterfactual_keys = ["B", "C", "D", "E"]
+
+        with ProcessPoolExecutor(max_workers=max_workers, initializer=_init_sim_worker_single_thread) as executor:
+            for r_idx in range(n_seeds):
+                pop_seed = int(base_seed + r_idx * 137)
+                if pop_seed in done_seeds:
+                    print(f"[SKIP] Seed {r_idx + 1}/{n_seeds} (Pop-Seed={pop_seed}) bereits im Checkpoint.")
+                    continue
+
+                seed_dir = work_dir / f"seed_{pop_seed}"
+                scen_id = "S01_baseline"
+                scen_dir = seed_dir / scen_id
+                t0_s = time.time()
+                print(f"\n>>> [Seed {r_idx + 1:02d}/{n_seeds:02d} | {time.strftime('%H:%M:%S')}] Pop-Seed={pop_seed}, N={n_students:,} ...")
+
+                cfg_s = copy.deepcopy(CONFIG)
+                cfg_s["n_studierende"] = int(n_students)
+                cfg_s["log_every_n_studis"] = max(100000, int(n_students) + 1)
+
+                # 1. Welt A zuerst für exakte Volumenkalibrierung von Welt I
+                fut_a = executor.submit(
+                    _simulate_single_universe_worker,
+                    (scen_id, "A", UNIVERSES["A"], cfg_s, pop_seed, True, str(seed_dir)),
+                )
+                res_a = fut_a.result()
+                cal_rates = res_a.get("empirical_marginal_attempt_rates") or CONFIG["rct_rates"]
+
+                # 2. Gegenwelten B, C, D, E + Kontrollwelt I + 1-Schritt-GT parallel im Worker-Pool!
+                c_uni_i = copy.deepcopy(CONTROL_UNIVERSES_V5["I"])
+                c_uni_i["calibrated_rct_rates"] = cal_rates
+
+                par_futs = [
+                    executor.submit(
+                        _simulate_single_universe_worker,
+                        (scen_id, u_k, UNIVERSES[u_k], cfg_s, pop_seed, True, str(seed_dir)),
+                    )
+                    for u_k in counterfactual_keys
+                ]
+                par_futs.append(
+                    executor.submit(
+                        _simulate_single_universe_worker,
+                        (scen_id, "I", c_uni_i, cfg_s, pop_seed, True, str(seed_dir)),
+                    )
+                )
+                gt_step = _compute_step_ground_truth_for_seed(
+                    n_students=n_students, pop_seed=pop_seed, target_fachsem=2, executor=executor
+                )
+                for pf in as_completed(par_futs):
+                    _ = pf.result()
+
+                aggregiere_daten(scen_dir / "universe_A")
+
+                universes = load_universe_outcomes(scen_dir)
+                gt_macro = compute_simulator_ground_truth(scen_dir, universes)
+
+                panel_std, feat_std, *_ = fb.build_semester_panel_df(scen_dir / "universe_A", mode="standard", temporal="prev")
+                est_std = run_causal_estimators_on_panel(panel_std, feat_std, mode="standard", seed=42)
+
+                panel_ora, feat_ora, *_ = fb.build_semester_panel_df(scen_dir / "universe_A", mode="oracle", temporal="prev")
+                est_ora = run_causal_estimators_on_panel(panel_ora, feat_ora, mode="oracle", seed=42)
+
+                ps = gt_macro.get("principal_stratification_A_vs_B") or {}
+                always_drop_s = (ps.get("strata") or {}).get("always_dropouts") or {}
+
+                elapsed_s = round(time.time() - t0_s, 2)
+                rec = {
+                    "seed": pop_seed,
+                    "seed_index": r_idx + 1,
+                    "elapsed_s": elapsed_s,
+                    "gt_knockout_rr": gt_macro["knockout_rr"],
+                    "gt_att_hr": gt_macro["att_knockout_hr"],
+                    "gt_step_rr": gt_step["rr_step"],
+                    "principal_strata_summary": {
+                        "always_dropouts_delta_sem": always_drop_s.get("mean_delta_A_minus_B"),
+                        "naive_unstratified_delta_sem": ps.get("naive_unstratified_diff_A_minus_B"),
+                        "rescued_compliers_share_pct": ((ps.get("strata") or {}).get("rescued_compliers") or {}).get("share_pct"),
+                        "harmed_defiers_share_pct": ((ps.get("strata") or {}).get("harmed_defiers") or {}).get("share_pct"),
+                    },
+                    "rct_volume_decomposition": gt_macro.get("rct_volume_control_I_decomposition"),
+                    "est_standard": est_std,
+                    "est_oracle": est_ora,
+                }
+                seed_records.append(rec)
+                done_seeds.add(pop_seed)
+
+                if not keep_raw_csvs and seed_dir.exists():
+                    shutil.rmtree(seed_dir, ignore_errors=True)
+
+                # Inkrementelles Checkpoint + Live-ADEMP-Zwischenstand + Heartbeat sofort flushen
+                live_ademp = _aggregate_ademp_records(seed_records)
+                _atomic_write_json(
+                    ckpt_path,
+                    {
+                        "n_seeds_target": int(n_seeds),
+                        "n_seeds_completed": len(seed_records),
+                        "n_students_per_seed": int(n_students),
+                        "base_seed": int(base_seed),
+                        "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                        "seed_records": seed_records,
+                    },
+                )
+
+                recent_times = [r["elapsed_s"] for r in seed_records[-10:]]
+                avg_sec = float(np.mean(recent_times)) if recent_times else elapsed_s
+                rem_seeds = max(0, n_seeds - len(seed_records))
+                eta_min = round((rem_seeds * avg_sec) / 60.0, 1)
+                ram_mb = round(proc.memory_info().rss / (1024 * 1024), 1)
+
+                _atomic_write_json(
+                    heartbeat_path,
+                    {
+                        "status": "RUNNING" if len(seed_records) < n_seeds else "COMPLETED",
+                        "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                        "completed_seeds": len(seed_records),
+                        "target_seeds": int(n_seeds),
+                        "progress_pct": round(100.0 * len(seed_records) / max(1, n_seeds), 1),
+                        "last_seed": pop_seed,
+                        "last_seed_elapsed_s": elapsed_s,
+                        "avg_seed_elapsed_s": round(avg_sec, 2),
+                        "eta_minutes": eta_min,
+                        "ram_rss_mb": ram_mb,
+                        "live_preview_fachlich": {
+                            "msm_std": live_ademp["msm_cloglog_std"]["fachlich"],
+                            "dml_std": live_ademp["dml_robinson_bin_std"]["fachlich"],
+                        },
+                    },
+                )
+                print(
+                    f"    [OK] Seed {len(seed_records):02d}/{n_seeds:02d} fertig in {elapsed_s:.1f}s | "
+                    f"Ø {avg_sec:.1f}s/Seed | ETA: {eta_min:.1f} Min. | RAM: {ram_mb:.0f} MB"
+                )
+
+        if not keep_raw_csvs and work_dir.exists():
+            try:
+                if not any(work_dir.iterdir()):
+                    work_dir.rmdir()
+            except Exception:
+                pass
+
+        ademp_summary = _aggregate_ademp_records(seed_records)
+
+        manifest = write_run_manifest(
+            out_root,
+            run_id=f"multiseed_ademp_R{n_seeds}_N{n_students}",
+            dgp_version=str(CONFIG.get("dgp_version", "5.0")),
+            config=CONFIG,
+            population_seed=base_seed,
+            split_seed=42,
+            n_students=n_students,
+            project_root=SRC_DIR.parent,
+            extra={"n_seeds": n_seeds, "keep_raw_csvs": keep_raw_csvs, "max_workers": max_workers},
+        )
+
+        payload = {
+            "n_seeds": int(n_seeds),
+            "n_students_per_seed": int(n_students),
+            "base_seed": int(base_seed),
+            "total_elapsed_seconds": round(time.time() - t0_all, 2),
+            "manifest_path": str(manifest).replace("\\", "/"),
+            "ademp_summary": ademp_summary,
+            "seed_records": seed_records,
+        }
+        _atomic_write_json(out_json, payload)
+        print("\n" + "=" * 88)
+        print(f"  [OK] MULTI-SEED ADEMP VALIDIERUNG ABGESCHLOSSEN ({len(seed_records)}/{n_seeds} Seeds)")
+        print(f"  Ergebnis-JSON: {out_json}")
+        print(f"  Manifest     : {manifest}")
+        print("=" * 88)
+        return payload
+    finally:
+        sys.stdout = old_stdout
+        tee.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Multi-Seed Monte-Carlo Causal Validation (ADEMP)")
+    parser.add_argument("--n_students", type=int, default=20000)
+    parser.add_argument("--n_seeds", type=int, default=50)
+    parser.add_argument("--base_seed", type=int, default=10000)
+    parser.add_argument("--max_workers", type=int, default=None)
+    parser.add_argument("--work_dir", type=str, default="data_v5_multiseed")
+    parser.add_argument("--out_json", type=str, default="outputs/multiseed_v5/metrics/multiseed_ademp_summary.json")
+    parser.add_argument("--keep_raw_csvs", action="store_true")
+    parser.add_argument("--no_resume", action="store_true")
+    args = parser.parse_args()
+
+    run_multiseed_study(
+        n_students=args.n_students,
+        n_seeds=args.n_seeds,
+        base_seed=args.base_seed,
+        work_dir=Path(args.work_dir),
+        out_json=Path(args.out_json),
+        keep_raw_csvs=args.keep_raw_csvs,
+        max_workers=args.max_workers,
+        resume=not args.no_resume,
+    )
+
+
+if __name__ == "__main__":
+    main()

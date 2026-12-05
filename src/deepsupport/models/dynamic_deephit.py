@@ -1,8 +1,9 @@
 """
-Dynamic DeepHit Competing Risks Model (Semester Level)
-======================================================
-Modelliert zeitveränderliche konkurrierende Risiken (Dropout vs. Abschluss)
-über ein Shared-GRU Backbone mit zwei separaten TimeDistributed Output-Heads.
+Recurrent Multinomial Competing-Risks Hazard GRU (historischer Modulname: dynamic_deephit.py)
+=============================================================================================
+Modelliert zeitveränderliche konkurrierende Risiken (0: Weiterstudium, 1: Dropout, 2: Abschluss)
+über ein Shared-GRU Backbone mit pro-Semester 3-Zustands-Softmax-Hazard-Parametrisierung
+(kein Ranking-Loss nach Lee et al. 2019; das paarweise Ranking-DeepHit liegt in `torch/survival.py`).
 
 Unterstützt über feature_builder.py:
 - Alle Modi: standard, gradeblind, blind, oracle, realistic
@@ -82,9 +83,10 @@ def train_dynamic_deephit_model(data_dir: Path = Path('src/output_dl'),
                                 temporal: str = 'prev',
                                 mode: str = 'standard',
                                 epochs: int = 35,
-                                batch_size: int = 128):
+                                batch_size: int = 128,
+                                output_dir: Path = None):
     print("\n" + "=" * 74)
-    print(f"   DYNAMIC DEEPHIT COMPETING RISKS MODEL (temporal={temporal}, mode={mode})")
+    print(f"   RECURRENT MULTINOMIAL COMPETING-RISKS HAZARD GRU (temporal={temporal}, mode={mode})")
     print("=" * 74)
 
     studis, X_seq, y_seq, studi_events, feature_names, _ = fb.build_semester_sequence_tensor(
@@ -94,10 +96,11 @@ def train_dynamic_deephit_model(data_dir: Path = Path('src/output_dl'),
     n_samples, n_timesteps, n_features = X_seq.shape
     print(f"Dataset: Shape={X_seq.shape} ({n_features} Features, Competing Risks: Dropout & Grad)")
 
-    # 3-Way Split
-    idx = np.arange(n_samples)
-    train_idx, temp_idx = train_test_split(idx, test_size=0.30, random_state=42, stratify=(studi_events == 1).astype(int))
-    val_idx, test_idx = train_test_split(temp_idx, test_size=0.50, random_state=42, stratify=(studi_events[temp_idx] == 1).astype(int))
+    # Kanonischer 3-Way Split auf Studierenden-Ebene
+    tr_ids, va_ids, te_ids = fb.get_canonical_student_splits(data_dir, seed=42)
+    train_idx = np.where(np.isin(studis, tr_ids))[0]
+    val_idx = np.where(np.isin(studis, va_ids))[0]
+    test_idx = np.where(np.isin(studis, te_ids))[0]
 
     y_train = y_seq[train_idx].copy()
     y_val = y_seq[val_idx].copy()
@@ -170,14 +173,13 @@ def train_dynamic_deephit_model(data_dir: Path = Path('src/output_dl'),
     print(f"  • Abschluss Hazard PR-AUC : {pr_auc_grad:.4f}")
     print("=" * 74)
 
-    # Logging
-    base_dir = data_dir
-    model_name = f"dynamic_deephit_{temporal}"
-    if mode != 'standard':
-        model_name += f"_{mode}"
+    # Logging (ohne Twin-JSON ohne mode/temporal)
+    base_dir = Path(output_dir) if output_dir is not None else data_dir
+    model_name = "dynamic_deephit"
 
     metrics_dict = {
-        "model_type": model_name,
+        "architecture_family": "Recurrent Multinomial Competing-Risks Hazard GRU",
+        "model_type": f"dynamic_deephit_{temporal}_{mode}",
         "temporal": temporal,
         "mode": mode,
         "ROC-AUC_Dropout": auc_drop,
@@ -192,10 +194,11 @@ def train_dynamic_deephit_model(data_dir: Path = Path('src/output_dl'),
         y_true=y_drop_flat,
         y_prob=pred_drop_flat,
         model=model,
+        mode=mode,
+        temporal_type=temporal,
         history=history.history if hasattr(history, 'history') else history,
         extra_metrics=metrics_dict
     )
-    save_metrics(model_name, metrics_dict, base_dir)
 
     if temporal == 'prev' and mode == 'standard':
         save_metrics("dynamic_deephit_delta", metrics_dict, base_dir)

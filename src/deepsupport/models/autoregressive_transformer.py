@@ -120,8 +120,8 @@ def train_autoregressive_deep_transformer(data_dir=None, output_dir=None, mode: 
     
     X_hist, X_ctx, y_grade, y_pass, student_ids = fb.prepare_next_exam_dataset(data_dir, mode=mode)
     
-    # Group-consistent Split on student IDs via feature_builder
-    tr_students, va_students, te_students = fb.split_student_ids(student_ids, seed=42)
+    # Kanonischer Group-Consistent Split auf Student IDs
+    tr_students, va_students, te_students = fb.get_canonical_student_splits(data_dir, seed=42)
     
     tr_idx = np.where(np.isin(student_ids, tr_students))[0]
     va_idx = np.where(np.isin(student_ids, va_students))[0]
@@ -188,6 +188,7 @@ def train_autoregressive_deep_transformer(data_dir=None, output_dir=None, mode: 
         extra_metrics={
             'Next_Exam_Grade_R2': float(r2),
             'Next_Exam_Pass_ROC_AUC': float(auc),
+            'n_parameters': int(model.count_params()),
         },
     )
         

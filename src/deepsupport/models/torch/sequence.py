@@ -352,7 +352,7 @@ def train_torch_sequence_survival_model(
     from deepsupport.models.torch.data_loaders import prepare_sequence_survival_dataloaders
 
     seq_type = "exam" if "exam" in model_type.lower() else "semester"
-    max_len = 35 if seq_type == "exam" else 16
+    max_len = 40 if seq_type == "exam" else 16
 
     data = prepare_sequence_survival_dataloaders(
         data_dir=data_path,
@@ -464,19 +464,23 @@ def train_torch_sequence_survival_model(
     y_flat = y_test[test_mask].flatten()
     p_flat = h_test[test_mask].flatten()
 
-    # Aggregiertes Studierenden-Ausfallrisiko: 1 - prod(1 - h_t)
+    # Studierenden-Ebene: verweildauerbereinigter mittlerer Schritt-Hazard \bar{h}_i = (1/T_i) \sum_t h_{it}
+    # (vermeidet die Verweildauer-Verzerrung von 1 - \prod_{t=1}^{T_i} (1 - h_t), bei der Absolventen über ~9 Terme
+    # aufmultipliziert werden und Früh-Abbrecher nur über ~2 Terme!)
     raw_events = data["test_student_events"]
     test_student_events = (raw_events == 1).astype(int)
+    mean_step_hazard = np.zeros(len(y_test))
     surv_probs = np.ones(len(y_test))
     for i in range(len(y_test)):
         s_len = int(np.sum(test_mask[i]))
         if s_len > 0:
             h_i = np.clip(h_test[i, :s_len], 1e-6, 1.0 - 1e-6)
-            surv_probs[i] = np.prod(1.0 - h_i)
-    pred_student_risk = 1.0 - surv_probs
+            mean_step_hazard[i] = float(np.mean(h_i))
+            surv_probs[i] = float(np.prod(1.0 - h_i))
+    pred_student_risk = np.clip(mean_step_hazard, 0.0, 1.0)
+    pred_student_cum_realized = np.clip(1.0 - surv_probs, 0.0, 1.0)
 
     p_flat = np.clip(p_flat, 0.0, 1.0)
-    pred_student_risk = np.clip(pred_student_risk, 0.0, 1.0)
 
     # Metriken auf Zeitschritt-Ebene
     step_auc = float(roc_auc_score(y_flat, p_flat))
@@ -486,6 +490,7 @@ def train_torch_sequence_survival_model(
     # Metriken auf Studierenden-Ebene
     student_auc = float(roc_auc_score(test_student_events, pred_student_risk))
     student_pr_auc = float(average_precision_score(test_student_events, pred_student_risk))
+    student_cum_realized_auc = float(roc_auc_score(test_student_events, pred_student_cum_realized))
 
     print("\n" + "=" * 74)
     print(f"   ERGEBNISSE {model_name.upper()} (TEST-SET)")
@@ -503,6 +508,9 @@ def train_torch_sequence_survival_model(
         "Step_Brier_Score": step_brier,
         "Student_ROC_AUC": student_auc,
         "Student_PR_AUC": student_pr_auc,
+        "roc_auc_student": student_auc,
+        "roc_auc_student_cum_realized": student_cum_realized_auc,
+        "n_parameters": int(sum(p.numel() for p in model.parameters() if p.requires_grad)),
         "temporal": temporal,
         "mode": mode,
     }
@@ -516,7 +524,6 @@ def train_torch_sequence_survival_model(
         temporal_type=temporal,
         extra_metrics=metrics_dict,
     )
-    save_metrics(model_name, metrics_dict, out_path)
 
     # Modellgewichte speichern
     models_dir = out_path / "models"

@@ -86,6 +86,8 @@ def run_scenario_universe(
     mode_reg: str = "gradeblind",
     temporal: str = "prev",
     batch_size: int = 2048,
+    seq_batch_size: int = 256,
+    ar_batch_size: int = 512,
     epochs_lh: int = 20,
     epochs_dh: int = 20,
     epochs_cox: int = 20,
@@ -276,7 +278,7 @@ def run_scenario_universe(
             data_dir=data_dir,
             mode=mode_reg,
             temporal=temporal,
-            batch_size=256,
+            batch_size=seq_batch_size,
             seed=seed,
             max_len=40,
         )
@@ -322,7 +324,7 @@ def run_scenario_universe(
             data_dir=data_dir,
             mode=mode_reg,
             temporal=temporal,
-            batch_size=256,
+            batch_size=seq_batch_size,
             seed=seed,
             max_len=40,
         )
@@ -363,15 +365,18 @@ def run_scenario_universe(
         y_test_flat = y_test_sv[test_mask].flatten()
         preds_flat = hazards_all[test_mask].flatten()
 
+        mean_step_hazard = np.zeros(len(y_test_sv), dtype=np.float32)
         surv_probs = np.ones(len(y_test_sv), dtype=np.float32)
         for i in range(len(y_test_sv)):
             s_len = int(np.sum(test_mask[i]))
             if s_len > 0:
                 h_k = np.clip(hazards_all[i, :s_len], 1e-6, 1.0 - 1e-6)
-                surv_probs[i] = np.prod(1.0 - h_k)
-        risk_student = 1.0 - surv_probs
-        student_auc = float(roc_auc_score(test_student_events, risk_student))
-        student_pr_auc = float(average_precision_score(test_student_events, risk_student))
+                mean_step_hazard[i] = float(np.mean(h_k))
+                surv_probs[i] = float(np.prod(1.0 - h_k))
+        test_student_bin = (np.asarray(test_student_events) == 1).astype(int)
+        student_auc = float(roc_auc_score(test_student_bin, mean_step_hazard))
+        student_pr_auc = float(average_precision_score(test_student_bin, mean_step_hazard))
+        student_cum_realized_auc = float(roc_auc_score(test_student_bin, 1.0 - surv_probs))
 
         ev_sv = SurvivalEvaluator(base_dir=scenario_out, model_name="torch_causal_exam_transformer_survival")
         m_sv = ev_sv.evaluate_and_log(
@@ -383,6 +388,9 @@ def run_scenario_universe(
             extra_metrics={
                 "student_roc_auc": student_auc,
                 "student_pr_auc": student_pr_auc,
+                "roc_auc_student": student_auc,
+                "roc_auc_student_cum_realized": student_cum_realized_auc,
+                "n_parameters": int(sum(p.numel() for p in sv_model.parameters() if p.requires_grad)),
                 "n_test_exam_steps": len(y_test_flat),
                 "step_prevalence_pi0": float(np.mean(y_test_flat)),
             }
@@ -398,7 +406,7 @@ def run_scenario_universe(
             data_dir=data_dir,
             output_dir=scenario_out,
             epochs=epochs_ar,
-            batch_size=512,
+            batch_size=ar_batch_size,
             seed=seed,
         )
         results["models"]["torch_autoregressive_next_exam_transformer"] = res_ar_trans["metrics"]
@@ -409,7 +417,7 @@ def run_scenario_universe(
             data_dir=data_dir,
             output_dir=scenario_out,
             epochs=epochs_ar,
-            batch_size=512,
+            batch_size=ar_batch_size,
             seed=seed,
         )
         results["models"]["torch_autoregressive_next_exam_gru"] = res_ar_gru["metrics"]
@@ -425,7 +433,7 @@ def run_scenario_universe(
             mode=mode_surv,
             temporal=temporal,
             epochs=epochs_seq,
-            batch_size=256,
+            batch_size=seq_batch_size,
             seed=seed,
         )
         results["models"]["torch_semester_gru"] = res_sem_gru["metrics"]
@@ -438,7 +446,7 @@ def run_scenario_universe(
             mode=mode_surv,
             temporal=temporal,
             epochs=epochs_seq,
-            batch_size=256,
+            batch_size=seq_batch_size,
             seed=seed,
         )
         results["models"]["torch_semester_transformer"] = res_sem_trans["metrics"]
@@ -451,7 +459,7 @@ def run_scenario_universe(
             mode=mode_surv,
             temporal=temporal,
             epochs=epochs_seq,
-            batch_size=256,
+            batch_size=seq_batch_size,
             seed=seed,
         )
         results["models"]["torch_exam_gru"] = res_exam_gru["metrics"]
@@ -464,7 +472,7 @@ def run_scenario_universe(
             mode=mode_surv,
             temporal=temporal,
             epochs=epochs_seq,
-            batch_size=256,
+            batch_size=seq_batch_size,
             seed=seed,
         )
         results["models"]["torch_dynamic_deephit"] = res_ddh["metrics"]

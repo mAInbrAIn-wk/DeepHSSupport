@@ -1,0 +1,131 @@
+"""
+Selbsttests für die Qualitätssicherungs-Routinen aus AP 0:
+  - `table_renderer.py` (`write_run_manifest`, `prov_val`, `prov_calc`, `render_keras_vs_pytorch_table`)
+  - `provenance_auditor.py` (exakte `@prov`-Prüfung, `VALUE_MISMATCH`, `MISSING_PROVENANCE`,
+    `BROKEN_PROVENANCE_REF` & Berichtsheft-Schreibung)
+  - `prose_auditor.py` (AST-Prüfung auf Phantom-Parameter wie `apathy_sem_factor`, Superlativ-Ersatz,
+    Roh-Brier-Warnung & `protektiv`-Dissonanz)
+"""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from deepsupport.evaluation.prose_auditor import audit_prose_file, collect_known_code_symbols
+from deepsupport.evaluation.provenance_auditor import (
+    append_findings_to_ledger,
+    audit_markdown_file,
+)
+from deepsupport.evaluation.table_renderer import (
+    prov_calc,
+    prov_val,
+    render_keras_vs_pytorch_table,
+    write_run_manifest,
+)
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+class TestProvenanceAndProseAudit(unittest.TestCase):
+
+    def test_prov_val_and_provenance_auditor_pass_and_detect_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            metrics_p = root / "outputs" / "metrics" / "demo.json"
+            metrics_p.parent.mkdir(parents=True, exist_ok=True)
+            metrics_p.write_text(
+                json.dumps({
+                    "roc_auc": 0.8742,
+                    "brier_skill_score": 0.3125,
+                    "nnt": None,
+                    "sub": {"drop_a": 0.2760, "drop_b": 0.3153},
+                }),
+                encoding="utf-8",
+            )
+            write_run_manifest(root / "outputs", run_id="unit_test_run", n_students=500, project_root=PROJECT_ROOT)
+
+            c_auc = prov_val(metrics_p, "roc_auc", decimals=4, bold=True, project_root=root)
+            c_null = prov_val(metrics_p, "nnt", decimals=1, project_root=root)
+            c_arr = prov_calc(
+                "(b - a) * 100",
+                {"a": (metrics_p, "sub.drop_a"), "b": (metrics_p, "sub.drop_b")},
+                decimals=2,
+                signed=True,
+                suffix=" pp",
+                project_root=root,
+            )
+
+            clean_md = root / "clean_report.md"
+            clean_md.write_text(
+                f"# Sauberer Bericht\n\nAUC beträgt {c_auc}, NNT ist {c_null} und ARR beträgt {c_arr}.\n",
+                encoding="utf-8",
+            )
+            findings_clean = audit_markdown_file(clean_md, project_root=root)
+            self.assertEqual(findings_clean, [])
+
+            # Defekter Bericht: 1x Zahl manipuliert, 1x ohne @prov, 1x kaputter Key
+            bad_md = root / "bad_report.md"
+            bad_md.write_text(
+                "# Fehlerhafter Bericht\n\n"
+                "Manipulierte Zahl: **0,9123**<!-- @prov: outputs/metrics/demo.json :: roc_auc -->.\n"
+                "Unbelegte Zahl im Text: 0,7654 ohne Ausweis.\n"
+                "Kaputter Key: 0,5000<!-- @prov: outputs/metrics/demo.json :: gibt_es_nicht -->.\n",
+                encoding="utf-8",
+            )
+            findings_bad = audit_markdown_file(bad_md, project_root=root)
+            types = {f.finding_type for f in findings_bad}
+            self.assertIn("VALUE_MISMATCH", types)
+            self.assertIn("MISSING_PROVENANCE", types)
+            self.assertIn("BROKEN_PROVENANCE_REF", types)
+
+            ledger = root / "ledger.md"
+            ledger.write_text("| Nr | Datum | Ort | Text | Quelle | Typ | Aktion | Status |\n|---|---|---|---|---|---|---|---|\n<!-- AUDIT_LEDGER_ROWS_END -->\n", encoding="utf-8")
+            written = append_findings_to_ledger(findings_bad, ledger)
+            self.assertEqual(written, 3)
+            self.assertIn("VALUE_MISMATCH", ledger.read_text(encoding="utf-8"))
+
+    def test_keras_vs_pytorch_table_renderer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            k_p = root / "keras.json"
+            t_p = root / "torch.json"
+            k_p.write_text(json.dumps({"roc_auc": 0.8510, "brier_skill_score": 0.2800}), encoding="utf-8")
+            t_p.write_text(json.dumps({"roc_auc": 0.8540, "brier_skill_score": 0.2860}), encoding="utf-8")
+
+            tbl = render_keras_vs_pytorch_table(
+                [{"label": "Semester GRU", "keras_json": k_p, "torch_json": t_p, "primary_key": "roc_auc"}],
+                project_root=root,
+            )
+            md_p = root / "parity.md"
+            md_p.write_text("# Parität\n\n" + tbl + "\n", encoding="utf-8")
+            self.assertEqual(audit_markdown_file(md_p, project_root=root), [])
+
+    def test_prose_auditor_catches_phantom_params_hype_and_dissonance(self):
+        symbols = collect_known_code_symbols(PROJECT_ROOT)
+        self.assertIn("apathy_threshold", symbols)
+        self.assertNotIn("apathy_sem_factor", symbols)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            md = Path(tmp) / "prose_check.md"
+            md.write_text(
+                "# Synthetischer Simulator-Test\n\n"
+                "Ein brillanter Quantensprung durch `apathy_sem_factor` (echt wäre `apathy_threshold`).\n"
+                "Die Maßnahme wirkt klar protektiv mit HR = 1,0092.\n"
+                "Die Kalibrierung verbessert sich wegen niedrigerem Brier Score deutlich.\n",
+                encoding="utf-8",
+            )
+            findings = audit_prose_file(md, project_root=PROJECT_ROOT, known_symbols=symbols, fix_clear_superlatives=True)
+            cats = {f.category for f in findings}
+            self.assertIn("UNKNOWN_CODE_IDENTIFIER", cats)
+            self.assertIn("HYPE_SUPERLATIVE", cats)
+            self.assertIn("TEXT_NUMBER_DISSONANCE", cats)
+
+            fixed_txt = md.read_text(encoding="utf-8")
+            self.assertNotIn("Quantensprung", fixed_txt)
+            self.assertIn("deutlicher Unterschied", fixed_txt)
+
+
+if __name__ == "__main__":
+    unittest.main()

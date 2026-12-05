@@ -53,7 +53,8 @@ def train_recurrent_survival_model(data_dir: Path = Path('src/output_dl'),
                                    temporal: str = 'prev',
                                    mode: str = 'standard',
                                    epochs: int = 40,
-                                   batch_size: int = 128):
+                                   batch_size: int = 128,
+                                   output_dir: Path = None):
     print("\n" + "=" * 74)
     print(f"   RECURRENT SEMESTER SURVIVAL GRU (temporal={temporal}, mode={mode})")
     print("=" * 74)
@@ -65,10 +66,11 @@ def train_recurrent_survival_model(data_dir: Path = Path('src/output_dl'),
     n_samples, n_timesteps, n_features = X_seq.shape
     print(f"Tensor erstellt: Shape={X_seq.shape}, Features ({n_features}): {feature_names}")
 
-    # 3-Way Split auf Studierenden-Ebene
-    idx = np.arange(n_samples)
-    train_idx, temp_idx = train_test_split(idx, test_size=0.30, random_state=42, stratify=studi_events)
-    val_idx, test_idx = train_test_split(temp_idx, test_size=0.50, random_state=42, stratify=studi_events[temp_idx])
+    # Kanonischer 3-Way Split auf Studierenden-Ebene
+    tr_ids, va_ids, te_ids = fb.get_canonical_student_splits(data_dir, seed=42)
+    train_idx = np.where(np.isin(studis, tr_ids))[0]
+    val_idx = np.where(np.isin(studis, va_ids))[0]
+    test_idx = np.where(np.isin(studis, te_ids))[0]
 
     X_train, y_train = X_seq[train_idx].copy(), y_seq[train_idx].copy()
     X_val, y_val = X_seq[val_idx].copy(), y_seq[val_idx].copy()
@@ -122,16 +124,19 @@ def train_recurrent_survival_model(data_dir: Path = Path('src/output_dl'),
     pr_auc = float(average_precision_score(y_test_flat, preds_flat))
     brier = float(brier_score_loss(y_test_flat, preds_flat))
 
-    # Aggregierte Ausfallrisiko-Vorhersage pro Student (1 - \prod (1 - h_t))
-    test_student_events = studi_events[test_idx]
+    # Studierenden-Ebene: verweildauerbereinigter mittlerer Schritt-Hazard \bar{h}_i = (1/T_i) \sum_t h_{it}
+    # studi_events kodiert 1=Dropout, 2=Abschluss, 0=Zensiert -> binäres Dropout-Label erzwingen!
+    test_student_dropout = (studi_events[test_idx] == 1).astype(int)
+    mean_step_hazard = np.zeros(len(test_idx))
     surv_probs = np.ones(len(test_idx))
     for i in range(len(test_idx)):
-        s_len = np.sum(test_mask[i])
+        s_len = int(np.sum(test_mask[i]))
         if s_len > 0:
             h_t = np.clip(test_preds[i, :s_len, 0], 1e-6, 1.0 - 1e-6)
-            surv_probs[i] = np.prod(1.0 - h_t)
-    pred_student_risk = 1.0 - surv_probs
-    student_auc = float(roc_auc_score(test_student_events, pred_student_risk))
+            mean_step_hazard[i] = float(np.mean(h_t))
+            surv_probs[i] = float(np.prod(1.0 - h_t))
+    student_auc = float(roc_auc_score(test_student_dropout, mean_step_hazard))
+    student_cum_realized_auc = float(roc_auc_score(test_student_dropout, 1.0 - surv_probs))
 
     print("\n" + "=" * 74)
     print("   ERGEBNISSE RECURRENT SEMESTER SURVIVAL GRU (TEST-SET)")
@@ -142,39 +147,25 @@ def train_recurrent_survival_model(data_dir: Path = Path('src/output_dl'),
     print(f"  • Studierenden ROC-AUC   : {student_auc:.4f}")
     print("=" * 74)
 
-    # Logging
-    base_dir = data_dir
-    model_name = f"recurrent_survival_gru_{temporal}"
-    if mode != 'standard':
-        model_name += f"_{mode}"
-
-    metrics_dict = {
-        "model_type": model_name,
-        "temporal": temporal,
-        "mode": mode,
-        "ROC-AUC_Semester": auc,
-        "PR-AUC_Semester": pr_auc,
-        "Brier_Score": brier,
-        "ROC-AUC_Student": student_auc
-    }
+    # Logging (ohne Twin-JSONs)
+    base_dir = Path(output_dir) if output_dir is not None else data_dir
+    model_name = "recurrent_survival_gru"
 
     evaluator = SurvivalEvaluator(base_dir=base_dir, model_name=model_name)
-    results = evaluator.evaluate_and_log(
+    evaluator.evaluate_and_log(
         y_true=y_test_flat,
         y_prob=preds_flat,
         history=history.history,
         model=model,
         mode=mode,
         temporal_type=temporal,
-        extra_metrics={"roc_auc_student": student_auc}
+        extra_metrics={
+            "roc_auc_student": student_auc,
+            "roc_auc_student_cum_realized": student_cum_realized_auc,
+            "n_parameters": int(model.count_params()),
+        },
     )
-
-    # Abwärtskompatible Dateinamen
-    if temporal == 'prev' and mode == 'standard':
-        save_metrics("recurrent_survival_model_delta", metrics_dict, base_dir)
-        save_metrics("recurrent_survival_gru", metrics_dict, base_dir)
-        save_keras_model(model, "recurrent_survival_model_delta", base_dir)
-        save_keras_model(model, "recurrent_survival_gru", base_dir)
+    save_keras_model(model, f"{model_name}_{temporal}_{mode}", base_dir)
 
     print(f"[OK] Training und Logging für {model_name} abgeschlossen.")
     return model, scaler

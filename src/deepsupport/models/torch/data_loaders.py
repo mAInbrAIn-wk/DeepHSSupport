@@ -161,10 +161,8 @@ def prepare_panel_dataloaders(
 
     num_cols = [c for c in feature_cols if c not in cat_cols and c not in treatment_cols]
 
-    # Strikter 3-Way Student Group Split
-    unique_studis = np.array(panel_df["studierenden_id"].unique().tolist())
-    train_ids, temp_ids = train_test_split(unique_studis, test_size=0.30, random_state=seed)
-    val_ids, test_ids = train_test_split(temp_ids, test_size=0.50, random_state=seed)
+    # Kanonischer 3-Way Student Group Split (identisch zu Keras & GBDT/Sklearn)
+    train_ids, val_ids, test_ids = fb.get_canonical_student_splits(data_path, seed=seed)
 
     train_panel = panel_df[panel_df["studierenden_id"].isin(train_ids)].copy()
     val_panel = panel_df[panel_df["studierenden_id"].isin(val_ids)].copy()
@@ -348,10 +346,8 @@ def prepare_sequence_dataloaders(
     dropout_statuses = {"abgebrochen", "exmatrikuliert", "zeitueberschreitung"}
     y_drop_all = np.array([1.0 if str(status_dict.get(s, "")).strip().lower() in dropout_statuses else 0.0 for s in studis], dtype=np.float32)
 
-    # Strikter Student-Level Split (70/15/15) auf allen Studierenden
-    unique_studis = np.unique(studis)
-    train_ids, temp_ids = train_test_split(unique_studis, test_size=0.30, random_state=seed)
-    val_ids, test_ids = train_test_split(temp_ids, test_size=0.50, random_state=seed)
+    # Kanonischer Student-Level Split (70/15/15) auf allen Studierenden
+    train_ids, val_ids, test_ids = fb.get_canonical_student_splits(data_path, seed=seed)
 
     train_mask = np.isin(studis, train_ids)
     val_mask = np.isin(studis, val_ids)
@@ -437,9 +433,7 @@ def prepare_exam_regressor_dataloaders(
     X_clean = X_seq[valid_grad]
     y_clean = y_all[valid_grad]
 
-    unique_studis = np.unique(studis_clean)
-    train_ids, temp_ids = train_test_split(unique_studis, test_size=0.30, random_state=seed)
-    val_ids, test_ids = train_test_split(temp_ids, test_size=0.50, random_state=seed)
+    train_ids, val_ids, test_ids = fb.get_canonical_student_splits(data_path, seed=seed)
 
     train_mask = np.isin(studis_clean, train_ids)
     val_mask = np.isin(studis_clean, val_ids)
@@ -511,12 +505,8 @@ def prepare_causal_survival_dataloaders(
         data_path, max_exams=max_len, mode=mode, temporal=temporal, target_type="dropout"
     )
 
-    # 3-Way Stratified Split auf Student-Ebene
-    unique_studis = np.unique(studis)
-    train_ids, temp_ids = train_test_split(unique_studis, test_size=0.30, random_state=seed, stratify=studi_events)
-    temp_mask = np.isin(studis, temp_ids)
-    temp_events = studi_events[temp_mask]
-    val_ids, test_ids = train_test_split(temp_ids, test_size=0.50, random_state=seed, stratify=temp_events)
+    # Kanonischer 3-Way Stratified Split auf Student-Ebene
+    train_ids, val_ids, test_ids = fb.get_canonical_student_splits(data_path, seed=seed)
 
     train_mask = np.isin(studis, train_ids)
     val_mask = np.isin(studis, val_ids)
@@ -561,7 +551,7 @@ def prepare_causal_survival_dataloaders(
         "X_test": X_test_norm,
         "y_test": y_test,
         "test_mask": (X_test_norm[:, :, 0] != fb.PADDING_VALUE),
-        "test_student_events": studi_events[test_mask],
+        "test_student_events": (studi_events[test_mask] == 1).astype(int),
         "feat_names": feat_names,
         "feature_dim": X_seq.shape[2],
         "scaler": scaler,
@@ -601,10 +591,8 @@ def prepare_next_exam_dual_head_dataloaders(
         y_pass = y_pass[sample_idx]
         student_ids = student_ids[sample_idx]
 
-    # 3-Way Group-Consistent Split auf Student IDs
-    unique_students = np.unique(student_ids)
-    tr_students, temp_students = train_test_split(unique_students, test_size=0.30, random_state=seed)
-    va_students, te_students = train_test_split(temp_students, test_size=0.50, random_state=seed)
+    # Kanonischer 3-Way Group-Consistent Split auf Student IDs
+    tr_students, va_students, te_students = fb.get_canonical_student_splits(data_path, seed=seed)
 
     tr_idx = np.where(np.isin(student_ids, tr_students))[0]
     va_idx = np.where(np.isin(student_ids, va_students))[0]
@@ -734,10 +722,14 @@ def prepare_sequence_survival_dataloaders(
         y_seq = y_seq[sub_idx]
         studi_events = studi_events[sub_idx]
         n_samples = len(studis)
-
-    idx = np.arange(n_samples)
-    train_idx, temp_idx = train_test_split(idx, test_size=0.30, random_state=seed, stratify=studi_events)
-    val_idx, test_idx = train_test_split(temp_idx, test_size=0.50, random_state=seed, stratify=studi_events[temp_idx])
+        idx = np.arange(n_samples)
+        train_idx, temp_idx = train_test_split(idx, test_size=0.30, random_state=seed, stratify=studi_events)
+        val_idx, test_idx = train_test_split(temp_idx, test_size=0.50, random_state=seed, stratify=studi_events[temp_idx])
+    else:
+        tr_ids, va_ids, te_ids = fb.get_canonical_student_splits(data_path, seed=seed)
+        train_idx = np.where(np.isin(studis, tr_ids))[0]
+        val_idx = np.where(np.isin(studis, va_ids))[0]
+        test_idx = np.where(np.isin(studis, te_ids))[0]
 
     X_train, y_train = X_seq[train_idx].copy(), y_seq[train_idx].copy()
     X_val, y_val = X_seq[val_idx].copy(), y_seq[val_idx].copy()

@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deepsupport"
+version = "5.0.0"
+description = "Synthetic Multi-Universe Benchmark for Longitudinal Survival Analysis, Causal Inference, and Policy Targeting in Higher Education"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "Wilfried Keller"}
+]
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "scikit-learn>=1.5",
+    "xgboost>=2.1",
+    "statsmodels>=0.14",
+    "scikit-survival>=0.23",
+    "lifelines>=0.29",
+    "duckdb>=1.1",
+    "tensorflow>=2.18",
+    "keras>=3.5",
+    "torch>=2.4",
+    "matplotlib>=3.9",
+    "seaborn>=0.13",
+    "psutil>=6.0",
+    "pydantic>=2.8",
+    "joblib>=1.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "squarify>=0.4.4",
+]
+dashboard = [
+    "dash>=2.17",
+    "dash-bootstrap-components>=1.6",
+    "plotly>=5.22",
+]
+
+[project.scripts]
+deepsupport-quickstart = "deepsupport.runners.run_quickstart_demo:main"
+deepsupport-causal-benchmark = "deepsupport.evaluation.causal_ground_truth_benchmark:main"
+deepsupport-multiseed = "deepsupport.runners.run_multiseed_causal_validation:main"
+deepsupport-prov-audit = "deepsupport.evaluation.provenance_auditor:main"
+deepsupport-prose-audit = "deepsupport.evaluation.prose_auditor:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["deepsupport*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"

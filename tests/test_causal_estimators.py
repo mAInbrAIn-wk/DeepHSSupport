@@ -1,147 +1,196 @@
 """
-Unit tests for Causal Estimators (DML Robinson, Cluster Bootstrap, Cross-Fitting, MSM) (AP 2 / AP 5).
-Compatible with both `unittest` (`python -m unittest discover -s tests -v`) and `pytest`.
-
-Tests:
-1. Multivariate Robinson estimator + student-clustered Liang-Zeger sandwich SE recovery on synthetic confounded data with correlated treatments.
-2. Multinomial cluster-multiplicity bootstrap vs. broken `.isin()` deduplication.
-3. GroupKFold cross-fitting student-disjointness guarantee.
-4. `torch_msm` mode-aware feature filtering (`mode='blind'` excludes `hzb_note` and `gpa_prev`).
+Produktions-Vertragstests für Kausalschätzer, Feature-Modi & Policy-Targeting (AP 1 / AP 2 / AP 5).
+==================================================================================================
+Testet die ECHTEN Produktionsmodule in `src/deepsupport/` auf einer synchronisierten
+Mini-Parallelwelten-Simulation (DGP V5.0) statt isolierter Spielzeug-Arrays:
+  1. End-to-End Kausal-Benchmark (`compute_principal_stratification`, `run_causal_estimators_on_panel`,
+     `run_policy_targeting_showcase` mit `t0=0` UND verzweigtem `t0=2 -> t=3..16`).
+  2. NNT/NNH-Randwert-Garantie (`effective_nnt is None` bei Null-/Schadenseffekt statt `1e8`).
+  3. Echte PyTorch-Kausalklassen (`PyTorchMSM` Robins-2000 + Konvergenzcheck, `PyTorchDMLSurvival`,
+     `PyTorchGComputation` stochastischer Rollout).
+  4. Feature-Builder-Verträge (`einschreibungen.csv`-Join ohne `-99.0`-Lücken, `gradeblind_oracle`
+     ohne `hidden_erwartete_note`, verzögerte Kumulativ-Features in `temporal='cum'`).
 """
 
+from copy import deepcopy
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
+
 import numpy as np
-import pandas as pd
-from sklearn.model_selection import GroupKFold
+
+from deepsupport.causal.torch_dml import PyTorchDMLSurvival
+from deepsupport.causal.torch_gcomputation import PyTorchGComputation
+from deepsupport.causal.torch_msm import PyTorchMSM
+from deepsupport.data_engine.aggregate import aggregiere_daten
+from deepsupport.data_engine.config import CONFIG
+import deepsupport.data_engine.feature_builder as fb
+from deepsupport.evaluation.causal_ground_truth_benchmark import (
+    _evaluate_policy_strategies_on_test,
+    compute_principal_stratification,
+    compute_simulator_ground_truth,
+    load_universe_outcomes,
+    run_causal_estimators_on_panel,
+    run_policy_targeting_showcase,
+)
+from deepsupport.simulation.sensitivity_grid import UNIVERSES, _simulate_single_universe_worker
 
 
-class TestCausalEstimators(unittest.TestCase):
+class TestCausalEstimatorsProduction(unittest.TestCase):
 
-    def test_multivariate_robinson_and_liang_zeger_se_recovery(self):
-        """
-        On synthetic confounded panel data with correlated treatments A1, A2, A3,
-        verify that the joint multivariate Robinson estimator
-        theta = (A_tilde^T A_tilde)^{-1} A_tilde^T Y_tilde
-        recovers the true causal effects theta_true = (-0.05, -0.03, -0.02) accurately,
-        whereas univariate Robinson suffers from omitted co-treatment bias.
-        """
-        rng = np.random.default_rng(42)
-        n_students = 1000
-        semesters_per_student = 5
-        N = n_students * semesters_per_student
+    @classmethod
+    def setUpClass(cls):
+        """Erzeugt einmalig ein synchronisiertes Mini-Szenario (N=220, Universen A & B) unter DGP V5.0."""
+        cls._tmpdir = Path(tempfile.mkdtemp(prefix="deepsupport_causal_test_"))
+        cls.scen_dir = cls._tmpdir / "S01_mini"
+        cfg = deepcopy(CONFIG)
+        cfg["n_studierende"] = 220
+        cls.pop_seed = 42424
 
-        student_ids = np.repeat(np.arange(n_students), semesters_per_student)
-        W = rng.normal(0.0, 1.0, size=N)
+        for u_key in ("A", "B"):
+            _simulate_single_universe_worker(
+                ("S01_mini", u_key, UNIVERSES[u_key], cfg, cls.pop_seed, True, str(cls._tmpdir))
+            )
+        aggregiere_daten(cls.scen_dir / "universe_A")
+        aggregiere_daten(cls.scen_dir / "universe_B")
 
-        shared_u = rng.normal(0.0, 0.8, size=N)
-        e1 = 1.0 / (1.0 + np.exp(-(0.6 * W + 0.8 * shared_u - 0.5)))
-        e2 = 1.0 / (1.0 + np.exp(-(0.5 * W + 0.8 * shared_u - 0.7)))
-        e3 = 1.0 / (1.0 + np.exp(-(0.4 * W + 0.8 * shared_u - 0.9)))
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls._tmpdir, ignore_errors=True)
 
-        A1 = rng.binomial(1, e1).astype(np.float64)
-        A2 = rng.binomial(1, e2).astype(np.float64)
-        A3 = rng.binomial(1, e3).astype(np.float64)
-        A = np.column_stack([A1, A2, A3])
+    def test_principal_stratification_and_simulator_ground_truth(self):
+        """Prüft Summeninvarianz (grad + drop == N) und 4-Strata-Zerlegung auf echten Simulationsdaten."""
+        universes = load_universe_outcomes(self.scen_dir)
+        self.assertIn("A", universes)
+        self.assertIn("B", universes)
 
-        theta_true = np.array([-0.05, -0.03, -0.02])
-        y0_base = 0.25 + 0.08 * W
-        noise = rng.normal(0.0, 0.05, size=N)
-        Y = y0_base + A @ theta_true + noise
+        ps = compute_principal_stratification(universes["A"], universes["B"])
+        self.assertEqual(ps["n_total"], 220)
+        self.assertEqual(ps["sum_strata_check"], 220)
+        for s_key in ("always_graduates", "rescued_compliers", "always_dropouts", "harmed_defiers"):
+            self.assertIn(s_key, ps["strata"])
 
-        W_design = np.column_stack([np.ones(N), W, W**2, W**3])
-        E_hat = W_design @ np.linalg.lstsq(W_design, A, rcond=None)[0]
-        m_hat = W_design @ np.linalg.lstsq(W_design, Y, rcond=None)[0]
+        gt = compute_simulator_ground_truth(self.scen_dir, universes)
+        self.assertIsNotNone(gt["knockout_rr"]["total_A_vs_B"])
+        self.assertIsNone(gt["knockout_rr"]["fachlich"])  # Welt C absichtlich nicht generiert -> None statt 0.0!
 
-        A_tilde = A - E_hat
-        Y_tilde = Y - m_hat
+    def test_production_panel_causal_estimators_and_steckbriefe(self):
+        """Prüft alle 5 Panel-Kausalschätzer (`standard` & `oracle`) inkl. Estimand-Steckbrief."""
+        u_a = self.scen_dir / "universe_A"
+        for mode in ("standard", "oracle"):
+            panel, feat_cols, _, _ = fb.build_semester_panel_df(u_a, mode=mode, temporal="prev")
+            res = run_causal_estimators_on_panel(panel, feat_cols, mode=mode, seed=42)
+            for key in (
+                "naive_unadjusted",
+                "extended_cox_tvc",
+                "msm_iptw_cloglog_hr",
+                "dml_multivariate_robinson_rr_step_binary",
+                "gcomp_step_standardized_rr",
+            ):
+                self.assertIn(key, res)
+                self.assertIn("steckbrief", res[key])
+                for dim in ("fachlich", "ueberfachlich", "psychosozial"):
+                    val = res[key][dim]
+                    self.assertIsNotNone(val)
+                    self.assertTrue(np.isfinite(val))
+            # Sicherstellen, dass keine alte Fehlbenennung dml_multivariate_robinson_hr mehr existiert
+            self.assertNotIn("dml_multivariate_robinson_hr", res)
 
-        ata_inv = np.linalg.pinv(A_tilde.T @ A_tilde)
-        theta_mv = ata_inv @ (A_tilde.T @ Y_tilde)
-
-        theta_uv = np.array([
-            np.sum(A_tilde[:, k] * Y_tilde) / np.sum(A_tilde[:, k] ** 2)
-            for k in range(3)
-        ])
-
-        mv_err = float(np.linalg.norm(theta_mv - theta_true))
-        uv_err = float(np.linalg.norm(theta_uv - theta_true))
-        self.assertLess(mv_err, 0.008, f"Multivariate Robinson error too large: {theta_mv} vs {theta_true}")
-        self.assertLess(
-            mv_err,
-            uv_err,
-            f"Multivariate Robinson ({mv_err:.4f}) should be more accurate than univariate ({uv_err:.4f})",
+    def test_both_policy_targeting_horizons_and_nnt_null_contract(self):
+        """Prüft beide Policy-Horizonte (t0=0 & verzweigtes t0=2) sowie NNT=None bei ATT<=0."""
+        universes = load_universe_outcomes(self.scen_dir)
+        pol = run_policy_targeting_showcase(
+            self.scen_dir, universes, population_seed=self.pop_seed, n_boot=30, run_branched_t2=True
         )
+        self.assertIn("t0_enrollment", pol)
+        self.assertIsNotNone(pol["t2_branched_landmark"])
 
-        # Liang-Zeger student-clustered sandwich SEs
-        resid = Y_tilde - A_tilde @ theta_mv
-        score_i = A_tilde * resid[:, None]
-        df_scores = pd.DataFrame(score_i, columns=["s0", "s1", "s2"])
-        df_scores["cid"] = student_ids
-        cluster_sums = df_scores.groupby("cid")[["s0", "s1", "s2"]].sum().values
-        G = len(cluster_sums)
-        meat = (G / max(G - 1, 1)) * (cluster_sums.T @ cluster_sums)
-        cov_theta = ata_inv @ meat @ ata_inv
-        se_theta = np.sqrt(np.maximum(np.diag(cov_theta), 1e-12))
+        for horizon_key in ("t0_enrollment", "t2_branched_landmark"):
+            b20 = pol[horizon_key]["policies_by_budget"]["budget_20pct"]
+            for strat in (
+                "random_lottery", "admin_rule_2var", "ml_risk_score",
+                "t_learner_cate", "dr_aipw_cate", "oracle_risk_score", "oracle_true_cate"
+            ):
+                self.assertIn(strat, b20)
+                self.assertIn("delta_arr_vs_random_ci95_pp", b20[strat])
 
-        self.assertTrue(np.all(se_theta > 0.0) and np.all(se_theta < 0.02))
-        ci_lower = theta_mv - 1.96 * se_theta
-        ci_upper = theta_mv + 1.96 * se_theta
-        self.assertTrue(np.all((theta_true >= ci_lower) & (theta_true <= ci_upper)))
+        # Expliziter Randwert-Test: Null-Effekt & Schadens-Effekt -> effective_nnt MUSS None sein!
+        y_base = np.array([0, 1, 0, 1, 0, 1, 0, 1, 0, 1], dtype=float)
+        zero_res = _evaluate_policy_strategies_on_test(
+            y_full_te=y_base, y_no_te=y_base, strategy_scores={"ml_risk_score": np.arange(10, dtype=float)}, n_boot=10
+        )
+        self.assertIsNone(zero_res["policies_by_budget"]["budget_20pct"]["ml_risk_score"]["effective_nnt"])
 
-    def test_multinomial_cluster_bootstrap_preserves_multiplicity(self):
-        """
-        Verify that multinomial cluster-multiplicity bootstrap preserves 100% of total
-        cluster count and produces non-trivial variance across bootstrap draws,
-        unlike `.isin()` which drops ~36.8% of clusters.
-        """
-        rng = np.random.default_rng(123)
-        n_clusters = 500
-        counts = rng.multinomial(n_clusters, np.full(n_clusters, 1.0 / n_clusters))
+        y_harm_full = np.ones(10, dtype=float)
+        y_harm_no = np.zeros(10, dtype=float)
+        harm_res = _evaluate_policy_strategies_on_test(
+            y_full_te=y_harm_full, y_no_te=y_harm_no, strategy_scores={"ml_risk_score": np.arange(10, dtype=float)}, n_boot=10
+        )
+        m_harm = harm_res["policies_by_budget"]["budget_20pct"]["ml_risk_score"]
+        self.assertIsNone(m_harm["effective_nnt"])
+        self.assertAlmostEqual(m_harm["effective_nnh"], 1.0, places=3)
 
-        self.assertEqual(int(np.sum(counts)), n_clusters)
-        unique_kept = int(np.sum(counts > 0))
-        self.assertLess(unique_kept, 0.70 * n_clusters)
+    def test_pytorch_causal_classes_end_to_end(self):
+        """Führt die echten Klassen `PyTorchMSM`, `PyTorchDMLSurvival` und `PyTorchGComputation` aus."""
+        u_a = self.scen_dir / "universe_A"
+        with tempfile.TemporaryDirectory() as out_tmp:
+            out_p = Path(out_tmp)
 
-    def test_groupkfold_cross_fitting_zero_student_leakage(self):
-        """Verify 5-fold GroupKFold on studierenden_id guarantees zero student overlap per fold."""
-        student_ids = np.repeat(np.arange(200), 4)
-        X = np.random.default_rng(42).normal(size=(len(student_ids), 5))
-        gkf = GroupKFold(n_splits=5)
+            msm = PyTorchMSM(data_dir=u_a, output_dir=out_p, mode="standard", temporal="prev", device="cpu", seed=42)
+            m_msm = msm.fit_and_evaluate()
+            self.assertIn("hr_fachlich", m_msm)
+            self.assertIn("converged_cloglog_fachlich", m_msm)
 
-        for tr_idx, val_idx in gkf.split(X, groups=student_ids):
-            tr_students = set(student_ids[tr_idx])
-            val_students = set(student_ids[val_idx])
-            self.assertEqual(len(tr_students.intersection(val_students)), 0)
+            dml = PyTorchDMLSurvival(
+                data_dir=u_a, output_dir=out_p, mode="standard", temporal="prev",
+                n_folds=3, epochs_nuisance=2, epochs_dml=2, device="cpu", seed=42,
+            )
+            m_dml = dml.fit_and_evaluate()
+            self.assertIn("rr_step_fach", m_dml)
+            self.assertIn("counterfactual_mu0_step", m_dml)
 
-    def test_msm_mode_filtering_excludes_forbidden_columns(self):
-        """
-        Verify the feature filtering logic used in PyTorchMSM: when feature_cols comes from
-        mode='blind' (no hzb_note, no gpa_prev, no hidden_*), baseline_cols and time_varying_cols
-        strictly exclude them.
-        """
-        blind_feature_cols = [
-            "alter_bei_einschreibung", "geschlecht_num", "erstakademiker",
-            "berufsausbildung", "erwerbstaetigkeit_ias", "bafoeg_bezug",
-            "stg_Wirtschaft", "stg_Soziales", "stg_MINT", "stg_Recht",
-            "is_first_semester",
-            "support_fachlich_prev", "support_ueberfachlich_prev", "support_psychosozial_prev",
-        ]
-        treatment_cols = ["support_fachlich_prev", "support_ueberfachlich_prev", "support_psychosozial_prev"]
-        allowed_confounders = [c for c in blind_feature_cols if c not in treatment_cols]
+            gcomp = PyTorchGComputation(
+                data_dir=u_a, output_dir=out_p, mode="standard", temporal="prev",
+                epochs=2, device="cpu", seed=42,
+            )
+            m_gc = gcomp.fit_and_evaluate()
+            self.assertIn("gcomputation_seq_rollout_rr_voluntary_offer", m_gc)
+            self.assertEqual(m_gc["sequential_g_formula"]["stochastic_residual_draws_mc"], 20)
 
-        candidate_baseline = [
-            "hzb_note", "alter_bei_einschreibung", "geschlecht_num", "erstakademiker",
-            "berufsausbildung", "erwerbstaetigkeit_ias", "bafoeg_bezug",
-            "stg_Wirtschaft", "stg_Soziales", "stg_MINT", "stg_Recht",
-            "hidden_zeit_puffer_static",
-        ]
-        baseline_cols = [c for c in candidate_baseline if c in allowed_confounders]
-        time_varying_cols = [c for c in allowed_confounders if c not in baseline_cols]
+    def test_feature_builder_contracts_enrollment_join_and_modes(self):
+        """Prüft prüfungslose Semester-Joins, `gradeblind_oracle` und verzögertes `temporal='cum'`."""
+        u_a = self.scen_dir / "universe_A"
 
-        self.assertNotIn("hzb_note", baseline_cols)
-        self.assertNotIn("hidden_zeit_puffer_static", baseline_cols)
-        self.assertNotIn("gpa_prev", time_varying_cols)
-        self.assertIn("is_first_semester", time_varying_cols)
+        # 1. Keine Noten-Leakage in gradeblind_oracle
+        _, cols_gbo_p, _, _ = fb.build_semester_panel_df(u_a, mode="gradeblind_oracle", temporal="prev")
+        self.assertNotIn("gpa_prev", cols_gbo_p)
+        self.assertNotIn("hidden_erwartete_note_prev", cols_gbo_p)
+        self.assertIn("hidden_motivation_prev", cols_gbo_p)
+
+        _, cols_gbo_lm, _, _ = fb.build_landmark_dataset(u_a, t0=2, mode="gradeblind_oracle")
+        self.assertNotIn("gpa_s1s2", cols_gbo_lm)
+        self.assertNotIn("hidden_erwartete_note_s1s2", cols_gbo_lm)
+        self.assertIn("hidden_motivation_s1s2", cols_gbo_lm)
+
+        # 2. temporal='cum' im Panel nutzt strikt verzögerte _vorher-Spalten
+        _, cols_cum, _, _ = fb.build_semester_panel_df(u_a, mode="standard", temporal="cum")
+        self.assertIn("cum_fails_vorher", cols_cum)
+        self.assertIn("cum_cp_vorher", cols_cum)
+        self.assertNotIn("cum_fails", cols_cum)
+        self.assertNotIn("cum_cp", cols_cum)
+
+        # 3. 3D-Semester-Tensor enthält innerhalb der Studiendauer KEINE -99.0-Lücken mehr
+        df_ab, _ = fb._load_raw_data(u_a)
+        studis, X_seq, _, _, _, _ = fb.build_semester_sequence_tensor(u_a, max_semesters=16, mode="standard")
+        dur_map = df_ab.set_index("studierenden_id")["studiendauer_semester"].to_dict()
+        for i, sid in enumerate(studis):
+            dur = min(int(dur_map[sid]), 16)
+            active_slice = X_seq[i, :dur, 0]
+            self.assertFalse(
+                np.any(active_slice == fb.PADDING_VALUE),
+                f"Student {sid} hat unerlaubtes Padding innerhalb aktiver Semester 1..{dur}!",
+            )
 
 
 if __name__ == "__main__":

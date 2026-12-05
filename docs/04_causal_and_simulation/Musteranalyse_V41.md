@@ -1,4 +1,11 @@
-# Musteranalyse V4.1 — Reproduzierbare Analyseanleitung
+---
+created: 2026-09-12
+last_updated: 2026-12-05
+status: archiv
+tags: [musteranalyse, v4.1, legacy, reproduktion]
+---
+
+# Musteranalyse V4.1 — Reproduzierbare Analyseanleitung (Historisches Archiv)
 
 > [!IMPORTANT]
 > Dieses Dokument beschreibt die vollständige Analyse-Pipeline für den V4.1-Simulationsdatensatz.

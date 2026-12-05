@@ -65,8 +65,9 @@ def analyze_counterfactual_grade_transformer(data_dir: Path):
     from deepsupport.models.semester_gru import masked_binary_crossentropy
     custom_objects = {'PositionalEncoding': PositionalEncoding, 'masked_binary_crossentropy': masked_binary_crossentropy}
     try:
-        from deep_transformer_regression import AttentionPooling
+        from deepsupport.models.deep_transformer_regression import AttentionPooling, ValidSequenceMask
         custom_objects['AttentionPooling'] = AttentionPooling
+        custom_objects['ValidSequenceMask'] = ValidSequenceMask
     except Exception:
         pass
     model = tf.keras.models.load_model(model_path, custom_objects=custom_objects, compile=False)

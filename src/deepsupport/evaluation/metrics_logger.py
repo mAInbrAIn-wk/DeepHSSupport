@@ -2,6 +2,8 @@ import os
 import json
 from pathlib import Path
 import numpy as np
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.metrics import roc_curve, auc, precision_recall_curve, average_precision_score
 
@@ -335,7 +337,11 @@ class SurvivalEvaluator(_BaseEvaluator):
         )
 
         y_true = np.asarray(y_true).flatten()
-        y_prob = np.asarray(y_prob).flatten()
+        y_prob = np.asarray(y_prob, dtype=np.float64).flatten()
+        # Float32-Rundungstoleranz (z.B. 1.0000001192092896 aus Softmax-Summen) abfangen,
+        # ohne unbeschränkte Cox-Risikoscores fälschlich auf [0, 1] zu beschneiden:
+        if np.all((y_prob >= -1e-5) & (y_prob <= 1.0 + 1e-5)):
+            y_prob = np.clip(y_prob, 0.0, 1.0)
 
         # --- Kernmetriken ---
         roc_auc = float(roc_auc_score(y_true, y_prob))
@@ -365,16 +371,35 @@ class SurvivalEvaluator(_BaseEvaluator):
         f1 = float(f1_score(y_true, y_pred_binary, zero_division=0))
         balanced_acc = float(balanced_accuracy_score(y_true, y_pred_binary))
 
-        # Harrell's C-Index (optional)
+        # Harrell's C-Index (optional) & risikoset-stratifizierter Within-Semester C-Index
         c_index = None
+        c_index_within_sem = None
         if t_stop is not None:
+            t_stop_arr = np.asarray(t_stop).flatten()
             try:
                 from lifelines.utils import concordance_index
-                c_index = float(concordance_index(t_stop, -y_prob, y_true))
+                c_index = float(concordance_index(t_stop_arr, -y_prob, y_true))
             except ImportError:
                 print("[WARN] lifelines nicht installiert — C-Index wird übersprungen.")
             except Exception as e:
                 print(f"[WARN] C-Index Berechnung fehlgeschlagen: {e}")
+
+            try:
+                weighted_auc_sum = 0.0
+                total_pairs = 0.0
+                for t_val in np.unique(t_stop_arr):
+                    m_t = (t_stop_arr == t_val)
+                    y_t = y_true[m_t]
+                    n1 = float(np.sum(y_t == 1))
+                    n0 = float(np.sum(y_t == 0))
+                    if n1 > 0 and n0 > 0:
+                        pairs_t = n1 * n0
+                        weighted_auc_sum += pairs_t * float(roc_auc_score(y_t, y_prob[m_t]))
+                        total_pairs += pairs_t
+                if total_pairs > 0:
+                    c_index_within_sem = float(weighted_auc_sum / total_pairs)
+            except Exception as e:
+                print(f"[WARN] Within-Semester C-Index fehlgeschlagen: {e}")
 
         pi0_pos = float(pr_auc_baseline)
         pi0_neg = float(1.0 - pr_auc_baseline)
@@ -404,6 +429,7 @@ class SurvivalEvaluator(_BaseEvaluator):
             "f1_score": f1,
             "balanced_accuracy": balanced_acc,
             "c_index": c_index,
+            "c_index_within_semester": c_index_within_sem,
         }
 
         if fit_time_s is not None:
@@ -552,8 +578,10 @@ class RegressionEvaluator(_BaseEvaluator):
             "mode": mode,
             "temporal_type": temporal_type,
             "n_samples": n,
+            "r2": r2,
             "r2_score": r2,
             "adj_r2": adj_r2,
+            "mse": float(rmse ** 2),
             "rmse": rmse,
             "mae": mae,
             "median_ae": med_ae,

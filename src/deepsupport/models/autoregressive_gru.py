@@ -84,8 +84,8 @@ def train_autoregressive_next_exam(data_dir: Path = Path('src/output_dl'),
 
     X_hist, X_ctx, y_grade, y_pass, student_ids = fb.prepare_next_exam_dataset(data_dir, mode=mode)
 
-    # 3-Way Group-Consistent Split on student IDs via feature_builder
-    tr_students, va_students, te_students = fb.split_student_ids(student_ids, seed=42)
+    # Kanonischer 3-Way Group-Consistent Split auf Student IDs
+    tr_students, va_students, te_students = fb.get_canonical_student_splits(data_dir, seed=42)
 
     tr_idx = np.where(np.isin(student_ids, tr_students))[0]
     va_idx = np.where(np.isin(student_ids, va_students))[0]
@@ -191,7 +191,8 @@ def train_autoregressive_next_exam(data_dir: Path = Path('src/output_dl'),
     evaluator.evaluate_and_log(
         y_grade_true=y_te_grade, y_grade_pred=preds_grade,
         y_pass_true=y_te_pass, y_pass_prob=preds_pass,
-        history=history.history, model=model, mode=mode
+        history=history.history, model=model, mode=mode,
+        extra_metrics={"n_parameters": int(model.count_params())},
     )
 
     print(f"[OK] Autoregressive Next-Exam Modell erfolgreich gespeichert.")

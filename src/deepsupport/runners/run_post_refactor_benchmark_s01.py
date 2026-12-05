@@ -53,15 +53,21 @@ from deepsupport.models.autoregressive_gru import train_autoregressive_next_exam
 from deepsupport.models.autoregressive_transformer import train_autoregressive_deep_transformer
 from deepsupport.models.dml_orthogonal import train_dml_orthogonal_survival
 from deepsupport.models.dml_transformer import train_transformer_dml
+from deepsupport.models.longitudinal_gbdt_baselines import (
+    run_panel_gbdt_baselines,
+    run_next_exam_gbdt_baselines,
+)
 from deepsupport.models.torch.autoregressive import train_autoregressive_dual_head_model
 from deepsupport.models.torch.sequence import train_torch_sequence_survival_model
 from deepsupport.evaluation.causal_ground_truth_benchmark import main as run_causal_ground_truth_benchmark
+from deepsupport.evaluation.table_renderer import write_run_manifest
 
-import deep_transformer_regression
-import eval_autoregressive_fail
-import landmark_prediction
-from run_torch_lxc import run_scenario_universe
-from run_torch_causal_lxc import run_causal_scenario
+from deepsupport.models import deep_transformer_regression
+from deepsupport.evaluation import eval_autoregressive_fail
+from deepsupport.models import landmark_prediction
+from deepsupport.runners import run_architecture_ablation
+from deepsupport.runners.run_torch_lxc import run_scenario_universe
+from deepsupport.runners.run_torch_causal_lxc import run_causal_scenario
 
 
 class PostRefactorTracker:
@@ -189,24 +195,32 @@ def run_benchmark(
     # =========================================================================
     if phase in ("all", "family1_landmark"):
         tracker.run_step(
-            "F1.1: Landmark Baseline Classifiers (4-Class & Binary | standard)",
-            lambda: run_baseline_training(data_dir=data_dir, mode="standard"),
+            "F1.1a: Landmark Baseline Classifiers (Binary | standard)",
+            lambda: run_baseline_training(data_dir=data_dir, output_dir=output_dir, binary_target=True, mode="standard"),
         )
         tracker.run_step(
-            "F1.2: Landmark Baseline Classifiers (4-Class & Binary | gradeblind)",
-            lambda: run_baseline_training(data_dir=data_dir, mode="gradeblind"),
+            "F1.1b: Landmark Baseline Classifiers (4-Class Multiclass | standard)",
+            lambda: run_baseline_training(data_dir=data_dir, output_dir=output_dir, binary_target=False, mode="standard"),
+        )
+        tracker.run_step(
+            "F1.2a: Landmark Baseline Classifiers (Binary | gradeblind)",
+            lambda: run_baseline_training(data_dir=data_dir, output_dir=output_dir, binary_target=True, mode="gradeblind"),
+        )
+        tracker.run_step(
+            "F1.2b: Landmark Baseline Classifiers (4-Class Multiclass | gradeblind)",
+            lambda: run_baseline_training(data_dir=data_dir, output_dir=output_dir, binary_target=False, mode="gradeblind"),
         )
         tracker.run_step(
             "F1.3: Landmark Baseline Regressors (Hurdle Stage 2 | standard)",
-            lambda: run_regression_training(data_dir=data_dir, mode="standard"),
+            lambda: run_regression_training(data_dir=data_dir, output_dir=output_dir, mode="standard"),
         )
         tracker.run_step(
             "F1.4: Landmark Baseline Regressors (Hurdle Stage 2 | gradeblind)",
-            lambda: run_regression_training(data_dir=data_dir, mode="gradeblind"),
+            lambda: run_regression_training(data_dir=data_dir, output_dir=output_dir, mode="gradeblind"),
         )
         tracker.run_step(
-            "F1.5: Deep Survival Landmark (Logistic Hazard & Breslow DeepSurv | standard)",
-            lambda: train_deep_survival(data_dir=data_dir, mode="standard"),
+            "F1.5: Deep Survival Landmark (Binary MLP & Breslow DeepSurv tau=16 | standard)",
+            lambda: train_deep_survival(data_dir=data_dir, output_dir=output_dir, mode="standard"),
         )
 
     # =========================================================================
@@ -215,20 +229,28 @@ def run_benchmark(
     if phase in ("all", "family2_panel"):
         for m in ("standard", "oracle", "gradeblind"):
             tracker.run_step(
+                f"F2.0: Longitudinal Semester-Panel GBDT & XGBoost Baselines [{m}]",
+                lambda mode=m: run_panel_gbdt_baselines(
+                    data_dir=data_dir, output_dir=output_dir, panel_type="semester", mode=mode, temporal=temporal, seed=seed
+                ),
+            )
+            tracker.run_step(
                 f"F2.1: Extended Cox Counting-Process [{m}]",
-                lambda mode=m: train_extended_cox_model(data_dir=data_dir, temporal=temporal, mode=mode),
+                lambda mode=m: train_extended_cox_model(
+                    data_dir=data_dir, output_dir=output_dir, temporal=temporal, mode=mode
+                ),
             )
         for m in ("standard", "oracle"):
             tracker.run_step(
                 f"F2.2: Keras Extended DeepSurv & Logistic Hazard [{m}]",
                 lambda mode=m: train_extended_deep_survival(
-                    data_dir=data_dir, temporal=temporal, mode=mode, epochs_ds=60, epochs_lh=30
+                    data_dir=data_dir, output_dir=output_dir, temporal=temporal, mode=mode, epochs_ds=60, epochs_lh=30
                 ),
             )
         tracker.run_step(
             "F2.3: Keras Dynamic DeepHit 3-State Softmax Competing Risks [standard]",
             lambda: train_dynamic_deephit_model(
-                data_dir=data_dir, max_semesters=16, temporal=temporal, mode="standard", epochs=25, batch_size=256
+                data_dir=data_dir, output_dir=output_dir, max_semesters=16, temporal=temporal, mode="standard", epochs=25, batch_size=256
             ),
         )
         for m in ("standard", "oracle"):
@@ -243,6 +265,8 @@ def run_benchmark(
                     mode_reg="gradeblind",
                     temporal=temporal,
                     batch_size=2048,
+                    seq_batch_size=512,
+                    ar_batch_size=1024,
                     epochs_lh=12,
                     epochs_dh=12,
                     epochs_cox=8,
@@ -263,29 +287,36 @@ def run_benchmark(
     # FAMILIE 3: SEQUENZIELLE SURVIVAL- & REGRESSIONS-MODELLE (3D-TENSOREN)
     # =========================================================================
     if phase in ("all", "family3_sequence"):
+        for m in ("standard", "gradeblind"):
+            tracker.run_step(
+                f"F3.0: Longitudinal Exam-Panel GBDT & XGBoost Baselines [{m}]",
+                lambda mode=m: run_panel_gbdt_baselines(
+                    data_dir=data_dir, output_dir=output_dir, panel_type="exam", mode=mode, temporal=temporal, seed=seed
+                ),
+            )
         for m in ("standard", "oracle"):
             tracker.run_step(
                 f"F3.1: Keras Semester Survival GRU [{m}]",
                 lambda mode=m: train_recurrent_survival_model(
-                    data_dir=data_dir, max_semesters=16, temporal=temporal, mode=mode, epochs=20, batch_size=512
+                    data_dir=data_dir, output_dir=output_dir, max_semesters=16, temporal=temporal, mode=mode, epochs=20, batch_size=512
                 ),
             )
         tracker.run_step(
             "F3.2: Keras Semester Causal Transformer Survival [standard]",
             lambda: train_transformer_survival(
-                data_dir=data_dir, max_semesters=16, temporal=temporal, mode="standard", epochs=15, batch_size=512
+                data_dir=data_dir, output_dir=output_dir, max_semesters=16, temporal=temporal, mode="standard", epochs=15, batch_size=512
             ),
         )
         tracker.run_step(
             "F3.3: Keras Exam Survival GRU [standard]",
             lambda: train_recurrent_exam_survival_model(
-                data_dir=data_dir, max_exams=40, temporal=temporal, mode="standard", epochs=12, batch_size=512
+                data_dir=data_dir, output_dir=output_dir, max_exams=40, temporal=temporal, mode="standard", epochs=12, batch_size=512
             ),
         )
         tracker.run_step(
             "F3.4: Keras Exam Causal Transformer Survival [standard]",
             lambda: train_transformer_exam_survival(
-                data_dir=data_dir, max_exams=40, temporal=temporal, mode="standard", epochs=10, batch_size=512
+                data_dir=data_dir, output_dir=output_dir, max_exams=40, temporal=temporal, mode="standard", epochs=10, batch_size=512
             ),
         )
         tracker.run_step(
@@ -305,6 +336,8 @@ def run_benchmark(
                 mode_reg="gradeblind",
                 temporal=temporal,
                 batch_size=2048,
+                seq_batch_size=512,
+                ar_batch_size=1024,
                 epochs_trans=10,
                 epochs_seq=10,
                 skip_surv=True,
@@ -322,6 +355,12 @@ def run_benchmark(
     # FAMILIE 4 & 5: DUAL-HEAD NEXT-EXAM AUTOREGRESSOREN & REPRESENTATION LEARNING
     # =========================================================================
     if phase in ("all", "family4_autoregressive"):
+        tracker.run_step(
+            "F4.0: Next-Exam Tabular History GBDT & XGBoost Baselines (1/K_i weighted | standard)",
+            lambda: run_next_exam_gbdt_baselines(
+                data_dir=data_dir, output_dir=output_dir, mode="standard", max_history_len=30, seed=seed
+            ),
+        )
         tracker.run_step(
             "F3.7: PyTorch Dynamic DeepHit (Causal Step-Hazard Fix | standard)",
             lambda: train_torch_sequence_survival_model(
@@ -352,7 +391,7 @@ def run_benchmark(
             ),
         )
         tracker.run_step(
-            "F5.1: Landmark Representation Learning (Headless Transformer -> XGBoost 4-Class & Hurdle Reg)",
+            "F5.1: Landmark Representation Learning (5-Fold OOF S1-S2 Transformer -> 3-Way Tabular vs. Embedding vs. Hybrid)",
             lambda: landmark_prediction.main(data_dir=data_dir, output_dir=output_dir),
         )
         tracker.run_step(
@@ -367,6 +406,16 @@ def run_benchmark(
                 model_type="transformer", data_dir=data_dir, output_dir=output_dir, epochs=6, batch_size=1024, seed=seed
             ),
         )
+        tracker.run_step(
+            "F4.6: 2^4 Factorial Architecture Ablation R0-R8 (Keras 3 vs. PyTorch 2.x)",
+            lambda: run_architecture_ablation.main([
+                "--data_dir", str(data_dir),
+                "--output_dir", str(output_dir / "ablation_r0_r8"),
+                "--epochs", "8",
+                "--batch_size", "512",
+            ]),
+        )
+        _sync_flat_metrics_from_nested(output_dir, output_dir / "ablation_r0_r8")
 
     # =========================================================================
     # FAMILIE 6: KAUSALE INFERENZ-SUITE (DML, TRANSFORMER-DML, MSM, G-COMP)
@@ -382,7 +431,7 @@ def run_benchmark(
             tracker.run_step(
                 f"F6.2: Keras Deep Transformer-DML (64-D Causal Embedding + 5-Fold GroupKFold) [{m}]",
                 lambda mode=m: train_transformer_dml(
-                    data_dir=data_dir, temporal=temporal, mode=mode, epochs_pretrain=8, epochs_dml=15
+                    data_dir=data_dir, output_dir=output_dir, temporal=temporal, mode=mode, epochs_pretrain=8, epochs_dml=15
                 ),
             )
             tracker.run_step(
@@ -423,6 +472,21 @@ def run_benchmark(
                 out_json=output_dir / "metrics" / "causal_ground_truth_benchmark.json",
             ),
         )
+
+    from deepsupport.data_engine.config import CONFIG
+
+    write_run_manifest(
+        output_dir,
+        run_id=f"s01_master_benchmark_{phase}",
+        dgp_version=str(CONFIG.get("dgp_version", "5.0")),
+        config=CONFIG,
+        population_seed=99999,
+        split_seed=seed,
+        n_students=int(CONFIG.get("n_studierende", 50000)),
+        data_dir=str(data_dir),
+        project_root=PROJECT_ROOT,
+        extra={"phase": phase, "temporal": temporal},
+    )
 
     print("\n" + "=" * 84)
     print(f"   POST-REFACTOR BENCHMARK ({phase.upper()}) ABGESCHLOSSEN!")

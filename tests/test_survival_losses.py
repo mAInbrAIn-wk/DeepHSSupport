@@ -26,6 +26,7 @@ from deepsupport.models.dynamic_deephit import build_dynamic_deephit_network
 from deepsupport.models.torch.survival import (
     PyTorchCoxPH,
     PyTorchCoxTime,
+    PyTorchDeepHit,
     PyTorchLogisticHazard,
 )
 
@@ -190,6 +191,41 @@ class TestSurvivalLosses(unittest.TestCase):
         self.assertGreater(len(dh0_map), 0)
         self.assertTrue(all(h >= 0.0 for h in dh0_map.values()))
         self.assertTrue(all(h >= 0.0 for h in cum_h0_map.values()))
+
+    def test_pytorch_deephit_left_truncation_and_coxph_0based_risk(self):
+        """
+        Verify:
+        1. PyTorchDeepHit forward includes the (K+1)-th survival bin so S_16(x) > 0.
+        2. PyTorchDeepHit.compute_loss conditions on S(t_start | x) for panel intervals (t-1, t].
+        3. PyTorchCoxPH.predict_risk handles 0-based step indices without zeroing Semester-1 risk.
+        """
+        torch.manual_seed(7)
+        dh = PyTorchDeepHit(in_features=4, num_durations=16, hidden_dims=[8], alpha_ranking=0.0)
+        dh.eval()
+        x = torch.randn(3, 4)
+        with torch.no_grad():
+            pmf = dh(x)
+            surv = dh.predict_surv(x)
+            self.assertTrue(torch.all(pmf.sum(dim=1) < 1.0), "Single-event DeepHit must reserve >0 mass for survival beyond horizon K=16!")
+            self.assertTrue(torch.all(surv[:, -1] > 1e-4))
+
+            # Panel row at (t_start=3, duration=4, event=1) -> loss = -log(f_4 / S_3)
+            b_panel = {
+                "x": x[:1],
+                "t_start": torch.tensor([3.0]),
+                "duration": torch.tensor([4.0]),
+                "event": torch.tensor([1.0]),
+            }
+            loss_panel = float(dh.compute_loss(b_panel).item())
+            expected = float(-torch.log(pmf[0, 3] / surv[0, 2]).item())
+            self.assertTrue(np.isclose(loss_panel, expected, atol=1e-5))
+
+        # CoxPH 0-based step_test check
+        cox = PyTorchCoxPH(in_features=4, hidden_dims=[8])
+        x_np = x.numpy()
+        cox.compute_baseline_hazard(x_np, np.array([1.0, 2.0, 3.0]), np.array([1.0, 1.0, 0.0]))
+        r_0based = cox.predict_risk(x_np, np.array([0, 1, 2]))
+        self.assertGreater(float(r_0based[0]), 0.0, "Semester-1 (0-based step=0) risk must not be zero!")
 
 
 if __name__ == "__main__":

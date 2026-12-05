@@ -27,10 +27,15 @@ if str(SRC_DIR) not in sys.path:
 
 from deepsupport.data_engine.aggregate import aggregiere_daten
 from deepsupport.data_engine.config import CONFIG
+from deepsupport.evaluation.causal_ground_truth_benchmark import main as run_causal_ground_truth_benchmark
 from deepsupport.runners.run_post_refactor_benchmark_s01 import run_benchmark
 from deepsupport.simulation.sensitivity_grid import (
+    CONTROL_UNIVERSES_V5,
+    GRID_SCENARIOS,
     UNIVERSES,
+    _init_worker_single_thread,
     _simulate_single_universe_worker,
+    materialize_branched_landmark_from_exports,
 )
 
 
@@ -41,9 +46,10 @@ def generate_v5_baseline_universes(
     population_seed: int = 99999,
     max_workers: int = 4,
     force_regen: bool = False,
+    include_control_worlds: bool = True,
 ) -> Path:
     """
-    Generiert die 8 Parallelwelten (A–H) für DGP V5.0 in `out_grid_dir / scenario_id`.
+    Generiert die 8 Parallelwelten (A–H) + Kontrollwelten (I & B_t2) für DGP V5.0 in `out_grid_dir / scenario_id`.
     Überspringt bereits vollständig generierte Universen, sofern `force_regen=False`.
     """
     out_grid_dir = Path(out_grid_dir).resolve()
@@ -54,8 +60,30 @@ def generate_v5_baseline_universes(
     cfg_v5["n_studierende"] = n_studierende
     cfg_v5["log_every_n_studis"] = 10000
 
+    t0 = time.time()
+    summary_results = {}
+
+    # 1. Welt A zuerst erzeugen (oder laden), um exakte Volumen-Kalibrierung für Welt I zu haben
+    u_a_dir = scenario_dir / "universe_A"
+    if force_regen or not ((u_a_dir / "abschluesse.csv").exists() and (u_a_dir / "pruefungen.csv").exists()):
+        res_a = _simulate_single_universe_worker((scenario_id, "A", UNIVERSES["A"], cfg_v5, population_seed, True, str(out_grid_dir)))
+        summary_results["A"] = res_a
+        print(f"  [OK] Universe A ({res_a['label']}) fertig in {res_a['calc_duration_sec']:.1f}s | Dropout: {res_a['dropout_rate']*100:.2f}% | Grad: {res_a['grad_rate']*100:.2f}%")
+    else:
+        print(f"[SKIP-GEN] Universe A existiert bereits in {u_a_dir}")
+
+    cal_rates = summary_results.get("A", {}).get("empirical_marginal_attempt_rates") or CONFIG["rct_rates"]
+
+    all_uni_specs = {k: v for k, v in UNIVERSES.items() if k != "A"}
+    if include_control_worlds:
+        for ck, cv in CONTROL_UNIVERSES_V5.items():
+            c_copy = deepcopy(cv)
+            if c_copy.get("rct_volume_matched"):
+                c_copy["calibrated_rct_rates"] = cal_rates
+            all_uni_specs[ck] = c_copy
+
     tasks = []
-    for u_key, u_cfg in UNIVERSES.items():
+    for u_key, u_cfg in all_uni_specs.items():
         u_dir = scenario_dir / f"universe_{u_key}"
         if not force_regen and (u_dir / "abschluesse.csv").exists() and (u_dir / "pruefungen.csv").exists():
             print(f"[SKIP-GEN] Universe {u_key} existiert bereits in {u_dir}")
@@ -75,13 +103,11 @@ def generate_v5_baseline_universes(
     if tasks:
         print("=" * 84)
         print(
-            f"  [DGP V5.0 GENERATOR] Starte Generierung von {len(tasks)} Universen (N={n_studierende:,}, Seed={population_seed})"
+            f"  [DGP V5.0 GENERATOR] Starte Generierung von {len(tasks)} Gegen-/Kontrollwelten (N={n_studierende:,}, Seed={population_seed})"
         )
         print(f"  Zielverzeichnis: {scenario_dir}")
         print("=" * 84)
-        t0 = time.time()
-        summary_results = {}
-        with ProcessPoolExecutor(max_workers=max_workers) as executor:
+        with ProcessPoolExecutor(max_workers=max_workers, initializer=_init_worker_single_thread) as executor:
             futures = {
                 executor.submit(_simulate_single_universe_worker, t): t[1]
                 for t in tasks
@@ -95,6 +121,10 @@ def generate_v5_baseline_universes(
                     f"| Dropout: {res['dropout_rate']*100:.2f}% | Grad: {res['grad_rate']*100:.2f}%"
                 )
 
+    if include_control_worlds:
+        materialize_branched_landmark_from_exports(scenario_dir, t0=2)
+
+    if summary_results:
         elapsed = time.time() - t0
         summary_path = scenario_dir / "v5_generation_summary.json"
         with open(summary_path, "w", encoding="utf-8") as f:
@@ -115,11 +145,57 @@ def generate_v5_baseline_universes(
     # DuckDB Voraggregation für Universe A und Universe B sicherstellen
     for u_key in ["A", "B"]:
         u_dir = scenario_dir / f"universe_{u_key}"
-        if not (u_dir / "agg_abschluesse.csv").exists():
+        if force_regen or not (u_dir / "agg_abschluesse.csv").exists():
             print(f"[AGG] Erzeuge DuckDB-Voraggregation für Universe {u_key} ({u_dir}) ...")
             aggregiere_daten(u_dir, backend="duckdb")
 
     return scenario_dir
+
+
+def run_causal_benchmark_across_grid(
+    out_grid_dir: Path,
+    summary_out_dir: Path,
+) -> dict:
+    """
+    Führt ausschließlich auf `universe_A` jedes vorhandenen Szenarios S01..S16 den schnellen
+    tabellarischen Kausalschätzer-Benchmark aus und vergleicht ihn gegen die jeweilige
+    Szenario-Ground-Truth aus den Parallelwelten B–I + B_t2.
+    """
+    out_grid_dir = Path(out_grid_dir).resolve()
+    summary_out_dir = Path(summary_out_dir).resolve()
+    summary_out_dir.mkdir(parents=True, exist_ok=True)
+
+    scenario_ids = ["S01_baseline"] + [s["id"] for s in GRID_SCENARIOS]
+    sweep_summary = {}
+    for sc_id in scenario_ids:
+        sc_dir = out_grid_dir / sc_id
+        u_a = sc_dir / "universe_A"
+        if not (u_a / "abschluesse.csv").exists():
+            continue
+        if not (u_a / "agg_abschluesse.csv").exists():
+            aggregiere_daten(u_a, backend="duckdb")
+        out_j = summary_out_dir / "grid_causal_benchmarks" / f"{sc_id}_causal_benchmark.json"
+        print(f"\n[GRID-CAUSAL] Evaluiere Kausalschätzer auf {sc_id}/universe_A gegen Parallelwelten B–I ...")
+        res = run_causal_ground_truth_benchmark(
+            scenario_dir=sc_dir,
+            out_json=out_j,
+            run_branched_t2=(sc_dir / "branched_landmark_t2.csv").exists(),
+        )
+        sweep_summary[sc_id] = {
+            "ground_truth": res.get("ground_truth"),
+            "causal_estimators_summary": {
+                "naive_cox_hr": res.get("panel_causal_estimators", {}).get("naive_cox_time_varying_hr"),
+                "extended_cox_hr": res.get("panel_causal_estimators", {}).get("extended_cox_phreg_hr"),
+                "msm_ipw_hr": res.get("panel_causal_estimators", {}).get("msm_stabilized_ipw_cloglog_hr"),
+                "dml_robinson_rr_step": res.get("panel_causal_estimators", {}).get("dml_multivariate_robinson_rr_step_binary"),
+            },
+        }
+    master_p = summary_out_dir / "metrics" / "v5_grid_causal_sweep_summary.json"
+    master_p.parent.mkdir(parents=True, exist_ok=True)
+    with open(master_p, "w", encoding="utf-8") as f:
+        json.dump(sweep_summary, f, indent=2, ensure_ascii=False)
+    print(f"[OK] Grid-Kausal-Sweep gespeichert unter: {master_p}")
+    return sweep_summary
 
 
 def main():
@@ -142,7 +218,9 @@ def main():
     parser.add_argument("--population_seed", type=int, default=99999)
     parser.add_argument("--max_workers", type=int, default=4)
     parser.add_argument("--skip_gen", action="store_true")
+    parser.add_argument("--force_regen", action="store_true")
     parser.add_argument("--skip_models", action="store_true")
+    parser.add_argument("--run_causal_grid_sweep", action="store_true")
     parser.add_argument(
         "--phase",
         type=str,
@@ -168,6 +246,7 @@ def main():
             n_studierende=args.n_studierende,
             population_seed=args.population_seed,
             max_workers=args.max_workers,
+            force_regen=args.force_regen,
         )
 
     if not args.skip_models:
@@ -177,6 +256,12 @@ def main():
             phase=args.phase,
             temporal="prev",
             seed=42,
+        )
+
+    if args.run_causal_grid_sweep:
+        run_causal_benchmark_across_grid(
+            out_grid_dir=out_grid_dir,
+            summary_out_dir=PROJECT_ROOT / args.output_dir,
         )
 
 

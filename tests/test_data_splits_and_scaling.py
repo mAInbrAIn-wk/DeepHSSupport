@@ -17,6 +17,10 @@ from tensorflow.keras import layers
 import deepsupport.data_engine.feature_builder as fb
 from deepsupport.models.autoregressive_transformer import SinCosPositionalEncoding
 from deepsupport.models.exam_transformer import build_exam_transformer, PositionalEncoding
+from deepsupport.models.deep_transformer_regression import (
+    build_modern_transformer_backbone,
+    build_modern_causal_transformer_survival,
+)
 
 
 class TestDataSplitsAndScaling(unittest.TestCase):
@@ -84,6 +88,41 @@ class TestDataSplitsAndScaling(unittest.TestCase):
         layer_types = [type(layer) for layer in model.layers]
         self.assertIn(layers.Masking, layer_types, "Exam Transformer is missing Masking layer!")
         self.assertIn(PositionalEncoding, layer_types, "Exam Transformer is missing PositionalEncoding layer!")
+
+    def test_modern_transformer_backbone_and_causal_survival_padding_invariance(self):
+        """
+        Contract Test (AP 2.2 / AP 5): Changing the numeric filler in padded slots (-99.0 vs -77.0)
+        must produce IDENTICAL predictions on all valid positions (0.0 leakage from padded tokens).
+        """
+        rng = np.random.default_rng(123)
+        X_valid = rng.normal(0.0, 1.0, size=(6, 5, 8)).astype(np.float32)
+
+        X_pad99 = np.full((6, 12, 8), -99.0, dtype=np.float32)
+        X_pad77 = np.full((6, 12, 8), -77.0, dtype=np.float32)
+        X_pad99[:, :5, :] = X_valid
+        X_pad77[:, :5, :] = X_valid
+
+        # 1. Encoder + AttentionPooling Backbone
+        tf.random.set_seed(99)
+        inp99, head99 = build_modern_transformer_backbone((12, 8), d_model=32, num_heads=4, num_blocks=2, reg_type="none", padding_value=-99.0)
+        m99 = tf.keras.Model(inputs=inp99, outputs=head99)
+
+        inp77, head77 = build_modern_transformer_backbone((12, 8), d_model=32, num_heads=4, num_blocks=2, reg_type="none", padding_value=-77.0)
+        m77 = tf.keras.Model(inputs=inp77, outputs=head77)
+        m77.set_weights(m99.get_weights())
+
+        out99 = m99.predict(X_pad99, verbose=0)
+        out77 = m77.predict(X_pad77, verbose=0)
+        self.assertTrue(np.allclose(out99, out77, atol=1e-5), f"Padding leaked into AttentionPooling: max diff {np.max(np.abs(out99 - out77))}")
+
+        # 2. Causal Exam Survival Transformer (auf validen Schritten 0..4)
+        sv99 = build_modern_causal_transformer_survival((12, 8), d_model=32, num_heads=4, num_blocks=2, reg_type="none", padding_value=-99.0)
+        sv77 = build_modern_causal_transformer_survival((12, 8), d_model=32, num_heads=4, num_blocks=2, reg_type="none", padding_value=-77.0)
+        sv77.set_weights(sv99.get_weights())
+
+        p99 = sv99.predict(X_pad99, verbose=0)[:, :5, :]
+        p77 = sv77.predict(X_pad77, verbose=0)[:, :5, :]
+        self.assertTrue(np.allclose(p99, p77, atol=1e-5), f"Causal Transformer leaked future padding: max diff {np.max(np.abs(p99 - p77))}")
 
 
 if __name__ == "__main__":

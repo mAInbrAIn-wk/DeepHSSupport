@@ -11,7 +11,7 @@ import copy
 import time
 import json
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import numpy as np
@@ -19,7 +19,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path('src').absolute()))
 from deepsupport.data_engine.config import CONFIG
-from export import as_dataframe, exportiere_csv
+from deepsupport.simulation.export import as_dataframe, exportiere_csv
 from deepsupport.simulation.engine import generiere_stammdaten, generiere_studierende, simuliere_verlaeufe
 
 
@@ -31,7 +31,24 @@ UNIVERSES = {
     "E": {"label": "Kein psychosozialer Support",       "block_fach": False, "block_uebf": False, "block_psych": True},
     "F": {"label": "Nur fachlicher Support",            "block_fach": False, "block_uebf": True,  "block_psych": True},
     "G": {"label": "Nur ueberfachlicher Support",       "block_fach": True,  "block_uebf": False, "block_psych": True},
-    "H": {"label": "Nur psychosozialer Support",        "block_fach": True,  "block_uebf": True,  "block_psych": False}
+    "H": {"label": "Nur psychosozialer Support",        "block_fach": True,  "block_uebf": True,  "block_psych": False},
+}
+
+CONTROL_UNIVERSES_V5 = {
+    "I": {
+        "label": "RCT-Volumen-Kontrollwelt (selektionsfrei, auf Welt-A-Volumen kalibriert)",
+        "block_fach": False,
+        "block_uebf": False,
+        "block_psych": False,
+        "rct_volume_matched": True,
+    },
+    "B_t2": {
+        "label": "Kein Support ab Semester 3 (reaktive t0=2-Verzweigung)",
+        "block_fach": False,
+        "block_uebf": False,
+        "block_psych": False,
+        "block_after_fachsem": 2,
+    },
 }
 
 GRID_SCENARIOS = [
@@ -137,6 +154,11 @@ GRID_SCENARIOS = [
 ]
 
 
+def _init_worker_single_thread():
+    for _ev in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        os.environ[_ev] = "1"
+
+
 def _simulate_single_universe_worker(args: Tuple) -> Dict:
     """Worker-Funktion fuer Multiprocessing eines einzelnen Universums."""
     scenario_id, uni_key, uni_cfg, cfg_scenario, population_seed, save_csv, out_base_str = args
@@ -147,7 +169,15 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
     # 1. Stammdaten
     stammdaten = generiere_stammdaten()
     
-    # 2. Blockierte Angebote filtern
+    # 2. Blockierte Angebote & Spezial-Kontrollwelten (Welt I / B_t2) konfigurieren
+    cfg_run = copy.deepcopy(cfg_scenario)
+    if uni_cfg.get("rct_volume_matched"):
+        cfg_run["rct_support_uptake"] = True
+        if uni_cfg.get("calibrated_rct_rates"):
+            cfg_run["rct_rates"] = dict(uni_cfg["calibrated_rct_rates"])
+    if uni_cfg.get("block_after_fachsem") is not None:
+        cfg_run["block_support_after_fachsem"] = int(uni_cfg["block_after_fachsem"])
+
     support_df = stammdaten["support_angebote_df"]
     drop_types = []
     if uni_cfg["block_fach"]: drop_types.append("fachlich")
@@ -157,16 +187,22 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
     
     # 3. Studierende mit fixem Population-Seed generieren
     rng_init = np.random.default_rng(population_seed)
-    base_studierende = generiere_studierende(stammdaten, rng_init, cfg=cfg_scenario)
+    base_studierende = generiere_studierende(stammdaten, rng_init, cfg=cfg_run)
     
     # 4. Klonen und Simulation mit fixem Simulator-Seed
     rng_sim = np.random.default_rng(population_seed + 100)
-    studierende = simuliere_verlaeufe(base_studierende, stammdaten, rng_sim, cfg=cfg_scenario, population_seed=population_seed)
+    studierende = simuliere_verlaeufe(base_studierende, stammdaten, rng_sim, cfg=cfg_run, population_seed=population_seed)
+    tracker_stats = stammdaten.pop("_last_tracker_stats", {})
     
-    # 5. Metriken berechnen
+    # 5. Metriken berechnen (exklusives Status-Mapping analog zu export.py: grad + drop == N)
     N = len(studierende)
-    dropout_studis = [s for s in studierende if s.abgebrochen or s.exmatrikuliert or (not s.abschluss_erreicht and len(s.einschreibungen) >= 16)]
-    grad_studis = [s for s in studierende if s.abschluss_erreicht]
+    grad_studis = [s for s in studierende if s.abschluss_erreicht and not s.exmatrikuliert]
+    grad_ids = {s.studierenden_id for s in grad_studis}
+    dropout_studis = [
+        s for s in studierende
+        if s.studierenden_id not in grad_ids
+        and (s.abgebrochen or s.exmatrikuliert or len(s.einschreibungen) >= 16)
+    ]
     
     drop_rate = len(dropout_studis) / N
     grad_rate = len(grad_studis) / N
@@ -191,16 +227,17 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
     gpa_grad = float(np.mean(gpa_list)) if gpa_list else np.nan
     dauer_grad = float(np.mean([len(s.einschreibungen) for s in grad_studis])) if grad_studis else np.nan
     
-    # Workload drops
+    # Workload drops & Support-Volumen
     total_mod_drops = sum(s.stat_modules_dropped for s in studierende)
+    total_supp_participations = sum(len(s.support_teilnahmen) for s in studierende)
     
     # Optional CSV Export (nur wenn save_csv=True, spart I/O)
     if save_csv:
-        df_dict = stammdaten.copy()
+        df_dict = {k: v for k, v in stammdaten.items() if isinstance(v, pd.DataFrame)}
         df_dict.update(as_dataframe(studierende, stammdaten))
         uni_out = out_base / scenario_id / f"universe_{uni_key}"
         uni_out.mkdir(parents=True, exist_ok=True)
-        exportiere_csv(df_dict, uni_out, cfg=cfg_scenario, generator_script=__file__, extra_info={"scenario_id": scenario_id, "universe": uni_key, "universe_label": uni_cfg["label"]})
+        exportiere_csv(df_dict, uni_out, cfg=cfg_run, generator_script=__file__, extra_info={"scenario_id": scenario_id, "universe": uni_key, "universe_label": uni_cfg["label"]})
         
     duration = time.time() - t0
     
@@ -221,71 +258,223 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
         "gpa_graduation": round(gpa_grad, 3),
         "duration_graduation": round(dauer_grad, 2),
         "total_modules_dropped": total_mod_drops,
+        "total_support_participations": int(total_supp_participations),
+        "empirical_marginal_attempt_rates": tracker_stats.get("empirical_marginal_attempt_rates"),
         "calc_duration_sec": round(duration, 2)
     }
 
 
+def simulate_branched_landmark_universes(
+    t0: int = 2,
+    cfg_override: Dict = None,
+    population_seed: int = 99999,
+    out_dir: Path = None,
+    save_csv: bool = False,
+) -> pd.DataFrame:
+    """
+    Erzeugt das exakt zeitkonsistente Verzweigungs-Experiment am Landmark `t0` (Default: Ende Sem. 2):
+    - In Semester 1..t0 durchlaufen alle Studierenden identisch Welt A (voller Support verfügbar).
+    - Für alle zu Beginn von Semester t0+1 noch aktiven Studierenden (`T_i > t0`) verzweigt die
+      Simulation mit synchronisierten Per-Student-RNG-Streams in:
+        * Welt A_{>t0}: Support bleibt in Semester t0+1..16 offen verfügbar.
+        * Welt B_{>t0}: Jeglicher neuer Support ist ab Semester t0+1 blockiert.
+    Gibt einen Studierenden-DataFrame mit `alive_after_t0`, `y_drop_A_branch`, `y_drop_B_branch`,
+    `dur_A_branch` und `dur_B_branch` zurück (und speichert optional `branched_landmark_t{t0}.csv`).
+    """
+    base_cfg = copy.deepcopy(CONFIG)
+    if cfg_override:
+        base_cfg.update(cfg_override)
+
+    stammdaten_a = generiere_stammdaten()
+    studis_init_a = generiere_studierende(stammdaten_a, np.random.default_rng(population_seed), cfg=base_cfg)
+    studis_a = simuliere_verlaeufe(
+        studis_init_a, stammdaten_a, np.random.default_rng(population_seed + 100),
+        cfg=base_cfg, population_seed=population_seed,
+    )
+
+    cfg_b_branch = copy.deepcopy(base_cfg)
+    cfg_b_branch["block_support_after_fachsem"] = int(t0)
+    stammdaten_b = generiere_stammdaten()
+    studis_init_b = generiere_studierende(stammdaten_b, np.random.default_rng(population_seed), cfg=cfg_b_branch)
+    studis_b = simuliere_verlaeufe(
+        studis_init_b, stammdaten_b, np.random.default_rng(population_seed + 100),
+        cfg=cfg_b_branch, population_seed=population_seed,
+    )
+
+    rows = []
+    for sa, sb in zip(studis_a, studis_b):
+        dur_a = len(sa.einschreibungen)
+        dur_b = len(sb.einschreibungen)
+        drop_a = int(not (sa.abschluss_erreicht and not sa.exmatrikuliert))
+        drop_b = int(not (sb.abschluss_erreicht and not sb.exmatrikuliert))
+        # Bis einschließlich t0 ist die Historie identisch -> wer > t0 eingeschrieben war, lebte zu Beginn von t0+1
+        alive_after_t0 = int(dur_a > t0 and dur_b > t0)
+        rows.append({
+            "studierenden_id": sa.studierenden_id,
+            "alive_after_t0": alive_after_t0,
+            "y_drop_A_branch": drop_a,
+            "y_drop_B_branch": drop_b,
+            "dur_A_branch": dur_a,
+            "dur_B_branch": dur_b,
+        })
+
+    df_branch = pd.DataFrame(rows).sort_values("studierenden_id").reset_index(drop=True)
+    if out_dir is not None and save_csv:
+        out_path = Path(out_dir) / f"branched_landmark_t{t0}.csv"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        df_branch.to_csv(out_path, index=False)
+    return df_branch
+
+
+def materialize_branched_landmark_from_exports(scenario_dir: Path, t0: int = 2) -> Optional[Path]:
+    """
+    Erzeugt `branched_landmark_t{t0}.csv` direkt aus den bereits exportierten CSVs von
+    `universe_A` und `universe_B_t{t0}` (vermeidet doppelte Simulation von Welt A und Welt B_t2).
+    """
+    ab_a_path = Path(scenario_dir) / "universe_A" / "abschluesse.csv"
+    ab_b_path = Path(scenario_dir) / f"universe_B_t{t0}" / "abschluesse.csv"
+    if not (ab_a_path.exists() and ab_b_path.exists()):
+        return None
+
+    df_a = pd.read_csv(ab_a_path).drop_duplicates("studierenden_id").sort_values("studierenden_id")
+    df_b = pd.read_csv(ab_b_path).drop_duplicates("studierenden_id").sort_values("studierenden_id")
+    m = pd.merge(
+        df_a[["studierenden_id", "status", "studiendauer_semester"]],
+        df_b[["studierenden_id", "status", "studiendauer_semester"]],
+        on="studierenden_id",
+        suffixes=("_A", "_B"),
+    )
+    drop_a = (m["status_A"].astype(str).str.strip().str.lower() != "abgeschlossen").astype(int)
+    drop_b = (m["status_B"].astype(str).str.strip().str.lower() != "abgeschlossen").astype(int)
+    dur_a = m["studiendauer_semester_A"].astype(int)
+    dur_b = m["studiendauer_semester_B"].astype(int)
+    alive_after = ((dur_a > t0) & (dur_b > t0)).astype(int)
+
+    out_df = pd.DataFrame({
+        "studierenden_id": m["studierenden_id"],
+        "alive_after_t0": alive_after,
+        "y_drop_A_branch": drop_a,
+        "y_drop_B_branch": drop_b,
+        "dur_A_branch": dur_a,
+        "dur_B_branch": dur_b,
+    })
+    out_path = Path(scenario_dir) / f"branched_landmark_t{t0}.csv"
+    out_df.to_csv(out_path, index=False)
+    return out_path
+
+
 def run_full_sensitivity_grid(
-    n_studierende: int = 25000,
+    n_studierende: int = 50000,
     population_seed: int = 99999,
     max_workers: int = 5,
-    out_dir: Path = Path("src/output_v4_grid")
+    out_dir: Path = Path("data_v5_grid"),
+    include_s01: bool = True,
+    include_control_worlds: bool = True,
+    scenario_filter: Optional[List[str]] = None,
 ):
+    scenarios_all = []
+    if include_s01:
+        scenarios_all.append({
+            "id": "S01_baseline",
+            "name": "DGP V5.0 Baseline (Referenzszenario)",
+            "dim": "Baseline",
+            "override": {},
+        })
+    scenarios_all.extend(GRID_SCENARIOS)
+    if scenario_filter:
+        allowed = set(scenario_filter)
+        scenarios_all = [s for s in scenarios_all if s["id"] in allowed]
+
+    n_unis_per_sc = len(UNIVERSES) + (len(CONTROL_UNIVERSES_V5) if include_control_worlds else 0)
     print("=" * 95)
-    print(f"V4 SIMULATION SENSITIVITY GRID SEARCH ({len(GRID_SCENARIOS)} SZENARIEN x 8 UNIVERSEN)")
+    print(f"DGP V5.0 SIMULATION SENSITIVITY GRID ({len(scenarios_all)} SZENARIEN x {n_unis_per_sc} WELTEN)")
     print(f"Cohort Size per Universe: N = {n_studierende:,} | Workers: {max_workers} | Seed: {population_seed}")
     print("=" * 95)
-    
+
+    out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     metrics_dir = out_dir / "metrics"
     metrics_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Aufgaben vorbereiten
-    tasks = []
-    for sc in GRID_SCENARIOS:
+
+    start_total = time.time()
+    results_raw: Dict[str, Dict[str, Dict]] = {sc["id"]: {} for sc in scenarios_all}
+
+    # Stufe 1: Zuerst Welt A aller Szenarien parallel berechnen, um für Welt I exakt das
+    # jeweilige Szenario-Supportvolumen (empirical_marginal_attempt_rates) zu kalibrieren!
+    tasks_stage1 = []
+    sc_cfgs: Dict[str, Dict] = {}
+    for sc in scenarios_all:
         sc_cfg = copy.deepcopy(CONFIG)
         sc_cfg["n_studierende"] = n_studierende
+        sc_cfg["log_every_n_studis"] = max(10000, n_studierende)
         sc_cfg.update(sc["override"])
-        
-        # Save CSV fuer alle Szenarien (fuer Detailanalysen auf Studierendenebene)
-        save_csv = True
-        
-        for u_key, u_cfg in UNIVERSES.items():
-            tasks.append((sc["id"], u_key, u_cfg, sc_cfg, population_seed, save_csv, str(out_dir)))
-            
-    print(f"\nGeneriert: {len(tasks)} Universe-Simulations-Tasks. Starte parallele Ausfuehrung...")
-    start_total = time.time()
-    
-    results_raw = {}
+        sc_cfgs[sc["id"]] = sc_cfg
+        tasks_stage1.append((sc["id"], "A", UNIVERSES["A"], sc_cfg, population_seed, True, str(out_dir)))
+
+    total_tasks = len(scenarios_all) * n_unis_per_sc
     completed_count = 0
-    
-    with ProcessPoolExecutor(max_workers=max_workers) as executor:
-        futures = {executor.submit(_simulate_single_universe_worker, t): t for t in tasks}
-        
-        for future in as_completed(futures):
+
+    print(f"\n[Stufe 1/2] Berechne {len(tasks_stage1)} Welt-A-Referenzuniversen (inkl. Volumenkalibrierung fuer Welt I)...")
+    with ProcessPoolExecutor(max_workers=max_workers, initializer=_init_worker_single_thread) as executor:
+        futs1 = {executor.submit(_simulate_single_universe_worker, t): t for t in tasks_stage1}
+        for future in as_completed(futs1):
+            res = future.result()
+            results_raw[res["scenario_id"]]["A"] = res
+            completed_count += 1
+            elapsed = time.time() - start_total
+            print(
+                f" [{completed_count:3d}/{total_tasks}] Fertig ({elapsed:.1f}s) -> "
+                f"{res['scenario_id']} Uni A (Drop: {res['dropout_rate']*100:.2f}%, "
+                f"Grad: {res['grad_rate']*100:.2f}%)"
+            )
+
+    # Stufe 2: Alle Gegen- und Kontrollwelten (B..H + optional I & B_t2) parallel berechnen
+    tasks_stage2 = []
+    for sc in scenarios_all:
+        sc_id = sc["id"]
+        sc_cfg = sc_cfgs[sc_id]
+        for u_key, u_cfg in UNIVERSES.items():
+            if u_key == "A":
+                continue
+            tasks_stage2.append((sc_id, u_key, u_cfg, sc_cfg, population_seed, True, str(out_dir)))
+        if include_control_worlds:
+            cal_rates = results_raw[sc_id]["A"].get("empirical_marginal_attempt_rates") or CONFIG["rct_rates"]
+            for c_key, c_cfg_raw in CONTROL_UNIVERSES_V5.items():
+                c_cfg = copy.deepcopy(c_cfg_raw)
+                if c_cfg.get("rct_volume_matched"):
+                    c_cfg["calibrated_rct_rates"] = cal_rates
+                tasks_stage2.append((sc_id, c_key, c_cfg, sc_cfg, population_seed, True, str(out_dir)))
+
+    print(f"\n[Stufe 2/2] Berechne {len(tasks_stage2)} kontrafaktische Gegen- & Kontrollwelten parallel...")
+    with ProcessPoolExecutor(max_workers=max_workers, initializer=_init_worker_single_thread) as executor:
+        futs2 = {executor.submit(_simulate_single_universe_worker, t): t for t in tasks_stage2}
+        for future in as_completed(futs2):
             res = future.result()
             sc_id = res["scenario_id"]
             u_key = res["universe_key"]
-            
-            if sc_id not in results_raw:
-                results_raw[sc_id] = {}
             results_raw[sc_id][u_key] = res
-            
             completed_count += 1
-            if completed_count % 8 == 0 or completed_count == len(tasks):
+            if completed_count % 8 == 0 or completed_count == total_tasks:
                 elapsed = time.time() - start_total
-                print(f" [{completed_count:2d}/{len(tasks)}] Fertig ({elapsed:.1f}s) -> Zuletzt: {sc_id} Uni {u_key} (Drop: {res['dropout_rate']*100:.2f}%)")
+                print(
+                    f" [{completed_count:3d}/{total_tasks}] Fertig ({elapsed:.1f}s) -> "
+                    f"Zuletzt: {sc_id} Uni {u_key} (Drop: {res['dropout_rate']*100:.2f}%)"
+                )
+
+    if include_control_worlds:
+        for sc in scenarios_all:
+            materialize_branched_landmark_from_exports(out_dir / sc["id"], t0=2)
 
     print("\n" + "=" * 95)
     print("AGGREGIERE MAKRO-EFFEKTE & RELATIVE RISIKEN FUER ALLE SZENARIEN")
     print("=" * 95)
-    
+
     grid_summary = []
-    
-    for sc in GRID_SCENARIOS:
+
+    for sc in scenarios_all:
         sc_id = sc["id"]
         unis = results_raw[sc_id]
-        
+
         drop_A = unis["A"]["dropout_rate"]
         drop_B = unis["B"]["dropout_rate"]
         drop_C = unis["C"]["dropout_rate"]
@@ -294,31 +483,33 @@ def run_full_sensitivity_grid(
         drop_F = unis["F"]["dropout_rate"]
         drop_G = unis["G"]["dropout_rate"]
         drop_H = unis["H"]["dropout_rate"]
-        
+        drop_I = unis["I"]["dropout_rate"] if "I" in unis else None
+        drop_Bt2 = unis["B_t2"]["dropout_rate"] if "B_t2" in unis else None
+
         # Relative Risiken vs Universum A (Full Support)
         rr_B = drop_B / drop_A if drop_A > 0 else 1.0
         rr_C = drop_C / drop_A if drop_A > 0 else 1.0
         rr_D = drop_D / drop_A if drop_A > 0 else 1.0
         rr_E = drop_E / drop_A if drop_A > 0 else 1.0
-        
+
         # Relative Risiken vs Universum B (No Support - Isolierte Effekte)
-        rr_F_vs_B = drop_F / drop_B if drop_B > 0 else 1.0 # Nur Fachlich
-        rr_G_vs_B = drop_G / drop_B if drop_B > 0 else 1.0 # Nur Ueberfachlich
-        rr_H_vs_B = drop_H / drop_B if drop_B > 0 else 1.0 # Nur Psychosozial
-        
+        rr_F_vs_B = drop_F / drop_B if drop_B > 0 else 1.0
+        rr_G_vs_B = drop_G / drop_B if drop_B > 0 else 1.0
+        rr_H_vs_B = drop_H / drop_B if drop_B > 0 else 1.0
+        rr_I_vs_B = (drop_I / drop_B) if (drop_I is not None and drop_B > 0) else None
+
         # Synergie / Superadditivitaet
-        # Summe der isolierten Reduktionen vs gemeinsame Reduktion
-        red_F = (1.0 - rr_F_vs_B) * 100 # % Schutz durch nur Fachlich
-        red_G = (1.0 - rr_G_vs_B) * 100 # % Schutz durch nur Ueberfachlich
-        red_H = (1.0 - rr_H_vs_B) * 100 # % Schutz durch nur Psychosozial
-        red_all = (1.0 - (drop_A / drop_B)) * 100 # % Schutz durch alle 3 gemeinsam
-        synergy_gap = red_all - (red_F + red_G + red_H) # Positiv = Superadditivitaet
-        
+        red_F = (1.0 - rr_F_vs_B) * 100
+        red_G = (1.0 - rr_G_vs_B) * 100
+        red_H = (1.0 - rr_H_vs_B) * 100
+        red_all = (1.0 - (drop_A / drop_B)) * 100
+        synergy_gap = red_all - (red_F + red_G + red_H)
+
         # Equalizer Effekt (First-Gen Schutz in A vs B)
         fg_gap_A = unis["A"]["first_gen_gap"]
         fg_gap_B = unis["B"]["first_gen_gap"]
-        equalizer_gain = fg_gap_B - fg_gap_A # Positiv = Support verringert Bildungsungleichheit
-        
+        equalizer_gain = fg_gap_B - fg_gap_A
+
         sc_res = {
             "scenario_id": sc_id,
             "name": sc["name"],
@@ -331,6 +522,12 @@ def run_full_sensitivity_grid(
             "dropout_F": drop_F,
             "dropout_G": drop_G,
             "dropout_H": drop_H,
+            "dropout_I_rct_volume_control": drop_I,
+            "dropout_B_t2_branched": drop_Bt2,
+            "arr_total_A_vs_B_pp": round((drop_B - drop_A) * 100.0, 3),
+            "arr_rct_volume_I_vs_B_pp": round((drop_B - drop_I) * 100.0, 3) if drop_I is not None else None,
+            "arr_self_selection_allocation_A_vs_I_pp": round((drop_I - drop_A) * 100.0, 3) if drop_I is not None else None,
+            "arr_post_t2_A_vs_Bt2_pp": round((drop_Bt2 - drop_A) * 100.0, 3) if drop_Bt2 is not None else None,
             "RR_B_vs_A": round(rr_B, 4),
             "RR_C_vs_A": round(rr_C, 4),
             "RR_D_vs_A": round(rr_D, 4),
@@ -338,6 +535,7 @@ def run_full_sensitivity_grid(
             "RR_F_vs_B_isol_fach": round(rr_F_vs_B, 4),
             "RR_G_vs_B_isol_uebf": round(rr_G_vs_B, 4),
             "RR_H_vs_B_isol_psych": round(rr_H_vs_B, 4),
+            "RR_I_vs_B_rct_volume": round(rr_I_vs_B, 4) if rr_I_vs_B is not None else None,
             "protection_all_pct": round(red_all, 2),
             "protection_fach_pct": round(red_F, 2),
             "protection_uebf_pct": round(red_G, 2),
@@ -348,6 +546,8 @@ def run_full_sensitivity_grid(
             "equalizer_gain_pct_pts": round(equalizer_gain * 100, 2),
             "modules_dropped_A": unis["A"]["total_modules_dropped"],
             "modules_dropped_B": unis["B"]["total_modules_dropped"],
+            "support_participations_A": unis["A"].get("total_support_participations"),
+            "support_participations_I": unis["I"].get("total_support_participations") if "I" in unis else None,
             "universes": unis
         }
         
@@ -370,4 +570,18 @@ def run_full_sensitivity_grid(
 
 
 if __name__ == "__main__":
-    run_full_sensitivity_grid(n_studierende=25000, population_seed=99999, max_workers=5)
+    import argparse
+    ap = argparse.ArgumentParser(description="DGP V5.0 Sensitivity Grid Generator")
+    ap.add_argument("--n_studierende", type=int, default=50000)
+    ap.add_argument("--population_seed", type=int, default=99999)
+    ap.add_argument("--max_workers", type=int, default=5)
+    ap.add_argument("--out_dir", type=str, default="data_v5_grid")
+    ap.add_argument("--scenarios", nargs="*", default=None)
+    args = ap.parse_args()
+    run_full_sensitivity_grid(
+        n_studierende=args.n_studierende,
+        population_seed=args.population_seed,
+        max_workers=args.max_workers,
+        out_dir=Path(args.out_dir),
+        scenario_filter=args.scenarios,
+    )

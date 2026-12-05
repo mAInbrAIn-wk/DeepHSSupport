@@ -22,7 +22,7 @@ V36_ORIG_DIR = SRC_DIR / "output_dl"
 V36_CLEAN_DIR = SRC_DIR / "output_v36_clean_rerun"
 ARTIFACTS_DIR = PROJECT_ROOT / "Artifacts"
 ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
-BRAIN_DIR = Path(r"C:\Users\wilfr\.gemini\antigravity\brain\16832ed6-a522-415e-9395-ef24e16fef79")
+BRAIN_DIR = Path(os.environ.get("ANTIGRAVITY_BRAIN_DIR", str(ARTIFACTS_DIR)))
 
 EXPECTED_SIM_CSVS = [
     'studierende.csv', 'abschluesse.csv', 'pruefungen.csv', 

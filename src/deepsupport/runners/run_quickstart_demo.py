@@ -1,0 +1,179 @@
+"""
+3-Minuten Turnkey CPU Quickstart-Demo ohne Git-LFS (`run_quickstart_demo.py`).
+=============================================================================
+Läuft nach einem frischen Klonen komplett ohne große LFS-Dateien (`GIT_LFS_SKIP_SMUDGE=1`)
+in ca. 1–2 Minuten auf einer normalen CPU durch und demonstriert alle Kernbefunde des
+DeepSupport-V5-Frameworks an N = 2.500 synthetischen Studierenden:
+
+  1. Confounding by Indication: Warum naive Beobachtungsmodelle Support als Risiko (RR > 1) sehen.
+  2. Parallelwelten-Wahrheit & Principal Stratification: Wahre Risikosenkung (Welt A vs. B)
+     und Auflösung des Verweildauer-Paradoxons auf identischen `Always-Dropouts`.
+  3. Kausale Entzerrung: Extended Cox (`PHReg`), Robins-2000 MSM (`cloglog`) & Cross-Fitted DML.
+  4. Tabellarisch-Nichtlinear vs. Sequenzmodell: Semester-Panel GBDT vs. Recurrent GRU.
+  5. Allokations-Evaluation (`t0 = 0` & verzweigtes Landmark `t0 = 2`): 2-Variablen-Regel vs.
+     ML-Risiko vs. Cross-Fitted DR-AIPW Uplift vs. Orakel-Risiko (`Lost-Causes`-Effekt).
+"""
+
+from __future__ import annotations
+
+import argparse
+from copy import deepcopy
+import json
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict
+
+import numpy as np
+
+SRC_DIR = Path(__file__).resolve().parents[2]
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from deepsupport.data_engine.aggregate import aggregiere_daten
+from deepsupport.data_engine.config import CONFIG
+import deepsupport.data_engine.feature_builder as fb
+from deepsupport.evaluation.causal_ground_truth_benchmark import (
+    compute_simulator_ground_truth,
+    load_universe_outcomes,
+    run_causal_estimators_on_panel,
+    run_policy_targeting_showcase,
+    write_markdown_report,
+)
+from deepsupport.evaluation.table_renderer import write_run_manifest
+from deepsupport.models.longitudinal_gbdt_baselines import run_panel_gbdt_baselines
+from deepsupport.models.semester_gru import train_recurrent_survival_model
+from deepsupport.simulation.sensitivity_grid import UNIVERSES, _simulate_single_universe_worker
+
+
+def run_demo(
+    n_students: int = 2500,
+    pop_seed: int = 202605,
+    out_dir: Path = Path("outputs/quickstart_demo_v5"),
+    epochs_gru: int = 8,
+) -> Dict[str, Any]:
+    t0 = time.time()
+    out_dir = Path(out_dir)
+    sim_root = out_dir / "sim_data"
+    scen_id = "S01_quickstart"
+    scen_dir = sim_root / scen_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    print("=" * 80)
+    print(f"  DEEPSUPPORT V5 — CPU QUICKSTART DEMO (N = {n_students:,}, OHNE GIT-LFS)")
+    print("=" * 80)
+
+    # 1. Synchronisierte Parallelwelten A (Support verfügbar) & B (Kein Support) simulieren
+    print("\n[1/5] Simuliere synchronisierte Parallelwelten A & B unter DGP V5.0 ...")
+    cfg_demo = deepcopy(CONFIG)
+    cfg_demo["n_studierende"] = int(n_students)
+    for u_key in ("A", "B"):
+        _simulate_single_universe_worker(
+            (scen_id, u_key, UNIVERSES[u_key], cfg_demo, pop_seed, True, str(sim_root))
+        )
+    aggregiere_daten(scen_dir / "universe_A")
+    aggregiere_daten(scen_dir / "universe_B")
+
+    # 2. Ground Truth & Principal Stratification
+    print("\n[2/5] Berechne Parallelwelten-Ground-Truth & Principal Stratification ...")
+    universes = load_universe_outcomes(scen_dir)
+    gt = compute_simulator_ground_truth(scen_dir, universes)
+    ps = gt["principal_stratification_A_vs_B"]
+    print(f"  -> Dropout Welt B (kein Support) : {gt['dropout_rates']['B']*100:.2f}%")
+    print(f"  -> Dropout Welt A (voller Zugang): {gt['dropout_rates']['A']*100:.2f}% (ARR = {gt['knockout_arr_pp']['total_A_vs_B']:+.2f} pp)")
+    print(
+        f"  -> Always-Dropouts (n={ps['strata']['always_dropouts']['n']}): "
+        f"Dauer Welt A = {ps['strata']['always_dropouts']['mean_duration_A']:.2f} Sem. "
+        f"vs. Welt B = {ps['strata']['always_dropouts']['mean_duration_B']:.2f} Sem. "
+        f"(Delta = {ps['strata']['always_dropouts']['mean_delta_A_minus_B']:+.2f} Sem.)"
+    )
+
+    # 3. Kausalschätzer auf Beobachtungsdaten von Welt A
+    print("\n[3/5] Schätze Beobachtungs-Kausalmodelle auf Welt A (`standard` vs. `oracle`) ...")
+    u_a_dir = scen_dir / "universe_A"
+    panel_std, feat_std, *_ = fb.build_semester_panel_df(u_a_dir, mode="standard", temporal="prev")
+    est_std = run_causal_estimators_on_panel(panel_std, feat_std, mode="standard", seed=42)
+    panel_ora, feat_ora, *_ = fb.build_semester_panel_df(u_a_dir, mode="oracle", temporal="prev")
+    est_ora = run_causal_estimators_on_panel(panel_ora, feat_ora, mode="oracle", seed=42)
+
+    print(
+        f"  -> Ueberfachlicher Support: Naiv RR = {est_std['naive_unadjusted']['ueberfachlich']:.4f} "
+        f"| DML RR_step (`standard`) = {est_std['dml_multivariate_robinson_rr_step_binary']['ueberfachlich']:.4f} "
+        f"| DML RR_step (`oracle`) = {est_ora['dml_multivariate_robinson_rr_step_binary']['ueberfachlich']:.4f}"
+    )
+
+    # 4. GBDT vs. Sequenz-GRU auf identischem Studierenden-Split
+    print("\n[4/5] Vergleiche Semester-Panel GBDT vs. Recurrent Semester GRU (kanonischer Split) ...")
+    gbdt_res = run_panel_gbdt_baselines(u_a_dir, output_dir=out_dir, panel_type="semester", mode="standard", temporal="prev")
+    train_recurrent_survival_model(u_a_dir, temporal="prev", mode="standard", epochs=epochs_gru, batch_size=128, output_dir=out_dir)
+    gru_json = json.loads((out_dir / "metrics" / "recurrent_survival_gru_standard_prev_metrics.json").read_text(encoding="utf-8"))
+    gbdt_auc = gbdt_res["semester_panel_hist_gbdt"]["roc_auc"]
+    gru_auc = gru_json["roc_auc"]
+    print(f"  -> Semester-Hazard ROC-AUC: HistGBDT = {gbdt_auc:.4f} | Keras GRU = {gru_auc:.4f}")
+
+    # 5. Beide Policy-Targeting-Horizonte (t0=0 & Verzweigungs-Landmark t0=2)
+    print("\n[5/5] Evaluiere Allokations-Strategien bei 20 % Budget (t0=0 & verzweigtes t0=2) ...")
+    policy = run_policy_targeting_showcase(
+        scen_dir, universes, population_seed=pop_seed, n_boot=200, run_branched_t2=True
+    )
+
+    elapsed = round(time.time() - t0, 2)
+    manifest_p = write_run_manifest(
+        out_dir,
+        run_id="quickstart_demo_v5",
+        dgp_version=str(CONFIG.get("dgp_version", "5.0")),
+        config=cfg_demo,
+        population_seed=pop_seed,
+        split_seed=42,
+        n_students=n_students,
+        data_dir=scen_dir,
+        project_root=SRC_DIR.parent,
+    )
+
+    bench_json = out_dir / "metrics" / "causal_ground_truth_benchmark.json"
+    payload = {
+        "scenario": scen_id,
+        "scenario_dir": str(scen_dir).replace("\\", "/"),
+        "manifest_path": str(manifest_p).replace("\\", "/"),
+        "elapsed_seconds": elapsed,
+        "simulator_ground_truth": gt,
+        "estimators_standard": est_std,
+        "estimators_oracle": est_ora,
+        "predictive_comparison": {
+            "semester_hist_gbdt_roc_auc": gbdt_auc,
+            "semester_gru_roc_auc": gru_auc,
+        },
+        "policy_targeting_showcase": policy,
+    }
+    with open(bench_json, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+
+    report_md = out_dir / "quickstart_demo_report.md"
+    write_markdown_report(report_md, bench_json, gt, est_std, est_ora, policy, project_root=SRC_DIR.parent)
+
+    print("\n" + "=" * 80)
+    print(f"  [OK] QUICKSTART DEMO IN {elapsed:.1f}s BEENDET!")
+    print(f"  JSON-Metriken : {bench_json}")
+    print(f"  Markdown-Report: {report_md}")
+    print("=" * 80)
+    return payload
+
+
+def main():
+    parser = argparse.ArgumentParser(description="DeepSupport V5 3-Minuten CPU Quickstart Demo (ohne LFS)")
+    parser.add_argument("--n_students", type=int, default=2500)
+    parser.add_argument("--seed", type=int, default=202605)
+    parser.add_argument("--out_dir", type=str, default="outputs/quickstart_demo_v5")
+    parser.add_argument("--epochs_gru", type=int, default=8)
+    args = parser.parse_args()
+
+    run_demo(
+        n_students=args.n_students,
+        pop_seed=args.seed,
+        out_dir=Path(args.out_dir),
+        epochs_gru=args.epochs_gru,
+    )
+
+
+if __name__ == "__main__":
+    main()

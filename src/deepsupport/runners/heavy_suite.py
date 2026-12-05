@@ -29,8 +29,8 @@ if str(SRC_DIR) not in sys.path:
 from deepsupport.data_engine.aggregate import aggregiere_daten
 from deepsupport.models.autoregressive_gru import train_autoregressive_next_exam
 from deepsupport.models.autoregressive_transformer import train_autoregressive_deep_transformer
-import eval_autoregressive_fail
-import landmark_prediction
+from deepsupport.evaluation import eval_autoregressive_fail
+from deepsupport.models import landmark_prediction
 
 
 class PipelineBenchmarkTracker:

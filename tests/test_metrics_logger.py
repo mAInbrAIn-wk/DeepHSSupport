@@ -20,6 +20,8 @@ from deepsupport.evaluation.metrics_logger import (
     _clean_numeric,
     save_metrics,
     SurvivalEvaluator,
+    RegressionEvaluator,
+    DualHeadEvaluator,
     CausalEvaluator,
     MulticlassEvaluator,
 )
@@ -144,6 +146,39 @@ class TestMetricsLogger(unittest.TestCase):
             for cls_info in res["per_class_metrics"].values():
                 self.assertIn("pr_auc", cls_info)
                 self.assertIn("prevalence_baseline", cls_info)
+
+    def test_regression_and_dual_head_evaluators_and_within_sem_c_index(self):
+        """Verify RegressionEvaluator, DualHeadEvaluator, and risk-set stratified c_index_within_semester."""
+        with tempfile.TemporaryDirectory() as base_dir:
+            rng = np.random.default_rng(7)
+            y_grade = rng.uniform(1.0, 4.0, size=80)
+            y_pred_g = np.clip(y_grade + rng.normal(0.0, 0.25, size=80), 1.0, 5.0)
+
+            reg_ev = RegressionEvaluator(base_dir=base_dir, model_name="test_reg")
+            m_reg = reg_ev.evaluate_and_log(y_true=y_grade, y_pred=y_pred_g, n_features=5)
+            self.assertIn("r2", m_reg)
+            self.assertIn("rmse", m_reg)
+            self.assertGreater(m_reg["r2"], 0.5)
+
+            y_pass = (y_grade <= 3.3).astype(int)
+            p_pass = np.clip(1.0 - (y_pred_g - 1.0) / 4.0, 0.02, 0.98)
+            dh_ev = DualHeadEvaluator(base_dir=base_dir, model_name="test_dual")
+            m_dh = dh_ev.evaluate_and_log(
+                y_grade_true=y_grade, y_grade_pred=y_pred_g, y_pass_true=y_pass, y_pass_prob=p_pass
+            )
+            self.assertIn("grade_r2", m_dh)
+            self.assertIn("pass_roc_auc", m_dh)
+            self.assertIn("pass_pr_auc_class_1", m_dh)
+            self.assertIn("pass_pr_auc_class_0", m_dh)
+
+            # Within-semester C-Index check
+            t_stop = np.repeat([1, 2, 3, 4], 20)
+            y_drop = rng.binomial(1, 0.25, size=80)
+            p_drop = np.clip(0.2 + 0.5 * y_drop + rng.normal(0.0, 0.1, size=80), 0.01, 0.99)
+            sv_ev = SurvivalEvaluator(base_dir=base_dir, model_name="test_within_c")
+            m_sv = sv_ev.evaluate_and_log(y_true=y_drop, y_prob=p_drop, t_stop=t_stop)
+            self.assertIsNotNone(m_sv["c_index_within_semester"])
+            self.assertGreater(m_sv["c_index_within_semester"], 0.80)
 
 
 if __name__ == "__main__":

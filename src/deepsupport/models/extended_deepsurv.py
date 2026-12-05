@@ -105,6 +105,7 @@ def estimate_counting_process_baseline_hazard(t_start, t_stop, event, risk_score
 
 
 def train_extended_deep_survival(data_dir: Path = Path('src/output_dl'),
+                                output_dir: Path = None,
                                 temporal: str = 'prev',
                                 mode: str = 'standard',
                                 epochs_ds: int = 150,
@@ -128,10 +129,8 @@ def train_extended_deep_survival(data_dir: Path = Path('src/output_dl'),
 
     print(f"Panel: {len(panel_df)} Zeilen | Features: {len(feature_cols)} (Num: {len(num_cols)}, Cat: {len(cat_cols)}, Treat: {len(treatment_cols)})")
 
-    # 3-Way Student Group Split (kein Student-Leakage zwischen Train, Val und Test)
-    unique_studis = np.array(panel_df['studierenden_id'].unique().tolist())
-    train_ids, temp_ids = train_test_split(unique_studis, test_size=0.30, random_state=42)
-    val_ids, test_ids = train_test_split(temp_ids, test_size=0.50, random_state=42)
+    # Kanonischer 3-Way Student Group Split (identisch zu PyTorch & GBDT)
+    train_ids, val_ids, test_ids = fb.get_canonical_student_splits(data_dir, seed=42)
 
     train_panel = panel_df[panel_df['studierenden_id'].isin(train_ids)].copy()
     val_panel = panel_df[panel_df['studierenden_id'].isin(val_ids)].copy()
@@ -143,7 +142,7 @@ def train_extended_deep_survival(data_dir: Path = Path('src/output_dl'),
     if cat_cols:
         transformers.append(('cat', Pipeline([('imputer', SimpleImputer(strategy='most_frequent')), ('encoder', OneHotEncoder(sparse_output=False, handle_unknown='ignore'))]), cat_cols))
     if treatment_cols:
-        transformers.append(('treatments', 'passthrough', treatment_cols))
+        transformers.append(('treatments', Pipeline([('imputer', SimpleImputer(strategy='constant', fill_value=0.0)), ('scaler', StandardScaler())]), treatment_cols))
 
     preprocessor = ColumnTransformer(transformers)
 
@@ -259,9 +258,9 @@ def train_extended_deep_survival(data_dir: Path = Path('src/output_dl'),
     print("=" * 74)
 
     # -------------------------------------------------------------------------
-    # METRICS LOGGING & MODEL SAVING
+    # METRICS LOGGING & MODEL SAVING (OHNE TWIN-JSONs)
     # -------------------------------------------------------------------------
-    base_dir = data_dir
+    base_dir = Path(output_dir) if output_dir is not None else Path(data_dir)
     ds_name = f"extended_deepsurv_{temporal}_{mode}"
     lh_name = f"extended_logistic_hazard_{temporal}_{mode}"
 
@@ -272,6 +271,7 @@ def train_extended_deep_survival(data_dir: Path = Path('src/output_dl'),
         "ROC-AUC_Panel": auc_deepsurv,
         "PR-AUC_Panel": pr_auc_ds,
         "Brier_Score": brier_ds,
+        "n_parameters": int(deepsurv.count_params()),
     }
     evaluator_ds = SurvivalEvaluator(base_dir=base_dir, model_name="extended_deepsurv", mode=mode, temporal=temporal)
     evaluator_ds.evaluate_and_log(
@@ -284,13 +284,7 @@ def train_extended_deep_survival(data_dir: Path = Path('src/output_dl'),
         history=history_ds.history if hasattr(history_ds, 'history') else history_ds,
         extra_metrics=metrics_ds
     )
-
-    # Abwärtskompatible Standard-Modellnamen
-    save_metrics(f"extended_deepsurv_{temporal}", metrics_ds, base_dir, mode=mode, temporal_type=temporal)
-    save_keras_model(deepsurv, f"extended_deepsurv_{temporal}", base_dir)
-    if temporal == 'prev' and mode == 'standard':
-        save_metrics("extended_deepsurv_delta", metrics_ds, base_dir, mode=mode, temporal_type=temporal)
-        save_keras_model(deepsurv, "extended_deepsurv_delta", base_dir)
+    save_keras_model(deepsurv, f"extended_deepsurv_{temporal}_{mode}", base_dir)
 
     metrics_dtl = {
         "model_type": lh_name,
@@ -298,7 +292,8 @@ def train_extended_deep_survival(data_dir: Path = Path('src/output_dl'),
         "mode": mode,
         "ROC-AUC_Panel": auc_dtl,
         "PR-AUC_Panel": pr_auc_dtl,
-        "Brier_Score": brier_dtl
+        "Brier_Score": brier_dtl,
+        "n_parameters": int(dtl_hazard.count_params()),
     }
     evaluator_lh = SurvivalEvaluator(base_dir=base_dir, model_name="extended_logistic_hazard", mode=mode, temporal=temporal)
     evaluator_lh.evaluate_and_log(
@@ -311,12 +306,7 @@ def train_extended_deep_survival(data_dir: Path = Path('src/output_dl'),
         history=history_lh.history if hasattr(history_lh, 'history') else history_lh,
         extra_metrics=metrics_dtl
     )
-
-    save_metrics(f"extended_logistic_hazard_{temporal}", metrics_dtl, base_dir)
-    save_keras_model(dtl_hazard, f"extended_logistic_hazard_{temporal}", base_dir)
-    if temporal == 'prev' and mode == 'standard':
-        save_metrics("extended_logistic_hazard_delta", metrics_dtl, base_dir)
-        save_keras_model(dtl_hazard, "extended_logistic_hazard_delta", base_dir)
+    save_keras_model(dtl_hazard, f"extended_logistic_hazard_{temporal}_{mode}", base_dir)
 
     print(f"\n[OK] Training und Logging für {ds_name} und {lh_name} abgeschlossen.")
     return deepsurv, dtl_hazard

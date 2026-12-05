@@ -42,10 +42,12 @@ ENV/
 # Output directories & cache
 .gemini/
 
-# Todo & Data Grids
-ToDo.mdarchive/
+# Archives & Local Data Grids (0 Byte Git-LFS Footprint für Massensimulationen)
+archive/
 data_v4_grid/
 data_v5_grid/
+data_v5_multiseed/
+outputs/quickstart_demo_v5/sim_data/
 scratch/
 outputs/legacy_local_outputs/
 src/output_dl_v36_clean/
@@ -55,6 +57,7 @@ src/output_v36_clean_rerun/
 outputs/**/*.csv
 !outputs/legacy_artifacts/*.csv
 outputs/**/models/
+outputs/**/checkpoints/
 outputs/**/*.pt
 outputs/**/*.keras
 outputs/**/*.h5

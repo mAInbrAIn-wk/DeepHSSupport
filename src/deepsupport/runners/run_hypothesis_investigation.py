@@ -28,8 +28,8 @@ ROOT_DIR = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT_DIR / "legacy_projects" / "legacy_code" / "archive_scripts"))
 sys.path.insert(0, str(ROOT_DIR / "src"))
 
-from config import CONFIG
-from export import as_dataframe, exportiere_csv
+from deepsupport.data_engine.config import CONFIG
+from deepsupport.simulation.export import as_dataframe, exportiere_csv
 from deepsupport.data_engine.aggregate import aggregiere_daten
 import deepsupport.data_engine.feature_builder as fb
 from deepsupport.models.dml_orthogonal import train_dml_orthogonal_survival

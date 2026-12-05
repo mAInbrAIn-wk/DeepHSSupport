@@ -42,10 +42,7 @@ from sklearn.metrics import (
 )
 
 # Pfadaufloesung fuer deepsupport Package
-ROOT_DIR = Path(__file__).resolve().parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-SRC_DIR = ROOT_DIR if ROOT_DIR.name == 'src' else ROOT_DIR / 'src'
+SRC_DIR = Path(__file__).resolve().parents[2]
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
@@ -87,28 +84,76 @@ class SinCosPositionalEncoding(Layer):
 
 
 @tf.keras.utils.register_keras_serializable()
+class ValidSequenceMask(Layer):
+    """
+    Erzeugt explizite Bool-Masken und nullt gepaddete Zeitschritte vor der ersten Projektion,
+    sodass beliebige Padding-Füllwerte (z. B. -99.0 vs. -77.0) exakt identische Ausgaben liefern.
+    """
+    def __init__(self, padding_value: float = PADDING_VALUE, causal: bool = False, **kwargs):
+        super().__init__(**kwargs)
+        self.padding_value = float(padding_value)
+        self.causal = bool(causal)
+
+    def get_config(self):
+        cfg = super().get_config()
+        cfg.update({"padding_value": self.padding_value, "causal": self.causal})
+        return cfg
+
+    def call(self, inputs):
+        valid_2d = tf.not_equal(inputs[:, :, 0], self.padding_value)  # (B, T)
+        clean_inputs = tf.where(valid_2d[:, :, tf.newaxis], inputs, tf.zeros_like(inputs))
+        key_valid = valid_2d[:, tf.newaxis, :]        # (B, 1, T)
+        query_padded = ~valid_2d[:, :, tf.newaxis]    # (B, T, 1)
+        seq_len = tf.shape(inputs)[1]
+        diag_eye = tf.eye(seq_len, dtype=tf.bool)[tf.newaxis, :, :]
+        if self.causal:
+            i = tf.range(seq_len)[:, tf.newaxis]
+            j = tf.range(seq_len)[tf.newaxis, :]
+            causal_2d = (i >= j)[tf.newaxis, :, :]
+            attn_mask = tf.logical_or(
+                tf.logical_and(causal_2d, key_valid),
+                tf.logical_and(diag_eye, query_padded),
+            )
+        else:
+            attn_mask = tf.logical_or(key_valid, tf.logical_and(diag_eye, query_padded))
+        return clean_inputs, valid_2d, attn_mask
+
+
+@tf.keras.utils.register_keras_serializable()
 class AttentionPooling(Layer):
-    """Gelerntes Attention-Weighted Pooling ueber die Zeitschritte T mit echter Keras-Maskenunterstuetzung."""
+    """Gelerntes Attention-Weighted Pooling ueber die Zeitschritte T mit expliziter Bool-Maske."""
     def __init__(self, d_model: int = 64, **kwargs):
         super().__init__(**kwargs)
         self.d_model = d_model
         self.supports_masking = True
         self.score_dense = Dense(1, activation='tanh')
 
+    def get_config(self):
+        cfg = super().get_config()
+        cfg.update({"d_model": self.d_model})
+        return cfg
+
     def compute_mask(self, inputs, mask=None):
         return None
 
     def call(self, inputs, mask=None):
-        scores = self.score_dense(inputs)
-        if mask is not None:
-            valid_mask = tf.cast(mask, tf.float32)[:, :, tf.newaxis]
-            padding_mask = (1.0 - valid_mask) * -1e9
+        if isinstance(inputs, (list, tuple)) and len(inputs) == 2:
+            seq_x, explicit_mask = inputs
+            valid_mask = tf.cast(explicit_mask, tf.float32)[:, :, tf.newaxis]
         else:
-            is_padded = tf.reduce_all(tf.equal(inputs, PADDING_VALUE), axis=-1, keepdims=True)
-            padding_mask = tf.cast(is_padded, tf.float32) * -1e9
+            seq_x = inputs
+            if mask is not None:
+                valid_mask = tf.cast(mask, tf.float32)[:, :, tf.newaxis]
+            else:
+                is_padded = tf.reduce_all(tf.equal(seq_x, PADDING_VALUE), axis=-1, keepdims=True)
+                valid_mask = 1.0 - tf.cast(is_padded, tf.float32)
+        scores = self.score_dense(seq_x)
+        padding_mask = (1.0 - valid_mask) * -1e9
         scores = scores + padding_mask
-        weights = tf.nn.softmax(scores, axis=1)
-        pooled = tf.reduce_sum(inputs * weights, axis=1)
+        weights = tf.nn.softmax(scores, axis=1) * valid_mask
+        denom = tf.maximum(tf.reduce_sum(weights, axis=1, keepdims=True), 1e-7)
+        weights = weights / denom
+        pooled = tf.reduce_sum(seq_x * weights, axis=1)
         return pooled
 
 
@@ -171,15 +216,18 @@ def build_modern_transformer_backbone(
     num_heads: int = 4,
     num_blocks: int = 2,
     reg_type: str = 'hybrid',
-    l2_val: float = 1e-4
+    l2_val: float = 1e-4,
+    padding_value: float = PADDING_VALUE,
 ) -> Tuple[tf.Tensor, tf.Tensor]:
     """
-    Kompakter, regularisierter Transformer-Encoder fuer Tabellensequenzen.
+    Kompakter, regularisierter Post-LayerNorm Transformer-Encoder fuer Tabellensequenzen
+    mit expliziter Padding-Maskierung in Projektion, MultiHeadAttention und AttentionPooling.
     """
     kernel_reg, dropout_rate = _get_regularizer(reg_type, l2_val)
 
     inputs = Input(shape=input_shape)
-    x = Dense(d_model, activation='relu', kernel_regularizer=kernel_reg)(inputs)
+    clean_inputs, valid_2d, attn_mask = ValidSequenceMask(padding_value=padding_value, causal=False)(inputs)
+    x = Dense(d_model, activation='relu', kernel_regularizer=kernel_reg)(clean_inputs)
     x = SinCosPositionalEncoding()(x)
     x = LayerNormalization()(x)
     if dropout_rate > 0:
@@ -190,7 +238,7 @@ def build_modern_transformer_backbone(
             num_heads=num_heads,
             key_dim=d_model // num_heads,
             dropout=dropout_rate
-        )(x, x)
+        )(x, x, attention_mask=attn_mask)
         x = Add()([x, attn_out])
         x = LayerNormalization()(x)
 
@@ -201,7 +249,7 @@ def build_modern_transformer_backbone(
         x = Add()([x, ffn])
         x = LayerNormalization()(x)
 
-    pooled = AttentionPooling(d_model=d_model)(x)
+    pooled = AttentionPooling(d_model=d_model)([x, valid_2d])
     head = Dense(32, activation='relu', kernel_regularizer=kernel_reg)(pooled)
     head = LayerNormalization()(head)
     if dropout_rate > 0:
@@ -220,16 +268,17 @@ def build_modern_causal_transformer_survival(
     loss_type: str = 'bce',
     gamma: float = 2.0,
     alpha: float = 0.25,
-    lr: float = 0.002
+    lr: float = 0.002,
+    padding_value: float = PADDING_VALUE,
 ) -> Model:
     """
-    Kausales Sequenzmodell fuer Exam-Hazard mit optionalem Focal Loss.
+    Kausales Post-LayerNorm Sequenzmodell fuer Exam-Hazard mit expliziter Kausal- & Padding-Maske.
     """
     kernel_reg, dropout_rate = _get_regularizer(reg_type, l2_val)
 
     inputs = Input(shape=input_shape)
-    x = Masking(mask_value=PADDING_VALUE)(inputs)
-    x = Dense(d_model, activation='relu', kernel_regularizer=kernel_reg)(x)
+    clean_inputs, _, causal_attn_mask = ValidSequenceMask(padding_value=padding_value, causal=True)(inputs)
+    x = Dense(d_model, activation='relu', kernel_regularizer=kernel_reg)(clean_inputs)
     x = SinCosPositionalEncoding()(x)
     x = LayerNormalization()(x)
     if dropout_rate > 0:
@@ -240,7 +289,7 @@ def build_modern_causal_transformer_survival(
             num_heads=num_heads,
             key_dim=d_model // num_heads,
             dropout=dropout_rate
-        )(x, x, use_causal_mask=True)
+        )(x, x, attention_mask=causal_attn_mask)
         x = Add()([x, attn_out])
         x = LayerNormalization()(x)
 
@@ -306,7 +355,7 @@ def train_deep_transformer_models(
     y_sem_clean = y_s[valid_mask_s]
     studis_s_clean = studis_s[valid_mask_s]
 
-    tr_ids_s, va_ids_s, te_ids_s = fb.split_student_ids(studis_s_clean, seed=42)
+    tr_ids_s, va_ids_s, te_ids_s = fb.get_canonical_student_splits(data_dir, seed=42)
     tr_s = np.where(np.isin(studis_s_clean, tr_ids_s))[0]
     va_s = np.where(np.isin(studis_s_clean, va_ids_s))[0]
     te_s = np.where(np.isin(studis_s_clean, te_ids_s))[0]
@@ -358,7 +407,7 @@ def train_deep_transformer_models(
     y_ex_clean = y_e[valid_mask_e]
     studis_e_clean = studis_e[valid_mask_e]
 
-    tr_ids_e, va_ids_e, te_ids_e = fb.split_student_ids(studis_e_clean, seed=42)
+    tr_ids_e, va_ids_e, te_ids_e = fb.get_canonical_student_splits(data_dir, seed=42)
     tr_e = np.where(np.isin(studis_e_clean, tr_ids_e))[0]
     va_e = np.where(np.isin(studis_e_clean, va_ids_e))[0]
     te_e = np.where(np.isin(studis_e_clean, te_ids_e))[0]
@@ -405,7 +454,7 @@ def train_deep_transformer_models(
     studis_sv, X_sv, y_sv, st_events, _, _ = fb.build_exam_sequence_tensor(
         data_dir, max_exams=40, mode=mode, temporal=temporal
     )
-    tr_ids_sv, va_ids_sv, te_ids_sv = fb.split_student_ids(studis_sv, seed=42, stratify=(st_events == 1).astype(int))
+    tr_ids_sv, va_ids_sv, te_ids_sv = fb.get_canonical_student_splits(data_dir, seed=42)
     tr_sv = np.where(np.isin(studis_sv, tr_ids_sv))[0]
     va_sv = np.where(np.isin(studis_sv, va_ids_sv))[0]
     te_sv = np.where(np.isin(studis_sv, te_ids_sv))[0]

@@ -1,12 +1,16 @@
 # Version Control
 .git
 .gitignore
+.gitmodules
 
 # Python Bytecode & Cache
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
+*.egg-info/
+build/
+dist/
 .pytest_cache/
 
 # Virtual Environments
@@ -14,17 +18,25 @@ __pycache__/
 venv/
 env/
 
-# Large Datasets & Heavy Artifacts (MUSS via Bind-Mount eingehängt werden!)
+# Large Datasets, Legacy Archives & Heavy Artifacts (via Bind-Mount bei Bedarf einhängen)
 data_v4_grid/
 data_v5_grid/
+data_v5_multiseed/
 src/output_v4_grid/
 src/output_v4_grid_v41/
+src/output_dl_v36_clean/
+src/output_v36_clean_rerun/
 outputs/
 archive/
+legacy_projects/
+Artifacts/
+docs/07_conversation_logs/
+docs/09_presentation/
 
 # Temporary data, logs & IDE
 *.log
 *.tmp
 .idea/
 .vscode/
+.gemini/
 scratch/

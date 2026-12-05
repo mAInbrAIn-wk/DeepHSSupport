@@ -40,6 +40,7 @@ import tensorflow as tf
 from tensorflow.keras import layers, models, optimizers, losses
 
 # Projekt-Imports
+import deepsupport.data_engine.feature_builder as fb
 from deepsupport.models.autoregressive_gru import prepare_next_exam_dataset
 from deepsupport.evaluation.metrics_logger import DualHeadEvaluator
 
@@ -529,7 +530,7 @@ def generate_ablation_summary(results: Dict[str, Dict[str, Any]], out_dir: Path)
 # MAIN BATCH RUNNER
 # ==============================================================================
 
-def main():
+def main(argv: Optional[list[str]] = None):
     parser = argparse.ArgumentParser(description="DeepSupport 2^4 Architecture Ablation Runner")
     parser.add_argument("--data_dir", type=str, default="data_v4_grid/S01_baseline/universe_A", help="Pfad zum Szenario")
     parser.add_argument("--output_dir", type=str, default="outputs/output_ablation_study", help="Ausgabeverzeichnis")
@@ -539,7 +540,7 @@ def main():
     parser.add_argument("--device", type=str, default="cpu", help="PyTorch Device")
     parser.add_argument("--smoke_test", action="store_true", help="1-Epochen Testlauf auf 5% Subset")
     parser.add_argument("--overwrite", action="store_true", help="Bereits gerechnete Runs neu berechnen")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     # CPU-Optimierung für Host
     cpu_cores = os.cpu_count() or 4
@@ -573,11 +574,9 @@ def main():
         student_ids = student_ids[subset_idx]
         args.epochs = 1
 
-    # 2. Group-Consistent 70/15/15 Split
-    print("\n[2/3] Erstelle group-consistent 70/15/15 Train/Val/Test Split ...")
-    unique_students = np.unique(student_ids)
-    tr_stud, temp_stud = train_test_split(unique_students, test_size=0.30, random_state=42)
-    va_stud, te_stud = train_test_split(temp_stud, test_size=0.50, random_state=42)
+    # 2. Kanonischer 70/15/15 Split auf globalen Studierenden-IDs
+    print("\n[2/3] Erstelle kanonischen 70/15/15 Train/Val/Test Split ...")
+    tr_stud, va_stud, te_stud = fb.get_canonical_student_splits(data_dir, seed=42)
 
     tr_mask = np.isin(student_ids, tr_stud)
     va_mask = np.isin(student_ids, va_stud)
@@ -633,6 +632,13 @@ def main():
         print(f">>> [ABLATION RUN: {cfg.run_id}] Framework: {cfg.framework.upper()} | {cfg.description}")
         print(f"    State: {cfg.state_agg} | Norm: {cfg.norm_type} | Loss: {cfg.loss_type} | Opt: {cfg.optimizer_type}")
         print("=" * 80)
+
+        # Deterministischer Seed-Reset vor jedem Einzelrun (Reihenfolge-Invarianz R0..R8)
+        np.random.seed(42)
+        tf.random.set_seed(42)
+        torch.manual_seed(42)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(42)
 
         if cfg.framework == "keras":
             metrics = train_keras_run(cfg, data_splits, out_dir=out_dir, epochs=args.epochs, batch_size=args.batch_size)

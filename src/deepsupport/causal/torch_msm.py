@@ -112,35 +112,41 @@ def compute_torch_stabilized_weights(
     treatment_col: str,
     time_varying_cols: List[str],
     baseline_cols: List[str],
+    co_treatment_cols: Optional[List[str]] = None,
     id_col: str = "studierenden_id",
     time_col: str = "fachsemester",
     trunc_percentiles: Tuple[float, float] = (0.01, 0.99),
     device: torch.device = torch.device("cpu")
-) -> Tuple[np.ndarray, Dict[str, Any]]:
+) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
     """
-    Berechnet stabilisierte Gewichte (SW) nach Robins & Hernán in PyTorch:
-    SW_i(t) = prod_{k=1}^t [ P(A_k | A_hist, V, k) / P(A_k | A_hist, L_k, V, k) ]
+    Berechnet stabilisierte Gewichte (SW) nach Robins, Hernán & Brumback (2000) in PyTorch:
+    SW_i(t) = prod_{k=1}^t [ P(A_k | A_hist, A_{-k}, V, k) / P(A_k | A_hist, A_{-k}, L_k, V, k) ]
+    und gibt `(sw_trimmed, cum_A_prev, diag)` zurück, damit `cum_A_prev` und `A_{-k}`
+    konsistent in die MSM-Designmatrix `X_msm` aufgenommen werden.
     """
     df = df.copy()
+    co_cols = [c for c in (co_treatment_cols or []) if c in df.columns and c != treatment_col]
 
     # Binäres Treatment
     A_bin = (df[treatment_col].values > 0).astype(np.float32)
     df["_A_bin"] = A_bin
 
-    # Kumulative Historie
+    # Kumulative Historie vor Semester t
     df["_cum_A_prev"] = df.groupby(id_col)["_A_bin"].cumsum() - df["_A_bin"]
+    cum_a_prev_arr = df["_cum_A_prev"].values.astype(np.float32)
 
     # Semester One-Hot (bis Semester 16)
     sem_dummies = pd.get_dummies(df[time_col], prefix="sem", drop_first=True, dtype=float)
+    co_df = pd.DataFrame({c: (df[c].values > 0).astype(float) for c in co_cols}, index=df.index)
 
-    # 1. Zähler-Kovariaten: [Baseline V, History A_prev, Semester-Dummies]
-    X_num_df = pd.concat([df[baseline_cols], df[["_cum_A_prev"]], sem_dummies], axis=1)
+    # 1. Zähler-Kovariaten: [Baseline V, History A_prev, Co-Treatments A_{-k}, Semester-Dummies]
+    X_num_df = pd.concat([df[baseline_cols], df[["_cum_A_prev"]], co_df, sem_dummies], axis=1)
     imputer_num = SimpleImputer(strategy="median")
     scaler_num = StandardScaler()
     X_num = scaler_num.fit_transform(imputer_num.fit_transform(X_num_df))
 
-    # 2. Nenner-Kovariaten: [Baseline V, Time-varying L, History A_prev, Semester-Dummies]
-    X_den_df = pd.concat([df[baseline_cols], df[time_varying_cols], df[["_cum_A_prev"]], sem_dummies], axis=1)
+    # 2. Nenner-Kovariaten: [Baseline V, Time-varying L, History A_prev, Co-Treatments A_{-k}, Semester-Dummies]
+    X_den_df = pd.concat([df[baseline_cols], df[time_varying_cols], df[["_cum_A_prev"]], co_df, sem_dummies], axis=1)
     imputer_den = SimpleImputer(strategy="median")
     scaler_den = StandardScaler()
     X_den = scaler_den.fit_transform(imputer_den.fit_transform(X_den_df))
@@ -173,7 +179,7 @@ def compute_torch_stabilized_weights(
         "p99": float(p_high),
     }
 
-    return sw_trimmed, diag
+    return sw_trimmed, cum_a_prev_arr, diag
 
 
 # =====================================================================
@@ -285,57 +291,75 @@ class PyTorchMSM:
         for treat_name, treat_col in treatments_to_run.items():
             print(f"\n--- Berechne MSM für Maßnahme: {treat_name.upper()} ({treat_col}) ---")
 
-            # Stabilisierte Gewichte berechnen
-            sw, diag = compute_torch_stabilized_weights(
+            co_treat_cols = [
+                c for k_other, c in treatments_to_run.items()
+                if k_other not in (treat_name, "all_support") and treat_name != "all_support"
+            ]
+
+            # Stabilisierte Gewichte berechnen (Robins 2000 konsistent inkl. _cum_A_prev & Co-Treatments)
+            sw, cum_a_prev, diag = compute_torch_stabilized_weights(
                 df=panel_df,
                 treatment_col=treat_col,
                 time_varying_cols=time_varying_cols,
                 baseline_cols=baseline_cols,
+                co_treatment_cols=co_treat_cols,
                 device=self.device
             )
             print(f"  • IPTW-Diagnostik: Mean = {diag['mean']:.4f} (Ideal=1.0) | Std = {diag['std']:.4f} | Range = [{diag['min']:.3f}, {diag['max']:.3f}]")
 
-            # Design-Matrix: [Intercept, Treatment A_t, Semester-Dummies alpha_0(t), Baseline V]
+            # Robins-2000 Design-Matrix:
+            # Alle Zähler-Konditionierungsvariablen (_cum_A_prev, Co-Treatments A_{-k}, Sem-Dummies, Baseline V)
+            # MÜSSEN im strukturellen Outcome-Modell X_msm enthalten sein!
             A_vec = (panel_df[treat_col].values > 0).astype(np.float32).reshape(-1, 1)
+            cum_prev_col = cum_a_prev.reshape(-1, 1)
+            co_mat = (
+                np.column_stack([(panel_df[c].values > 0).astype(np.float32) for c in co_treat_cols])
+                if co_treat_cols else np.empty((len(panel_df), 0), dtype=np.float32)
+            )
             ones = np.ones((len(panel_df), 1), dtype=np.float32)
             if baseline_cols:
                 imputer_base = SimpleImputer(strategy="median")
                 scaler_base = StandardScaler()
                 V_mat = scaler_base.fit_transform(imputer_base.fit_transform(panel_df[baseline_cols])).astype(np.float32)
-                X_msm = np.hstack([ones, A_vec, sem_dummies, V_mat])
+                X_msm = np.hstack([ones, A_vec, cum_prev_col, co_mat, sem_dummies, V_mat])
             else:
-                X_msm = np.hstack([ones, A_vec, sem_dummies])
+                X_msm = np.hstack([ones, A_vec, cum_prev_col, co_mat, sem_dummies])
             p_dim = X_msm.shape[1]
 
-            t_X = torch.tensor(X_msm, dtype=torch.float32).to(self.device)
-            t_y = torch.tensor(y, dtype=torch.float32).to(self.device)
-            t_sw = torch.tensor(sw, dtype=torch.float32).to(self.device)
+            t_X = torch.tensor(X_msm, dtype=torch.float64, device=self.device)
+            t_y = torch.tensor(y, dtype=torch.float64, device=self.device)
+            t_sw = torch.tensor(sw, dtype=torch.float64, device=self.device)
 
             # -----------------------------------------------------------------
-            # (A) Complementary Log-Log (cloglog) Regression -> Exakte HR = exp(beta)
+            # (A) Complementary Log-Log (cloglog) Regression mit L-BFGS & Konvergenzcheck
             # -----------------------------------------------------------------
-            beta_cll = torch.zeros(p_dim, dtype=torch.float32, device=self.device)
-            beta_cll[0] = -3.0  # Sinnvoller Startwert für seltene Semester-Hazards
+            beta_cll = torch.zeros(p_dim, dtype=torch.float64, device=self.device)
+            beta_cll[0] = -3.0
             beta_cll.requires_grad_(True)
-            opt_cll = torch.optim.Adam([beta_cll], lr=0.02)
+            opt_cll = torch.optim.LBFGS([beta_cll], lr=0.8, max_iter=80, tolerance_grad=1e-6, line_search_fn="strong_wolfe")
 
-            for _ in range(150):
+            def _closure_cll():
                 opt_cll.zero_grad()
-                eta = torch.clamp(torch.matmul(t_X, beta_cll), -12.0, 4.0)
+                eta = torch.clamp(torch.matmul(t_X, beta_cll), -14.0, 4.0)
                 mu = torch.exp(eta)
-                probs_cll_t = torch.clamp(1.0 - torch.exp(-mu), 1e-6, 1.0 - 1e-6)
-                nll = -(t_y * torch.log(probs_cll_t) + (1.0 - t_y) * (-mu))
-                loss_cll = torch.mean(t_sw * nll)
-                loss_cll.backward()
-                opt_cll.step()
+                probs_t = torch.clamp(1.0 - torch.exp(-mu), 1e-8, 1.0 - 1e-8)
+                nll = -(t_y * torch.log(probs_t) + (1.0 - t_y) * (-mu))
+                loss = torch.mean(t_sw * nll) + 1e-7 * torch.sum(beta_cll[1:] ** 2)
+                loss.backward()
+                return loss
+
+            opt_cll.step(_closure_cll)
+            _closure_cll()
+            grad_norm_cll = float(torch.max(torch.abs(beta_cll.grad)).item()) if beta_cll.grad is not None else float("inf")
+            converged_cll = bool(np.isfinite(grad_norm_cll) and grad_norm_cll < 1e-3)
 
             with torch.no_grad():
-                eta_np = np.clip(torch.matmul(t_X, beta_cll).cpu().numpy(), -12.0, 4.0)
+                eta_np = np.clip(torch.matmul(t_X, beta_cll).cpu().numpy(), -14.0, 4.0)
                 mu_np = np.exp(eta_np)
-                probs_cll = np.clip(1.0 - np.exp(-mu_np), 1e-6, 1.0 - 1e-6)
+                probs_cll = np.clip(1.0 - np.exp(-mu_np), 1e-8, 1.0 - 1e-8)
 
             beta_treat_cll = float(beta_cll.detach().cpu().numpy()[1])
-            ratio_cll = mu_np / np.maximum(probs_cll, 1e-6)
+            ratio_cll = mu_np / np.maximum(probs_cll, 1e-8)
             v_diag_cll = sw * (1.0 - probs_cll) * ratio_cll * mu_np
             XVX_cll = np.dot(X_msm.T, X_msm * v_diag_cll[:, None])
             inv_XVX_cll = np.linalg.pinv(XVX_cll + 1e-6 * np.eye(p_dim))
@@ -352,20 +376,25 @@ class PyTorchMSM:
             rr_pct = float((1.0 - hr_val) * 100.0)
 
             # -----------------------------------------------------------------
-            # (B) Pooled Logistic (logit) Regression -> Odds Ratio OR = exp(beta)
+            # (B) Pooled Logistic (logit) Regression mit L-BFGS & Konvergenzcheck
             # -----------------------------------------------------------------
-            beta_log = torch.zeros(p_dim, dtype=torch.float32, device=self.device)
+            beta_log = torch.zeros(p_dim, dtype=torch.float64, device=self.device)
             beta_log[0] = -3.0
             beta_log.requires_grad_(True)
-            opt_log = torch.optim.Adam([beta_log], lr=0.02)
+            opt_log = torch.optim.LBFGS([beta_log], lr=0.8, max_iter=80, tolerance_grad=1e-6, line_search_fn="strong_wolfe")
 
-            for _ in range(150):
+            def _closure_log():
                 opt_log.zero_grad()
                 logits = torch.matmul(t_X, beta_log)
                 bce = F.binary_cross_entropy_with_logits(logits, t_y, reduction="none")
-                loss_log = torch.mean(t_sw * bce)
-                loss_log.backward()
-                opt_log.step()
+                loss = torch.mean(t_sw * bce) + 1e-7 * torch.sum(beta_log[1:] ** 2)
+                loss.backward()
+                return loss
+
+            opt_log.step(_closure_log)
+            _closure_log()
+            grad_norm_log = float(torch.max(torch.abs(beta_log.grad)).item()) if beta_log.grad is not None else float("inf")
+            converged_log = bool(np.isfinite(grad_norm_log) and grad_norm_log < 1e-3)
 
             beta_treat_log = float(beta_log.detach().cpu().numpy()[1])
             with torch.no_grad():
@@ -391,6 +420,9 @@ class PyTorchMSM:
             extra_info[f"or_logit_se_log_{treat_name}"] = se_treat_log
             extra_info[f"iptw_mean_{treat_name}"] = diag["mean"]
             extra_info[f"iptw_std_{treat_name}"] = diag["std"]
+            extra_info[f"converged_cloglog_{treat_name}"] = converged_cll
+            extra_info[f"converged_logit_{treat_name}"] = converged_log
+            extra_info[f"grad_norm_cloglog_{treat_name}"] = grad_norm_cll
 
             print(
                 f"  • Kausale Hazard Ratio (cloglog): HR = {hr_val:.4f} | 95% CI: [{ci_low:.4f}, {ci_high:.4f}] "

@@ -49,6 +49,7 @@ CONFIG = {
     'alter_beruflich_max': 28,
     'hzb_min': 1.0,
     'hzb_max': 4.0,
+    'hzb_referenz_note': 2.5,
     'hzb_norm_mean': 0.466,
     'kappa_hzb': 6.5,
     'hzb_offset_allgemein': -0.2,

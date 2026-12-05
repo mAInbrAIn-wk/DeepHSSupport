@@ -130,24 +130,28 @@ def predict_survival_function(baseline_hazard_df, risk_score):
 def train_deep_survival(data_dir: Path = Path('src/output_dl'),
                          mode: str = 'standard',
                          epochs_ds: int = 150,
-                         epochs_lh: int = 50):
+                         epochs_lh: int = 50,
+                         output_dir: Path = None):
     print("\n" + "=" * 74)
-    print(f"   LANDMARK DEEP SURVIVAL ANALYSIS (DeepSurv & Logistic Hazard | mode={mode})")
+    print(f"   LANDMARK DEEP SURVIVAL ANALYSIS (DeepSurv & Landmark Binary MLP | mode={mode})")
     print("=" * 74)
 
     df_lm, feature_cols, target_col, _ = fb.build_landmark_dataset(
         data_dir, t0=2, mode=mode, target='survival', target_type='survival'
     )
+    df_lm = df_lm.reset_index(drop=True)
 
     y_surv = np.column_stack([df_lm['studiendauer_semester'].values, df_lm['is_dropout'].values])
     y_event = df_lm['is_dropout'].values
 
     print(f"Dataset: {len(df_lm)} Studierende, {len(feature_cols)} Landmark-Features")
 
-    # 3-Way Split
-    idx = np.arange(len(df_lm))
-    train_idx, temp_idx = train_test_split(idx, test_size=0.30, random_state=42, stratify=y_event)
-    val_idx, test_idx = train_test_split(temp_idx, test_size=0.50, random_state=42, stratify=y_event[temp_idx])
+    # Kanonischer Studierenden-Split (70/15/15 auf globalen Studierenden-IDs)
+    tr_ids, va_ids, te_ids = fb.get_canonical_student_splits(data_dir, seed=42)
+    sids = df_lm['studierenden_id'].values
+    train_idx = np.where(np.isin(sids, tr_ids))[0]
+    val_idx = np.where(np.isin(sids, va_ids))[0]
+    test_idx = np.where(np.isin(sids, te_ids))[0]
 
     imputer = SimpleImputer(strategy='median')
     scaler = StandardScaler()
@@ -185,19 +189,20 @@ def train_deep_survival(data_dir: Path = Path('src/output_dl'),
     test_risk = deepsurv.predict(X_test, verbose=0).flatten()
     c_idx_ds = fast_c_index(y_surv[test_idx, 0], y_surv[test_idx, 1], test_risk)
 
-    # Breslow Baseline Hazard Schätzung für exakte Kalibrierung
+    # Breslow Baseline Hazard Schätzung am festen Prognosehorizont tau = 16 Semester
+    # (kein Rückgriff auf die im Landmark t0=2 unbekannten zukünftigen test_times T_i!)
     train_risk = deepsurv.predict(X_train, verbose=0).flatten()
     df_h0 = estimate_cumulative_baseline_hazard(y_surv[train_idx, 0], y_surv[train_idx, 1], train_risk)
-    test_times = y_surv[test_idx, 0]
-    idx_h0 = np.searchsorted(df_h0['time'].values, test_times, side='right') - 1
-    h0_test = np.where(idx_h0 >= 0, df_h0['cum_h0'].values[np.clip(idx_h0, 0, len(df_h0) - 1)], 0.0)
-    calibrated_risk_ds = 1.0 - np.exp(-h0_test * np.exp(test_risk))
+    horizon_tau = 16.0
+    idx_tau = np.searchsorted(df_h0['time'].values, horizon_tau, side='right') - 1
+    h0_tau = float(df_h0['cum_h0'].values[min(max(idx_tau, 0), len(df_h0) - 1)]) if len(df_h0) > 0 and idx_tau >= 0 else 0.0
+    calibrated_risk_ds = 1.0 - np.exp(-h0_tau * np.exp(np.clip(test_risk, -20.0, 20.0)))
     auc_ds = float(roc_auc_score(y_event[test_idx], calibrated_risk_ds))
     pr_auc_ds = float(average_precision_score(y_event[test_idx], calibrated_risk_ds))
     brier_ds = float(brier_score_loss(y_event[test_idx], calibrated_risk_ds))
 
-    # 2. Landmark Logistic Hazard
-    print("[2/2] Trainiere Landmark Logistic Hazard ...")
+    # 2. Landmark Binary MLP (historischer Alias: logistic_hazard_landmark)
+    print("[2/2] Trainiere Landmark Binary MLP ...")
     tf.random.set_seed(42)
     lh = Sequential([
         Dense(64, activation='relu', input_shape=(input_dim,)),
@@ -236,12 +241,13 @@ def train_deep_survival(data_dir: Path = Path('src/output_dl'),
     print(f"  • Logistic Hazard Brier     : {brier_lh:.4f}")
     print("=" * 74)
 
-    # Logging
-    base_dir = data_dir
-    model_name_ds = f"deep_survival_{mode}" if mode != 'standard' else "deep_survival"
-    model_name_lh = f"logistic_hazard_landmark_{mode}" if mode != 'standard' else "logistic_hazard_landmark"
+    # Logging (ohne redundanten Twin-JSON-Aufruf ohne mode)
+    base_dir = Path(output_dir) if output_dir is not None else data_dir
+    model_name_ds = "deep_survival"
+    model_name_lh = "logistic_hazard_landmark"
 
     metrics_ds = {
+        "horizon_tau_semesters": 16,
         "C-Index": c_idx_ds,
         "ROC-AUC": auc_ds,
         "PR-AUC": pr_auc_ds,
@@ -251,14 +257,16 @@ def train_deep_survival(data_dir: Path = Path('src/output_dl'),
     evaluator_ds.evaluate_and_log(
         y_true=y_event[test_idx],
         y_prob=calibrated_risk_ds,
+        t_stop=y_surv[test_idx, 0],
         model=deepsurv,
+        mode=mode,
+        temporal_type="flat",
         history=hist_ds.history if hasattr(hist_ds, 'history') else hist_ds,
         extra_metrics=metrics_ds
     )
-    save_metrics(model_name_ds, metrics_ds, base_dir)
-    save_keras_model(deepsurv, model_name_ds, base_dir)
 
     metrics_lh = {
+        "architecture_note": "Static binary MLP at landmark t0=2 (kept under historical key logistic_hazard_landmark)",
         "ROC-AUC": auc_lh,
         "PR-AUC": pr_auc_lh,
         "C-Index": c_idx_lh,
@@ -268,12 +276,13 @@ def train_deep_survival(data_dir: Path = Path('src/output_dl'),
     evaluator_lh.evaluate_and_log(
         y_true=y_event[test_idx],
         y_prob=test_p_lh,
+        t_stop=y_surv[test_idx, 0],
         model=lh,
+        mode=mode,
+        temporal_type="flat",
         history=hist_lh.history if hasattr(hist_lh, 'history') else hist_lh,
         extra_metrics=metrics_lh
     )
-    save_metrics(model_name_lh, metrics_lh, base_dir)
-    save_keras_model(lh, model_name_lh, base_dir)
 
     print(f"[OK] Landmark Survival Modelle gespeichert unter {base_dir}.")
     return deepsurv, lh

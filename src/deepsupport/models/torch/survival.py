@@ -191,10 +191,15 @@ class PyTorchDeepHit(nn.Module):
         self.head = nn.Linear(self.backbone.out_features, num_durations)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """Gibt PMF-Wahrscheinlichkeiten f_k(x) mit Softmax zurück (N, num_durations)."""
+        """
+        Gibt PMF-Wahrscheinlichkeiten f_k(x) mit (K+1)-Softmax zurück (N, num_durations),
+        wobei der (K+1)-te Referenz-Logit (0.0) das Überleben über den Horizont K hinaus abbildet,
+        sodass S_K(x) = 1 - sum_{j=1}^K f_j(x) > 0 wohldefiniert bleibt.
+        """
         feat = self.backbone(x)
         logits = self.head(feat)
-        return F.softmax(logits, dim=1)
+        logits_padded = F.pad(logits, (0, 1), value=0.0)
+        return F.softmax(logits_padded, dim=1)[:, :-1]
 
     def predict_surv(self, x: torch.Tensor) -> torch.Tensor:
         """Berechnet S_k(x) = 1 - sum_{j=0}^k f_j(x)."""
@@ -227,50 +232,57 @@ class PyTorchDeepHit(nn.Module):
         x = batch["x"]
         durations = batch["duration"]
         events = batch["event"]
+        t_starts = batch.get("t_start", torch.zeros_like(durations))
 
         pmf = self.forward(x)  # (N, K)
         cif = torch.cumsum(pmf, dim=1)
         surv = torch.clamp(1.0 - cif, min=1e-7, max=1.0)
 
         idx_dur = torch.clamp((durations - 1).long(), 0, self.num_durations - 1)
+        idx_start = torch.clamp(t_starts.long(), 0, self.num_durations)
 
-        # 1. Log-Likelihood Verlust L1
-        # Event: log(f(T))
-        # Censored: log(S(T))
-        p_event = pmf.gather(1, idx_dur.unsqueeze(1)).squeeze(1)
-        p_surv = surv.gather(1, idx_dur.unsqueeze(1)).squeeze(1)
+        # Links-Trunkierungs-Konditionierung auf S(t_start | x):
+        # Für statische Daten (t_start = 0) ist S(0|x) = 1.0; für Panel-Zeilen (t-1, t] ist S(t-1|x) aktiv.
+        ones_col = torch.ones((x.size(0), 1), dtype=surv.dtype, device=x.device)
+        surv_with_t0 = torch.cat([ones_col, surv], dim=1)  # (N, K+1)
+        s_entry = torch.clamp(surv_with_t0.gather(1, idx_start.unsqueeze(1)).squeeze(1), min=1e-7)
 
-        log_lik = events * torch.log(p_event + 1e-7) + (1.0 - events) * torch.log(p_surv + 1e-7)
+        p_event = torch.clamp(pmf.gather(1, idx_dur.unsqueeze(1)).squeeze(1) / s_entry, min=1e-7, max=1.0)
+        p_surv = torch.clamp(surv.gather(1, idx_dur.unsqueeze(1)).squeeze(1) / s_entry, min=1e-7, max=1.0)
+
+        log_lik = events * torch.log(p_event) + (1.0 - events) * torch.log(p_surv)
         loss_lik = -torch.mean(log_lik)
 
-        # 2. Ranking Loss L2 (nur für Event-Paare mit T_i < T_j)
-        # Wenn i ein Event bei T_i hatte und j bei T_i noch lebte, sollte F(T_i|x_i) > F(T_i|x_j) sein
+        # 2. Ranking Loss L2 innerhalb gültiger Risikosets R(T_i) = {j : t_start_j < T_i <= T_j}
         uncensored_mask = (events == 1.0)
         if uncensored_mask.sum() > 1 and self.alpha_ranking > 0.0:
-            # Subsampling für Skalierbarkeit bei großen Batches
             max_pairs = min(500, len(durations))
-            sub_idx = torch.randperm(len(durations))[:max_pairs]
+            sub_idx = torch.randperm(len(durations), device=x.device)[:max_pairs]
             d_sub = durations[sub_idx]
+            ts_sub = t_starts[sub_idx]
             e_sub = events[sub_idx]
             cif_sub = cif[sub_idx]
+            s_entry_sub = s_entry[sub_idx]
             idx_sub = idx_dur[sub_idx]
+            idx_start_sub = idx_start[sub_idx]
 
-            # Paarweise Matrix
-            d_i = d_sub.unsqueeze(1)  # (M, 1)
-            d_j = d_sub.unsqueeze(0)  # (1, M)
-            e_i = e_sub.unsqueeze(1)  # (M, 1)
+            cif_with_t0_sub = torch.cat([torch.zeros((max_pairs, 1), dtype=cif.dtype, device=x.device), cif_sub], dim=1)
+            f_entry_sub = cif_with_t0_sub.gather(1, idx_start_sub.unsqueeze(1)).squeeze(1)
 
-            # Relevante Paare: i hatte Event und T_i < T_j
-            pair_mask = (e_i == 1.0) & (d_i < d_j)
+            d_i = d_sub.unsqueeze(1)    # (M, 1)
+            d_j = d_sub.unsqueeze(0)    # (1, M)
+            ts_j = ts_sub.unsqueeze(0)  # (1, M)
+            e_i = e_sub.unsqueeze(1)    # (M, 1)
+
+            pair_mask = (e_i == 1.0) & (ts_j < d_i) & ((d_i < d_j) | ((d_i == d_j) & (e_sub.unsqueeze(0) == 0.0)))
 
             if pair_mask.sum() > 0:
-                # F(T_i | x_i) und F(T_i | x_j)
-                # CIF bei Zeitpunkt T_i:
-                t_i_col = idx_sub.unsqueeze(1).expand(-1, max_pairs)  # (M, M)
-                cif_i_at_ti = cif_sub.gather(1, idx_sub.unsqueeze(1)).expand(-1, max_pairs)
-                cif_j_at_ti = cif_sub[torch.arange(max_pairs).unsqueeze(0).expand(max_pairs, -1), t_i_col]
+                t_i_col = idx_sub.unsqueeze(1).expand(-1, max_pairs)
+                cond_cif_i = ((cif_sub.gather(1, idx_sub.unsqueeze(1)).squeeze(1) - f_entry_sub) / s_entry_sub).unsqueeze(1).expand(-1, max_pairs)
+                cif_j_at_ti = cif_sub[torch.arange(max_pairs, device=x.device).unsqueeze(0).expand(max_pairs, -1), t_i_col]
+                cond_cif_j = (cif_j_at_ti - f_entry_sub.unsqueeze(0)) / s_entry_sub.unsqueeze(0)
 
-                diff = cif_i_at_ti - cif_j_at_ti
+                diff = cond_cif_i - cond_cif_j
                 rank_penalty = torch.exp(-diff / self.sigma_ranking)
                 loss_rank = (rank_penalty * pair_mask.float()).sum() / torch.clamp(pair_mask.float().sum(), min=1.0)
             else:
@@ -386,6 +398,8 @@ class PyTorchCoxPH(nn.Module):
 
         if durations is not None:
             dur_np = durations if isinstance(durations, np.ndarray) else durations.cpu().numpy()
+            if len(dur_np) > 0 and np.min(dur_np) == 0:
+                dur_np = dur_np + 1
             idx = np.searchsorted(self.baseline_durations, dur_np, side='right') - 1
             h0 = np.where(idx >= 0, self.cum_baseline_hazards[np.clip(idx, 0, len(self.cum_baseline_hazards) - 1)], 0.0)
         else:
@@ -798,10 +812,12 @@ class PyTorchDeepHitCompetingRisks(nn.Module):
 
     def compute_loss(self, batch: Dict[str, torch.Tensor]) -> torch.Tensor:
         """
-        Multi-Task Likelihood + Ranking Loss für Competing Risks.
+        Multi-Task Likelihood + Ranking Loss für Competing Risks mit Links-Trunkierungs-Konditionierung
+        auf S(t_start | x) für zeitabhängige Panel-Zeilen (t_start, t_stop].
         """
         x = batch["x"]
         durations = batch["duration"]
+        t_starts = batch.get("t_start", torch.zeros_like(durations))
         comp_events = batch.get("competing_event", batch["event"].long())
 
         pmf = self.forward(x)
@@ -809,43 +825,56 @@ class PyTorchDeepHitCompetingRisks(nn.Module):
         surv = torch.clamp(1.0 - cif.sum(dim=1), min=1e-7, max=1.0)
 
         idx_dur = torch.clamp((durations - 1).long(), 0, self.num_durations - 1)
+        idx_start = torch.clamp(t_starts.long(), 0, self.num_durations)
         batch_size = x.size(0)
+
+        ones_col = torch.ones((batch_size, 1), dtype=surv.dtype, device=x.device)
+        surv_with_t0 = torch.cat([ones_col, surv], dim=1)
+        s_entry = torch.clamp(surv_with_t0.gather(1, idx_start.unsqueeze(1)).squeeze(1), min=1e-7)
 
         loss_lik = torch.zeros(batch_size, device=x.device)
 
         censored_mask = (comp_events == 0)
         if censored_mask.sum() > 0:
-            p_surv = surv[censored_mask, idx_dur[censored_mask]]
-            loss_lik[censored_mask] = -torch.log(p_surv + 1e-7)
+            p_surv = torch.clamp(surv[censored_mask, idx_dur[censored_mask]] / s_entry[censored_mask], min=1e-7, max=1.0)
+            loss_lik[censored_mask] = -torch.log(p_surv)
 
         for k in range(1, self.num_risks + 1):
             risk_mask = (comp_events == k)
             if risk_mask.sum() > 0:
-                p_event = pmf[risk_mask, k - 1, idx_dur[risk_mask]]
-                loss_lik[risk_mask] = -torch.log(p_event + 1e-7)
+                p_event = torch.clamp(pmf[risk_mask, k - 1, idx_dur[risk_mask]] / s_entry[risk_mask], min=1e-7, max=1.0)
+                loss_lik[risk_mask] = -torch.log(p_event)
 
         loss_l1 = torch.mean(loss_lik)
 
         loss_rank = torch.tensor(0.0, device=x.device)
         if self.alpha_ranking > 0.0:
             max_pairs = min(500, batch_size)
-            sub_idx = torch.randperm(batch_size)[:max_pairs]
+            sub_idx = torch.randperm(batch_size, device=x.device)[:max_pairs]
             d_sub = durations[sub_idx]
+            ts_sub = t_starts[sub_idx]
             ce_sub = comp_events[sub_idx]
             cif_sub = cif[sub_idx]
+            s_entry_sub = s_entry[sub_idx]
             idx_sub = idx_dur[sub_idx]
+            idx_start_sub = idx_start[sub_idx]
 
             d_i = d_sub.unsqueeze(1)
             d_j = d_sub.unsqueeze(0)
+            ts_j = ts_sub.unsqueeze(0)
 
             for k in range(1, self.num_risks + 1):
                 e_i_k = (ce_sub == k).unsqueeze(1)
-                pair_mask = e_i_k & (d_i < d_j)
+                pair_mask = e_i_k & (ts_j < d_i) & ((d_i < d_j) | ((d_i == d_j) & (ce_sub.unsqueeze(0) != k)))
                 if pair_mask.sum() > 0:
                     cif_k = cif_sub[:, k - 1, :]
-                    cif_i = cif_k.gather(1, idx_sub.unsqueeze(1)).expand(-1, max_pairs)
+                    cif_k_t0 = torch.cat([torch.zeros((max_pairs, 1), dtype=cif.dtype, device=x.device), cif_k], dim=1)
+                    f_entry_k = cif_k_t0.gather(1, idx_start_sub.unsqueeze(1)).squeeze(1)
+
+                    cif_i = ((cif_k.gather(1, idx_sub.unsqueeze(1)).squeeze(1) - f_entry_k) / s_entry_sub).unsqueeze(1).expand(-1, max_pairs)
                     t_i_idx = idx_sub.unsqueeze(1).expand(-1, max_pairs)
-                    cif_j = cif_k[torch.arange(max_pairs).unsqueeze(0).expand(max_pairs, -1), t_i_idx]
+                    cif_j_raw = cif_k[torch.arange(max_pairs, device=x.device).unsqueeze(0).expand(max_pairs, -1), t_i_idx]
+                    cif_j = (cif_j_raw - f_entry_k.unsqueeze(0)) / s_entry_sub.unsqueeze(0)
 
                     diff = cif_i - cif_j
                     rank_penalty = torch.exp(-diff / self.sigma_ranking)

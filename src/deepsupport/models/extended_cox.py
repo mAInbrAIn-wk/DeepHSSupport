@@ -33,7 +33,8 @@ def fit_extended_cox_model(panel_df: pd.DataFrame,
                            target_col: str = 'event',
                            temporal: str = 'prev',
                            mode: str = 'standard',
-                           output_dir: Path = None):
+                           output_dir: Path = None,
+                           data_dir: Path = None):
     print("\n" + "=" * 74)
     print(f"   EXTENDED COX PROPORTIONAL HAZARDS MODEL (PHREG, temporal={temporal}, mode={mode})")
     print("=" * 74)
@@ -47,9 +48,12 @@ def fit_extended_cox_model(panel_df: pd.DataFrame,
             work_df[c] = work_df[c].fillna(0.0)
     model_df = work_df.dropna(subset=valid_cols + ['t_start', 't_stop', target_col]).copy()
 
-    # Strikter 70/15/15 Student-Group-Split (verhindert In-Sample Overfitting und ermöglicht Out-of-Sample Evaluation)
+    # Strikter 70/15/15 Student-Group-Split (kanonischer Split falls data_dir übergeben)
     if 'studierenden_id' in model_df.columns and model_df['studierenden_id'].nunique() >= 10:
-        train_ids, val_ids, test_ids = fb.split_student_ids(model_df['studierenden_id'].unique(), seed=42)
+        if data_dir is not None and Path(data_dir).exists():
+            train_ids, val_ids, test_ids = fb.get_canonical_student_splits(data_dir, seed=42)
+        else:
+            train_ids, val_ids, test_ids = fb.split_student_ids(model_df['studierenden_id'].unique(), seed=42)
         train_df = model_df[model_df['studierenden_id'].isin(train_ids)].copy()
         test_df = model_df[model_df['studierenden_id'].isin(test_ids)].copy()
     else:
@@ -187,12 +191,10 @@ def fit_extended_cox_model(panel_df: pd.DataFrame,
 
         evaluator = CausalEvaluator(base_dir=output_dir, model_name=model_key, temporal=temporal, mode=mode, estimand_type="HR", se_scale="log")
         evaluator.evaluate_and_log(hr_estimates=hr_estimates, hr_se=hr_se, extra_metrics=metrics_dict, mode=mode, temporal_type=temporal, estimand_type="HR", se_scale="log")
-        save_metrics(model_key, metrics_dict, output_dir)
         
         if temporal == 'prev':
             evaluator_panel = CausalEvaluator(base_dir=output_dir, model_name="extended_cox_panel", temporal=temporal, mode=mode, estimand_type="HR", se_scale="log")
             evaluator_panel.evaluate_and_log(hr_estimates=hr_estimates, hr_se=hr_se, extra_metrics=metrics_dict, mode=mode, temporal_type=temporal, estimand_type="HR", se_scale="log")
-            save_metrics("extended_cox_panel", metrics_dict, output_dir)
 
     print("=" * 74)
     return results
@@ -208,7 +210,7 @@ def train_extended_cox_model(data_dir: Path = Path('src/output_dl'),
     panel_df, feature_cols, target_col, _ = fb.build_semester_panel_df(
         data_dir, mode=mode, temporal=temporal
     )
-    return fit_extended_cox_model(panel_df, feature_cols, target_col, temporal=temporal, mode=mode, output_dir=output_dir)
+    return fit_extended_cox_model(panel_df, feature_cols, target_col, temporal=temporal, mode=mode, output_dir=output_dir, data_dir=data_dir)
 
 
 if __name__ == '__main__':
