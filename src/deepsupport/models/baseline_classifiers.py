@@ -31,10 +31,15 @@ from sklearn.metrics import accuracy_score, average_precision_score, brier_score
 from sklearn.naive_bayes import GaussianNB
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.svm import SVC
-import tensorflow as tf
-from tensorflow.keras.callbacks import EarlyStopping
-from tensorflow.keras.layers import Dense, Dropout, LayerNormalization
-from tensorflow.keras.models import Sequential
+
+try:
+    import tensorflow as tf
+    from tensorflow.keras.callbacks import EarlyStopping
+    from tensorflow.keras.layers import Dense, Dropout, LayerNormalization
+    from tensorflow.keras.models import Sequential
+    HAS_TENSORFLOW = True
+except Exception:
+    HAS_TENSORFLOW = False
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import deepsupport.data_engine.feature_builder as fb
@@ -82,6 +87,7 @@ def run_baseline_training(
     batch_size: int = 64,
     output_dir: Path = None,
     include_svm: bool = True,
+    include_mlp: bool = True,
     **kwargs,
 ) -> Dict[str, Any]:
     print("\n" + "=" * 74)
@@ -186,66 +192,69 @@ def run_baseline_training(
                 "brier": None,
             }
 
-    # Keras MLP
-    print("\nTrainiere Keras MLP ...")
-    t0_mlp = time.time()
-    mlp_model, mlp_history = build_and_train_mlp(
-        X_train.shape[1], num_classes, X_train, y_train, X_val, y_val, epochs=epochs, batch_size=batch_size
-    )
-    fit_mlp = time.time() - t0_mlp
+    # Keras MLP (falls TensorFlow verfügbar und aktiviert)
+    if HAS_TENSORFLOW and include_mlp:
+        print("\nTrainiere Keras MLP ...")
+        t0_mlp = time.time()
+        mlp_model, mlp_history = build_and_train_mlp(
+            X_train.shape[1], num_classes, X_train, y_train, X_val, y_val, epochs=epochs, batch_size=batch_size
+        )
+        fit_mlp = time.time() - t0_mlp
 
-    if binary_target:
-        mlp_probs = mlp_model.predict(X_test, verbose=0).flatten()
-        mlp_pred = (mlp_probs >= 0.5).astype(int)
-        acc_mlp = float(accuracy_score(y_test, mlp_pred))
-        f1_mlp = float(f1_score(y_test, mlp_pred, average="weighted", zero_division=0))
-        evaluator = SurvivalEvaluator(base_dir=base_dir, model_name="mlp_baseline", mode=mode)
-        logged_mlp = evaluator.evaluate_and_log(
-            y_true=y_test,
-            y_prob=mlp_probs,
-            t_stop=t_test,
-            model=mlp_model,
-            history=mlp_history.history if hasattr(mlp_history, "history") else mlp_history,
-            mode=mode,
-            temporal_type="flat",
-            fit_time_s=fit_mlp,
-            extra_metrics={"classical_baselines": results, "accuracy": acc_mlp, "f1_weighted": f1_mlp},
-        )
-        results["Keras MLP"] = {
-            "accuracy": acc_mlp,
-            "f1_weighted": f1_mlp,
-            "roc_auc": logged_mlp.get("roc_auc"),
-            "pr_auc": logged_mlp.get("pr_auc_dropout"),
-            "brier": logged_mlp.get("brier_score"),
-            "brier_skill_score": logged_mlp.get("brier_skill_score"),
-        }
+        if binary_target:
+            mlp_probs = mlp_model.predict(X_test, verbose=0).flatten()
+            mlp_pred = (mlp_probs >= 0.5).astype(int)
+            acc_mlp = float(accuracy_score(y_test, mlp_pred))
+            f1_mlp = float(f1_score(y_test, mlp_pred, average="weighted", zero_division=0))
+            evaluator = SurvivalEvaluator(base_dir=base_dir, model_name="mlp_baseline", mode=mode)
+            logged_mlp = evaluator.evaluate_and_log(
+                y_true=y_test,
+                y_prob=mlp_probs,
+                t_stop=t_test,
+                model=mlp_model,
+                history=mlp_history.history if hasattr(mlp_history, "history") else mlp_history,
+                mode=mode,
+                temporal_type="flat",
+                fit_time_s=fit_mlp,
+                extra_metrics={"classical_baselines": results, "accuracy": acc_mlp, "f1_weighted": f1_mlp},
+            )
+            results["Keras MLP"] = {
+                "accuracy": acc_mlp,
+                "f1_weighted": f1_mlp,
+                "roc_auc": logged_mlp.get("roc_auc"),
+                "pr_auc": logged_mlp.get("pr_auc_dropout"),
+                "brier": logged_mlp.get("brier_score"),
+                "brier_skill_score": logged_mlp.get("brier_skill_score"),
+            }
+        else:
+            mlp_probs = mlp_model.predict(X_test, verbose=0)
+            mlp_pred = np.argmax(mlp_probs, axis=1)
+            acc_mlp = float(accuracy_score(y_test, mlp_pred))
+            f1_mlp = float(f1_score(y_test, mlp_pred, average="weighted", zero_division=0))
+            evaluator = MulticlassEvaluator(base_dir=base_dir, model_name="mlp_multiclass_baseline", class_names=class_names, mode=mode)
+            logged_mlp = evaluator.evaluate_and_log(
+                y_true=y_test,
+                y_pred=mlp_pred,
+                y_prob_matrix=mlp_probs,
+                class_names=class_names,
+                keras_model=mlp_model,
+                history=mlp_history.history if hasattr(mlp_history, "history") else mlp_history,
+                mode=mode,
+                temporal_type="flat",
+                fit_time_s=fit_mlp,
+                extra_metrics={"classical_baselines": results},
+            )
+            results["Keras MLP"] = {
+                "accuracy": acc_mlp,
+                "f1_weighted": f1_mlp,
+                "macro_f1": logged_mlp.get("macro_f1"),
+                "roc_auc_ovr_macro": logged_mlp.get("roc_auc_ovr_macro"),
+                "roc_auc": None,
+                "pr_auc": None,
+                "brier": None,
+            }
     else:
-        mlp_probs = mlp_model.predict(X_test, verbose=0)
-        mlp_pred = np.argmax(mlp_probs, axis=1)
-        acc_mlp = float(accuracy_score(y_test, mlp_pred))
-        f1_mlp = float(f1_score(y_test, mlp_pred, average="weighted", zero_division=0))
-        evaluator = MulticlassEvaluator(base_dir=base_dir, model_name="mlp_multiclass_baseline", class_names=class_names, mode=mode)
-        logged_mlp = evaluator.evaluate_and_log(
-            y_true=y_test,
-            y_pred=mlp_pred,
-            y_prob_matrix=mlp_probs,
-            class_names=class_names,
-            keras_model=mlp_model,
-            history=mlp_history.history if hasattr(mlp_history, "history") else mlp_history,
-            mode=mode,
-            temporal_type="flat",
-            fit_time_s=fit_mlp,
-            extra_metrics={"classical_baselines": results},
-        )
-        results["Keras MLP"] = {
-            "accuracy": acc_mlp,
-            "f1_weighted": f1_mlp,
-            "macro_f1": logged_mlp.get("macro_f1"),
-            "roc_auc_ovr_macro": logged_mlp.get("roc_auc_ovr_macro"),
-            "roc_auc": None,
-            "pr_auc": None,
-            "brier": None,
-        }
+        print("\n[INFO] Überspringe Keras MLP (TensorFlow nicht installiert oder deaktiviert).")
 
     summary_name = "landmark_baselines_summary" if binary_target else "landmark_multiclass_summary"
     save_metrics(summary_name, results, base_dir=base_dir, mode=mode, temporal_type="flat")

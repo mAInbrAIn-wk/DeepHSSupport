@@ -207,16 +207,17 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
     drop_rate = len(dropout_studis) / N
     grad_rate = len(grad_studis) / N
     
-    # Subgruppen: First-Gen & Migration
+    # Subgruppen: First-Gen & Migration (O(N) ID-Set-Lookup statt O(N^2) Dataclass-Listensuche!)
+    dropout_ids = {s.studierenden_id for s in dropout_studis}
     fg_studis = [s for s in studierende if s.erstakademiker]
     nfg_studis = [s for s in studierende if not s.erstakademiker]
-    fg_drop = sum(1 for s in fg_studis if s in dropout_studis) / len(fg_studis) if fg_studis else 0.0
-    nfg_drop = sum(1 for s in nfg_studis if s in dropout_studis) / len(nfg_studis) if nfg_studis else 0.0
+    fg_drop = sum(1 for s in fg_studis if s.studierenden_id in dropout_ids) / len(fg_studis) if fg_studis else 0.0
+    nfg_drop = sum(1 for s in nfg_studis if s.studierenden_id in dropout_ids) / len(nfg_studis) if nfg_studis else 0.0
     
     mig_studis = [s for s in studierende if s.migrationshintergrund]
     nmig_studis = [s for s in studierende if not s.migrationshintergrund]
-    mig_drop = sum(1 for s in mig_studis if s in dropout_studis) / len(mig_studis) if mig_studis else 0.0
-    nmig_drop = sum(1 for s in nmig_studis if s in dropout_studis) / len(nmig_studis) if nmig_studis else 0.0
+    mig_drop = sum(1 for s in mig_studis if s.studierenden_id in dropout_ids) / len(mig_studis) if mig_studis else 0.0
+    nmig_drop = sum(1 for s in nmig_studis if s.studierenden_id in dropout_ids) / len(nmig_studis) if nmig_studis else 0.0
     
     # Noten & Dauer
     gpa_list = []
@@ -399,6 +400,20 @@ def run_full_sensitivity_grid(
     start_total = time.time()
     results_raw: Dict[str, Dict[str, Dict]] = {sc["id"]: {} for sc in scenarios_all}
 
+    # Bereits fertig berechnete Szenario-Summaries (z.B. S01_baseline) laden, um Doppelarbeit zu vermeiden
+    for sc in scenarios_all:
+        sc_sum_p = out_dir / sc["id"] / "v5_generation_summary.json"
+        if sc_sum_p.exists():
+            try:
+                with open(sc_sum_p, "r", encoding="utf-8") as f:
+                    s_data = json.load(f)
+                if s_data.get("n_studierende") == n_studierende and s_data.get("population_seed") == population_seed:
+                    for uk, ures in (s_data.get("universes") or {}).items():
+                        if (out_dir / sc["id"] / f"universe_{uk}" / "abschluesse.csv").exists():
+                            results_raw[sc["id"]][uk] = ures
+            except Exception:
+                pass
+
     # Stufe 1: Zuerst Welt A aller Szenarien parallel berechnen, um für Welt I exakt das
     # jeweilige Szenario-Supportvolumen (empirical_marginal_attempt_rates) zu kalibrieren!
     tasks_stage1 = []
@@ -409,24 +424,26 @@ def run_full_sensitivity_grid(
         sc_cfg["log_every_n_studis"] = max(10000, n_studierende)
         sc_cfg.update(sc["override"])
         sc_cfgs[sc["id"]] = sc_cfg
-        tasks_stage1.append((sc["id"], "A", UNIVERSES["A"], sc_cfg, population_seed, True, str(out_dir)))
+        if "A" not in results_raw[sc["id"]]:
+            tasks_stage1.append((sc["id"], "A", UNIVERSES["A"], sc_cfg, population_seed, True, str(out_dir)))
 
     total_tasks = len(scenarios_all) * n_unis_per_sc
-    completed_count = 0
+    completed_count = sum(len(v) for v in results_raw.values())
 
-    print(f"\n[Stufe 1/2] Berechne {len(tasks_stage1)} Welt-A-Referenzuniversen (inkl. Volumenkalibrierung fuer Welt I)...")
-    with ProcessPoolExecutor(max_workers=max_workers, initializer=_init_worker_single_thread) as executor:
-        futs1 = {executor.submit(_simulate_single_universe_worker, t): t for t in tasks_stage1}
-        for future in as_completed(futs1):
-            res = future.result()
-            results_raw[res["scenario_id"]]["A"] = res
-            completed_count += 1
-            elapsed = time.time() - start_total
-            print(
-                f" [{completed_count:3d}/{total_tasks}] Fertig ({elapsed:.1f}s) -> "
-                f"{res['scenario_id']} Uni A (Drop: {res['dropout_rate']*100:.2f}%, "
-                f"Grad: {res['grad_rate']*100:.2f}%)"
-            )
+    if tasks_stage1:
+        print(f"\n[Stufe 1/2] Berechne {len(tasks_stage1)} Welt-A-Referenzuniversen (inkl. Volumenkalibrierung fuer Welt I)...")
+        with ProcessPoolExecutor(max_workers=max_workers, initializer=_init_worker_single_thread) as executor:
+            futs1 = {executor.submit(_simulate_single_universe_worker, t): t for t in tasks_stage1}
+            for future in as_completed(futs1):
+                res = future.result()
+                results_raw[res["scenario_id"]]["A"] = res
+                completed_count += 1
+                elapsed = time.time() - start_total
+                print(
+                    f" [{completed_count:3d}/{total_tasks}] Fertig ({elapsed:.1f}s) -> "
+                    f"{res['scenario_id']} Uni A (Drop: {res['dropout_rate']*100:.2f}%, "
+                    f"Grad: {res['grad_rate']*100:.2f}%)"
+                )
 
     # Stufe 2: Alle Gegen- und Kontrollwelten (B..H + optional I & B_t2) parallel berechnen
     tasks_stage2 = []
@@ -434,32 +451,35 @@ def run_full_sensitivity_grid(
         sc_id = sc["id"]
         sc_cfg = sc_cfgs[sc_id]
         for u_key, u_cfg in UNIVERSES.items():
-            if u_key == "A":
+            if u_key == "A" or u_key in results_raw[sc_id]:
                 continue
             tasks_stage2.append((sc_id, u_key, u_cfg, sc_cfg, population_seed, True, str(out_dir)))
         if include_control_worlds:
             cal_rates = results_raw[sc_id]["A"].get("empirical_marginal_attempt_rates") or CONFIG["rct_rates"]
             for c_key, c_cfg_raw in CONTROL_UNIVERSES_V5.items():
+                if c_key in results_raw[sc_id]:
+                    continue
                 c_cfg = copy.deepcopy(c_cfg_raw)
                 if c_cfg.get("rct_volume_matched"):
                     c_cfg["calibrated_rct_rates"] = cal_rates
                 tasks_stage2.append((sc_id, c_key, c_cfg, sc_cfg, population_seed, True, str(out_dir)))
 
-    print(f"\n[Stufe 2/2] Berechne {len(tasks_stage2)} kontrafaktische Gegen- & Kontrollwelten parallel...")
-    with ProcessPoolExecutor(max_workers=max_workers, initializer=_init_worker_single_thread) as executor:
-        futs2 = {executor.submit(_simulate_single_universe_worker, t): t for t in tasks_stage2}
-        for future in as_completed(futs2):
-            res = future.result()
-            sc_id = res["scenario_id"]
-            u_key = res["universe_key"]
-            results_raw[sc_id][u_key] = res
-            completed_count += 1
-            if completed_count % 8 == 0 or completed_count == total_tasks:
-                elapsed = time.time() - start_total
-                print(
-                    f" [{completed_count:3d}/{total_tasks}] Fertig ({elapsed:.1f}s) -> "
-                    f"Zuletzt: {sc_id} Uni {u_key} (Drop: {res['dropout_rate']*100:.2f}%)"
-                )
+    if tasks_stage2:
+        print(f"\n[Stufe 2/2] Berechne {len(tasks_stage2)} kontrafaktische Gegen- & Kontrollwelten parallel...")
+        with ProcessPoolExecutor(max_workers=max_workers, initializer=_init_worker_single_thread) as executor:
+            futs2 = {executor.submit(_simulate_single_universe_worker, t): t for t in tasks_stage2}
+            for future in as_completed(futs2):
+                res = future.result()
+                sc_id = res["scenario_id"]
+                u_key = res["universe_key"]
+                results_raw[sc_id][u_key] = res
+                completed_count += 1
+                if completed_count % 8 == 0 or completed_count == total_tasks:
+                    elapsed = time.time() - start_total
+                    print(
+                        f" [{completed_count:3d}/{total_tasks}] Fertig ({elapsed:.1f}s) -> "
+                        f"Zuletzt: {sc_id} Uni {u_key} (Drop: {res['dropout_rate']*100:.2f}%)"
+                    )
 
     if include_control_worlds:
         for sc in scenarios_all:

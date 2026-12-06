@@ -127,6 +127,19 @@ def build_paired_landmark_tensors(
     return X_tab, X_seq, y_status, y_grade, valid_ids, tab_cols
 
 
+def _fit_affine_basis_alignment(Z_src: np.ndarray, Z_ref: np.ndarray, reg: float = 1.0) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Richtet die permutierte/rotierte 64-D-Neuronenbasis eines Fold-Encoders per Ridge-Regression
+    auf die Ankerbasis von Fold 0 aus (ausschließlich auf gemeinsamen In-Fold-Trainingszeilen -> 0 % OOF-Leakage).
+    """
+    ones = np.ones((len(Z_src), 1), dtype=np.float64)
+    X_aug = np.hstack([Z_src.astype(np.float64), ones])
+    reg_mat = reg * np.eye(X_aug.shape[1], dtype=np.float64)
+    reg_mat[-1, -1] = 0.0
+    W_aug = np.linalg.solve(X_aug.T @ X_aug + reg_mat, X_aug.T @ Z_ref.astype(np.float64))
+    return W_aug[:-1].astype(np.float32), W_aug[-1].astype(np.float32)
+
+
 def _build_s1s2_encoder_classifier(input_shape: Tuple[int, int], d_model: int = 64, seed: int = 42) -> Tuple[Model, Model]:
     tf.random.set_seed(seed)
     inputs, head_64 = build_modern_transformer_backbone(
@@ -178,15 +191,24 @@ def main(data_dir=None, output_dir=None, mode: str = "standard", epochs_encoder:
     X_tab_va = tab_scaler.transform(imp.transform(X_tab_raw[va_idx]))
     X_tab_te = tab_scaler.transform(imp.transform(X_tab_raw[te_idx]))
 
-    # 2. Out-of-Fold 64-D S1-S2 Encoder Embeddings auf Train + Voll-Encoder für Val/Test
+    # 2. Basis-ausgerichtete Out-of-Fold 64-D S1-S2 Encoder Embeddings auf Train + 5-Fold Ensemble für Test
     emb_dim = 64
     oof_emb_tr = np.zeros((len(tr_idx), emb_dim), dtype=np.float32)
+    emb_te = np.zeros((len(te_idx), emb_dim), dtype=np.float32)
     eff_folds = max(2, min(int(n_oof_folds), int(np.min(np.bincount(y_status[tr_idx])))))
     skf = StratifiedKFold(n_splits=eff_folds, shuffle=True, random_state=42)
 
+    anchor_f_tr = None
+    anchor_emb_model = None
+    anchor_scaler = None
+
     for fold_i, (f_tr, f_ho) in enumerate(skf.split(X_seq_raw[tr_idx], y_status[tr_idx])):
-        scaled_fold, _ = fb.scale_3d_sequences(
-            {"train": X_seq_raw[tr_idx][f_tr], "ho": X_seq_raw[tr_idx][f_ho]},
+        scaled_fold, fold_scaler = fb.scale_3d_sequences(
+            {
+                "train": X_seq_raw[tr_idx][f_tr],
+                "ho": X_seq_raw[tr_idx][f_ho],
+                "test": X_seq_raw[te_idx],
+            },
             fit_key="train",
             padding_value=PADDING_VALUE,
         )
@@ -197,21 +219,33 @@ def main(data_dir=None, output_dir=None, mode: str = "standard", epochs_encoder:
             validation_data=(scaled_fold["ho"], y_status[tr_idx][f_ho]),
             epochs=epochs_encoder, batch_size=256, callbacks=[es], verbose=0,
         )
-        oof_emb_tr[f_ho] = m_emb.predict(scaled_fold["ho"], batch_size=256, verbose=0)
+        z_ho_raw = m_emb.predict(scaled_fold["ho"], batch_size=256, verbose=0)
+        z_te_raw = m_emb.predict(scaled_fold["test"], batch_size=256, verbose=0)
 
-    scaled_full, _ = fb.scale_3d_sequences(
-        {"train": X_seq_raw[tr_idx], "val": X_seq_raw[va_idx], "test": X_seq_raw[te_idx]},
-        fit_key="train",
-        padding_value=PADDING_VALUE,
-    )
-    full_clf, full_emb = _build_s1s2_encoder_classifier(X_seq_raw.shape[1:], d_model=emb_dim, seed=42)
-    es_full = tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=5, restore_best_weights=True)
-    full_clf.fit(
-        scaled_full["train"], y_status[tr_idx],
-        validation_data=(scaled_full["val"], y_status[va_idx]),
-        epochs=epochs_encoder, batch_size=256, callbacks=[es_full], verbose=0,
-    )
-    emb_te = full_emb.predict(scaled_full["test"], batch_size=256, verbose=0)
+        if fold_i == 0:
+            anchor_f_tr = f_tr
+            anchor_emb_model = m_emb
+            anchor_scaler = fold_scaler
+            oof_emb_tr[f_ho] = z_ho_raw
+            emb_te += z_te_raw / float(eff_folds)
+        else:
+            # Basis-Ausrichtung auf Fold 0 ausschließlich über gemeinsame In-Fold-Trainingsstudierende (disjunkt zu f_ho & te_idx!)
+            shared_tr = np.intersect1d(anchor_f_tr, f_tr)
+            X_shared_raw = X_seq_raw[tr_idx][shared_tr]
+
+            X_sh_anchor = X_shared_raw.copy()
+            vm_sh = X_sh_anchor[:, :, 0] != PADDING_VALUE
+            X_sh_anchor[vm_sh] = anchor_scaler.transform(X_sh_anchor[vm_sh])
+
+            X_sh_curr = X_shared_raw.copy()
+            X_sh_curr[vm_sh] = fold_scaler.transform(X_sh_curr[vm_sh])
+
+            z_ref_sh = anchor_emb_model.predict(X_sh_anchor, batch_size=256, verbose=0)
+            z_src_sh = m_emb.predict(X_sh_curr, batch_size=256, verbose=0)
+            W_align, b_align = _fit_affine_basis_alignment(z_src_sh, z_ref_sh, reg=1.0)
+
+            oof_emb_tr[f_ho] = z_ho_raw @ W_align + b_align
+            emb_te += (z_te_raw @ W_align + b_align) / float(eff_folds)
 
     # 3. Gepaarter 3-Wege-Vergleich auf identischen Test-Studierenden
     variants = {
@@ -256,7 +290,7 @@ def main(data_dir=None, output_dir=None, mode: str = "standard", epochs_encoder:
         comparison[var_name] = {
             "feature_dim": int(F_tr.shape[1]),
             "status_accuracy": float(accuracy_score(y_status[te_idx], preds_te)),
-            "status_macro_f1": mc_m.get("macro_f1"),
+            "status_macro_f1": mc_m.get("f1_macro", mc_m.get("macro_f1")),
             "status_roc_auc_ovr_macro": mc_m.get("roc_auc_ovr_macro"),
             "grad_r2": float(r2_score(y_grade[te_idx][te_grad_mask], preds_grade)),
             "grad_rmse": reg_m.get("rmse"),

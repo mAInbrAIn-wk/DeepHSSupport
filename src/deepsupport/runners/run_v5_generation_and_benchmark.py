@@ -17,6 +17,7 @@ from copy import deepcopy
 import json
 import os
 from pathlib import Path
+import shutil
 import sys
 import time
 
@@ -27,7 +28,10 @@ if str(SRC_DIR) not in sys.path:
 
 from deepsupport.data_engine.aggregate import aggregiere_daten
 from deepsupport.data_engine.config import CONFIG
-from deepsupport.evaluation.causal_ground_truth_benchmark import main as run_causal_ground_truth_benchmark
+from deepsupport.evaluation.causal_ground_truth_benchmark import (
+    main as run_causal_ground_truth_benchmark,
+    write_markdown_report,
+)
 from deepsupport.runners.run_post_refactor_benchmark_s01 import run_benchmark
 from deepsupport.simulation.sensitivity_grid import (
     CONTROL_UNIVERSES_V5,
@@ -36,6 +40,7 @@ from deepsupport.simulation.sensitivity_grid import (
     _init_worker_single_thread,
     _simulate_single_universe_worker,
     materialize_branched_landmark_from_exports,
+    run_full_sensitivity_grid,
 )
 
 
@@ -155,11 +160,12 @@ def generate_v5_baseline_universes(
 def run_causal_benchmark_across_grid(
     out_grid_dir: Path,
     summary_out_dir: Path,
+    n_boot: int = 300,
 ) -> dict:
     """
-    Führt ausschließlich auf `universe_A` jedes vorhandenen Szenarios S01..S16 den schnellen
-    tabellarischen Kausalschätzer-Benchmark aus und vergleicht ihn gegen die jeweilige
-    Szenario-Ground-Truth aus den Parallelwelten B–I + B_t2.
+    Führt auf `universe_A` jedes vorhandenen Szenarios S01..S16 den tabellarischen
+    Kausalschätzer- und Policy-Targeting-Benchmark aus und vergleicht ihn gegen die
+    jeweilige Szenario-Ground-Truth aus den Parallelwelten B–I + B_t2.
     """
     out_grid_dir = Path(out_grid_dir).resolve()
     summary_out_dir = Path(summary_out_dir).resolve()
@@ -167,6 +173,8 @@ def run_causal_benchmark_across_grid(
 
     scenario_ids = ["S01_baseline"] + [s["id"] for s in GRID_SCENARIOS]
     sweep_summary = {}
+    s01_existing_json = summary_out_dir / "metrics" / "causal_ground_truth_benchmark.json"
+
     for sc_id in scenario_ids:
         sc_dir = out_grid_dir / sc_id
         u_a = sc_dir / "universe_A"
@@ -175,19 +183,57 @@ def run_causal_benchmark_across_grid(
         if not (u_a / "agg_abschluesse.csv").exists():
             aggregiere_daten(u_a, backend="duckdb")
         out_j = summary_out_dir / "grid_causal_benchmarks" / f"{sc_id}_causal_benchmark.json"
-        print(f"\n[GRID-CAUSAL] Evaluiere Kausalschätzer auf {sc_id}/universe_A gegen Parallelwelten B–I ...")
-        res = run_causal_ground_truth_benchmark(
-            scenario_dir=sc_dir,
-            out_json=out_j,
-            run_branched_t2=(sc_dir / "branched_landmark_t2.csv").exists(),
-        )
+        out_j.parent.mkdir(parents=True, exist_ok=True)
+
+        if sc_id == "S01_baseline" and s01_existing_json.exists():
+            print(f"\n[GRID-CAUSAL] Übernehme bereits berechneten S01_baseline-Benchmark ({s01_existing_json}) ...")
+            shutil.copy2(s01_existing_json, out_j)
+            with open(s01_existing_json, "r", encoding="utf-8") as f:
+                res = json.load(f)
+            md_s01 = summary_out_dir / "causal_ground_truth_benchmark.md"
+            if not md_s01.exists():
+                write_markdown_report(
+                    md_s01,
+                    s01_existing_json,
+                    res["simulator_ground_truth"],
+                    res["estimators_standard"],
+                    res["estimators_oracle"],
+                    res["policy_targeting_showcase"],
+                    project_root=PROJECT_ROOT,
+                )
+        elif out_j.exists():
+            print(f"\n[GRID-CAUSAL] Lade bereits berechnetes Szenario {sc_id} ({out_j}) ...")
+            with open(out_j, "r", encoding="utf-8") as f:
+                res = json.load(f)
+        else:
+            print(f"\n[GRID-CAUSAL] Evaluiere Kausalschätzer auf {sc_id}/universe_A gegen Parallelwelten B–I + B_t2 ...")
+            res = run_causal_ground_truth_benchmark(
+                scenario_dir=sc_dir,
+                out_json=out_j,
+                n_boot=n_boot,
+                run_branched_t2=(sc_dir / "branched_landmark_t2.csv").exists(),
+            )
+
+        est_std = res.get("estimators_standard", {})
+        est_ora = res.get("estimators_oracle", {})
+        pol_t2 = res.get("policy_targeting_showcase", {}).get("t2_branched_landmark", {}).get("strategies", {})
         sweep_summary[sc_id] = {
-            "ground_truth": res.get("ground_truth"),
-            "causal_estimators_summary": {
-                "naive_cox_hr": res.get("panel_causal_estimators", {}).get("naive_cox_time_varying_hr"),
-                "extended_cox_hr": res.get("panel_causal_estimators", {}).get("extended_cox_phreg_hr"),
-                "msm_ipw_hr": res.get("panel_causal_estimators", {}).get("msm_stabilized_ipw_cloglog_hr"),
-                "dml_robinson_rr_step": res.get("panel_causal_estimators", {}).get("dml_multivariate_robinson_rr_step_binary"),
+            "simulator_ground_truth": res.get("simulator_ground_truth"),
+            "estimators_standard_summary": {
+                "naive_unadjusted": est_std.get("naive_unadjusted"),
+                "extended_cox_tvc": est_std.get("extended_cox_tvc"),
+                "msm_iptw_cloglog_hr": est_std.get("msm_iptw_cloglog_hr"),
+                "dml_multivariate_robinson_rr_step_binary": est_std.get("dml_multivariate_robinson_rr_step_binary"),
+                "gcomp_step_standardized_rr": est_std.get("gcomp_step_standardized_rr"),
+            },
+            "estimators_oracle_summary": {
+                "extended_cox_tvc": est_ora.get("extended_cox_tvc"),
+                "msm_iptw_cloglog_hr": est_ora.get("msm_iptw_cloglog_hr"),
+                "dml_multivariate_robinson_rr_step_binary": est_ora.get("dml_multivariate_robinson_rr_step_binary"),
+                "gcomp_step_standardized_rr": est_ora.get("gcomp_step_standardized_rr"),
+            },
+            "policy_t2_10pct_arr_pp": {
+                k: v.get("arr_cohort_pp") for k, v in pol_t2.items() if isinstance(v, dict)
             },
         }
     master_p = summary_out_dir / "metrics" / "v5_grid_causal_sweep_summary.json"
@@ -220,6 +266,7 @@ def main():
     parser.add_argument("--skip_gen", action="store_true")
     parser.add_argument("--force_regen", action="store_true")
     parser.add_argument("--skip_models", action="store_true")
+    parser.add_argument("--run_full_grid", action="store_true", help="Erzeugt alle 16 Szenarien x 10 Welten in data_v5_grid")
     parser.add_argument("--run_causal_grid_sweep", action="store_true")
     parser.add_argument(
         "--phase",
@@ -257,6 +304,22 @@ def main():
             temporal="prev",
             seed=42,
         )
+
+    if args.run_full_grid:
+        run_full_sensitivity_grid(
+            n_studierende=args.n_studierende,
+            population_seed=args.population_seed,
+            max_workers=args.max_workers,
+            out_dir=out_grid_dir,
+            include_s01=True,
+            include_control_worlds=True,
+        )
+        grid_json = out_grid_dir / "metrics" / "full_sensitivity_grid_results.json"
+        if grid_json.exists():
+            dst_grid_json = PROJECT_ROOT / args.output_dir / "metrics" / "full_sensitivity_grid_v5_results.json"
+            dst_grid_json.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(grid_json, dst_grid_json)
+            print(f"[OK] Sensitivitäts-Grid-Metriken gespiegelt nach: {dst_grid_json}")
 
     if args.run_causal_grid_sweep:
         run_causal_benchmark_across_grid(

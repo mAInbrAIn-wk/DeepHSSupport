@@ -151,12 +151,13 @@ def run_next_exam_gbdt_baselines(
     output_dir: Optional[Path] = None,
     mode: str = "standard",
     temporal: str = "prev",
+    max_history_len: int = 30,
     seed: int = 42,
 ) -> Dict[str, Any]:
     """Trainiert GBDT-Regressoren & -Klassifikatoren auf Familie 4 (Next-Exam) inkl. 1/K_i-Gewichtung."""
     base_dir = Path(output_dir) if output_dir is not None else Path(data_dir)
     X_hist, X_ctx, y_grade, y_pass, student_ids = fb.prepare_next_exam_dataset(
-        data_dir, max_history_len=30, mode=mode, temporal=temporal
+        data_dir, max_history_len=max_history_len, mode=mode, temporal=temporal
     )
     X_tab = np.hstack([_summarize_3d_exam_history(X_hist), X_ctx])
 

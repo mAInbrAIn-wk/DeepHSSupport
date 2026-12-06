@@ -6,6 +6,7 @@
 #   bash scripts/run_lxc_multiseed_overnight.sh
 #
 # Optionale Umgebungsvariablen:
+#   PY_BIN=/home/mluser/.pyenv/versions/3.12.3/bin/python bash scripts/run_lxc_multiseed_overnight.sh
 #   N_SEEDS=50 N_STUDENTS=20000 MAX_WORKERS=6 bash scripts/run_lxc_multiseed_overnight.sh
 #   bash scripts/run_lxc_multiseed_overnight.sh --foreground
 # ==============================================================================
@@ -21,23 +22,43 @@ N_STUDENTS="${N_STUDENTS:-20000}"
 BASE_SEED="${BASE_SEED:-10000}"
 MAX_WORKERS="${MAX_WORKERS:-6}"
 
-# Python-Interpreter im LXC automatisch erkennen (.venv, venv, pyenv oder python3)
-if [[ -x "${REPO_ROOT}/.venv/bin/python" ]]; then
-    PY_BIN="${REPO_ROOT}/.venv/bin/python"
-elif [[ -x "${REPO_ROOT}/../.venv/bin/python" ]]; then
-    PY_BIN="${REPO_ROOT}/../.venv/bin/python"
-elif [[ -x "${REPO_ROOT}/venv/bin/python" ]]; then
-    PY_BIN="${REPO_ROOT}/venv/bin/python"
-elif command -v python >/dev/null 2>&1; then
-    PY_BIN="$(command -v python)"
-else
-    PY_BIN="$(command -v python3)"
-fi
-
 export PYTHONPATH="${REPO_ROOT}/src:${PYTHONPATH:-}"
 export PYTHONUNBUFFERED=1
 export TF_CPP_MIN_LOG_LEVEL=2
 export TF_ENABLE_ONEDNN_OPTS=0
+
+# Python-Interpreter intelligent wählen: prüft Kandidaten (inkl. pyenv 3.12.x) darauf,
+# ob der wissenschaftliche Stack (statsmodels, lifelines, duckdb, sklearn) installiert ist.
+if [[ -z "${PY_BIN:-}" ]]; then
+    CANDIDATES=(
+        "${REPO_ROOT}/.venv/bin/python"
+        "${REPO_ROOT}/venv/bin/python"
+        "$(command -v python 2>/dev/null || true)"
+        "$(command -v python3 2>/dev/null || true)"
+        "${HOME}/.pyenv/shims/python"
+        "${HOME}/.pyenv/versions/3.12.3/bin/python"
+    )
+    for py_cand in "${HOME}"/.pyenv/versions/3.12*/bin/python "${REPO_ROOT}/../.venv/bin/python"; do
+        if [[ -x "${py_cand}" ]]; then
+            CANDIDATES+=("${py_cand}")
+        fi
+    done
+
+    for cand in "${CANDIDATES[@]}"; do
+        if [[ -n "${cand}" && -x "${cand}" ]]; then
+            if "${cand}" -c "import numpy, pandas, scipy, sklearn, statsmodels, lifelines, duckdb, psutil" >/dev/null 2>&1; then
+                PY_BIN="${cand}"
+                break
+            fi
+        fi
+    done
+fi
+
+if [[ -z "${PY_BIN:-}" ]]; then
+    echo "[FEHLER] Kein Python-Interpreter mit vollständigem Statistik-Stack (statsmodels, lifelines, duckdb) gefunden." >&2
+    echo "         Tipp: Setze PY_BIN=/pfad/zu/python bash scripts/run_lxc_multiseed_overnight.sh" >&2
+    exit 1
+fi
 
 OUT_DIR="${REPO_ROOT}/outputs/multiseed_v5"
 LOG_DIR="${OUT_DIR}/logs"

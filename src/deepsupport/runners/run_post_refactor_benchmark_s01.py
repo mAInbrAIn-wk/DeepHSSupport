@@ -80,7 +80,7 @@ class PostRefactorTracker:
         self.json_path = self.diag_dir / "post_refactor_benchmark_report.json"
         if self.json_path.exists():
             try:
-                with open(self.json_path, "r", encoding="utf-8") as f:
+                with open(self.json_path, "r", encoding="utf-8-sig") as f:
                     data = json.load(f)
                     self.steps = data.get("steps", [])
             except Exception:

@@ -26,10 +26,15 @@ from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Ridge
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVR
-import tensorflow as tf
-from tensorflow.keras.callbacks import EarlyStopping
-from tensorflow.keras.layers import Dense, Dropout, LayerNormalization
-from tensorflow.keras.models import Sequential
+
+try:
+    import tensorflow as tf
+    from tensorflow.keras.callbacks import EarlyStopping
+    from tensorflow.keras.layers import Dense, Dropout, LayerNormalization
+    from tensorflow.keras.models import Sequential
+    HAS_TENSORFLOW = True
+except Exception:
+    HAS_TENSORFLOW = False
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import deepsupport.data_engine.feature_builder as fb
@@ -75,6 +80,7 @@ def run_regression_training(
     batch_size: int = 64,
     output_dir: Path = None,
     include_svr: bool = True,
+    include_mlp: bool = True,
     **kwargs,
 ) -> Dict[str, Any]:
     print("\n" + "=" * 74)
@@ -132,31 +138,34 @@ def run_regression_training(
             "r2": logged.get("r2"),
         }
 
-    print("\nTrainiere Keras MLP Regressor ...")
-    t0_mlp = time.time()
-    mlp_model, mlp_history = build_and_train_mlp_regressor(
-        X_train.shape[1], X_train, y_train, X_val, y_val, epochs=epochs, batch_size=batch_size
-    )
-    fit_mlp = time.time() - t0_mlp
-    mlp_preds = mlp_model.predict(X_test, verbose=0).flatten()
+    if HAS_TENSORFLOW and include_mlp:
+        print("\nTrainiere Keras MLP Regressor ...")
+        t0_mlp = time.time()
+        mlp_model, mlp_history = build_and_train_mlp_regressor(
+            X_train.shape[1], X_train, y_train, X_val, y_val, epochs=epochs, batch_size=batch_size
+        )
+        fit_mlp = time.time() - t0_mlp
+        mlp_preds = mlp_model.predict(X_test, verbose=0).flatten()
 
-    evaluator = RegressionEvaluator(base_dir=base_dir, model_name="mlp_regression", mode=mode)
-    logged_mlp = evaluator.evaluate_and_log(
-        y_true=y_test,
-        y_pred=mlp_preds,
-        history=mlp_history.history if hasattr(mlp_history, "history") else mlp_history,
-        model=mlp_model,
-        mode=mode,
-        temporal_type="flat",
-        fit_time_s=fit_mlp,
-        extra_metrics={"classical_baselines": results},
-    )
-    results["Keras MLP Regressor"] = {
-        "mse": logged_mlp.get("mse"),
-        "rmse": logged_mlp.get("rmse"),
-        "mae": logged_mlp.get("mae"),
-        "r2": logged_mlp.get("r2"),
-    }
+        evaluator = RegressionEvaluator(base_dir=base_dir, model_name="mlp_regression", mode=mode)
+        logged_mlp = evaluator.evaluate_and_log(
+            y_true=y_test,
+            y_pred=mlp_preds,
+            history=mlp_history.history if hasattr(mlp_history, "history") else mlp_history,
+            model=mlp_model,
+            mode=mode,
+            temporal_type="flat",
+            fit_time_s=fit_mlp,
+            extra_metrics={"classical_baselines": results},
+        )
+        results["Keras MLP Regressor"] = {
+            "mse": logged_mlp.get("mse"),
+            "rmse": logged_mlp.get("rmse"),
+            "mae": logged_mlp.get("mae"),
+            "r2": logged_mlp.get("r2"),
+        }
+    else:
+        print("\n[INFO] Überspringe Keras MLP Regressor (TensorFlow nicht installiert oder deaktiviert).")
 
     save_metrics("landmark_regression_summary", results, base_dir=base_dir, mode=mode, temporal_type="flat")
     return results

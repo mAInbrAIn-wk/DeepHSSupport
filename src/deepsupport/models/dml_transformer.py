@@ -116,15 +116,37 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
     perm_tr = rng_pf.permutation(len(tr_seq_indices))
     fold_slices = np.array_split(perm_tr, n_pre_folds)
 
-    print(f"\n[Stufe 1] {n_pre_folds}-Fold Out-of-Fold Pretraining Deep Causal Transformer (Confounder-Only, {feature_dim} Features)...")
+    def _fit_basis_align_3d(Z_src: np.ndarray, Z_ref: np.ndarray, valid_mask: np.ndarray, reg: float = 1.0):
+        zs = Z_src[valid_mask].astype(np.float64)
+        zr = Z_ref[valid_mask].astype(np.float64)
+        ones = np.ones((len(zs), 1), dtype=np.float64)
+        X_aug = np.hstack([zs, ones])
+        reg_m = reg * np.eye(X_aug.shape[1], dtype=np.float64)
+        reg_m[-1, -1] = 0.0
+        W_aug = np.linalg.solve(X_aug.T @ X_aug + reg_m, X_aug.T @ zr)
+        return W_aug[:-1].astype(np.float32), W_aug[-1].astype(np.float32)
+
+    print(f"\n[Stufe 1] {n_pre_folds}-Fold Basis-Aligned Out-of-Fold Pretraining Deep Causal Transformer (Confounder-Only, {feature_dim} Features)...")
+    anchor_idx_tr = None
+    anchor_model_fold = None
+    anchor_emb_fold = None
+    anchor_sc = None
+    emb_va_acc = np.zeros((int(np.sum(seq_va_mask)), sequence_length, d_model), dtype=np.float32)
+    emb_te_acc = np.zeros((int(np.sum(seq_te_mask)), sequence_length, d_model), dtype=np.float32)
+
     for pf_idx in range(n_pre_folds):
         ho_local = fold_slices[pf_idx]
         tr_local = np.concatenate([fold_slices[j] for j in range(n_pre_folds) if j != pf_idx])
         idx_f_tr = tr_seq_indices[tr_local]
         idx_f_ho = tr_seq_indices[ho_local]
 
-        sc_fold, _ = fb.scale_3d_sequences(
-            {"train": X_3d[idx_f_tr], "ho": X_3d[idx_f_ho]},
+        sc_fold, fold_sc = fb.scale_3d_sequences(
+            {
+                "train": X_3d[idx_f_tr],
+                "ho": X_3d[idx_f_ho],
+                "val": X_3d[seq_va_mask],
+                "test": X_3d[seq_te_mask],
+            },
             fit_key="train",
         )
         tf.random.set_seed(42 + pf_idx)
@@ -138,37 +160,37 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
             validation_data=(sc_fold["ho"], y_3d[idx_f_ho]),
             epochs=epochs_pretrain, batch_size=128, callbacks=[es_f], verbose=0,
         )
-        emb_3d_all[idx_f_ho] = emb_fold.predict(sc_fold["ho"], batch_size=256, verbose=0)
+        z_ho = emb_fold.predict(sc_fold["ho"], batch_size=256, verbose=0)
+        z_va = emb_fold.predict(sc_fold["val"], batch_size=256, verbose=0)
+        z_te = emb_fold.predict(sc_fold["test"], batch_size=256, verbose=0)
 
-    # 3b. Voll-Train-Transformer für Val- und Test-Studierende
-    scaled_3d, _ = fb.scale_3d_sequences(
-        {
-            "train": X_3d[seq_tr_mask],
-            "val": X_3d[seq_va_mask],
-            "test": X_3d[seq_te_mask],
-        },
-        fit_key="train",
-    )
-    tf.random.set_seed(42)
-    deep_transformer, embedding_extractor = build_deep_causal_transformer_model(
-        sequence_length=sequence_length,
-        feature_dim=feature_dim,
-        d_model=d_model,
-        num_heads=4,
-        num_blocks=2
-    )
-    deep_transformer.compile(optimizer=tf.keras.optimizers.Adam(learning_rate=0.001), loss=masked_binary_crossentropy)
-    es_pre = tf.keras.callbacks.EarlyStopping(monitor='val_loss', patience=5, restore_best_weights=True)
-    deep_transformer.fit(
-        scaled_3d["train"], y_3d[seq_tr_mask],
-        validation_data=(scaled_3d["val"], y_3d[seq_va_mask]),
-        epochs=epochs_pretrain,
-        batch_size=128,
-        callbacks=[es_pre],
-        verbose=0
-    )
-    emb_3d_all[seq_va_mask] = embedding_extractor.predict(scaled_3d["val"], batch_size=256, verbose=0)
-    emb_3d_all[seq_te_mask] = embedding_extractor.predict(scaled_3d["test"], batch_size=256, verbose=0)
+        if pf_idx == 0:
+            anchor_idx_tr = idx_f_tr
+            anchor_model_fold = m_fold
+            anchor_emb_fold = emb_fold
+            anchor_sc = fold_sc
+            emb_3d_all[idx_f_ho] = z_ho
+            emb_va_acc += z_va / float(n_pre_folds)
+            emb_te_acc += z_te / float(n_pre_folds)
+        else:
+            shared_idx = np.intersect1d(anchor_idx_tr, idx_f_tr)
+            X_sh_raw = X_3d[shared_idx]
+            vm_sh = X_sh_raw[:, :, 0] != fb.PADDING_VALUE
+            X_sh_anc = X_sh_raw.copy()
+            X_sh_anc[vm_sh] = anchor_sc.transform(X_sh_anc[vm_sh])
+            X_sh_cur = X_sh_raw.copy()
+            X_sh_cur[vm_sh] = fold_sc.transform(X_sh_cur[vm_sh])
+
+            z_ref_sh = anchor_emb_fold.predict(X_sh_anc, batch_size=256, verbose=0)
+            z_src_sh = emb_fold.predict(X_sh_cur, batch_size=256, verbose=0)
+            W_al, b_al = _fit_basis_align_3d(z_src_sh, z_ref_sh, vm_sh, reg=1.0)
+
+            emb_3d_all[idx_f_ho] = np.einsum("ntd,dk->ntk", z_ho, W_al) + b_al
+            emb_va_acc += (np.einsum("ntd,dk->ntk", z_va, W_al) + b_al) / float(n_pre_folds)
+            emb_te_acc += (np.einsum("ntd,dk->ntk", z_te, W_al) + b_al) / float(n_pre_folds)
+
+    emb_3d_all[seq_va_mask] = emb_va_acc
+    emb_3d_all[seq_te_mask] = emb_te_acc
     studi_to_seq_idx = {str(s): idx for idx, s in enumerate(studis)}
 
     def _extract_panel_embeddings(df_sub: pd.DataFrame) -> np.ndarray:
@@ -363,10 +385,10 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
         estimand_type="RR_STEP",
         se_scale="natural",
     )
-    save_keras_model(deep_transformer, f"{model_name}_{mode}_{temporal}_encoder", base_dir)
+    save_keras_model(anchor_model_fold, f"{model_name}_{mode}_{temporal}_encoder", base_dir)
 
     print(f"[OK] Deep Transformer-DML erfolgreich gespeichert unter {base_dir}.")
-    return deep_transformer, dml_net
+    return anchor_model_fold, dml_net
 
 
 if __name__ == '__main__':
