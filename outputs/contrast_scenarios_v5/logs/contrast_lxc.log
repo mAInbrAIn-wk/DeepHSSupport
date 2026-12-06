@@ -1,0 +1,780 @@
+==========================================================================================
+  DEEPSUPPORT V5.0 — CROSS-SZENARIO PROGNOSE- & KAUSAL-SUITE (LXC RUNNER)
+  Startzeit    : 2026-12-06 14:11:59
+  Szenarien    : ['S07_noise_half', 'S08_noise_double', 'S11_rct_calibrated', 'S02_supp_half', 'S03_supp_double']
+  Population   : N = 50,000 | Pop-Seed = 99999 | Torch-Threads = 7/8
+  TensorFlow   : verfügbar | Keras-Seq = False
+  Output-Ordner: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5
+==========================================================================================
+
+##########################################################################################
+  SZENARIO [1/5]: S07_noise_half — Rauschen Halbiert (0.09 statt 0.18)
+##########################################################################################
+[SIM] Erzeuge ['A', 'B'] für S07_noise_half (N=50,000) ...
+Simuliert: 25000/50000
+Simuliert: 25000/50000
+Simuliert: 50000/50000
+
+[V5 TRACKER] Zeitbudget-Analyse abgeschlossen:
+[V5 TRACKER] In 93974 Semestern wurde die Workload-Schranke gesprengt.
+[V5 TRACKER] Insgesamt wurden 121121 Modulpruefungen wegen Ueberlast/Zeitbudget zurueck in die Warteschlange geworfen.
+Simuliert: 50000/50000
+
+[V5 TRACKER] Zeitbudget-Analyse abgeschlossen:
+[V5 TRACKER] In 95938 Semestern wurde die Workload-Schranke gesprengt.
+[V5 TRACKER] Insgesamt wurden 118869 Modulpruefungen wegen Ueberlast/Zeitbudget zurueck in die Warteschlange geworfen.
+  [OK] semester.csv                    36 Zeilen
+  [OK] studiengaenge.csv                5 Zeilen
+  [OK] module.csv                      89 Zeilen
+  [OK] modul_studiengang.csv           89 Zeilen
+  [OK] support_angebote.csv             0 Zeilen
+  [OK] support_modul_zuordnung.csv       44 Zeilen
+  [OK] studierende.csv              50000 Zeilen
+  [OK] einschreibungen.csv         335911 Zeilen
+  [OK] semester.csv                    36 Zeilen
+  [OK] studiengaenge.csv                5 Zeilen
+  [OK] module.csv                      89 Zeilen
+  [OK] modul_studiengang.csv           89 Zeilen
+  [OK] support_angebote.csv            12 Zeilen
+  [OK] support_modul_zuordnung.csv       44 Zeilen
+  [OK] studierende.csv              50000 Zeilen
+  [OK] einschreibungen.csv         342769 Zeilen
+  [OK] pruefungen.csv              839349 Zeilen
+  [OK] support_teilnahmen.csv           0 Zeilen
+  [OK] abschluesse.csv              50000 Zeilen
+  [OK] generation_metadata.json  geschrieben
+  [SIM OK] S07_noise_half Uni B in 136.0s (Drop=31.50%, Grad=68.50%)
+  [OK] pruefungen.csv              842256 Zeilen
+  [OK] support_teilnahmen.csv      128295 Zeilen
+  [OK] abschluesse.csv              50000 Zeilen
+  [OK] generation_metadata.json  geschrieben
+  [SIM OK] S07_noise_half Uni A in 144.2s (Drop=25.33%, Grad=74.67%)
+[SIM] Rohdaten fertig in 144.7s.
+Starte Datenaggregation (Backend: duckdb) ...
+  [OK] agg_pruefungen.csv (842256 Zeilen)
+  [OK] agg_abschluesse.csv (50000 Zeilen)
+  [OK] Gesamtdauer Aggregation: 31.22 s
+
+>>> [14:14:55] Starte S07_noise_half :: S1_landmark_baselines_and_deepsurv ...
+
+==========================================================================
+   LANDMARK CLASSIFICATION BASELINES (binary=True, mode=standard)
+==========================================================================
+
+Trainiere Logistic Regression ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_logreg_standard_flat_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- landmark_logreg [standard/flat]
+======================================================================
+  ROC-AUC                : 0.8735
+  PR-AUC (Dropout  y=1)  : 0.7701  (Baseline pi0=0.224, Lift: 3.44x)
+  PR-AUC (Non-Drop y=0)  : 0.9410  (Baseline pi0=0.776, Lift: 1.21x)
+  Brier Score            : 0.0956  (BSS=0.450)
+  F1 Score (tau=0.5)     : 0.6727
+  Balanced Accuracy      : 0.7681
+  Harrell C-Index        : 0.8167
+  Training Time          : 0.19s
+======================================================================
+
+
+Trainiere Naive Bayes ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_naive_bayes_standard_flat_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- landmark_naive_bayes [standard/flat]
+======================================================================
+  ROC-AUC                : 0.8594
+  PR-AUC (Dropout  y=1)  : 0.7532  (Baseline pi0=0.224, Lift: 3.36x)
+  PR-AUC (Non-Drop y=0)  : 0.9334  (Baseline pi0=0.776, Lift: 1.20x)
+  Brier Score            : 0.1237  (BSS=0.288)
+  F1 Score (tau=0.5)     : 0.6811
+  Balanced Accuracy      : 0.7864
+  Harrell C-Index        : 0.8064
+  Training Time          : 0.01s
+======================================================================
+
+
+Trainiere Random Forest ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_random_forest_standard_flat_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- landmark_random_forest [standard/flat]
+======================================================================
+  ROC-AUC                : 0.8586
+  PR-AUC (Dropout  y=1)  : 0.7492  (Baseline pi0=0.224, Lift: 3.35x)
+  PR-AUC (Non-Drop y=0)  : 0.9364  (Baseline pi0=0.776, Lift: 1.21x)
+  Brier Score            : 0.1032  (BSS=0.406)
+  F1 Score (tau=0.5)     : 0.6627
+  Balanced Accuracy      : 0.7667
+  Harrell C-Index        : 0.8037
+  Training Time          : 1.18s
+======================================================================
+
+
+Trainiere HistGradientBoosting ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_hist_gbdt_standard_flat_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- landmark_hist_gbdt [standard/flat]
+======================================================================
+  ROC-AUC                : 0.8793
+  PR-AUC (Dropout  y=1)  : 0.7810  (Baseline pi0=0.224, Lift: 3.49x)
+  PR-AUC (Non-Drop y=0)  : 0.9473  (Baseline pi0=0.776, Lift: 1.22x)
+  Brier Score            : 0.0937  (BSS=0.461)
+  F1 Score (tau=0.5)     : 0.6743
+  Balanced Accuracy      : 0.7701
+  Harrell C-Index        : 0.8222
+  Training Time          : 0.43s
+======================================================================
+
+
+Trainiere XGBoost ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_xgboost_standard_flat_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- landmark_xgboost [standard/flat]
+======================================================================
+  ROC-AUC                : 0.8785
+  PR-AUC (Dropout  y=1)  : 0.7821  (Baseline pi0=0.224, Lift: 3.49x)
+  PR-AUC (Non-Drop y=0)  : 0.9473  (Baseline pi0=0.776, Lift: 1.22x)
+  Brier Score            : 0.0934  (BSS=0.462)
+  F1 Score (tau=0.5)     : 0.6784
+  Balanced Accuracy      : 0.7723
+  Harrell C-Index        : 0.8213
+  Training Time          : 0.22s
+======================================================================
+
+
+Trainiere Keras MLP ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/mlp_baseline_standard_flat_metrics.json
+[INFO] Lernkurve für mlp_baseline in /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/plots gespeichert.
+[INFO] Modell mlp_baseline unter /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/models/mlp_baseline.keras gespeichert.
+
+======================================================================
+  SurvivalEvaluator -- mlp_baseline [standard/flat]
+======================================================================
+  ROC-AUC                : 0.8774
+  PR-AUC (Dropout  y=1)  : 0.7755  (Baseline pi0=0.224, Lift: 3.46x)
+  PR-AUC (Non-Drop y=0)  : 0.9466  (Baseline pi0=0.776, Lift: 1.22x)
+  Brier Score            : 0.0949  (BSS=0.454)
+  F1 Score (tau=0.5)     : 0.6664
+  Balanced Accuracy      : 0.7648
+  Harrell C-Index        : 0.8209
+  Training Time          : 59.11s
+======================================================================
+
+
+==========================================================================
+   LANDMARK CLASSIFICATION BASELINES (binary=False, mode=standard)
+==========================================================================
+
+Trainiere Logistic Regression ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_logreg_multiclass_standard_flat_metrics.json
+
+======================================================================
+  MulticlassEvaluator -- landmark_logreg_multiclass [standard/flat]
+======================================================================
+  ROC-AUC OvR Macro      : 0.8996
+  F1-Macro               : 0.4184
+  F1-Weighted            : 0.8061
+  Balanced Accuracy      : 0.3943
+  pr_auc_abgebrochen            : 0.4320
+  pr_auc_abgeschlossen          : 0.9418
+  pr_auc_exmatrikuliert         : 0.4649
+  pr_auc_zeitueberschreitung    : 0.0251
+======================================================================
+
+
+Trainiere Naive Bayes ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_naive_bayes_multiclass_standard_flat_metrics.json
+
+======================================================================
+  MulticlassEvaluator -- landmark_naive_bayes_multiclass [standard/flat]
+======================================================================
+  ROC-AUC OvR Macro      : 0.8765
+  F1-Macro               : 0.4307
+  F1-Weighted            : 0.7837
+  Balanced Accuracy      : 0.4961
+  pr_auc_abgebrochen            : 0.3544
+  pr_auc_abgeschlossen          : 0.9358
+  pr_auc_exmatrikuliert         : 0.4299
+  pr_auc_zeitueberschreitung    : 0.0143
+======================================================================
+
+
+Trainiere Random Forest ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_random_forest_multiclass_standard_flat_metrics.json
+
+======================================================================
+  MulticlassEvaluator -- landmark_random_forest_multiclass [standard/flat]
+======================================================================
+  ROC-AUC OvR Macro      : 0.8602
+  F1-Macro               : 0.4043
+  F1-Weighted            : 0.7939
+  Balanced Accuracy      : 0.3878
+  pr_auc_abgebrochen            : 0.3962
+  pr_auc_abgeschlossen          : 0.9378
+  pr_auc_exmatrikuliert         : 0.4107
+  pr_auc_zeitueberschreitung    : 0.0374
+======================================================================
+
+
+Trainiere HistGradientBoosting ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_hist_gbdt_multiclass_standard_flat_metrics.json
+
+======================================================================
+  MulticlassEvaluator -- landmark_hist_gbdt_multiclass [standard/flat]
+======================================================================
+  ROC-AUC OvR Macro      : 0.8999
+  F1-Macro               : 0.3979
+  F1-Weighted            : 0.8027
+  Balanced Accuracy      : 0.3789
+  pr_auc_abgebrochen            : 0.4423
+  pr_auc_abgeschlossen          : 0.9465
+  pr_auc_exmatrikuliert         : 0.4323
+  pr_auc_zeitueberschreitung    : 0.0399
+======================================================================
+
+
+Trainiere XGBoost ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_xgboost_multiclass_standard_flat_metrics.json
+
+======================================================================
+  MulticlassEvaluator -- landmark_xgboost_multiclass [standard/flat]
+======================================================================
+  ROC-AUC OvR Macro      : 0.8997
+  F1-Macro               : 0.3985
+  F1-Weighted            : 0.8031
+  Balanced Accuracy      : 0.3786
+  pr_auc_abgebrochen            : 0.4384
+  pr_auc_abgeschlossen          : 0.9468
+  pr_auc_exmatrikuliert         : 0.4465
+  pr_auc_zeitueberschreitung    : 0.0286
+======================================================================
+
+
+Trainiere Keras MLP ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/mlp_multiclass_baseline_standard_flat_metrics.json
+
+======================================================================
+  MulticlassEvaluator -- mlp_multiclass_baseline [standard/flat]
+======================================================================
+  ROC-AUC OvR Macro      : 0.9013
+  F1-Macro               : 0.3674
+  F1-Weighted            : 0.7999
+  Balanced Accuracy      : 0.3608
+  pr_auc_abgebrochen            : 0.4391
+  pr_auc_abgeschlossen          : 0.9464
+  pr_auc_exmatrikuliert         : 0.4413
+  pr_auc_zeitueberschreitung    : 0.0344
+======================================================================
+
+
+==========================================================================
+   LANDMARK CLASSIFICATION BASELINES (binary=True, mode=gradeblind)
+==========================================================================
+
+Trainiere Logistic Regression ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_logreg_gradeblind_flat_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- landmark_logreg [gradeblind/flat]
+======================================================================
+  ROC-AUC                : 0.8736
+  PR-AUC (Dropout  y=1)  : 0.7706  (Baseline pi0=0.224, Lift: 3.44x)
+  PR-AUC (Non-Drop y=0)  : 0.9409  (Baseline pi0=0.776, Lift: 1.21x)
+  Brier Score            : 0.0956  (BSS=0.450)
+  F1 Score (tau=0.5)     : 0.6727
+  Balanced Accuracy      : 0.7679
+  Harrell C-Index        : 0.8169
+  Training Time          : 0.18s
+======================================================================
+
+
+Trainiere Naive Bayes ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_naive_bayes_gradeblind_flat_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- landmark_naive_bayes [gradeblind/flat]
+======================================================================
+  ROC-AUC                : 0.8662
+  PR-AUC (Dropout  y=1)  : 0.7603  (Baseline pi0=0.224, Lift: 3.39x)
+  PR-AUC (Non-Drop y=0)  : 0.9362  (Baseline pi0=0.776, Lift: 1.21x)
+  Brier Score            : 0.1192  (BSS=0.314)
+  F1 Score (tau=0.5)     : 0.6808
+  Balanced Accuracy      : 0.7845
+  Harrell C-Index        : 0.8118
+  Training Time          : 0.01s
+======================================================================
+
+
+Trainiere Random Forest ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_random_forest_gradeblind_flat_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- landmark_random_forest [gradeblind/flat]
+======================================================================
+  ROC-AUC                : 0.8501
+  PR-AUC (Dropout  y=1)  : 0.7305  (Baseline pi0=0.224, Lift: 3.26x)
+  PR-AUC (Non-Drop y=0)  : 0.9328  (Baseline pi0=0.776, Lift: 1.20x)
+  Brier Score            : 0.1096  (BSS=0.369)
+  F1 Score (tau=0.5)     : 0.6447
+  Balanced Accuracy      : 0.7599
+  Harrell C-Index        : 0.7973
+  Training Time          : 0.95s
+======================================================================
+
+
+Trainiere HistGradientBoosting ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_hist_gbdt_gradeblind_flat_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- landmark_hist_gbdt [gradeblind/flat]
+======================================================================
+  ROC-AUC                : 0.8782
+  PR-AUC (Dropout  y=1)  : 0.7781  (Baseline pi0=0.224, Lift: 3.47x)
+  PR-AUC (Non-Drop y=0)  : 0.9475  (Baseline pi0=0.776, Lift: 1.22x)
+  Brier Score            : 0.0944  (BSS=0.457)
+  F1 Score (tau=0.5)     : 0.6743
+  Balanced Accuracy      : 0.7707
+  Harrell C-Index        : 0.8215
+  Training Time          : 0.41s
+======================================================================
+
+
+Trainiere XGBoost ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_xgboost_gradeblind_flat_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- landmark_xgboost [gradeblind/flat]
+======================================================================
+  ROC-AUC                : 0.8784
+  PR-AUC (Dropout  y=1)  : 0.7786  (Baseline pi0=0.224, Lift: 3.48x)
+  PR-AUC (Non-Drop y=0)  : 0.9469  (Baseline pi0=0.776, Lift: 1.22x)
+  Brier Score            : 0.0943  (BSS=0.457)
+  F1 Score (tau=0.5)     : 0.6762
+  Balanced Accuracy      : 0.7711
+  Harrell C-Index        : 0.8217
+  Training Time          : 0.20s
+======================================================================
+
+
+Trainiere Keras MLP ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/mlp_baseline_gradeblind_flat_metrics.json
+[INFO] Lernkurve für mlp_baseline in /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/plots gespeichert.
+[INFO] Modell mlp_baseline unter /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/models/mlp_baseline.keras gespeichert.
+
+======================================================================
+  SurvivalEvaluator -- mlp_baseline [gradeblind/flat]
+======================================================================
+  ROC-AUC                : 0.8765
+  PR-AUC (Dropout  y=1)  : 0.7700  (Baseline pi0=0.224, Lift: 3.44x)
+  PR-AUC (Non-Drop y=0)  : 0.9466  (Baseline pi0=0.776, Lift: 1.22x)
+  Brier Score            : 0.0960  (BSS=0.448)
+  F1 Score (tau=0.5)     : 0.6642
+  Balanced Accuracy      : 0.7622
+  Harrell C-Index        : 0.8209
+  Training Time          : 37.02s
+======================================================================
+
+
+==========================================================================
+   LANDMARK ABSCHLUSSNOTEN-REGRESSION (graduates_only=True, mode=standard)
+==========================================================================
+
+Trainiere Ridge Regression ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_ridge_regression_standard_flat_metrics.json
+
+======================================================================
+  RegressionEvaluator -- landmark_ridge_regression [standard/flat]
+======================================================================
+  R2                     : 0.9078
+  RMSE                   : 0.2124
+  MAE                    : 0.1639  (MedianAE=0.1333)
+  Max Error              : 1.1783
+  Training Time          : 0.01s
+======================================================================
+
+
+Trainiere Random Forest Regressor ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_rf_regressor_standard_flat_metrics.json
+
+======================================================================
+  RegressionEvaluator -- landmark_rf_regressor [standard/flat]
+======================================================================
+  R2                     : 0.9166
+  RMSE                   : 0.2020
+  MAE                    : 0.1492  (MedianAE=0.1133)
+  Max Error              : 1.1294
+  Training Time          : 2.96s
+======================================================================
+
+
+Trainiere HistGradientBoosting Regressor ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_hist_gbdt_regressor_standard_flat_metrics.json
+
+======================================================================
+  RegressionEvaluator -- landmark_hist_gbdt_regressor [standard/flat]
+======================================================================
+  R2                     : 0.9275
+  RMSE                   : 0.1884
+  MAE                    : 0.1399  (MedianAE=0.1059)
+  Max Error              : 1.0082
+  Training Time          : 0.51s
+======================================================================
+
+
+Trainiere XGBoost Regressor ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_xgboost_regressor_standard_flat_metrics.json
+
+======================================================================
+  RegressionEvaluator -- landmark_xgboost_regressor [standard/flat]
+======================================================================
+  R2                     : 0.9269
+  RMSE                   : 0.1891
+  MAE                    : 0.1402  (MedianAE=0.1061)
+  Max Error              : 0.9840
+  Training Time          : 0.19s
+======================================================================
+
+
+Trainiere Keras MLP Regressor ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/mlp_regression_standard_flat_metrics.json
+[INFO] Lernkurve für mlp_regression in /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/plots gespeichert.
+[INFO] Modell mlp_regression unter /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/models/mlp_regression.keras gespeichert.
+
+======================================================================
+  RegressionEvaluator -- mlp_regression [standard/flat]
+======================================================================
+  R2                     : 0.9267
+  RMSE                   : 0.1895
+  MAE                    : 0.1400  (MedianAE=0.1036)
+  Max Error              : 1.0896
+  Training Time          : 107.94s
+======================================================================
+
+
+==========================================================================
+   LANDMARK ABSCHLUSSNOTEN-REGRESSION (graduates_only=True, mode=gradeblind)
+==========================================================================
+
+Trainiere Ridge Regression ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_ridge_regression_gradeblind_flat_metrics.json
+
+======================================================================
+  RegressionEvaluator -- landmark_ridge_regression [gradeblind/flat]
+======================================================================
+  R2                     : 0.7428
+  RMSE                   : 0.3548
+  MAE                    : 0.2828  (MedianAE=0.2390)
+  Max Error              : 1.5486
+  Training Time          : 0.00s
+======================================================================
+
+
+Trainiere Random Forest Regressor ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_rf_regressor_gradeblind_flat_metrics.json
+
+======================================================================
+  RegressionEvaluator -- landmark_rf_regressor [gradeblind/flat]
+======================================================================
+  R2                     : 0.7456
+  RMSE                   : 0.3529
+  MAE                    : 0.2751  (MedianAE=0.2262)
+  Max Error              : 1.3784
+  Training Time          : 1.99s
+======================================================================
+
+
+Trainiere HistGradientBoosting Regressor ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_hist_gbdt_regressor_gradeblind_flat_metrics.json
+
+======================================================================
+  RegressionEvaluator -- landmark_hist_gbdt_regressor [gradeblind/flat]
+======================================================================
+  R2                     : 0.7870
+  RMSE                   : 0.3229
+  MAE                    : 0.2524  (MedianAE=0.2064)
+  Max Error              : 1.2668
+  Training Time          : 0.36s
+======================================================================
+
+
+Trainiere XGBoost Regressor ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/landmark_xgboost_regressor_gradeblind_flat_metrics.json
+
+======================================================================
+  RegressionEvaluator -- landmark_xgboost_regressor [gradeblind/flat]
+======================================================================
+  R2                     : 0.7879
+  RMSE                   : 0.3222
+  MAE                    : 0.2513  (MedianAE=0.2029)
+  Max Error              : 1.2818
+  Training Time          : 0.16s
+======================================================================
+
+
+Trainiere Keras MLP Regressor ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/mlp_regression_gradeblind_flat_metrics.json
+[INFO] Lernkurve für mlp_regression in /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/plots gespeichert.
+[INFO] Modell mlp_regression unter /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/models/mlp_regression.keras gespeichert.
+
+======================================================================
+  RegressionEvaluator -- mlp_regression [gradeblind/flat]
+======================================================================
+  R2                     : 0.7818
+  RMSE                   : 0.3268
+  MAE                    : 0.2529  (MedianAE=0.2011)
+  Max Error              : 1.3361
+  Training Time          : 56.82s
+======================================================================
+
+
+==========================================================================
+   LANDMARK DEEP SURVIVAL ANALYSIS (DeepSurv & Landmark Binary MLP | mode=standard)
+==========================================================================
+Dataset: 48134 Studierende, 16 Landmark-Features
+
+[1/2] Trainiere Landmark DeepSurv ...
+[2/2] Trainiere Landmark Binary MLP ...
+
+==========================================================================
+   ERGEBNISSE LANDMARK DEEP SURVIVAL (TEST-SET)
+==========================================================================
+  • DeepSurv C-Index          : 0.8117
+  • DeepSurv ROC-AUC          : 0.8773
+  • DeepSurv PR-AUC           : 0.7719
+  • DeepSurv Brier            : 0.1039
+  • Logistic Hazard ROC-AUC   : 0.8764
+  • Logistic Hazard PR-AUC    : 0.7757
+  • Logistic Hazard C-Index   : 0.8099
+  • Logistic Hazard Brier     : 0.0951
+==========================================================================
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/deep_survival_standard_flat_metrics.json
+[INFO] Lernkurve für deep_survival in /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/plots gespeichert.
+[INFO] Modell deep_survival unter /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/models/deep_survival.keras gespeichert.
+
+======================================================================
+  SurvivalEvaluator -- deep_survival [standard/flat]
+======================================================================
+  ROC-AUC                : 0.8773
+  PR-AUC (Dropout  y=1)  : 0.7719  (Baseline pi0=0.224, Lift: 3.45x)
+  PR-AUC (Non-Drop y=0)  : 0.9468  (Baseline pi0=0.776, Lift: 1.22x)
+  Brier Score            : 0.1039  (BSS=0.402)
+  F1 Score (tau=0.5)     : 0.6885
+  Balanced Accuracy      : 0.7939
+  Harrell C-Index        : 0.8215
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/logistic_hazard_landmark_standard_flat_metrics.json
+[INFO] Lernkurve für logistic_hazard_landmark in /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/plots gespeichert.
+[INFO] Modell logistic_hazard_landmark unter /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/models/logistic_hazard_landmark.keras gespeichert.
+
+======================================================================
+  SurvivalEvaluator -- logistic_hazard_landmark [standard/flat]
+======================================================================
+  ROC-AUC                : 0.8764
+  PR-AUC (Dropout  y=1)  : 0.7757  (Baseline pi0=0.224, Lift: 3.46x)
+  PR-AUC (Non-Drop y=0)  : 0.9448  (Baseline pi0=0.776, Lift: 1.22x)
+  Brier Score            : 0.0951  (BSS=0.453)
+  F1 Score (tau=0.5)     : 0.6710
+  Balanced Accuracy      : 0.7669
+  Harrell C-Index        : 0.8200
+======================================================================
+
+[OK] Landmark Survival Modelle gespeichert unter /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half.
+<<< [OK] S07_noise_half :: S1_landmark_baselines_and_deepsurv fertig in 846.0s | Fortschritt 1/20 | ETA ~267.9 Min.
+
+>>> [14:29:01] Starte S07_noise_half :: S2_longitudinal_panel_and_next_exam_gbdt ...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/semester_panel_hist_gbdt_standard_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- semester_panel_hist_gbdt [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8332
+  PR-AUC (Dropout  y=1)  : 0.3261  (Baseline pi0=0.037, Lift: 8.85x)
+  PR-AUC (Non-Drop y=0)  : 0.9911  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0294  (BSS=0.173)
+  F1 Score (tau=0.5)     : 0.2562
+  Balanced Accuracy      : 0.5754
+  Harrell C-Index        : 0.8153
+  Training Time          : 3.20s
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/semester_panel_xgboost_standard_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- semester_panel_xgboost [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8342
+  PR-AUC (Dropout  y=1)  : 0.3290  (Baseline pi0=0.037, Lift: 8.93x)
+  PR-AUC (Non-Drop y=0)  : 0.9912  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0293  (BSS=0.176)
+  F1 Score (tau=0.5)     : 0.2628
+  Balanced Accuracy      : 0.5777
+  Harrell C-Index        : 0.8174
+  Training Time          : 1.74s
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/semester_panel_hist_gbdt_gradeblind_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- semester_panel_hist_gbdt [gradeblind/prev]
+======================================================================
+  ROC-AUC                : 0.8334
+  PR-AUC (Dropout  y=1)  : 0.3262  (Baseline pi0=0.037, Lift: 8.85x)
+  PR-AUC (Non-Drop y=0)  : 0.9911  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0294  (BSS=0.173)
+  F1 Score (tau=0.5)     : 0.2564
+  Balanced Accuracy      : 0.5754
+  Harrell C-Index        : 0.8154
+  Training Time          : 2.21s
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/semester_panel_xgboost_gradeblind_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- semester_panel_xgboost [gradeblind/prev]
+======================================================================
+  ROC-AUC                : 0.8331
+  PR-AUC (Dropout  y=1)  : 0.3274  (Baseline pi0=0.037, Lift: 8.88x)
+  PR-AUC (Non-Drop y=0)  : 0.9911  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0293  (BSS=0.174)
+  F1 Score (tau=0.5)     : 0.2589
+  Balanced Accuracy      : 0.5764
+  Harrell C-Index        : 0.8167
+  Training Time          : 1.69s
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/exam_panel_hist_gbdt_standard_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- exam_panel_hist_gbdt [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8923
+  PR-AUC (Dropout  y=1)  : 0.1899  (Baseline pi0=0.015, Lift: 12.66x)
+  PR-AUC (Non-Drop y=0)  : 0.9981  (Baseline pi0=0.985, Lift: 1.01x)
+  Brier Score            : 0.0133  (BSS=0.101)
+  F1 Score (tau=0.5)     : 0.0593
+  Balanced Accuracy      : 0.5154
+  Harrell C-Index        : 0.8460
+  Training Time          : 6.99s
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/exam_panel_xgboost_standard_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- exam_panel_xgboost [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8948
+  PR-AUC (Dropout  y=1)  : 0.1932  (Baseline pi0=0.015, Lift: 12.88x)
+  PR-AUC (Non-Drop y=0)  : 0.9981  (Baseline pi0=0.985, Lift: 1.01x)
+  Brier Score            : 0.0133  (BSS=0.103)
+  F1 Score (tau=0.5)     : 0.0604
+  Balanced Accuracy      : 0.5157
+  Harrell C-Index        : 0.8480
+  Training Time          : 4.54s
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/exam_panel_hist_gbdt_gradeblind_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- exam_panel_hist_gbdt [gradeblind/prev]
+======================================================================
+  ROC-AUC                : 0.8930
+  PR-AUC (Dropout  y=1)  : 0.1919  (Baseline pi0=0.015, Lift: 12.79x)
+  PR-AUC (Non-Drop y=0)  : 0.9981  (Baseline pi0=0.985, Lift: 1.01x)
+  Brier Score            : 0.0133  (BSS=0.101)
+  F1 Score (tau=0.5)     : 0.0633
+  Balanced Accuracy      : 0.5165
+  Harrell C-Index        : 0.8465
+  Training Time          : 7.29s
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/exam_panel_xgboost_gradeblind_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- exam_panel_xgboost [gradeblind/prev]
+======================================================================
+  ROC-AUC                : 0.8953
+  PR-AUC (Dropout  y=1)  : 0.1943  (Baseline pi0=0.015, Lift: 12.95x)
+  PR-AUC (Non-Drop y=0)  : 0.9981  (Baseline pi0=0.985, Lift: 1.01x)
+  Brier Score            : 0.0133  (BSS=0.103)
+  F1 Score (tau=0.5)     : 0.0612
+  Balanced Accuracy      : 0.5159
+  Harrell C-Index        : 0.8485
+  Training Time          : 4.51s
+======================================================================
+
+[FeatureBuilder] Erstelle Autoregressive Next-Exam Samples für 50000 Studierende (mode=standard) ...
+[FeatureBuilder] Gesamtanzahl Next-Exam Samples: 791,624
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/next_exam_hist_gbdt_grade_standard_prev_metrics.json
+
+======================================================================
+  RegressionEvaluator -- next_exam_hist_gbdt_grade [standard/prev]
+======================================================================
+  R2                     : 0.8695
+  RMSE                   : 0.4705
+  MAE                    : 0.3429  (MedianAE=0.2502)
+  Max Error              : 3.3957
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/next_exam_hist_gbdt_pass_standard_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- next_exam_hist_gbdt_pass [standard/prev]
+======================================================================
+  ROC-AUC                : 0.9800
+  PR-AUC (Pass     y=1)  : 0.9967  (Baseline pi0=0.859, Lift: 1.16x)
+  PR-AUC (Fail     y=0)  : 0.8983  (Baseline pi0=0.141, Lift: 6.36x)
+  Brier Score            : 0.0384  (BSS=0.684)
+  F1 Score (tau=0.5)     : 0.9683
+  Balanced Accuracy      : 0.8801
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/next_exam_hist_gbdt_standard_prev_metrics.json
+
+[OK] DualHeadEvaluator: Kombinierte Metriken gespeichert -> /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/next_exam_hist_gbdt_standard_prev_metrics.json
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/next_exam_xgboost_grade_standard_prev_metrics.json
+
+======================================================================
+  RegressionEvaluator -- next_exam_xgboost_grade [standard/prev]
+======================================================================
+  R2                     : 0.8725
+  RMSE                   : 0.4650
+  MAE                    : 0.3380  (MedianAE=0.2461)
+  Max Error              : 3.1578
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/next_exam_xgboost_pass_standard_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- next_exam_xgboost_pass [standard/prev]
+======================================================================
+  ROC-AUC                : 0.9804
+  PR-AUC (Pass     y=1)  : 0.9968  (Baseline pi0=0.859, Lift: 1.16x)
+  PR-AUC (Fail     y=0)  : 0.8997  (Baseline pi0=0.141, Lift: 6.37x)
+  Brier Score            : 0.0381  (BSS=0.686)
+  F1 Score (tau=0.5)     : 0.9685
+  Balanced Accuracy      : 0.8815
+======================================================================
+
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/next_exam_xgboost_standard_prev_metrics.json
+
+[OK] DualHeadEvaluator: Kombinierte Metriken gespeichert -> /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/metrics/next_exam_xgboost_standard_prev_metrics.json
+<<< [OK] S07_noise_half :: S2_longitudinal_panel_and_next_exam_gbdt fertig in 3817.5s | Fortschritt 2/20 | ETA ~699.5 Min.
+
+>>> [15:32:39] Starte S07_noise_half :: S4_pytorch_panel_seq_and_autoregressive_suite ...
+
+========================================================================================
+>>> [LXC EXECUTION] Szenario: S07_noise_half | Universum: universe_A
+    Pfad: /home/mluser/projects/DeepHSSurvial/data_v5_lxc_contrast/S07_noise_half/universe_A
+    Survival-Mode: standard | Regressor-Mode: gradeblind | Temporal: prev
+    [Option] Inklusive Hybride Autoregressoren (Dual-Head Multi-Task)
+    [Option] Inklusive Sequentielle Survival-Modelle (Semester- & Prüfungsverläufe)
+========================================================================================
+
+--- [LXC] Phase 1: Survival Modeling Suite (5 Architekturen) ---
+
+[1/5] Training PyTorchLogisticHazard...

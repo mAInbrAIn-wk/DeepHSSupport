@@ -1,0 +1,70 @@
+{
+    "model_name": "mlp_baseline",
+    "mode": "standard",
+    "temporal_type": "flat",
+    "n_samples": 7216,
+    "label_class_1": "Dropout",
+    "label_class_0": "Non-Drop",
+    "dropout_prevalence_pi0": 0.22394678492239467,
+    "roc_auc": 0.877436074522631,
+    "pr_auc_dropout": 0.7755388079404214,
+    "pr_auc_nondropout": 0.9466481832131017,
+    "pr_auc_baseline_pi0": 0.22394678492239467,
+    "pr_auc_class_1": 0.7755388079404214,
+    "pr_auc_class_0": 0.9466481832131017,
+    "pr_auc_baseline_class_1": 0.22394678492239467,
+    "pr_auc_baseline_class_0": 0.7760532150776054,
+    "pr_auc_lift_class_1": 3.46304952852604,
+    "pr_auc_lift_class_0": 1.2198238017974539,
+    "brier_score": 0.09486696381323319,
+    "brier_skill_score": 0.4541432727984316,
+    "f1_score": 0.6664257318395373,
+    "balanced_accuracy": 0.7648258486562942,
+    "c_index": 0.820892387963507,
+    "c_index_within_semester": 0.9563352121762736,
+    "training_time_s": 59.107933044433594,
+    "classical_baselines": {
+        "Logistic Regression": {
+            "accuracy": 0.8747228381374723,
+            "f1_weighted": 0.8665865663729828,
+            "roc_auc": 0.8735439135431401,
+            "pr_auc": 0.7700618413090141,
+            "brier": 0.09560360252076891,
+            "brier_skill_score": 0.44990471410673505
+        },
+        "Naive Bayes": {
+            "accuracy": 0.8648835920177383,
+            "f1_weighted": 0.8620555346422408,
+            "roc_auc": 0.8594456661067892,
+            "pr_auc": 0.7532057772477544,
+            "brier": 0.12366484114358127,
+            "brier_skill_score": 0.28844264912459483
+        },
+        "Random Forest": {
+            "accuracy": 0.8665465631929047,
+            "f1_weighted": 0.8596984921614236,
+            "roc_auc": 0.8586407686527582,
+            "pr_auc": 0.7492309323215246,
+            "brier": 0.10315731167592156,
+            "brier_skill_score": 0.4064412913099259
+        },
+        "HistGradientBoosting": {
+            "accuracy": 0.8741685144124168,
+            "f1_weighted": 0.866547988571166,
+            "roc_auc": 0.8792684207036776,
+            "pr_auc": 0.7810477686741217,
+            "brier": 0.0937137866444715,
+            "brier_skill_score": 0.4607785596245503
+        },
+        "XGBoost": {
+            "accuracy": 0.8758314855875832,
+            "f1_weighted": 0.8682702604028236,
+            "roc_auc": 0.8784837451379067,
+            "pr_auc": 0.7821401769516857,
+            "brier": 0.09342893969053696,
+            "brier_skill_score": 0.46241754562956405
+        }
+    },
+    "accuracy": 0.872089800443459,
+    "f1_weighted": 0.8638914470871946
+}
