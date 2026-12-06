@@ -116,7 +116,7 @@ tags: [done, changelog, meilensteine, v4.2.5, v5.0]
   - Unicode-Bereinigung in den Print-Zusammenfassungen für Windows PowerShell CP1252 Terminal-Kompatibilität (Commit `1d2bdd6`).
 - [x] **Windows Application Control Policy & Whitelisted Venv:**
   - Fehlerursache nativer SciPy/C++-DLL-Blocks im System-Python analysiert; permanenter Wechsel auf das whitelisted `C:\GitHub_public\.venv`.
-  - Verbindliche Regeln in [`AGENTS.md`](AGENTS.md), [`GEMINI.md`](GEMINI.md) und [`.agent/rules/python_environment.md`](.agent/rules/python_environment.md) hinterlegt.
+  - Verbindliche Regeln in [`AGENTS.md`](../../AGENTS.md), [`GEMINI.md`](../../GEMINI.md) und [`.agent/rules/python_environment.md`](../../.agent/rules/python_environment.md) hinterlegt.
   - Hardware- und Systemdokumentation aktualisiert: [`docs/06_misc/system_and_hardware_stack.md`](../06_misc/system_and_hardware_stack.md).
 - [x] **Vollständiges Dokumenten-Cross-Linking & Frontmatter (Tier 1–3):**
   - 59 Markdown-Dokumente mit relativen GitHub-Links, Git-Zeitstempeln und `## Verwandte Dokumente`-Tabellen ausgestattet (Commit `6072107`).

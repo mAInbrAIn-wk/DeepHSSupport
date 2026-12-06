@@ -1,8 +1,48 @@
 {
-    "Landmark_Status_Accuracy": 0.8110758580905683,
-    "Landmark_Status_Macro_F1": null,
-    "Landmark_Status_ROC_AUC_OVR": 0.8720517723096348,
-    "Landmark_Grad_R2": 0.8404196120713874,
-    "Landmark_Grad_RMSE": 0.24027070558384886,
-    "Landmark_Grad_MAE": 0.18616365601358636
+    "gbdt_backend": "XGBoost",
+    "mode": "standard",
+    "n_train_survivors": 32379,
+    "n_test_survivors": 6918,
+    "train_test_student_overlap": 0,
+    "oof_folds": 5,
+    "embedding_dim": 64,
+    "tabular_dim": 16,
+    "paired_variants": {
+        "tabular_only_16d": {
+            "feature_dim": 16,
+            "status_accuracy": 0.8210465452442902,
+            "status_macro_f1": 0.4277469335081592,
+            "status_roc_auc_ovr_macro": 0.9059755673195999,
+            "grad_r2": 0.868838906288147,
+            "grad_rmse": 0.2180083167147688,
+            "grad_mae": 0.16939738392829895
+        },
+        "embedding_only_64d": {
+            "feature_dim": 64,
+            "status_accuracy": 0.8138190228389708,
+            "status_macro_f1": 0.40922566791001064,
+            "status_roc_auc_ovr_macro": 0.8868354559410512,
+            "grad_r2": 0.8164478540420532,
+            "grad_rmse": 0.2578993564295939,
+            "grad_mae": 0.20230035483837128
+        },
+        "hybrid_concat_80d": {
+            "feature_dim": 80,
+            "status_accuracy": 0.8181555362821624,
+            "status_macro_f1": 0.4238290046530965,
+            "status_roc_auc_ovr_macro": 0.897892281091636,
+            "grad_r2": 0.868833601474762,
+            "grad_rmse": 0.21801271678805953,
+            "grad_mae": 0.1696162074804306
+        }
+    },
+    "Landmark_Status_Accuracy": 0.8181555362821624,
+    "Landmark_Status_Macro_F1": 0.4238290046530965,
+    "Landmark_Status_ROC_AUC_OVR": 0.897892281091636,
+    "Landmark_Grad_R2": 0.868833601474762,
+    "Landmark_Grad_RMSE": 0.21801271678805953,
+    "Landmark_Grad_MAE": 0.1696162074804306,
+    "delta_hybrid_vs_tabular_auc_ovr": -0.008083286227963948,
+    "delta_hybrid_vs_tabular_r2": -5.304813385009766e-06,
+    "delta_embedding_vs_tabular_r2": -0.05239105224609375
 }

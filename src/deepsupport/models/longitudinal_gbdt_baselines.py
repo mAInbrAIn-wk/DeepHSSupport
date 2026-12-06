@@ -16,9 +16,13 @@ Abgedeckte Familien:
 from __future__ import annotations
 
 import argparse
+import gc
 import sys
 import time
+import warnings
 from pathlib import Path
+
+warnings.filterwarnings("ignore", message=".*sklearn.utils.parallel.delayed.*", category=UserWarning)
 from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
@@ -122,28 +126,48 @@ def run_panel_gbdt_baselines(
     return out
 
 
-def _summarize_3d_exam_history(X_hist: np.ndarray, padding_value: float = fb.PADDING_VALUE) -> np.ndarray:
+def _summarize_3d_exam_history(
+    X_hist: np.ndarray,
+    padding_value: float = fb.PADDING_VALUE,
+    chunk_size: int = 50000,
+) -> np.ndarray:
     """
-    Komprimiert die gepaddete 3D-Prüfungshistorie (N, L, F) in tabellarische Suffizienz-Statistiken
-    für faire GBDT-Vergleiche in Familie 4: [n_prev_exams, mean_all, std_all, min_all, max_all, last_exam].
+    Komprimiert die gepaddete 3D-Prüfungshistorie (N, L, F) speicherschonend in float32-Chunks
+    in tabellarische Suffizienz-Statistiken für Familie 4:
+    [n_prev_exams, mean_all, std_all, min_all, max_all, last_exam].
+    Vermeidet mehrfache 3,6-GB-float64-Kopien auf 4-GB-LXC-Containern.
     """
-    valid = (X_hist[:, :, 0] != padding_value)  # (N, L)
-    lengths = np.maximum(valid.sum(axis=1, keepdims=True), 1).astype(np.float32)  # (N, 1)
-    safe = np.where(valid[:, :, None], X_hist, 0.0)
+    n_total, seq_len, n_feat = X_hist.shape
+    out_dim = 1 + 5 * n_feat
+    out = np.empty((n_total, out_dim), dtype=np.float32)
+    zero_f32 = np.float32(0.0)
+    pos_inf_f32 = np.float32(np.inf)
+    neg_inf_f32 = np.float32(-np.inf)
 
-    mean_v = safe.sum(axis=1) / lengths
-    diff_sq = np.where(valid[:, :, None], (X_hist - mean_v[:, None, :]) ** 2, 0.0)
-    std_v = np.sqrt(diff_sq.sum(axis=1) / lengths)
+    for start in range(0, n_total, chunk_size):
+        end = min(start + chunk_size, n_total)
+        xh = np.asarray(X_hist[start:end], dtype=np.float32)
+        valid = xh[:, :, 0] != padding_value
+        lengths = np.maximum(valid.sum(axis=1, keepdims=True), 1).astype(np.float32)
+        mask3 = valid[:, :, None]
 
-    inf_pos = np.where(valid[:, :, None], X_hist, np.inf)
-    inf_neg = np.where(valid[:, :, None], X_hist, -np.inf)
-    min_v = np.where(np.isinf(inf_pos.min(axis=1)), 0.0, inf_pos.min(axis=1))
-    max_v = np.where(np.isinf(inf_neg.max(axis=1)), 0.0, inf_neg.max(axis=1))
+        safe = np.where(mask3, xh, zero_f32)
+        mean_v = safe.sum(axis=1, dtype=np.float32) / lengths
+        diff = xh - mean_v[:, None, :]
+        diff_sq = np.where(mask3, diff * diff, zero_f32)
+        std_v = np.sqrt(diff_sq.sum(axis=1, dtype=np.float32) / lengths)
 
-    last_idx = np.clip(valid.sum(axis=1) - 1, 0, X_hist.shape[1] - 1)
-    last_v = safe[np.arange(len(X_hist)), last_idx, :]
+        inf_pos = np.where(mask3, xh, pos_inf_f32).min(axis=1)
+        inf_neg = np.where(mask3, xh, neg_inf_f32).max(axis=1)
+        min_v = np.where(np.isinf(inf_pos), zero_f32, inf_pos)
+        max_v = np.where(np.isinf(inf_neg), zero_f32, inf_neg)
 
-    return np.hstack([lengths, mean_v, std_v, min_v, max_v, last_v]).astype(np.float32)
+        last_idx = np.clip(valid.sum(axis=1) - 1, 0, seq_len - 1)
+        last_v = safe[np.arange(end - start), last_idx, :]
+
+        out[start:end] = np.hstack([lengths, mean_v, std_v, min_v, max_v, last_v])
+
+    return out
 
 
 def run_next_exam_gbdt_baselines(
@@ -159,7 +183,11 @@ def run_next_exam_gbdt_baselines(
     X_hist, X_ctx, y_grade, y_pass, student_ids = fb.prepare_next_exam_dataset(
         data_dir, max_history_len=max_history_len, mode=mode, temporal=temporal
     )
-    X_tab = np.hstack([_summarize_3d_exam_history(X_hist), X_ctx])
+    hist_summary = _summarize_3d_exam_history(X_hist)
+    del X_hist
+    X_tab = np.hstack([hist_summary, np.asarray(X_ctx, dtype=np.float32)])
+    del hist_summary, X_ctx
+    gc.collect()
 
     # Inverse Klausuranzahl-Gewichtung 1 / K_i pro Student (verhindert Dominanz von Langzeitstudierenden)
     _, inv_idx, counts = np.unique(student_ids, return_inverse=True, return_counts=True)

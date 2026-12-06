@@ -216,7 +216,12 @@ def run_causal_benchmark_across_grid(
 
         est_std = res.get("estimators_standard", {})
         est_ora = res.get("estimators_oracle", {})
-        pol_t2 = res.get("policy_targeting_showcase", {}).get("t2_branched_landmark", {}).get("strategies", {})
+        pol_t2 = (
+            res.get("policy_targeting_showcase", {})
+            .get("t2_branched_landmark", {})
+            .get("policies_by_budget", {})
+            .get("budget_10pct", {})
+        )
         sweep_summary[sc_id] = {
             "simulator_ground_truth": res.get("simulator_ground_truth"),
             "estimators_standard_summary": {
@@ -233,7 +238,7 @@ def run_causal_benchmark_across_grid(
                 "gcomp_step_standardized_rr": est_ora.get("gcomp_step_standardized_rr"),
             },
             "policy_t2_10pct_arr_pp": {
-                k: v.get("arr_cohort_pp") for k, v in pol_t2.items() if isinstance(v, dict)
+                k: v.get("cohort_arr_pp") for k, v in pol_t2.items() if isinstance(v, dict)
             },
         }
     master_p = summary_out_dir / "metrics" / "v5_grid_causal_sweep_summary.json"

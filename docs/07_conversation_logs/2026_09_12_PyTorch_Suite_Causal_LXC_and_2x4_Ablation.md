@@ -45,11 +45,11 @@ tags: [protokoll, pytorch, pycox, causal-ml, lxc, ablation, erd, v4.2]
   - Kausale PyTorch-Suite: `PyTorchDMLSurvival`, `PyTorchMSM`, `PyTorchGComputation`.
 - **LXC Cluster-Läufe & Berichte:**
   - Prädiktiver 6-Szenarien-Benchmark (`S01`, `S02`, `S03`, `S07`, `S08`, `S11`) in [pytorch_lxc_benchmark_evaluation_v42.md](../03_evaluations_and_benchmarks/pytorch_lxc_benchmark_evaluation_v42.md).
-  - Multi-Mode Kausal-Benchmark (`inside_view`, `realistic`, `gradeblind_oracle`, `blind`) in [pytorch_lxc_causal_multi_mode_evaluation_v42.md](../03_evaluations_and_benchmarks/pytorch_lxc_causal_multi_mode_evaluation_v42.md).
+  - Multi-Mode Kausal-Benchmark (`inside_view`, `realistic`, `gradeblind_oracle`, `blind`) in [pytorch_lxc_causal_multimode_evaluation_v42.md](../03_evaluations_and_benchmarks/pytorch_lxc_causal_multimode_evaluation_v42.md).
 - **Docker & Proxmox Kapselung:** Bereitstellung von `Dockerfile`, `docker-compose.yml` und [docker_proxmox_deployment_guide.md](../06_misc/docker_proxmox_deployment_guide.md).
 
 ### E. $2^4$-Faktorielle Architektur-Ablation Keras 3 vs. PyTorch 2.x (`2026-09-12`)
-- Systematische Prüfung der 4 Architekturfaktoren (Recurrent Dropout/State Decay, Pre-LayerNorm vs. Post-LayerNorm, Logits-BCE vs. Sigmoid-BCE, AdamW Weight Decay) über 16 Modellkonfigurationen in [ablationsstudie_2x4_keras_vs_pytorch_ergebnisse.md](../03_evaluations_and_benchmarks/ablationsstudie_2x4_keras_vs_pytorch_ergebnisse.md).
+- Systematische Prüfung der 4 Architekturfaktoren (Recurrent Dropout/State Decay, Pre-LayerNorm vs. Post-LayerNorm, Logits-BCE vs. Sigmoid-BCE, AdamW Weight Decay) über 16 Modellkonfigurationen in [ablation_study_keras_vs_pytorch_evaluation.md](../03_evaluations_and_benchmarks/ablation_study_keras_vs_pytorch_evaluation.md).
 
 ---
 
@@ -60,6 +60,6 @@ tags: [protokoll, pytorch, pycox, causal-ml, lxc, ablation, erd, v4.2]
 | [Config-Audit & V5-Roadmap](../04_causal_and_simulation/config_audit_und_v5_roadmap.md) | Vollständiger Parameter-Audit und V5-Rekalibrierungsplan |
 | [Systematische Verteilungsanalyse V3.6 vs. V4.1](../04_causal_and_simulation/systematische_verteilungsanalyse_v36_vs_v41.md) | Nachweis des Motivations-Varianzkollapses ($\kappa=20.0$) |
 | [PyTorch LXC Benchmark Evaluation](../03_evaluations_and_benchmarks/pytorch_lxc_benchmark_evaluation_v42.md) | Ergebnisse der PyTorch/PyCox Suite über 6 Szenarien |
-| [PyTorch LXC Multi-Mode Causal Evaluation](../03_evaluations_and_benchmarks/pytorch_lxc_causal_multi_mode_evaluation_v42.md) | Kausale Deconfounding-Analyse über 4 Informationsmodi |
-| [$2^4$-Ablationsstudie Keras vs. PyTorch](../03_evaluations_and_benchmarks/ablationsstudie_2x4_keras_vs_pytorch_ergebnisse.md) | Empirische Dekonstruktion der Architekturunterschiede |
+| [PyTorch LXC Multi-Mode Causal Evaluation](../03_evaluations_and_benchmarks/pytorch_lxc_causal_multimode_evaluation_v42.md) | Kausale Deconfounding-Analyse über 4 Informationsmodi |
+| [$2^4$-Ablationsstudie Keras vs. PyTorch](../03_evaluations_and_benchmarks/ablation_study_keras_vs_pytorch_evaluation.md) | Empirische Dekonstruktion der Architekturunterschiede |
 | [Protokoll Post-Refactor V4.2.5 & DGP V5.0](2026_10_17_Post_Refactor_Benchmark_V425_and_DGP_V5.md) | Direkte Fortsetzung: Numerische Bugfixes, V4.2.5 Gesamtvergleich & V5.0 Rollout |

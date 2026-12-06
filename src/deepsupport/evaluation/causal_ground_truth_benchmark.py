@@ -32,7 +32,10 @@ import json
 import os
 import sys
 import time
+import warnings
 from datetime import date
+
+warnings.filterwarnings("ignore", message=".*sklearn.utils.parallel.delayed.*", category=UserWarning)
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 

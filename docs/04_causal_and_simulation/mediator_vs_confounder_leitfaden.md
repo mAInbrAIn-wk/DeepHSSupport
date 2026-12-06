@@ -229,5 +229,5 @@ Tiefgehende Sequenzmodelle nutzen Selbstaufmerksamkeits-Mechanismen (Causal Atte
 | **Kausale Mediationsanalyse V4.2** | [kausale_mediationsanalyse_v42.md](kausale_mediationsanalyse_v42.md) | Detaillierte Ergebnisberichte der 4 Prüfstufen |
 | **Master-Analyseplan** | [../01_master_plans/analyseplan_mediation_confounding.md](../01_master_plans/analyseplan_mediation_confounding.md) | Ursprüngliches Design des 4-Stufen-Prüfplans |
 | **Kausale Vergleichsanalyse** | [04_Kausale_Vergleichsanalyse.md](04_Kausale_Vergleichsanalyse.md) | Dokumentation der 8 Parallelwelten (A bis H) |
-| **Sensitivitätsanalyse V4.1** | [sensitivitaetsanalyse_v41_nachtlauf.md](sensitivitaetsanalyse_v41_nachtlauf.md) | Parameter-Grid S01–S15 über alle Universen |
+| **Sensitivitätsanalyse V4.1** | [sensitivitaetsanalyse_v41_nachtlauf.md](../06_misc/sensitivitaetsanalyse_v41_nachtlauf.md) | Parameter-Grid S01–S15 über alle Universen |
 | **Survival-Grundlagen** | [grundlagen_survival_analyse_und_zensierung.md](grundlagen_survival_analyse_und_zensierung.md) | Methodische Grundlagen zur Zensierung und Hazard-Raten |

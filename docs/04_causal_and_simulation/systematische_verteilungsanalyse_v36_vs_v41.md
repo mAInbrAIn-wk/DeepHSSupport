@@ -122,7 +122,7 @@ Aus diesen Befunden ergibt sich die vollständige Erklärung für die Diskrepanz
 | Dokument | Pfad | Relevanz für diese Analyse |
 |:---|:---|:---|
 | **Historische Rekalibrierung** | [vergleich_kontrafaktische_effekte.md](../03_evaluations_and_benchmarks/vergleich_kontrafaktische_effekte.md) | Dokumentiert die ursprüngliche $\kappa$-Anpassung von HZB und Alter am 28.08.2026. |
-| **Erste V3 vs V4 Analyse** | [analyse_v3_vs_v4.md](../../analyse_v3_vs_v4.md) | Ursprüngliche Entdeckung des HZB-Varianzkollapses vor der ersten $\kappa$-Korrektur. |
+| **Erste V3 vs V4 Analyse** | [versionsvergleich_v36_v41.md](../03_evaluations_and_benchmarks/versionsvergleich_v36_v41.md) | Ursprüngliche Entdeckung des HZB-Varianzkollapses vor der ersten $\kappa$-Korrektur. |
 | **Versionsvergleich V3.6 vs V4.1** | [versionsvergleich_v36_v41.md](../03_evaluations_and_benchmarks/versionsvergleich_v36_v41.md) | Synopse der methodischen Änderungen zwischen den Generatorversionen. |
 | **Datenprovenienz-Engine** | [datenprovenienz_und_generator_zuordnung_v36_v41.md](datenprovenienz_und_generator_zuordnung_v36_v41.md) | Zuordnung der Datensätze zu Simulationsversionen und Konfigurationen. |
 | **Hypothesen-Falsifikations-Skill** | [.agent/skills/hypothesis-falsifier/SKILL.md](../../.agent/skills/hypothesis-falsifier/SKILL.md) | Protokoll zur methodischen Überprüfung von Simulationshypothesen. |

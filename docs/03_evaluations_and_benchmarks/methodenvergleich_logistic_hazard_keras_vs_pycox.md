@@ -79,7 +79,7 @@ Der entscheidende Unterschied liegt in der Methode, mit der die Vorhersagewerte 
    ```
 
 2. **In PyTorch (auf dem LXC):**
-   In [`src/run_torch_lxc.py`](../../src/run_torch_lxc.py) wurde aufgerufen:
+   In [`src/deepsupport/runners/run_torch_lxc.py`](../../src/deepsupport/runners/run_torch_lxc.py) wurde aufgerufen:
    ```python
    risk_lh = lh_model.predict_risk(X_test_t, step_test).cpu().numpy()
    ev_lh.evaluate_and_log(e_test, risk_lh, ...)  # -> 0.7669

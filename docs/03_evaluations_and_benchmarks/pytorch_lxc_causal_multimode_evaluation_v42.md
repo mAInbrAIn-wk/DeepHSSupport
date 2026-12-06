@@ -1,11 +1,14 @@
 ---
 created: 2026-09-12
-last_updated: 2026-09-12
-status: abgeschlossen
-tags: [causal-inference, dml, msm, g-computation, ground-truth-benchmark, lxc-run, v42, multimode-analysis, omitted-variable-bias]
+last_updated: 2026-12-06
+status: archiv
+tags: [causal-inference, dml, msm, g-computation, ground-truth-benchmark, lxc-run, v42, multimode-analysis, archiv]
 ---
 
-# PyTorch Causal Suite: Multi-Mode Benchmark-Report & DGP-Interaktionsanalyse (V4.2)
+# PyTorch Causal Suite: Multi-Mode Benchmark-Report & DGP-Interaktionsanalyse (Archivstand V4.2)
+
+> [!NOTE]
+> **Historisches Archivdokument (Stand DGP V4.1 / V4.2):** Dieser Bericht dokumentiert historische Läufe vor der einheitlichen Treatment-Skalierungsbereinigung, der multivariaten Robinson-Orthogonalisierung mit Liang-Zeger-Cluster-Inferenz und dem Wechsel auf **DGP V5.0**. Die aktuelle kausale und prädiktive Referenzsynopse befindet sich in [`master_synopse_v5_gesamt.md`](master_synopse_v5_gesamt.md).
 
 ## 1. Executive Summary & Problemstellung
 

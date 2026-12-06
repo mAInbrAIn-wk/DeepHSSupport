@@ -1,19 +1,19 @@
 ---
 created: 2026-09-04
-last_updated: 2026-10-17
-status: abgeschlossen
-tags: [evaluation, v4.2, v4.2.5, synopse, gesamtsynthese, causal-benchmark, policy-targeting]
+last_updated: 2026-12-06
+status: archiv
+tags: [evaluation, v4.2, v4.2.5, synopse, gesamtsynthese, causal-benchmark, policy-targeting, archiv]
 ---
 
-# Master-Synopse & Gesamtsynthese: V4.2 Sensitivity Grid & Methoden-Benchmark (S01–S15)
+# Master-Synopse & Gesamtsynthese: V4.2 Sensitivity Grid & Methoden-Benchmark (Archivstand S01–S15)
 
-**Umfang des Sensitivitätsgitters:** 15 Simulationswelten × 8 Universen (A–H) × 15 Fast-Grid-Modelle = **225 trainierte neuronale Netze** (ergänzt durch die **Heavy Deep Suite**, das **PyTorch/PyCox-Portfolio**, den **V4.2.5 Post-Refactor Gesamt-Benchmark** und den **Kausalen Ground-Truth Benchmark**).  
+**Umfang des historischen V4-Sensitivitätsgitters:** 15 Simulationswelten (`universe_A`) × 15 Fast-Grid-Konfigurationen = **225 trainierte neuronale Netze** (ergänzt durch die **Heavy Deep Suite**, das **PyTorch/PyCox-Portfolio** und den **V4.2.5-Zwischenstand**).  
 **Kohortengröße:** $N = 50.000$ Studierende je Universum (Seed 99999).  
-**Datum:** 2026-10-17 | **Status:** Abgeschlossen (V4.1/V4.2.5 Datenbasis)
+**Datum:** 2026-10-17 | **Status:** Archiviert (abgelöst durch **DGP V5.0** in [`master_synopse_v5_gesamt.md`](master_synopse_v5_gesamt.md))
 
 > [!NOTE]
-> **Epistemische Einordnung (Überprüfung der Reasoning-Kette vs. Empirie):**  
-> Sämtliche Kennzahlen in dieser Synopse entstammen einem **synthetischen Datengenerator (DGP)**. Sie stellen daher **keine empirischen Beweise** über reale Hochschulen dar, sondern dienen dem **kontrollierten Methodenvergleich** und der **Überprüfung der methodischen Reasoning-Kette**: Wenn im Simulator bekannte Kausalmechanismen, Schwellenwerte und Selektionsverzerrungen (*Confounding by Indication*) einprogrammiert sind, welche Modellarchitekturen und kausalen Schätzer sind dann in der Lage, diese Struktur aus reinen Beobachtungsdaten (Welt A) verzerrungsfrei zu rekonstruieren?
+> **Archivhinweis & Epistemische Einordnung:**  
+> Dieses Dokument konserviert den historischen Projektstand auf **DGP V4.1/V4.2**. Die aktuelle, vollständig `@prov`-verifizierte Gesamtsynopse auf **DGP V5.0** (16 Szenarien × 10 Parallelwelten, $R=50$ Multi-Seed-Studie, Tabular-GBDT/XGBoost- vs. DL- sowie Keras-3- vs. PyTorch-2.x-Parität) ist **[`master_synopse_v5_gesamt.md`](master_synopse_v5_gesamt.md)**. Sämtliche Kennzahlen entstammen einem **synthetischen Datengenerator (DGP)** und dienen ausschließlich dem kontrollierten Methodenvergleich, nicht als empirischer Beleg über reale Hochschulen.
 
 ---
 

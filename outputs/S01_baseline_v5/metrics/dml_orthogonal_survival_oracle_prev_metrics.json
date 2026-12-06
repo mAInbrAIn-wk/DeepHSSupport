@@ -2,77 +2,140 @@
     "model_name": "dml_orthogonal_survival",
     "mode": "oracle",
     "temporal_type": "prev",
-    "estimand_type": "HR",
+    "estimand_type": "RR_STEP",
     "se_scale": "natural",
-    "hr_fachlich": 0.8352473364766122,
-    "hr_ueberfachlich": 0.9328178209959083,
-    "hr_psychosozial": 0.9321488141774591,
-    "risk_reduction_pct_hr_fachlich": 16.475266352338778,
-    "risk_reduction_pct_hr_ueberfachlich": 6.718217900409174,
-    "risk_reduction_pct_hr_psychosozial": 6.785118582254091,
-    "ci_lower_95_asym_hr_fachlich": 0.7729081209684475,
-    "ci_upper_95_asym_hr_fachlich": 0.9026145464963419,
-    "ci_lower_95_asym_hr_ueberfachlich": 0.8965323533828522,
-    "ci_upper_95_asym_hr_ueberfachlich": 0.9705718749404337,
-    "ci_lower_95_asym_hr_psychosozial": 0.9002556703651562,
-    "ci_upper_95_asym_hr_psychosozial": 0.965171828820589,
-    "model_type": "dml_orthogonal_survival_prev_oracle",
+    "rr_step_binary_fachlich": 0.9706654009401849,
+    "rr_step_dose_fachlich": 0.9607115764521525,
+    "rr_step_binary_ueberfachlich": 0.7427899315135695,
+    "rr_step_dose_ueberfachlich": 0.7538670864193406,
+    "rr_step_binary_psychosozial": 0.8018287236350883,
+    "rr_step_dose_psychosozial": 0.8229087534036329,
+    "risk_reduction_pct_rr_step_binary_fachlich": 2.933459905981506,
+    "risk_reduction_pct_rr_step_dose_fachlich": 3.928842354784745,
+    "risk_reduction_pct_rr_step_binary_ueberfachlich": 25.721006848643047,
+    "risk_reduction_pct_rr_step_dose_ueberfachlich": 24.613291358065936,
+    "risk_reduction_pct_rr_step_binary_psychosozial": 19.817127636491172,
+    "risk_reduction_pct_rr_step_dose_psychosozial": 17.70912465963671,
+    "ci_lower_95_asym_rr_step_binary_fachlich": 0.9206931611626819,
+    "ci_upper_95_asym_rr_step_binary_fachlich": 1.0233499718761239,
+    "ci_lower_95_asym_rr_step_dose_fachlich": 0.9188348317496591,
+    "ci_upper_95_asym_rr_step_dose_fachlich": 1.0044968924084572,
+    "ci_lower_95_asym_rr_step_binary_ueberfachlich": 0.6602887405030955,
+    "ci_upper_95_asym_rr_step_binary_ueberfachlich": 0.835599410551128,
+    "ci_lower_95_asym_rr_step_dose_ueberfachlich": 0.6765165660594114,
+    "ci_upper_95_asym_rr_step_dose_ueberfachlich": 0.8400615927215541,
+    "ci_lower_95_asym_rr_step_binary_psychosozial": 0.7326523181197121,
+    "ci_upper_95_asym_rr_step_binary_psychosozial": 0.8775367062187102,
+    "ci_lower_95_asym_rr_step_dose_psychosozial": 0.7582400789947615,
+    "ci_upper_95_asym_rr_step_dose_psychosozial": 0.8930928807220166,
+    "model_type": "dml_orthogonal_survival",
     "temporal": "prev",
-    "ROC-AUC_Panel": 0.8237387317833582,
-    "PR-AUC_Panel": 0.29421214010979835,
-    "Brier_Score": 0.03359336033463478,
+    "ROC-AUC_Panel": 0.8164633758162914,
+    "PR-AUC_Panel": 0.286931690874559,
+    "Brier_Score": 0.03348914533853531,
     "fach": {
-        "robinson": {
-            "ate": -0.006137297175230509,
-            "ate_se": 0.0012313590678651987,
-            "implied_hr": 0.8352473364766122,
-            "implied_hr_se": 0.033055216391219985
+        "estimand_steckbrief": {
+            "population": "Aktive Studierende im Semester-Risikoset R_t",
+            "intervention_binary": "1 vs. 0 Angebote im aktuellen Semester t",
+            "intervention_dose": "+1 zusätzliches Angebot im aktuellen Semester t",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Additive Risikodifferenz (ATE_step) & kontrafaktisches Schritt-Risikoverhältnis (RR_step)"
+        },
+        "robinson_binary": {
+            "ate_step": -0.001235308127395828,
+            "ate_step_pp": -0.12353081273958279,
+            "ate_step_se": 0.0011022869108087644,
+            "rr_step_cf": 0.9706654009401849,
+            "rr_step_cf_se": 0.026175772554515118,
+            "mu0_counterfactual": 0.04211095999222489
+        },
+        "robinson_dose": {
+            "ate_step": -0.0016591127470220839,
+            "ate_step_pp": -0.1659112747022084,
+            "ate_step_se": 0.0009225076667848067,
+            "rr_step_cf": 0.9607115764521525,
+            "rr_step_cf_se": 0.021845333901406964,
+            "mu0_counterfactual": 0.04222904858988637
         },
         "partial": {
-            "mean_rr": 0.9230175614356995,
-            "median_rr": 0.9230175614356995,
-            "ate": -0.0030411966145038605
+            "mean_rr": 0.9559670686721802,
+            "median_rr": 0.9559670686721802,
+            "ate": -0.001909509883262217
         },
         "isolated": {
-            "mean_rr": 0.9225252866744995,
-            "median_rr": 0.9225252866744995,
-            "ate": -0.0031649742741137743
+            "mean_rr": 0.9526381492614746,
+            "median_rr": 0.9526381492614746,
+            "ate": -0.002122214762493968
         }
     },
     "uebf": {
-        "robinson": {
-            "ate": -0.0025026423768202744,
-            "ate_se": 0.0007034096310395972,
-            "implied_hr": 0.9328178209959083,
-            "implied_hr_se": 0.018882678637347317
+        "estimand_steckbrief": {
+            "population": "Aktive Studierende im Semester-Risikoset R_t",
+            "intervention_binary": "1 vs. 0 Angebote im aktuellen Semester t",
+            "intervention_dose": "+1 zusätzliches Angebot im aktuellen Semester t",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Additive Risikodifferenz (ATE_step) & kontrafaktisches Schritt-Risikoverhältnis (RR_step)"
+        },
+        "robinson_binary": {
+            "ate_step": -0.010831362903629495,
+            "ate_step_pp": -1.0831362903629496,
+            "ate_step_se": 0.0018789470387011729,
+            "rr_step_cf": 0.7427899315135695,
+            "rr_step_cf_se": 0.04461895523274915,
+            "mu0_counterfactual": 0.04211095999222489
+        },
+        "robinson_dose": {
+            "ate_step": -0.010393958767167965,
+            "ate_step_pp": -1.0393958767167966,
+            "ate_step_se": 0.0017583874612087185,
+            "rr_step_cf": 0.7538670864193406,
+            "rr_step_cf_se": 0.041639286697779,
+            "mu0_counterfactual": 0.04222904858988637
         },
         "partial": {
-            "mean_rr": 0.9307432770729065,
-            "median_rr": 0.9307432770729065,
-            "ate": -0.0027636417653411627
+            "mean_rr": 0.8876373171806335,
+            "median_rr": 0.8876373171806335,
+            "ate": -0.00489155063405633
         },
         "isolated": {
-            "mean_rr": 0.9294602274894714,
-            "median_rr": 0.9294602274894714,
-            "ate": -0.0028816626872867346
+            "mean_rr": 0.8795384764671326,
+            "median_rr": 0.8795384764671326,
+            "ate": -0.005397852975875139
         }
     },
     "psych": {
-        "robinson": {
-            "ate": -0.0025275639384464703,
-            "ate_se": 0.0006167706936252298,
-            "implied_hr": 0.9321488141774591,
-            "implied_hr_se": 0.016556899830112517
+        "estimand_steckbrief": {
+            "population": "Aktive Studierende im Semester-Risikoset R_t",
+            "intervention_binary": "1 vs. 0 Angebote im aktuellen Semester t",
+            "intervention_dose": "+1 zusätzliches Angebot im aktuellen Semester t",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Additive Risikodifferenz (ATE_step) & kontrafaktisches Schritt-Risikoverhältnis (RR_step)"
+        },
+        "robinson_binary": {
+            "ate_step": -0.00834518269061094,
+            "ate_step_pp": -0.8345182690610939,
+            "ate_step_se": 0.001554324201523251,
+            "rr_step_cf": 0.8018287236350883,
+            "rr_step_cf_se": 0.036910205842142566,
+            "mu0_counterfactual": 0.04211095999222489
+        },
+        "robinson_dose": {
+            "ate_step": -0.007478394857361536,
+            "ate_step_pp": -0.7478394857361537,
+            "ate_step_se": 0.0014511103771169109,
+            "rr_step_cf": 0.8229087534036329,
+            "rr_step_cf_se": 0.03436284798195629,
+            "mu0_counterfactual": 0.04222904858988637
         },
         "partial": {
-            "mean_rr": 0.9169524908065796,
-            "median_rr": 0.9169524908065796,
-            "ate": -0.00328657403588295
+            "mean_rr": 0.8432937860488892,
+            "median_rr": 0.8432937860488892,
+            "ate": -0.006775167305022478
         },
         "isolated": {
-            "mean_rr": 0.9144391417503357,
-            "median_rr": 0.9144391417503357,
-            "ate": -0.0034953192807734013
+            "mean_rr": 0.839151918888092,
+            "median_rr": 0.839151918888092,
+            "ate": -0.007207605056464672
         }
     }
 }

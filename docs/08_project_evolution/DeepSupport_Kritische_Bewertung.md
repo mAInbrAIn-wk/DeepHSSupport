@@ -1,11 +1,14 @@
 ---
 created: 2026-09-04
-last_updated: 2026-09-04
-status: abgeschlossen
-tags: [review, kritik, bewertung, v4.2]
+last_updated: 2026-12-06
+status: archiv
+tags: [review, kritik, bewertung, v4.2, archiv]
 ---
 
-# DeepSupport V4.2: Kritische Bewertung
+# DeepSupport V4.2: Kritische Bewertung (Archivstand September 2026)
+
+> [!NOTE]
+> **Historisches Archivdokument (Stand V4.2, September 2026):** Diese Bewertung dokumentiert den Zwischenstand der Ära V4.2 vor den numerischen Bugfixes, der Einführung des rekalibrierten Datengenerators **DGP V5.0** (`10 Welten`, $R=50$ Multi-Seed-Validierung) und der maschinenprüfbaren Zahlen-Provenienz (`@prov`). Die aktuelle Referenzsynopse befindet sich unter [`master_synopse_v5_gesamt.md`](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md).
 
 **Reviewer:** Antigravity / Claude Sonnet 4.6 (Thinking Mode)  
 **Stand:** September 2026  

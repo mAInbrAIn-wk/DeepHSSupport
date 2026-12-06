@@ -153,7 +153,7 @@ Dadurch ist jeder Datenordner in sich abgeschlossen und ohne externe Annahmen bi
 | Dokument | Pfad | Relevanz für diesen Bericht |
 | :--- | :--- | :--- |
 | **Master-Synopse V4 Gesamt** | [master_synopse_v4_gesamt.md](../03_evaluations_and_benchmarks/master_synopse_v4_gesamt.md) | Gesamtevaluation aller Modelle über V4.1-Szenarien |
-| **Sensitivitätsanalyse V4.1 Nachtlauf** | [sensitivitaetsanalyse_v41_nachtlauf.md](../04_causal_and_simulation/sensitivitaetsanalyse_v41_nachtlauf.md) | Detaillierte Auswertung der 15 V4.1-Szenarien |
+| **Sensitivitätsanalyse V4.1 Nachtlauf** | [sensitivitaetsanalyse_v41_nachtlauf.md](../06_misc/sensitivitaetsanalyse_v41_nachtlauf.md) | Detaillierte Auswertung der 15 V4.1-Szenarien |
 | **Support-Effekte Analyse** | [support_effects_analysis.md](../04_causal_and_simulation/support_effects_analysis.md) | Historische Analyse der Universen A bis E |
 | **Diagnose Gridsearch V4** | [diagnose_gridsearch_v4.md](../06_misc/diagnose_gridsearch_v4.md) | Ursprüngliche Diagnose der Multiplikator-Inversion (S02/S03) |
 | **Historisches Gesamtprotokoll** | [00_Historisches_Gesamtprotokoll.md](../07_conversation_logs/00_Historisches_Gesamtprotokoll.md) | Chronologische Entwicklung und User-Prompts zu den 1.064 Fällen |

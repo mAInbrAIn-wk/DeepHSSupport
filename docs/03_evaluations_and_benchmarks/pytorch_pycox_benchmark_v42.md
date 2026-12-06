@@ -116,14 +116,14 @@ src/deepsupport/models/torch/
 ```
 
 ### CLI Runners:
-- [`src/run_torch_experiments.py`](../../src/run_torch_experiments.py): Vollständiger CLI-Runner für automatisiertes Benchmarking aller 5 Survival-Modelle und 2 Transformer auf beliebig wählbaren Universen (`--data_dir`), getrennten Feature-Modi (`--mode_surv standard`, `--mode_reg gradeblind`) und Epochenzahlen.
-- [`src/run_torch_lxc.py`](../../src/run_torch_lxc.py): Turnkey Headless Batch-Runner für LXC-Container und Linux-Server mit automatischer CPU-Core-Allokation (`torch.set_num_threads`), Parameter-Sweeps über Szenarien (`S01`, `S02`, `S03`, `S09`, `S10`) und Universen sowie flags `--include_ar` und `--include_seq` für die vollständige Modellsuite.
+- [`legacy_projects/legacy_code/src_root_v3_v4_archive/run_torch_experiments.py`](../../legacy_projects/legacy_code/src_root_v3_v4_archive/run_torch_experiments.py): Vollständiger CLI-Runner für automatisiertes Benchmarking aller 5 Survival-Modelle und 2 Transformer auf beliebig wählbaren Universen (`--data_dir`), getrennten Feature-Modi (`--mode_surv standard`, `--mode_reg gradeblind`) und Epochenzahlen.
+- [`src/deepsupport/runners/run_torch_lxc.py`](../../src/deepsupport/runners/run_torch_lxc.py): Turnkey Headless Batch-Runner für LXC-Container und Linux-Server mit automatischer CPU-Core-Allokation (`torch.set_num_threads`), Parameter-Sweeps über Szenarien (`S01`, `S02`, `S03`, `S09`, `S10`) und Universen sowie flags `--include_ar` und `--include_seq` für die vollständige Modellsuite.
 
 ---
 
 ## 5. Fazit & LXC-Einsatzbereitschaft
 
-1. **Vollständige LXC-Einsatzbereitschaft**: Der runner [`src/run_torch_lxc.py`](../../src/run_torch_lxc.py) ist headless, benötigt keine GUI-Elemente und skaliert linear über CPU-Kerne.
+1. **Vollständige LXC-Einsatzbereitschaft**: Der runner [`src/deepsupport/runners/run_torch_lxc.py`](../../src/deepsupport/runners/run_torch_lxc.py) ist headless, benötigt keine GUI-Elemente und skaliert linear über CPU-Kerne.
 2. **Umfassende Suite**: Alle Keras-Modelle (Panel-Survival, Transformer-Regressoren, kausale Survival-Transformer, hybride Dual-Head Autoregressoren sowie sequentielle Semester- und Exam-Modelle) liegen nun vollständig gespiegelt in PyTorch vor.
 3. **Empfohlene LXC-Laufstrategie**:
    - **V4-Grid-Sweep (Primär)**: Ausführung auf den Kernszenarien `S01_baseline`, `S02_supp_half`, `S03_supp_double` (Wirkungsmultiplikator), `S09_zeitkosten_0h` und `S10_zeitkosten_60h` über Universum A und B. Dies liefert den direkten Vergleich gegen die kontrafaktische Ground Truth ($ARR \approx 7{,}9\,\text{pp}$).

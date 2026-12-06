@@ -1,346 +1,436 @@
 {
-  "timestamp": "2026-10-18 03:04:07",
-  "total_duration_s": 13216.75,
+  "timestamp": "2026-12-06 14:47:36",
+  "total_duration_s": 55867.22,
   "steps": [
     {
-      "step_name": "F1.1: Landmark Baseline Classifiers (4-Class & Binary | standard)",
+      "step_name": "F1.1a: Landmark Baseline Classifiers (Binary | standard)",
       "status": "PASSED",
-      "duration_s": 334.18,
-      "ram_start_mb": 568.5,
-      "ram_end_mb": 717.5,
-      "ram_delta_mb": 148.9,
+      "duration_s": 211.52,
+      "ram_start_mb": 289.6,
+      "ram_end_mb": 449.0,
+      "ram_delta_mb": 159.4,
       "error": null,
-      "timestamp": "2026-10-17 23:29:24"
+      "timestamp": "2026-12-05 20:07:58"
     },
     {
-      "step_name": "F1.2: Landmark Baseline Classifiers (4-Class & Binary | gradeblind)",
+      "step_name": "F1.1b: Landmark Baseline Classifiers (4-Class Multiclass | standard)",
       "status": "PASSED",
-      "duration_s": 348.32,
-      "ram_start_mb": 717.5,
-      "ram_end_mb": 797.6,
-      "ram_delta_mb": 80.1,
+      "duration_s": 232.79,
+      "ram_start_mb": 449.0,
+      "ram_end_mb": 496.4,
+      "ram_delta_mb": 47.4,
       "error": null,
-      "timestamp": "2026-10-17 23:35:12"
+      "timestamp": "2026-12-05 20:11:51"
+    },
+    {
+      "step_name": "F1.2a: Landmark Baseline Classifiers (Binary | gradeblind)",
+      "status": "PASSED",
+      "duration_s": 224.27,
+      "ram_start_mb": 496.4,
+      "ram_end_mb": 552.0,
+      "ram_delta_mb": 55.6,
+      "error": null,
+      "timestamp": "2026-12-05 20:15:36"
+    },
+    {
+      "step_name": "F1.2b: Landmark Baseline Classifiers (4-Class Multiclass | gradeblind)",
+      "status": "PASSED",
+      "duration_s": 251.02,
+      "ram_start_mb": 552.0,
+      "ram_end_mb": 666.6,
+      "ram_delta_mb": 114.6,
+      "error": null,
+      "timestamp": "2026-12-05 20:19:47"
     },
     {
       "step_name": "F1.3: Landmark Baseline Regressors (Hurdle Stage 2 | standard)",
       "status": "PASSED",
-      "duration_s": 101.34,
-      "ram_start_mb": 797.6,
-      "ram_end_mb": 864.4,
-      "ram_delta_mb": 66.8,
+      "duration_s": 100.92,
+      "ram_start_mb": 666.6,
+      "ram_end_mb": 725.9,
+      "ram_delta_mb": 59.4,
       "error": null,
-      "timestamp": "2026-10-17 23:36:54"
+      "timestamp": "2026-12-05 20:21:27"
     },
     {
       "step_name": "F1.4: Landmark Baseline Regressors (Hurdle Stage 2 | gradeblind)",
       "status": "PASSED",
-      "duration_s": 116.44,
-      "ram_start_mb": 864.4,
-      "ram_end_mb": 799.2,
-      "ram_delta_mb": -65.3,
+      "duration_s": 103.17,
+      "ram_start_mb": 725.9,
+      "ram_end_mb": 707.2,
+      "ram_delta_mb": -18.7,
       "error": null,
-      "timestamp": "2026-10-17 23:38:50"
+      "timestamp": "2026-12-05 20:23:11"
     },
     {
-      "step_name": "F1.5: Deep Survival Landmark (Logistic Hazard & Breslow DeepSurv | standard)",
+      "step_name": "F1.5: Deep Survival Landmark (Binary MLP & Breslow DeepSurv tau=16 | standard)",
       "status": "PASSED",
-      "duration_s": 190.66,
-      "ram_start_mb": 799.2,
-      "ram_end_mb": 992.6,
-      "ram_delta_mb": 193.4,
+      "duration_s": 191.77,
+      "ram_start_mb": 707.2,
+      "ram_end_mb": 855.4,
+      "ram_delta_mb": 148.3,
       "error": null,
-      "timestamp": "2026-10-17 23:42:01"
+      "timestamp": "2026-12-05 20:26:22"
+    },
+    {
+      "step_name": "F2.0: Longitudinal Semester-Panel GBDT & XGBoost Baselines [standard]",
+      "status": "PASSED",
+      "duration_s": 14.13,
+      "ram_start_mb": 855.4,
+      "ram_end_mb": 870.0,
+      "ram_delta_mb": 14.6,
+      "error": null,
+      "timestamp": "2026-12-05 20:26:37"
     },
     {
       "step_name": "F2.1: Extended Cox Counting-Process [standard]",
       "status": "PASSED",
-      "duration_s": 12.63,
-      "ram_start_mb": 992.6,
-      "ram_end_mb": 1219.5,
-      "ram_delta_mb": 227.0,
+      "duration_s": 13.72,
+      "ram_start_mb": 870.0,
+      "ram_end_mb": 1071.1,
+      "ram_delta_mb": 201.1,
       "error": null,
-      "timestamp": "2026-10-17 23:42:14"
+      "timestamp": "2026-12-05 20:26:50"
+    },
+    {
+      "step_name": "F2.0: Longitudinal Semester-Panel GBDT & XGBoost Baselines [oracle]",
+      "status": "PASSED",
+      "duration_s": 16.15,
+      "ram_start_mb": 879.3,
+      "ram_end_mb": 892.2,
+      "ram_delta_mb": 12.9,
+      "error": null,
+      "timestamp": "2026-12-05 20:27:06"
     },
     {
       "step_name": "F2.1: Extended Cox Counting-Process [oracle]",
       "status": "PASSED",
-      "duration_s": 15.0,
-      "ram_start_mb": 1033.5,
-      "ram_end_mb": 1280.0,
-      "ram_delta_mb": 246.5,
+      "duration_s": 14.93,
+      "ram_start_mb": 892.2,
+      "ram_end_mb": 1109.8,
+      "ram_delta_mb": 217.6,
       "error": null,
-      "timestamp": "2026-10-17 23:42:29"
+      "timestamp": "2026-12-05 20:27:21"
+    },
+    {
+      "step_name": "F2.0: Longitudinal Semester-Panel GBDT & XGBoost Baselines [gradeblind]",
+      "status": "PASSED",
+      "duration_s": 14.48,
+      "ram_start_mb": 897.2,
+      "ram_end_mb": 840.8,
+      "ram_delta_mb": -56.4,
+      "error": null,
+      "timestamp": "2026-12-05 20:27:36"
     },
     {
       "step_name": "F2.1: Extended Cox Counting-Process [gradeblind]",
       "status": "PASSED",
-      "duration_s": 12.61,
-      "ram_start_mb": 1075.4,
-      "ram_end_mb": 1260.9,
-      "ram_delta_mb": 185.6,
+      "duration_s": 13.14,
+      "ram_start_mb": 840.8,
+      "ram_end_mb": 1091.4,
+      "ram_delta_mb": 250.6,
       "error": null,
-      "timestamp": "2026-10-17 23:42:41"
+      "timestamp": "2026-12-05 20:27:49"
     },
     {
       "step_name": "F2.2: Keras Extended DeepSurv & Logistic Hazard [standard]",
       "status": "PASSED",
-      "duration_s": 786.94,
-      "ram_start_mb": 1079.5,
-      "ram_end_mb": 995.9,
-      "ram_delta_mb": -83.6,
+      "duration_s": 724.73,
+      "ram_start_mb": 903.1,
+      "ram_end_mb": 877.4,
+      "ram_delta_mb": -25.7,
       "error": null,
-      "timestamp": "2026-10-17 23:55:48"
+      "timestamp": "2026-12-05 20:39:54"
     },
     {
       "step_name": "F2.2: Keras Extended DeepSurv & Logistic Hazard [oracle]",
       "status": "PASSED",
-      "duration_s": 430.51,
-      "ram_start_mb": 995.9,
-      "ram_end_mb": 1099.2,
-      "ram_delta_mb": 103.3,
+      "duration_s": 569.93,
+      "ram_start_mb": 877.4,
+      "ram_end_mb": 909.2,
+      "ram_delta_mb": 31.8,
       "error": null,
-      "timestamp": "2026-10-18 00:02:59"
+      "timestamp": "2026-12-05 20:49:24"
     },
     {
       "step_name": "F2.3: Keras Dynamic DeepHit 3-State Softmax Competing Risks [standard]",
       "status": "PASSED",
-      "duration_s": 96.65,
-      "ram_start_mb": 1099.2,
-      "ram_end_mb": 1062.9,
-      "ram_delta_mb": -36.2,
+      "duration_s": 218.01,
+      "ram_start_mb": 909.2,
+      "ram_end_mb": 950.2,
+      "ram_delta_mb": 41.0,
       "error": null,
-      "timestamp": "2026-10-18 00:04:35"
+      "timestamp": "2026-12-05 20:53:02"
     },
     {
       "step_name": "F2.4: PyTorch Panel Survival Suite (LH, DeepHit, CoxPH, CoxTime, DeepHit-CR) [standard]",
       "status": "PASSED",
-      "duration_s": 514.83,
-      "ram_start_mb": 1062.9,
-      "ram_end_mb": 1301.5,
-      "ram_delta_mb": 238.5,
+      "duration_s": 617.32,
+      "ram_start_mb": 950.2,
+      "ram_end_mb": 1213.6,
+      "ram_delta_mb": 263.3,
       "error": null,
-      "timestamp": "2026-10-18 00:13:10"
+      "timestamp": "2026-12-05 21:03:19"
     },
     {
       "step_name": "F2.4: PyTorch Panel Survival Suite (LH, DeepHit, CoxPH, CoxTime, DeepHit-CR) [oracle]",
       "status": "PASSED",
-      "duration_s": 518.28,
-      "ram_start_mb": 1301.6,
-      "ram_end_mb": 1326.4,
-      "ram_delta_mb": 24.8,
+      "duration_s": 601.32,
+      "ram_start_mb": 1213.7,
+      "ram_end_mb": 1251.5,
+      "ram_delta_mb": 37.8,
       "error": null,
-      "timestamp": "2026-10-18 00:21:48"
+      "timestamp": "2026-12-05 21:13:20"
+    },
+    {
+      "step_name": "F3.0: Longitudinal Exam-Panel GBDT & XGBoost Baselines [standard]",
+      "status": "PASSED",
+      "duration_s": 27.01,
+      "ram_start_mb": 1251.5,
+      "ram_end_mb": 1250.0,
+      "ram_delta_mb": -1.5,
+      "error": null,
+      "timestamp": "2026-12-05 21:13:47"
+    },
+    {
+      "step_name": "F3.0: Longitudinal Exam-Panel GBDT & XGBoost Baselines [gradeblind]",
+      "status": "PASSED",
+      "duration_s": 27.06,
+      "ram_start_mb": 1250.0,
+      "ram_end_mb": 1263.8,
+      "ram_delta_mb": 13.8,
+      "error": null,
+      "timestamp": "2026-12-05 21:14:14"
     },
     {
       "step_name": "F3.1: Keras Semester Survival GRU [standard]",
       "status": "PASSED",
-      "duration_s": 92.26,
-      "ram_start_mb": 1326.4,
-      "ram_end_mb": 1424.6,
-      "ram_delta_mb": 98.2,
+      "duration_s": 144.19,
+      "ram_start_mb": 1263.8,
+      "ram_end_mb": 1321.2,
+      "ram_delta_mb": 57.4,
       "error": null,
-      "timestamp": "2026-10-18 00:23:21"
+      "timestamp": "2026-12-05 21:16:39"
     },
     {
       "step_name": "F3.1: Keras Semester Survival GRU [oracle]",
       "status": "PASSED",
-      "duration_s": 90.21,
-      "ram_start_mb": 1424.6,
-      "ram_end_mb": 1476.5,
-      "ram_delta_mb": 51.8,
+      "duration_s": 143.75,
+      "ram_start_mb": 1321.2,
+      "ram_end_mb": 1416.2,
+      "ram_delta_mb": 95.1,
       "error": null,
-      "timestamp": "2026-10-18 00:24:51"
+      "timestamp": "2026-12-05 21:19:02"
     },
     {
       "step_name": "F3.2: Keras Semester Causal Transformer Survival [standard]",
       "status": "PASSED",
-      "duration_s": 61.46,
-      "ram_start_mb": 1476.5,
-      "ram_end_mb": 1536.5,
-      "ram_delta_mb": 60.0,
+      "duration_s": 117.77,
+      "ram_start_mb": 1416.2,
+      "ram_end_mb": 1475.2,
+      "ram_delta_mb": 59.0,
       "error": null,
-      "timestamp": "2026-10-18 00:25:52"
+      "timestamp": "2026-12-05 21:21:00"
     },
     {
       "step_name": "F3.3: Keras Exam Survival GRU [standard]",
       "status": "PASSED",
-      "duration_s": 156.74,
-      "ram_start_mb": 1536.5,
-      "ram_end_mb": 1715.4,
-      "ram_delta_mb": 178.9,
+      "duration_s": 229.9,
+      "ram_start_mb": 1475.2,
+      "ram_end_mb": 1548.6,
+      "ram_delta_mb": 73.4,
       "error": null,
-      "timestamp": "2026-10-18 00:28:29"
+      "timestamp": "2026-12-05 21:24:50"
     },
     {
       "step_name": "F3.4: Keras Exam Causal Transformer Survival [standard]",
       "status": "PASSED",
-      "duration_s": 417.76,
-      "ram_start_mb": 1715.4,
-      "ram_end_mb": 1863.8,
-      "ram_delta_mb": 148.4,
+      "duration_s": 559.54,
+      "ram_start_mb": 1548.6,
+      "ram_end_mb": 1839.9,
+      "ram_delta_mb": 291.3,
       "error": null,
-      "timestamp": "2026-10-18 00:35:27"
+      "timestamp": "2026-12-05 21:34:10"
     },
     {
       "step_name": "F3.5: Keras Modern Deep Transformer Suite (Sem-Reg, Exam-Reg, Exam-Surv | gradeblind)",
       "status": "PASSED",
-      "duration_s": 892.93,
-      "ram_start_mb": 1863.8,
-      "ram_end_mb": 2257.2,
-      "ram_delta_mb": 393.4,
+      "duration_s": 1083.64,
+      "ram_start_mb": 1839.9,
+      "ram_end_mb": 2122.0,
+      "ram_delta_mb": 282.1,
       "error": null,
-      "timestamp": "2026-10-18 00:50:20"
+      "timestamp": "2026-12-05 21:52:13"
     },
     {
       "step_name": "F3.6: PyTorch Sequence Survival & Transformer Suite (Sem-GRU, Sem-Trans, Exam-GRU, Dyn-DeepHit, Exam-Reg, Exam-Surv)",
       "status": "PASSED",
-      "duration_s": 751.77,
-      "ram_start_mb": 2257.2,
-      "ram_end_mb": 2200.3,
-      "ram_delta_mb": -56.9,
+      "duration_s": 1077.24,
+      "ram_start_mb": 2122.0,
+      "ram_end_mb": 2198.9,
+      "ram_delta_mb": 76.8,
       "error": null,
-      "timestamp": "2026-10-18 01:02:52"
+      "timestamp": "2026-12-05 22:10:10"
+    },
+    {
+      "step_name": "F4.0: Next-Exam Tabular History GBDT & XGBoost Baselines (1/K_i weighted | standard)",
+      "status": "PASSED",
+      "duration_s": 3735.93,
+      "ram_start_mb": 574.6,
+      "ram_end_mb": 833.8,
+      "ram_delta_mb": 259.1,
+      "error": null,
+      "timestamp": "2026-12-06 12:56:54"
     },
     {
       "step_name": "F3.7: PyTorch Dynamic DeepHit (Causal Step-Hazard Fix | standard)",
       "status": "PASSED",
-      "duration_s": 37.29,
-      "ram_start_mb": 2200.3,
-      "ram_end_mb": 2229.4,
-      "ram_delta_mb": 29.1,
+      "duration_s": 97.63,
+      "ram_start_mb": 2198.9,
+      "ram_end_mb": 2189.9,
+      "ram_delta_mb": -9.0,
       "error": null,
-      "timestamp": "2026-10-18 01:03:29"
+      "timestamp": "2026-12-05 22:11:48"
     },
     {
       "step_name": "F4.1: Keras Autoregressive Next-Exam Dual-Head GRU (1/K_i weighted | standard)",
       "status": "PASSED",
-      "duration_s": 453.38,
-      "ram_start_mb": 2213.3,
-      "ram_end_mb": 2407.3,
-      "ram_delta_mb": 193.9,
+      "duration_s": 5048.45,
+      "ram_start_mb": 2186.3,
+      "ram_end_mb": 2285.3,
+      "ram_delta_mb": 99.1,
       "error": null,
-      "timestamp": "2026-10-18 01:11:02"
+      "timestamp": "2026-12-05 23:35:57"
     },
     {
       "step_name": "F4.2: Evaluation Autoregressive Next-Exam Fail PR-AUC",
       "status": "PASSED",
-      "duration_s": 52.48,
-      "ram_start_mb": 2407.3,
-      "ram_end_mb": 2463.4,
-      "ram_delta_mb": 56.1,
+      "duration_s": 62.69,
+      "ram_start_mb": 2285.3,
+      "ram_end_mb": 2456.0,
+      "ram_delta_mb": 170.7,
       "error": null,
-      "timestamp": "2026-10-18 01:11:55"
+      "timestamp": "2026-12-05 23:36:59"
     },
     {
       "step_name": "F4.3: Keras Autoregressive Next-Exam Deep Transformer (Sin/Cos PE, 1/K_i weighted | standard)",
       "status": "PASSED",
-      "duration_s": 2063.42,
-      "ram_start_mb": 2463.4,
-      "ram_end_mb": 2480.9,
-      "ram_delta_mb": 17.5,
+      "duration_s": 8011.25,
+      "ram_start_mb": 2456.0,
+      "ram_end_mb": 2478.7,
+      "ram_delta_mb": 22.7,
       "error": null,
-      "timestamp": "2026-10-18 01:46:18"
-    },
-    {
-      "step_name": "F5.1: Landmark Representation Learning (Headless Transformer -> XGBoost 4-Class & Hurdle Reg)",
-      "status": "PASSED",
-      "duration_s": 40.45,
-      "ram_start_mb": 2480.9,
-      "ram_end_mb": 2524.1,
-      "ram_delta_mb": 43.2,
-      "error": null,
-      "timestamp": "2026-10-18 01:46:59"
+      "timestamp": "2026-12-06 01:50:31"
     },
     {
       "step_name": "F4.4: PyTorch Autoregressive Next-Exam Dual-Head GRU (1/K_i weighted | standard)",
       "status": "PASSED",
-      "duration_s": 370.49,
-      "ram_start_mb": 2524.1,
-      "ram_end_mb": 2556.7,
-      "ram_delta_mb": 32.6,
+      "duration_s": 4686.05,
+      "ram_start_mb": 2562.6,
+      "ram_end_mb": 2755.5,
+      "ram_delta_mb": 192.9,
       "error": null,
-      "timestamp": "2026-10-18 01:53:09"
+      "timestamp": "2026-12-06 04:08:06"
     },
     {
       "step_name": "F4.5: PyTorch Autoregressive Next-Exam Dual-Head Transformer (1/K_i weighted | standard)",
       "status": "PASSED",
-      "duration_s": 1837.71,
-      "ram_start_mb": 2548.7,
-      "ram_end_mb": 2764.1,
-      "ram_delta_mb": 215.4,
+      "duration_s": 6134.94,
+      "ram_start_mb": 2725.0,
+      "ram_end_mb": 2839.9,
+      "ram_delta_mb": 114.9,
       "error": null,
-      "timestamp": "2026-10-18 02:23:47"
+      "timestamp": "2026-12-06 05:50:21"
+    },
+    {
+      "step_name": "F4.6: 2^4 Factorial Architecture Ablation R0-R8 (Keras 3 vs. PyTorch 2.x)",
+      "status": "PASSED",
+      "duration_s": 13869.22,
+      "ram_start_mb": 2831.9,
+      "ram_end_mb": 3553.2,
+      "ram_delta_mb": 721.3,
+      "error": null,
+      "timestamp": "2026-12-06 09:41:31"
     },
     {
       "step_name": "F6.1: Keras Orthogonal DML Survival (5-Fold GroupKFold + Multivariate Robinson) [standard]",
       "status": "PASSED",
-      "duration_s": 39.54,
-      "ram_start_mb": 2749.1,
-      "ram_end_mb": 2718.8,
-      "ram_delta_mb": -30.3,
+      "duration_s": 69.82,
+      "ram_start_mb": 3553.2,
+      "ram_end_mb": 3577.9,
+      "ram_delta_mb": 24.8,
       "error": null,
-      "timestamp": "2026-10-18 02:24:26"
-    },
-    {
-      "step_name": "F6.2: Keras Deep Transformer-DML (64-D Causal Embedding + 5-Fold GroupKFold) [standard]",
-      "status": "PASSED",
-      "duration_s": 196.94,
-      "ram_start_mb": 2718.8,
-      "ram_end_mb": 2773.0,
-      "ram_delta_mb": 54.2,
-      "error": null,
-      "timestamp": "2026-10-18 02:27:43"
+      "timestamp": "2026-12-06 09:42:41"
     },
     {
       "step_name": "F6.3: PyTorch Causal Suite (DML, MSM cloglog/logit, G-Computation) [standard]",
       "status": "PASSED",
-      "duration_s": 934.92,
-      "ram_start_mb": 2773.0,
-      "ram_end_mb": 2745.4,
-      "ram_delta_mb": -27.6,
+      "duration_s": 1298.68,
+      "ram_start_mb": 3429.7,
+      "ram_end_mb": 2548.1,
+      "ram_delta_mb": -881.6,
       "error": null,
-      "timestamp": "2026-10-18 02:43:18"
+      "timestamp": "2026-12-06 10:44:48"
     },
     {
       "step_name": "F6.1: Keras Orthogonal DML Survival (5-Fold GroupKFold + Multivariate Robinson) [oracle]",
       "status": "PASSED",
-      "duration_s": 39.53,
-      "ram_start_mb": 2745.4,
-      "ram_end_mb": 2770.7,
-      "ram_delta_mb": 25.3,
+      "duration_s": 65.76,
+      "ram_start_mb": 2548.1,
+      "ram_end_mb": 2554.5,
+      "ram_delta_mb": 6.4,
       "error": null,
-      "timestamp": "2026-10-18 02:43:58"
-    },
-    {
-      "step_name": "F6.2: Keras Deep Transformer-DML (64-D Causal Embedding + 5-Fold GroupKFold) [oracle]",
-      "status": "PASSED",
-      "duration_s": 193.01,
-      "ram_start_mb": 2770.7,
-      "ram_end_mb": 2827.4,
-      "ram_delta_mb": 56.7,
-      "error": null,
-      "timestamp": "2026-10-18 02:47:11"
+      "timestamp": "2026-12-06 10:45:54"
     },
     {
       "step_name": "F6.3: PyTorch Causal Suite (DML, MSM cloglog/logit, G-Computation) [oracle]",
       "status": "PASSED",
-      "duration_s": 944.57,
-      "ram_start_mb": 2827.4,
-      "ram_end_mb": 2764.0,
-      "ram_delta_mb": -63.4,
+      "duration_s": 1333.44,
+      "ram_start_mb": 3095.4,
+      "ram_end_mb": 3078.1,
+      "ram_delta_mb": -17.3,
       "error": null,
-      "timestamp": "2026-10-18 03:02:55"
+      "timestamp": "2026-12-06 11:45:19"
     },
     {
       "step_name": "F6.4: Unified Ground-Truth Benchmark & KI-Policy-Targeting Uplift Showcase",
       "status": "PASSED",
-      "duration_s": 71.5,
-      "ram_start_mb": 2764.0,
-      "ram_end_mb": 2777.2,
-      "ram_delta_mb": 13.2,
+      "duration_s": 320.17,
+      "ram_start_mb": 3078.1,
+      "ram_end_mb": 3136.4,
+      "ram_delta_mb": 58.2,
       "error": null,
-      "timestamp": "2026-10-18 03:04:07"
+      "timestamp": "2026-12-06 11:50:40"
+    },
+    {
+      "step_name": "F5.1: Landmark Representation Learning (5-Fold OOF S1-S2 Transformer -> 3-Way Tabular vs. Embedding vs. Hybrid)",
+      "status": "PASSED",
+      "duration_s": 1784.53,
+      "ram_start_mb": 572.3,
+      "ram_end_mb": 1092.3,
+      "ram_delta_mb": 520.0,
+      "error": null,
+      "timestamp": "2026-12-06 13:47:01"
+    },
+    {
+      "step_name": "F6.2: Keras Deep Transformer-DML (64-D Causal Embedding + 5-Fold GroupKFold) [standard]",
+      "status": "PASSED",
+      "duration_s": 831.47,
+      "ram_start_mb": 573.9,
+      "ram_end_mb": 1362.5,
+      "ram_delta_mb": 788.6,
+      "error": null,
+      "timestamp": "2026-12-06 14:31:22"
+    },
+    {
+      "step_name": "F6.2: Keras Deep Transformer-DML (64-D Causal Embedding + 5-Fold GroupKFold) [oracle]",
+      "status": "PASSED",
+      "duration_s": 973.77,
+      "ram_start_mb": 1362.7,
+      "ram_end_mb": 1712.8,
+      "ram_delta_mb": 350.1,
+      "error": null,
+      "timestamp": "2026-12-06 14:47:36"
     }
   ]
 }

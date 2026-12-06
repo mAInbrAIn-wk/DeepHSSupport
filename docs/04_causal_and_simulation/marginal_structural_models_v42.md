@@ -150,4 +150,4 @@ Die Ergebnisse des Marginal Structural Models klären die offenen Kernfragen des
 | **Methodischer Leitfaden** | [mediator_vs_confounder_leitfaden.md](mediator_vs_confounder_leitfaden.md) | Grundlagen zu Confounder vs. Mediator und Notenwirkungen |
 | **Master-Analyseplan** | [../01_master_plans/analyseplan_mediation_confounding.md](../01_master_plans/analyseplan_mediation_confounding.md) | Ursprünglicher Analyseplan für Confounding-Kontrolle |
 | **Kausale Vergleichsanalyse** | [04_Kausale_Vergleichsanalyse.md](04_Kausale_Vergleichsanalyse.md) | Dokumentation der 8 Parallelwelten (A bis H) |
-| **Sensitivitätsanalyse V4.1** | [sensitivitaetsanalyse_v41_nachtlauf.md](sensitivitaetsanalyse_v41_nachtlauf.md) | Sensitivitätsgrid S01–S15 über alle Universen |
+| **Sensitivitätsanalyse V4.1** | [sensitivitaetsanalyse_v41_nachtlauf.md](../06_misc/sensitivitaetsanalyse_v41_nachtlauf.md) | Sensitivitätsgrid S01–S15 über alle Universen |

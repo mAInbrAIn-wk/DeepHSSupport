@@ -21,8 +21,8 @@ tags: [todo, roadmap, tasks, v5-roadmap, deep-transformer, pytorch, unit-tests]
 ## 🔬 Kausalinferenz & Modell-Vergleiche
 
 - [x] **PyTorch / PyCox Fork & LXC Benchmark:** Aufbau der parallelen PyTorch-Suite und vollständiger LXC-Lauf über 6 Szenarien ([`pytorch_lxc_benchmark_evaluation_v42.md`](../03_evaluations_and_benchmarks/pytorch_lxc_benchmark_evaluation_v42.md)).
-- [x] **LXC Causal 6-Szenarien-Basislauf & Multi-Mode Nachtlauf:** Vollständige Ausführung über 6 Szenarien (S01, S02, S03, S07, S08, S11) und 4 Informationsmodi (`inside_view`, `realistic`, `gradeblind_oracle`, `blind`) ([`pytorch_lxc_causal_multi_mode_evaluation_v42.md`](../03_evaluations_and_benchmarks/pytorch_lxc_causal_multi_mode_evaluation_v42.md)).
-- [x] **$2^4$-Ablationsstudie Keras vs. PyTorch:** Empirische Prüfung aller 16 Faktorkombinationen abgeschlossen ([`ablationsstudie_2x4_keras_vs_pytorch_ergebnisse.md`](../03_evaluations_and_benchmarks/ablationsstudie_2x4_keras_vs_pytorch_ergebnisse.md)).
+- [x] **LXC Causal 6-Szenarien-Basislauf & Multi-Mode Nachtlauf:** Vollständige Ausführung über 6 Szenarien (S01, S02, S03, S07, S08, S11) und 4 Informationsmodi (`inside_view`, `realistic`, `gradeblind_oracle`, `blind`) ([`pytorch_lxc_causal_multimode_evaluation_v42.md`](../03_evaluations_and_benchmarks/pytorch_lxc_causal_multimode_evaluation_v42.md)).
+- [x] **$2^4$-Ablationsstudie Keras vs. PyTorch:** Empirische Prüfung aller 16 Faktorkombinationen abgeschlossen ([`ablation_study_keras_vs_pytorch_evaluation.md`](../03_evaluations_and_benchmarks/ablation_study_keras_vs_pytorch_evaluation.md)).
 - [x] **Vereinheitlichter Kausaler Ground-Truth Benchmark & KI-Policy-Targeting:** Direkter Abgleich aller 6 Kausalschätzer gegen die Parallelwelten A–H sowie Nachweis des $2{,}39\times$-Effizienzgewinns durch KI-gestütztes Targeting ([`causal_ground_truth_benchmark.md`](../03_evaluations_and_benchmarks/causal_ground_truth_benchmark.md)).
 - [x] **Re-Run Kausale Mediation auf V4-Daten:** 4-Stufen-Prüfplan der Imai/Pearl-Mediationsanalyse ([`kausale_mediationsanalyse_v42.md`](../04_causal_and_simulation/kausale_mediationsanalyse_v42.md)).
 - [x] **Submodul DeepLearning README geprüft:** GitHub-Link auf `DeepHSSurvial` korrigiert, historische Effekte ($HR \approx 0{,}37$) kontextualisiert und Emojis bereinigt.
@@ -48,7 +48,7 @@ tags: [todo, roadmap, tasks, v5-roadmap, deep-transformer, pytorch, unit-tests]
   - Erwerbstätigkeit: Zero-Inflated Beta-Verteilung ($37{,}3\,\%$ bei $0\,\text{h}$, Median $15{,}0\,\text{h}$, $14{,}0\,\%$ bei $\ge 20\,\text{h}$) nach 22. DSW-Sozialerhebung.
   - Migrationshintergrund: Anpassung auf bundesweite DSW-Quote ($28\,\%$).
   - Geschlechterverteilung: Fachbereichsgenaue Matrizen pro Studiengang aus Destatis Fachserie 11 (`SG01`: $24\,\%$ w, `SG02`: $48\,\%$ w, `SG03`: $23\,\%$ w, `SG04`: $78\,\%$ w, `SG05`: $76\,\%$ w).
-  - Abgesichert durch 5 dedizierte Unit-Tests in [`tests/test_simulation_v5.py`](tests/test_simulation_v5.py).
+  - Abgesichert durch dedizierte Unit-Tests in [`tests/test_simulation_v5.py`](../../tests/test_simulation_v5.py).
 - [x] **Phase 4 (V5-Generierung $N=50.000$ & Komplett-Benchmark aller Modelle):** Vollständiger Simulationslauf in separatem Verzeichnis (`data_v5_grid/S01_baseline`) und Re-Benchmarking aller >25 Kausal-, Survival-, Sequenz- und Regressionsmodelle (`outputs/S01_baseline_v5/`, [`modell_gegenueberstellung_v41_vs_v50.md`](../03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md)).
 - [ ] **Nice-to-Have / Backlog (Gradeblind Oracle Exploration):** Theoretische Obergrenze der GPA-Vorhersage rein aus latenten DGP-Ressourcen ohne Noten.
 - [ ] **Nice-to-Have / Backlog (Dynamische Trajektorien):** Modellierung des Studienverlaufs als Desillusions- und Entfremdungsprozess (Eccles & Wigfield; Heublein et al. 2017/2022).

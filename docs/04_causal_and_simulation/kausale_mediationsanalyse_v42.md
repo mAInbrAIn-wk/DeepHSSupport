@@ -38,7 +38,7 @@ Solange die latente Krise $C$ ungemessen bleibt, fungiert sie als unbeobachteter
 
 ## 2. Der 4-Stufen-Prüfplan: Ergebnisse im Überblick
 
-Die nachfolgende Synopse vergleicht die Ergebnisse über alle vier methodischen Stufen auf demselben Datensatz ([data_v4_grid/S01_baseline/universe_A](../../data_v4_grid/S01_baseline/universe_A), $N=50.000$ Studierende, $345.133$ Person-Semester):
+Die nachfolgende Synopse vergleicht die Ergebnisse über alle vier methodischen Stufen auf demselben Datensatz (`data_v4_grid/S01_baseline/universe_A`, $N=50.000$ Studierende, $345.133$ Person-Semester):
 
 | Stufe | Methode & Modell | Fachlicher Support | Überfachlicher Support | Psychosozialer Support | Methodische Bewertung |
 | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -70,7 +70,7 @@ Der Vergleich der identischen 50.000 Studierenden über die Parallel-Universen d
 
 ### Stufe 2: Selektions-Audit (Zustand bei Erstinanspruchnahme $t_0$)
 
-Das Audit ([selection_bias_audit_report.md](../../output_v4_models/S01_baseline/universe_A/diagnostics/selection_bias_audit_report.md)) verglich alle Studierenden im Semester vor ihrer allerersten Support-Teilnahme ($t_0$) mit Studierenden, die niemals Support in Anspruch nahmen:
+Das Audit (`selection_bias_audit_report.md` im V4.2-Archiv) verglich alle Studierenden im Semester vor ihrer allerersten Support-Teilnahme ($t_0$) mit Studierenden, die niemals Support in Anspruch nahmen:
 
 #### A. Überfachlicher Support ($N_{t_0} = 18.852$ vs. $N_{\text{never}} = 31.148$)
 - **Latente Motivation:** Mittelwert $0{,}520$ bei Nutzern vs. $0{,}685$ bei Nicht-Nutzern.
@@ -100,7 +100,7 @@ Das Audit ([selection_bias_audit_report.md](../../output_v4_models/S01_baseline/
 
 ### Stufe 3: Realistische Mediationsanalyse (Imai / Pearl Framework)
 
-In Stufe 3 ([structural_mediation_report.md](../../output_v4_models/S01_baseline/universe_A/diagnostics/structural_mediation_report.md)) wurde das Imai-Mediationsmodell unter Verwendung ausschließlich beobachtbarer Kovariaten (`hzb_note`, `erwerbstaetigkeit_std`, `erstakademiker`, `fails_prev`) mit $B=100$ Cluster-Bootstrap-Iterationen geschätzt:
+In Stufe 3 (`structural_mediation_report.md` im V4.2-Archiv) wurde das Imai-Mediationsmodell unter Verwendung ausschließlich beobachtbarer Kovariaten (`hzb_note`, `erwerbstaetigkeit_std`, `erstakademiker`, `fails_prev`) mit $B=100$ Cluster-Bootstrap-Iterationen geschätzt:
 
 $$\text{Mediator-Gleichung: } M_i = \alpha_0 + \gamma_t T_i + \mathbf{X}_i^\top \boldsymbol{\gamma}_x + \varepsilon_{1i}$$
 $$\text{Outcome-Gleichung: } \text{logit}(P(Y_i = 1)) = \beta_0 + \beta_t T_i + \beta_m M_i + \mathbf{X}_i^\top \boldsymbol{\beta}_x$$
@@ -122,7 +122,7 @@ Daraus ergeben sich:
 
 ### Stufe 4: Oracle Mediationsanalyse mit V4.2-Latenten
 
-In Stufe 4 ([oracle_mediation_report.md](../../output_v4_models/S01_baseline/universe_A/diagnostics/oracle_mediation_report.md)) wurden die latenten Simulationsvariablen (`hidden_motivation_prev`, `hidden_soziale_integration_prev`, `hidden_overload_prev`) schrittweise in das Modell integriert. Dies spannt eine vollständige $2 \times 2$-Matrix auf:
+In Stufe 4 (`oracle_mediation_report.md` im V4.2-Archiv) wurden die latenten Simulationsvariablen (`hidden_motivation_prev`, `hidden_soziale_integration_prev`, `hidden_overload_prev`) schrittweise in das Modell integriert. Dies spannt eine vollständige $2 \times 2$-Matrix auf:
 
 ```mermaid
 flowchart TD
@@ -257,9 +257,9 @@ Die Ergebnisse belegen, dass statische lineare und logistische Panel-Regressione
 | :--- | :--- | :--- |
 | **Master-Analyseplan** | [analyseplan_mediation_confounding.md](../01_master_plans/analyseplan_mediation_confounding.md) | Ursprüngliches Design des 4-Stufen-Prüfplans |
 | **Methodischer Leitfaden** | [mediator_vs_confounder_leitfaden.md](mediator_vs_confounder_leitfaden.md) | Ausführlicher Leitfaden zu Confounder vs. Mediator, 2x2-Grid & Langzeitwirkungen |
-| **Audit-Bericht Stufe 2** | [selection_bias_audit_report.md](../../output_v4_models/S01_baseline/universe_A/diagnostics/selection_bias_audit_report.md) | Detaillierte deskriptive Statistiken der $t_0$-Vorbelastung |
-| **Realistischer Bericht Stufe 3** | [structural_mediation_report.md](../../output_v4_models/S01_baseline/universe_A/diagnostics/structural_mediation_report.md) | Bootstrap-Ergebnisse ohne latente Variablen |
-| **Oracle-Bericht Stufe 4** | [oracle_mediation_report.md](../../output_v4_models/S01_baseline/universe_A/diagnostics/oracle_mediation_report.md) | Vollständige Ergebnistabelle der 4 Oracle-Konfigurationen |
+| **Audit-Bericht Stufe 2** | `selection_bias_audit_report.md` (Archiv `output_v4_models/`) | Detaillierte deskriptive Statistiken der $t_0$-Vorbelastung |
+| **Realistischer Bericht Stufe 3** | `structural_mediation_report.md` (Archiv `output_v4_models/`) | Bootstrap-Ergebnisse ohne latente Variablen |
+| **Oracle-Bericht Stufe 4** | `oracle_mediation_report.md` (Archiv `output_v4_models/`) | Vollständige Ergebnistabelle der 4 Oracle-Konfigurationen |
 | **Datenarchitektur V4.2** | [datenarchitektur_und_eda_v4.md](datenarchitektur_und_eda_v4.md) | Erklärung des DGP, der latenten Variablen und Overload-Mechanik |
-| **V4.1 Sensitivitätsanalyse** | [sensitivitaetsanalyse_v41_nachtlauf.md](sensitivitaetsanalyse_v41_nachtlauf.md) | Makro-Ground-Truth über alle 15 Szenarien und 8 Universen |
+| **V4.1 Sensitivitätsanalyse** | [sensitivitaetsanalyse_v41_nachtlauf.md](../06_misc/sensitivitaetsanalyse_v41_nachtlauf.md) | Makro-Ground-Truth über alle 15 Szenarien und 8 Universen |
 | **Master Synopse** | [master_synopse_v4_gesamt.md](../03_evaluations_and_benchmarks/master_synopse_v4_gesamt.md) | Gesamtschau aller Modell- und Kausalevaluationen |

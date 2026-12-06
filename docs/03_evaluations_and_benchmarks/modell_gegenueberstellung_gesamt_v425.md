@@ -1,18 +1,18 @@
 ---
 created: 2026-10-17
-last_updated: 2026-10-18
-status: abgeschlossen
-tags: [benchmark, v4.2.5, post-refactor, keras, pytorch, model-comparison, survival, causal-inference]
+last_updated: 2026-12-06
+status: archiv
+tags: [benchmark, v4.2.5, post-refactor, keras, pytorch, model-comparison, survival, causal-inference, archiv]
 ---
 
-# Umfassende Modell-Gegenüberstellung (V4.2.5 Post-Refactor Benchmark)
+# Umfassende Modell-Gegenüberstellung (Archivstand V4.2.5 auf DGP V4.1)
 
 > [!IMPORTANT]
-> **Epistemischer Rahmen & Synthetische Benchmark-Validierung**  
-> Sämtliche in diesem Dokument berichteten Metriken entstammen dem vollständigen **Post-Refactor Master-Benchmark (V4.2.5)** auf dem synthetischen Referenz-Szenario `data_v4_grid/S01_baseline/universe_A` ($N = 50.000$ Studierende, `seed=99999`, Split-Seed `42`). Für den direkten **Head-to-Head-Vergleich gegen den rekalibrierten Datengenerator DGP V5.0 (`data_v5_grid/S01_baseline` / `outputs/S01_baseline_v5/`)** über alle 8 Universen und 6 Modellfamilien siehe **[`modell_gegenueberstellung_v41_vs_v50.md`](modell_gegenueberstellung_v41_vs_v50.md)**. Da der datengenerierende Prozess vollständig spezifiziert ist, dienen diese Ergebnisse **nicht** dem empirischen Nachweis realweltlicher hochschuldidaktischer Hypothesen, sondern der **methodischen Verifikation der Modellierungs-, Kalibrierungs- und Deconfounding-Kette**:
-> 1. **Prädiktive Diskrimination & Wahrscheinlichkeitskalibrierung:** Vergleich klassischer tabellarischer Verfahren, zeitdiskreter Counting-Process-Survival-Modelle, kausaler 3D-Sequenzarchitekturen (GRU / Transformer) und autoregressiver Multi-Task-Modelle.
+> **Historisches Archivdokument (DGP V4.1 / V4.2.5):**  
+> Dieses Dokument konserviert den Zwischenstand des Benchmarks auf `data_v4_grid/S01_baseline/universe_A` vor Abschluss der V5.2-Qualitätssicherung (u. a. vor Behebung des Twin-JSON-Überschreibens bei `baseline_classifiers.py`, des Landmark-DeepSurv-Summenfehlers $\tau=16$ und der 5-Fold-Basisrotation in `F5.1`/`F6.2`). Die aktuelle, zu 100 % aus versionierten JSON-Artefakten gerenderte Referenzdokumentation befindet sich in **[`master_synopse_v5_gesamt.md`](master_synopse_v5_gesamt.md)** sowie im bereinigten Versionsvergleich **[`modell_gegenueberstellung_v41_vs_v50.md`](modell_gegenueberstellung_v41_vs_v50.md)**. Da der datengenerierende Prozess vollständig synthetisch ist, dienen sämtliche Ergebnisse ausschließlich der methodischen Verifikation im Simulator:
+> 1. **Prädiktive Diskrimination & Wahrscheinlichkeitskalibrierung (inkl. BSS):** Vergleich klassischer tabellarischer Verfahren, zeitdiskreter Counting-Process-Survival-Modelle, kausaler 3D-Sequenzarchitekturen (GRU / Transformer) und autoregressiver Multi-Task-Modelle.
 > 2. **Framework-Parität (Keras 3 vs. PyTorch 2.x):** Überprüfung, ob mathematisch äquivalente Architekturen in beiden Deep-Learning-Backends konsistente Schätzwerte liefern.
-> 3. **Kausale Identifikation unter Selektionsbias:** Abgleich geschätzter Behandlungseffekte ($\text{HR}, \text{RR}, \text{ARR}$) gegen die exakt bekannte kontrafaktische Simulator-Ground-Truth ($\text{RR}_{\text{true}}(\text{A vs. B}) = 0{,}7868$, $\text{ARR}_{\text{true}} = +7{,}91\text{ pp}$).
+> 3. **Kausale Identifikation unter Selektionsbias:** Abgleich geschätzter Behandlungseffekte ($\text{HR}, \text{RR}, \text{ARR}$) gegen die kontrafaktische Simulator-Ground-Truth.
 
 ---
 

@@ -147,7 +147,7 @@ Unter RCT erhalten viele leistungsstarke Studierende Supportplätze, die sie gar
    - **MSM mit stabilisierten Gewichten** löst das zeitabhängige Confounding optimal und liefert ungetrübte, isolierte Hazard Ratios für die einzelnen Förderlinien.
    - **DML** fungiert als scharfer Indikator für exogene Schocks und orthogonale Behandlungsanteile.
 2. **Automatisierung für Übernacht-Läufe:**
-   Das CLI-Interface in [`src/run_torch_causal_lxc.py`](../../src/run_torch_causal_lxc.py) wurde um `--modes` erweitert. Zukünftige Nachtläufe können somit nahtlos über alternative Repräsentationen (`inside_view`, `realistic`, `gradeblind_oracle`, `blind`) iterieren, wobei bestehende Benchmark-JSONs inkrementell zusammengeführt werden.
+   Das CLI-Interface in [`src/deepsupport/runners/run_torch_causal_lxc.py`](../../src/deepsupport/runners/run_torch_causal_lxc.py) wurde um `--modes` erweitert. Zukünftige Nachtläufe können somit nahtlos über alternative Repräsentationen (`inside_view`, `realistic`, `gradeblind_oracle`, `blind`) iterieren, wobei bestehende Benchmark-JSONs inkrementell zusammengeführt werden.
 
 ---
 

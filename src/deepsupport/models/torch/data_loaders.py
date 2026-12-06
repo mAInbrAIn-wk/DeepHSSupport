@@ -598,28 +598,36 @@ def prepare_next_exam_dual_head_dataloaders(
     va_idx = np.where(np.isin(student_ids, va_students))[0]
     te_idx = np.where(np.isin(student_ids, te_students))[0]
 
-    # Preprocessing: StandardScaler auf unpadded Train-Tokens und Context
-    vm_tr = (X_hist[tr_idx, :, 0] != fb.PADDING_VALUE)
+    # Preprocessing: Speicherschonendes Chunk-Scaling (in-place float32, < 2,1 GB Peak für 4-GB-LXC)
+    seq_feat_dim = int(X_hist.shape[2])
+    ctx_feat_dim = int(X_ctx.shape[1])
+    X_hist = np.asarray(X_hist, dtype=np.float32)
     scaler_seq = StandardScaler()
-    scaler_seq.fit(X_hist[tr_idx][vm_tr])
+    for c_start in range(0, len(tr_idx), 50000):
+        sub = X_hist[tr_idx[c_start : c_start + 50000]]
+        vm = sub[:, :, 0] != fb.PADDING_VALUE
+        if np.any(vm):
+            scaler_seq.partial_fit(sub[vm])
+
+    for c_start in range(0, len(X_hist), 50000):
+        c_end = min(c_start + 50000, len(X_hist))
+        chunk = X_hist[c_start:c_end]
+        vm = chunk[:, :, 0] != fb.PADDING_VALUE
+        if np.any(vm):
+            chunk[vm] = scaler_seq.transform(chunk[vm]).astype(np.float32)
 
     scaler_ctx = StandardScaler()
     scaler_ctx.fit(X_ctx[tr_idx])
 
-    def _transform_seq(arr: np.ndarray) -> np.ndarray:
-        out = arr.copy()
-        vm = (arr[:, :, 0] != fb.PADDING_VALUE)
-        if np.any(vm):
-            out[vm] = scaler_seq.transform(arr[vm])
-        return out.astype(np.float32)
-
-    X_hist_tr = _transform_seq(X_hist[tr_idx])
-    X_hist_va = _transform_seq(X_hist[va_idx])
-    X_hist_te = _transform_seq(X_hist[te_idx])
+    X_hist_tr = X_hist[tr_idx]
+    X_hist_va = X_hist[va_idx]
+    X_hist_te = X_hist[te_idx]
+    del X_hist
 
     X_ctx_tr = scaler_ctx.transform(X_ctx[tr_idx]).astype(np.float32)
     X_ctx_va = scaler_ctx.transform(X_ctx[va_idx]).astype(np.float32)
     X_ctx_te = scaler_ctx.transform(X_ctx[te_idx]).astype(np.float32)
+    del X_ctx
 
     y_grade_tr = y_grade[tr_idx].astype(np.float32)
     y_grade_va = y_grade[va_idx].astype(np.float32)
@@ -676,8 +684,8 @@ def prepare_next_exam_dual_head_dataloaders(
         "y_grade_test": y_grade_te,
         "y_pass_test": y_pass_te,
         "student_ids_test": student_ids[te_idx],
-        "seq_features": X_hist.shape[2],
-        "context_features": X_ctx.shape[1],
+        "seq_features": seq_feat_dim,
+        "context_features": ctx_feat_dim,
         "scaler_seq": scaler_seq,
         "scaler_ctx": scaler_ctx,
         "n_samples_test": len(te_idx),

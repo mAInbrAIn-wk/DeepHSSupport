@@ -17,7 +17,10 @@ os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 import argparse
 import sys
 import time
+import warnings
 from pathlib import Path
+
+warnings.filterwarnings("ignore", message=".*sklearn.utils.parallel.delayed.*", category=UserWarning)
 from typing import Dict, Any
 
 import numpy as np

@@ -1,11 +1,14 @@
 ---
 created: 2026-09-04
-last_updated: 2026-09-04
-status: abgeschlossen
-tags: [kausalanalyse, v3.6, hazard-ratio, schaetzer]
+last_updated: 2026-12-06
+status: archiv
+tags: [kausalanalyse, v3.6, hazard-ratio, schaetzer, archiv]
 ---
 
-# Quantitative Kausalanalyse & Bias-Auswertung (V3.6 Baseline)
+# Quantitative Kausalanalyse & Bias-Auswertung (Archivstand V3.6 Baseline)
+
+> [!NOTE]
+> **Historisches Archivdokument (Stand DGP V3.6):** Dieses Dokument dokumentiert frühe Modellergebnisse der Projektphase V3.6 (`archive/legacy_outputs/`). Die aktuelle V5.0-Referenzauswertung mit 10 Parallelwelten, $R=50$ Multi-Seed-Replikationen und maschinenprüfbaren `@prov`-Ausweisen befindet sich in [`master_synopse_v5_gesamt.md`](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md).
 
 > **Methodischer Kontext:** Dieses Dokument stellt empirische Belege aus den archivierten V3.6 Läufen bereit. Sämtliche Werte stammen aus verifizierten JSON-Metrikdateien und CSV-Beständen im Verzeichnis `archive/legacy_outputs/`.
 

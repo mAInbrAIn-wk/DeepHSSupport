@@ -1,21 +1,15 @@
 """
-DeepSupport V5.0 — Autarker Cross-Szenario Prognose- & Kausal-Runner (Kontrastszenarien)
-========================================================================================
-Konzipiert für die ausgelagerte Headless-Ausführung auf dem ThinkCentre-LXC (8 Kerne):
-Rechnet die Vorhersage- und Kausal-Kernmodelle über die 5 zentralen Kontrastszenarien
-(mit Prioritätsreihenfolge S07, S08, S11 -> S02, S03):
-  1. `S07_noise_half`     : Prüfungsrauschen halbiert (0.09 statt 0.18) -> Signal-Obergrenze
-  2. `S08_noise_double`   : Prüfungsrauschen verdoppelt (0.36 statt 0.18) -> Rausch-Stresstest
-  3. `S11_rct_calibrated` : Kalibriertes RCT (zufällige Support-Vergabe) -> Null-Confounding
-  4. `S02_supp_half`      : Support-Wirkung halbiert (Multiplikator 2.5 statt 5.0)
-  5. `S03_supp_double`    : Support-Wirkung verdoppelt (Multiplikator 10.0 statt 5.0)
-
-Eigenschaften:
-  - Deterministische Vor-Ort-Erzeugung von `universe_A` & `universe_B` (N = 50.000, Seed = 99999)
-  - Sofortige Bereinigung temporärer Roh-CSVs nach Abschluss jedes Szenarios (~0 GB Plattenballast)
-  - Ungepuffertes Dual-Logging (`TeeFileLogger` -> `outputs/contrast_scenarios_v5/logs/contrast_lxc.log`)
-  - Atomares Step-Level-Checkpointing (`checkpoints/contrast_checkpoint.json`) + Auto-Resume
-  - Live-Heartbeat (`logs/contrast_heartbeat.json`) mit Fortschritt, RAM, Laufzeit und ETA
+DeepSupport V5.0 — OOM-gehärteter Cross-Szenario Prognose- & Kausal-Runner (LXC 4-GB-Safe)
+==========================================================================================
+Konzipiert für die ausgelagerte Headless-Ausführung auf dem ThinkCentre-LXC (4 GB RAM Limit):
+  - Der Eltern-Orchestrator importiert WEDER TensorFlow NOCH PyTorch (~35 MB RSS dauerhaft).
+  - Jeder Modell-Teilschritt (`S1` bis `S5b`) läuft in einem eigenen Kind-Subprozess
+    (`subprocess.run`), sodass der Linux-Kernel nach jedem Schritt 100 % des C++/Arena-RAMs
+    freigibt (Peak-RSS pro Subprozess <= 2,1 GB -> immun gegen den 4-GB-LXC-OOM-Killer!).
+  - Falls ein Subprozess dennoch durch ein Signal (z. B. SIGKILL `-9` / `137`) beendet wird,
+    bleibt der Elternprozess aktiv und protokolliert `FAILED` sauber im Log & Heartbeat.
+  - Automatische Erkennung bereits auf Platte geschriebener Metrik-JSONs (`S07_noise_half`
+    überspringt bereits erledigte Schritte `S1` & `S2` nahtlos!).
 """
 
 from __future__ import annotations
@@ -27,16 +21,18 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import time
-from typing import Any, Callable, Dict, List, Optional
+import warnings
+from typing import Any, Dict, List, Optional
 
 os.environ.setdefault("PYTHONUNBUFFERED", "1")
 os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+warnings.filterwarnings("ignore", message=".*sklearn.utils.parallel.delayed.*", category=UserWarning)
 
 import psutil
-import torch
 
 SRC_DIR = Path(__file__).resolve().parents[2]
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -46,15 +42,7 @@ if str(SRC_DIR) not in sys.path:
 from deepsupport.data_engine.aggregate import aggregiere_daten
 from deepsupport.data_engine.config import CONFIG
 from deepsupport.evaluation.table_renderer import write_run_manifest
-from deepsupport.models.baseline_classifiers import run_baseline_training
-from deepsupport.models.baseline_regressors import run_regression_training
-from deepsupport.models.longitudinal_gbdt_baselines import (
-    run_next_exam_gbdt_baselines,
-    run_panel_gbdt_baselines,
-)
 from deepsupport.runners.run_multiseed_causal_validation import TeeFileLogger, _atomic_write_json
-from deepsupport.runners.run_torch_causal_lxc import run_causal_scenario
-from deepsupport.runners.run_torch_lxc import run_scenario_universe
 from deepsupport.simulation.sensitivity_grid import (
     GRID_SCENARIOS,
     UNIVERSES,
@@ -62,23 +50,24 @@ from deepsupport.simulation.sensitivity_grid import (
     _simulate_single_universe_worker,
 )
 
-try:
-    from deepsupport.models import deep_transformer_regression
-    from deepsupport.models.deep_survival import train_deep_survival
-    from deepsupport.models.exam_gru import train_recurrent_exam_survival_model
-    from deepsupport.models.exam_transformer import train_transformer_exam_survival
-    from deepsupport.models.semester_gru import train_recurrent_survival_model
-    from deepsupport.models.semester_transformer import train_transformer_survival
-    HAS_TENSORFLOW = True
-except Exception:
-    HAS_TENSORFLOW = False
-
 DEFAULT_CONTRAST_ORDER = [
     "S07_noise_half",
     "S08_noise_double",
     "S11_rct_calibrated",
     "S02_supp_half",
     "S03_supp_double",
+]
+
+SUBPROCESS_STEPS_DEFAULT = [
+    "S1_landmark_baselines_and_deepsurv",
+    "S2_longitudinal_panel_and_next_exam_gbdt",
+    "S4a_pytorch_panel_survival",
+    "S4b_pytorch_exam_transformers",
+    "S4c_pytorch_sequence_survival",
+    "S4d_pytorch_autoregressive_gru",
+    "S4e_pytorch_autoregressive_transformer",
+    "S5a_pytorch_causal_standard",
+    "S5b_pytorch_causal_oracle",
 ]
 
 
@@ -92,7 +81,7 @@ def _sync_flat_metrics(dst_root: Path, src_nested: Path) -> None:
 
 
 def _purge_heavy_model_weights(scen_out: Path) -> None:
-    """Entfernt große .pt/.keras-Gewichtsdateien sofort nach Metrik-Extraktion, um LXC-Speicher schlank zu halten."""
+    """Entfernt große .pt/.keras-Gewichtsdateien sofort nach Metrik-Extraktion."""
     for ext in ("*.pt", "*.keras", "*.h5"):
         for wf in scen_out.rglob(ext):
             try:
@@ -101,8 +90,35 @@ def _purge_heavy_model_weights(scen_out: Path) -> None:
                 pass
 
 
-def _collect_scenario_headline_metrics(scen_out: Path) -> Dict[str, Any]:
-    """Liest zentrale Prognose- und Kausal-Kennzahlen des Szenarios für die kompakte Gesamtsynopse aus."""
+def _infer_completed_steps_from_disk(scen_out: Path, sc_id: str) -> set[str]:
+    """Erkennt bereits vollständig gespeicherte Teilschritte direkt anhand vorhandener JSON-Dateien."""
+    m = scen_out / "metrics"
+    done: set[str] = set()
+    if (m / "landmark_hist_gbdt_standard_flat_metrics.json").exists() and (m / "landmark_hist_gbdt_regressor_standard_flat_metrics.json").exists():
+        done.add("S1_landmark_baselines_and_deepsurv")
+    if (m / "next_exam_hist_gbdt_grade_standard_prev_metrics.json").exists() and (m / "exam_panel_hist_gbdt_standard_prev_metrics.json").exists():
+        done.add("S2_longitudinal_panel_and_next_exam_gbdt")
+    if (m / "torch_coxtime_standard_prev_metrics.json").exists() and (m / "torch_logistic_hazard_standard_prev_metrics.json").exists():
+        done.add("S4a_pytorch_panel_survival")
+    if (m / "torch_exam_transformer_regressor_gradeblind_prev_metrics.json").exists() and (m / "torch_causal_exam_transformer_survival_gradeblind_prev_metrics.json").exists():
+        done.add("S4b_pytorch_exam_transformers")
+    if (m / "torch_exam_gru_standard_prev_metrics.json").exists() and (m / "torch_semester_gru_standard_prev_metrics.json").exists():
+        done.add("S4c_pytorch_sequence_survival")
+    if (m / "torch_autoregressive_next_exam_gru_grade_standard_flat_metrics.json").exists():
+        done.add("S4d_pytorch_autoregressive_gru")
+    if (m / "torch_autoregressive_next_exam_transformer_grade_standard_flat_metrics.json").exists():
+        done.add("S4e_pytorch_autoregressive_transformer")
+    tc_std = scen_out / "torch_causal" / sc_id / "universe_A" / "metrics" / "torch_gcomputation_simulation_standard_prev_metrics.json"
+    tc_ora = scen_out / "torch_causal" / sc_id / "universe_A" / "oracle" / "metrics" / "torch_gcomputation_simulation_oracle_prev_metrics.json"
+    if tc_std.exists():
+        done.add("S5a_pytorch_causal_standard")
+    if tc_ora.exists():
+        done.add("S5b_pytorch_causal_oracle")
+    return done
+
+
+def _collect_scenario_headline_metrics(scen_out: Path, sc_id: str) -> Dict[str, Any]:
+    """Liest zentrale Prognose- und Kausal-Kennzahlen des Szenarios für die Gesamtsynopse aus."""
     m_dir = scen_out / "metrics"
     summary: Dict[str, Any] = {}
 
@@ -119,7 +135,6 @@ def _collect_scenario_headline_metrics(scen_out: Path) -> Dict[str, Any]:
     def _get_r2(d: Dict[str, Any]) -> Optional[float]:
         return d.get("r2") if d.get("r2") is not None else d.get("r2_score")
 
-    # 1. Landmark Binary & GPA Regression (LogReg / RF / HistGBDT / XGBoost / DeepSurv)
     for slug in ("landmark_logreg", "landmark_random_forest", "landmark_xgboost", "landmark_hist_gbdt", "deep_survival", "mlp_baseline"):
         d = _read_json(f"{slug}_standard_flat_metrics.json")
         if d:
@@ -129,47 +144,44 @@ def _collect_scenario_headline_metrics(scen_out: Path) -> Dict[str, Any]:
                 "brier_skill_score": d.get("brier_skill_score"),
             }
     for slug in ("landmark_ridge_regression", "landmark_rf_regressor", "landmark_xgboost_regressor", "landmark_hist_gbdt_regressor", "mlp_regression"):
-        for m in ("standard", "gradeblind"):
-            d = _read_json(f"{slug}_{m}_flat_metrics.json")
+        for mode_name in ("standard", "gradeblind"):
+            d = _read_json(f"{slug}_{mode_name}_flat_metrics.json")
             if d:
-                summary[f"{slug}_{m}"] = {"r2": _get_r2(d), "rmse": d.get("rmse"), "mae": d.get("mae")}
+                summary[f"{slug}_{mode_name}"] = {"r2": _get_r2(d), "rmse": d.get("rmse"), "mae": d.get("mae")}
 
-    # 2. Longitudinal Panel & Sequence Survival
     for slug in (
         "semester_panel_hist_gbdt",
         "semester_panel_xgboost",
         "exam_panel_hist_gbdt",
         "exam_panel_xgboost",
-        "recurrent_survival_gru",
-        "transformer_survival",
-        "recurrent_exam_survival",
-        "transformer_exam_survival",
         "torch_logistic_hazard",
+        "torch_coxph_extended",
         "torch_coxtime",
-        "torch_semester_gru_prev_standard",
-        "torch_semester_transformer_prev_standard",
-        "torch_exam_gru_prev_standard",
+        "torch_semester_gru",
+        "torch_semester_transformer",
+        "torch_exam_gru",
+        "torch_dynamic_deephit",
     ):
         d = _read_json(f"{slug}_standard_prev_metrics.json")
         if d:
-            summary[slug] = {
+            summary[f"{slug}_prev_standard" if slug.startswith("torch_exam_gru") else slug] = {
                 "roc_auc": d.get("roc_auc"),
                 "pr_auc_dropout": d.get("pr_auc_dropout"),
                 "brier_skill_score": d.get("brier_skill_score"),
                 "c_index_within_semester": d.get("c_index_within_semester"),
                 "roc_auc_student": d.get("roc_auc_student"),
             }
+            if slug == "torch_exam_gru":
+                summary["torch_exam_gru"] = summary["torch_exam_gru_prev_standard"]
 
-    # 3. Gradeblind Sequence GPA Regressors
     for fname, key in [
-        ("deep_exam_transformer_regressor_gradeblind_prev_metrics.json", "keras_exam_transformer_reg_gradeblind"),
         ("torch_exam_transformer_regressor_gradeblind_prev_metrics.json", "torch_exam_transformer_reg_gradeblind"),
+        ("deep_exam_transformer_regressor_gradeblind_prev_metrics.json", "keras_exam_transformer_reg_gradeblind"),
     ]:
         d = _read_json(fname)
         if d:
             summary[key] = {"r2": _get_r2(d), "rmse": d.get("rmse"), "mae": d.get("mae")}
 
-    # 4. Family 4 Next-Exam Dual-Head (GBDT vs. PyTorch GRU & Transformer)
     for prefix in (
         "next_exam_hist_gbdt",
         "next_exam_xgboost",
@@ -187,15 +199,14 @@ def _collect_scenario_headline_metrics(scen_out: Path) -> Dict[str, Any]:
                 "pass_brier_skill_score": dp.get("brier_skill_score"),
             }
 
-    # 5. PyTorch Causal Suite (DML, MSM, G-Comp)
-    for mode in ("standard", "oracle"):
-        sub_dir = scen_out / "torch_causal" / scen_out.name / "universe_A"
-        if mode != "standard":
-            sub_dir = sub_dir / mode
+    for mode_name in ("standard", "oracle"):
+        sub_dir = scen_out / "torch_causal" / sc_id / "universe_A"
+        if mode_name != "standard":
+            sub_dir = sub_dir / mode_name
         for c_slug in (
-            f"torch_dml_orthogonal_survival_{mode}_prev_metrics.json",
-            f"torch_marginal_structural_model_{mode}_prev_metrics.json",
-            f"torch_gcomputation_simulation_{mode}_prev_metrics.json",
+            f"torch_dml_orthogonal_survival_{mode_name}_prev_metrics.json",
+            f"torch_marginal_structural_model_{mode_name}_prev_metrics.json",
+            f"torch_gcomputation_simulation_{mode_name}_prev_metrics.json",
         ):
             cp = sub_dir / "metrics" / c_slug
             if cp.exists():
@@ -208,6 +219,107 @@ def _collect_scenario_headline_metrics(scen_out: Path) -> Dict[str, Any]:
     return summary
 
 
+# =============================================================================
+# Isolierter Kind-Prozess für genau EINEN Modell-Teilschritt (< 2,1 GB RAM!)
+# =============================================================================
+
+def _execute_worker_step(step_key: str, sc_id: str, work_dir: Path, scen_out: Path) -> None:
+    u_a_dir = work_dir / sc_id / "universe_A"
+    cpu_cores = os.cpu_count() or 4
+
+    if step_key == "S1_landmark_baselines_and_deepsurv":
+        from deepsupport.models.baseline_classifiers import run_baseline_training
+        from deepsupport.models.baseline_regressors import run_regression_training
+        run_baseline_training(data_dir=u_a_dir, output_dir=scen_out, binary_target=True, mode="standard", include_svm=False)
+        run_baseline_training(data_dir=u_a_dir, output_dir=scen_out, binary_target=False, mode="standard", include_svm=False)
+        run_baseline_training(data_dir=u_a_dir, output_dir=scen_out, binary_target=True, mode="gradeblind", include_svm=False)
+        run_regression_training(data_dir=u_a_dir, output_dir=scen_out, mode="standard", include_svr=False)
+        run_regression_training(data_dir=u_a_dir, output_dir=scen_out, mode="gradeblind", include_svr=False)
+        try:
+            from deepsupport.models.deep_survival import train_deep_survival
+            train_deep_survival(data_dir=u_a_dir, output_dir=scen_out, mode="standard")
+        except Exception as exc:
+            print(f"[INFO] DeepSurv übersprungen ({exc}).")
+
+    elif step_key == "S2_longitudinal_panel_and_next_exam_gbdt":
+        from deepsupport.models.longitudinal_gbdt_baselines import (
+            run_next_exam_gbdt_baselines,
+            run_panel_gbdt_baselines,
+        )
+        run_panel_gbdt_baselines(data_dir=u_a_dir, output_dir=scen_out, panel_type="semester", mode="standard", temporal="prev", seed=42)
+        run_panel_gbdt_baselines(data_dir=u_a_dir, output_dir=scen_out, panel_type="semester", mode="gradeblind", temporal="prev", seed=42)
+        run_panel_gbdt_baselines(data_dir=u_a_dir, output_dir=scen_out, panel_type="exam", mode="standard", temporal="prev", seed=42)
+        run_panel_gbdt_baselines(data_dir=u_a_dir, output_dir=scen_out, panel_type="exam", mode="gradeblind", temporal="prev", seed=42)
+        run_next_exam_gbdt_baselines(data_dir=u_a_dir, output_dir=scen_out, mode="standard", temporal="prev", max_history_len=30, seed=42)
+
+    elif step_key.startswith("S4"):
+        import torch
+        torch.set_num_threads(max(1, cpu_cores - 1))
+        nested_out = scen_out / "torch_lxc" / sc_id / "universe_A"
+        nested_out.mkdir(parents=True, exist_ok=True)
+
+        if step_key == "S4a_pytorch_panel_survival":
+            from deepsupport.runners.run_torch_lxc import run_scenario_universe
+            run_scenario_universe(
+                data_dir=u_a_dir, output_dir=scen_out / "torch_lxc", scenario_name=sc_id, universe_name="universe_A",
+                mode_surv="standard", mode_reg="gradeblind", temporal="prev", batch_size=2048,
+                epochs_lh=12, epochs_dh=12, epochs_cox=8, epochs_ct=8, epochs_dh_cr=12,
+                skip_surv=False, skip_trans=True, include_ar=False, include_seq=False, seed=42,
+            )
+            _sync_flat_metrics(scen_out, nested_out)
+
+        elif step_key == "S4b_pytorch_exam_transformers":
+            from deepsupport.runners.run_torch_lxc import run_scenario_universe
+            run_scenario_universe(
+                data_dir=u_a_dir, output_dir=scen_out / "torch_lxc", scenario_name=sc_id, universe_name="universe_A",
+                mode_surv="standard", mode_reg="gradeblind", temporal="prev", seq_batch_size=512, epochs_trans=10,
+                skip_surv=True, skip_trans=False, include_ar=False, include_seq=False, seed=42,
+            )
+            _sync_flat_metrics(scen_out, nested_out)
+
+        elif step_key == "S4c_pytorch_sequence_survival":
+            from deepsupport.runners.run_torch_lxc import run_scenario_universe
+            run_scenario_universe(
+                data_dir=u_a_dir, output_dir=scen_out / "torch_lxc", scenario_name=sc_id, universe_name="universe_A",
+                mode_surv="standard", mode_reg="gradeblind", temporal="prev", seq_batch_size=512, epochs_seq=10,
+                skip_surv=True, skip_trans=True, include_ar=False, include_seq=True, seed=42,
+            )
+            _sync_flat_metrics(scen_out, nested_out)
+
+        elif step_key == "S4d_pytorch_autoregressive_gru":
+            from deepsupport.models.torch.autoregressive import train_autoregressive_dual_head_model
+            train_autoregressive_dual_head_model(
+                model_type="gru", data_dir=u_a_dir, output_dir=nested_out, epochs=6, batch_size=1024, seed=42,
+            )
+            _sync_flat_metrics(scen_out, nested_out)
+
+        elif step_key == "S4e_pytorch_autoregressive_transformer":
+            from deepsupport.models.torch.autoregressive import train_autoregressive_dual_head_model
+            train_autoregressive_dual_head_model(
+                model_type="transformer", data_dir=u_a_dir, output_dir=nested_out, epochs=6, batch_size=1024, seed=42,
+            )
+            _sync_flat_metrics(scen_out, nested_out)
+
+    elif step_key in ("S5a_pytorch_causal_standard", "S5b_pytorch_causal_oracle"):
+        import torch
+        torch.set_num_threads(max(1, cpu_cores - 1))
+        from deepsupport.runners.run_torch_causal_lxc import run_causal_scenario
+        mode_c = "standard" if step_key.endswith("standard") else "oracle"
+        run_causal_scenario(
+            data_dir=u_a_dir, output_dir=scen_out / "torch_causal", data_grid_dir=work_dir,
+            scenario_name=sc_id, universe_name="universe_A", mode=mode_c, temporal="prev",
+            n_folds=5, epochs_nuisance=10, epochs_dml=15, epochs_gcomp=12, seed=42,
+        )
+    else:
+        raise ValueError(f"Unbekannter Worker-Schritt: {step_key}")
+
+    _purge_heavy_model_weights(scen_out)
+
+
+# =============================================================================
+# Leichtgewichtiger Eltern-Orchestrator (~35 MB RSS)
+# =============================================================================
+
 def run_contrast_scenarios(
     scenarios: List[str],
     n_students: int = 50000,
@@ -215,7 +327,6 @@ def run_contrast_scenarios(
     work_dir: Path = Path("data_v5_lxc_contrast"),
     out_dir: Path = Path("outputs/contrast_scenarios_v5"),
     keep_raw_csvs: bool = False,
-    include_keras_seq: bool = False,
     resume: bool = True,
 ) -> Dict[str, Any]:
     t0_all = time.time()
@@ -228,10 +339,7 @@ def run_contrast_scenarios(
     heartbeat_path = log_dir / "contrast_heartbeat.json"
 
     cpu_cores = os.cpu_count() or 4
-    torch_threads = max(1, cpu_cores - 1)
-    torch.set_num_threads(torch_threads)
     sim_workers = min(2, max(1, cpu_cores // 2))
-
     sc_lookup = {s["id"]: s for s in GRID_SCENARIOS}
 
     tee = TeeFileLogger(log_dir / "contrast_lxc.log")
@@ -240,31 +348,44 @@ def run_contrast_scenarios(
     proc = psutil.Process(os.getpid())
 
     try:
-        print("=" * 90)
-        print("  DEEPSUPPORT V5.0 — CROSS-SZENARIO PROGNOSE- & KAUSAL-SUITE (LXC RUNNER)")
+        print("=" * 92)
+        print("  DEEPSUPPORT V5.0 — SUBPROCESS-ISOLIERTE LXC SUITE (4-GB-CGROUP SAFE)")
         print(f"  Startzeit    : {time.strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"  Szenarien    : {scenarios}")
-        print(f"  Population   : N = {n_students:,} | Pop-Seed = {population_seed} | Torch-Threads = {torch_threads}/{cpu_cores}")
-        print(f"  TensorFlow   : {'verfügbar' if HAS_TENSORFLOW else 'nicht installiert (nutze PyTorch + GBDT/Sklearn)'} | Keras-Seq = {include_keras_seq}")
+        print(f"  Population   : N = {n_students:,} | Pop-Seed = {population_seed} | Kerne = {cpu_cores}")
         print(f"  Output-Ordner: {out_dir}")
-        print("=" * 90)
+        print("=" * 92)
 
         ckpt: Dict[str, Any] = {"completed_steps": {}, "scenario_summaries": {}}
         if resume and ckpt_path.exists():
             try:
                 with open(ckpt_path, "r", encoding="utf-8") as f:
                     ckpt = json.load(f)
-                print(f"[RESUME] Checkpoint geladen ({len(ckpt.get('completed_steps', {}))} Szenarien mit Fortschritt).")
+                print(f"[RESUME] Checkpoint geladen ({len(ckpt.get('completed_steps', {}))} Szenarien bekannt).")
             except Exception as exc:
-                print(f"[WARN] Checkpoint nicht lesbar ({exc}) — starte frisch.")
+                print(f"[WARN] Checkpoint nicht lesbar ({exc}) — rekonstruiere aus vorhandenen JSONs.")
 
-        use_keras_seq = bool(include_keras_seq and HAS_TENSORFLOW)
-        steps_per_scenario = 5 if use_keras_seq else 4
+        steps_per_scenario = len(SUBPROCESS_STEPS_DEFAULT)
         total_steps = len(scenarios) * steps_per_scenario
         step_durations: List[float] = []
 
+        # Vorab bereits auf Platte vorhandene JSONs einbeziehen (z. B. nach OOM-Unterbrechung)
+        for sc_id in scenarios:
+            scen_out = out_dir / sc_id
+            inferred = _infer_completed_steps_from_disk(scen_out, sc_id)
+            cur_list = ckpt["completed_steps"].setdefault(sc_id, [])
+            for st in inferred:
+                if st not in cur_list:
+                    cur_list.append(st)
+
         def _count_done() -> int:
-            return sum(len(v) for k, v in ckpt.get("completed_steps", {}).items() if k in scenarios)
+            return sum(
+                len([x for x in v if x in SUBPROCESS_STEPS_DEFAULT])
+                for k, v in ckpt.get("completed_steps", {}).items()
+                if k in scenarios
+            )
+
+        any_global_failure = False
 
         for sc_idx, sc_id in enumerate(scenarios, start=1):
             if sc_id not in sc_lookup:
@@ -272,23 +393,21 @@ def run_contrast_scenarios(
                 continue
 
             sc_meta = sc_lookup[sc_id]
-            done_for_sc = set(ckpt["completed_steps"].setdefault(sc_id, []))
             scen_out = out_dir / sc_id
             scen_out.mkdir(parents=True, exist_ok=True)
+            done_for_sc = set(x for x in ckpt["completed_steps"].setdefault(sc_id, []) if x in SUBPROCESS_STEPS_DEFAULT)
 
             if len(done_for_sc) >= steps_per_scenario:
                 print(f"\n[SKIP] {sc_id} bereits komplett ({steps_per_scenario}/{steps_per_scenario} Schritte) abgeschlossen.")
-                ckpt["scenario_summaries"][sc_id] = _collect_scenario_headline_metrics(scen_out)
+                ckpt["scenario_summaries"][sc_id] = _collect_scenario_headline_metrics(scen_out, sc_id)
                 continue
 
-            print("\n" + "#" * 90)
+            print("\n" + "#" * 92)
             print(f"  SZENARIO [{sc_idx}/{len(scenarios)}]: {sc_id} — {sc_meta['name']}")
-            print("#" * 90)
+            print("#" * 92)
 
-            # 1. Deterministische Vor-Ort-Simulation von Universe A & B (falls noch nicht vorhanden)
             sc_data_dir = work_dir / sc_id
             u_a_dir = sc_data_dir / "universe_A"
-            u_b_dir = sc_data_dir / "universe_B"
 
             cfg_sc = copy.deepcopy(CONFIG)
             cfg_sc["n_studierende"] = int(n_students)
@@ -316,123 +435,34 @@ def run_contrast_scenarios(
             if not (u_a_dir / "agg_abschluesse.csv").exists():
                 aggregiere_daten(u_a_dir, backend="duckdb")
 
-            # Definierte Modellsäulen pro Kontrastszenario
-            def _run_s1(ua=u_a_dir, so=scen_out):
-                run_baseline_training(data_dir=ua, output_dir=so, binary_target=True, mode="standard", include_svm=False)
-                run_baseline_training(data_dir=ua, output_dir=so, binary_target=False, mode="standard", include_svm=False)
-                run_baseline_training(data_dir=ua, output_dir=so, binary_target=True, mode="gradeblind", include_svm=False)
-                run_regression_training(data_dir=ua, output_dir=so, mode="standard", include_svr=False)
-                run_regression_training(data_dir=ua, output_dir=so, mode="gradeblind", include_svr=False)
-                if HAS_TENSORFLOW:
-                    train_deep_survival(data_dir=ua, output_dir=so, mode="standard")
-
-            step_plan: List[tuple[str, Callable[[], Any]]] = [
-                ("S1_landmark_baselines_and_deepsurv", _run_s1),
-                (
-                    "S2_longitudinal_panel_and_next_exam_gbdt",
-                    lambda ua=u_a_dir, so=scen_out: (
-                        run_panel_gbdt_baselines(data_dir=ua, output_dir=so, panel_type="semester", mode="standard", temporal="prev", seed=42),
-                        run_panel_gbdt_baselines(data_dir=ua, output_dir=so, panel_type="semester", mode="gradeblind", temporal="prev", seed=42),
-                        run_panel_gbdt_baselines(data_dir=ua, output_dir=so, panel_type="exam", mode="standard", temporal="prev", seed=42),
-                        run_panel_gbdt_baselines(data_dir=ua, output_dir=so, panel_type="exam", mode="gradeblind", temporal="prev", seed=42),
-                        run_next_exam_gbdt_baselines(data_dir=ua, output_dir=so, mode="standard", temporal="prev", max_history_len=30, seed=42),
-                    ),
-                ),
-            ]
-            if use_keras_seq:
-                step_plan.append(
-                    (
-                        "S3_keras_sequence_and_transformer_suite",
-                        lambda ua=u_a_dir, so=scen_out: (
-                            train_recurrent_survival_model(data_dir=ua, output_dir=so, max_semesters=16, temporal="prev", mode="standard", epochs=20, batch_size=512),
-                            train_transformer_survival(data_dir=ua, output_dir=so, max_semesters=16, temporal="prev", mode="standard", epochs=15, batch_size=512),
-                            train_recurrent_exam_survival_model(data_dir=ua, output_dir=so, max_exams=40, temporal="prev", mode="standard", epochs=12, batch_size=512),
-                            train_transformer_exam_survival(data_dir=ua, output_dir=so, max_exams=40, temporal="prev", mode="standard", epochs=10, batch_size=512),
-                            deep_transformer_regression.train_deep_transformer_models(data_dir=ua, output_dir=so, temporal="prev", mode="gradeblind", epochs=12, batch_size=512),
-                        ),
-                    )
-                )
-            step_plan.extend([
-                (
-                    "S4_pytorch_panel_seq_and_autoregressive_suite",
-                    lambda ua=u_a_dir, so=scen_out, sid=sc_id: (
-                        run_scenario_universe(
-                            data_dir=ua,
-                            output_dir=so / "torch_lxc",
-                            scenario_name=sid,
-                            universe_name="universe_A",
-                            mode_surv="standard",
-                            mode_reg="gradeblind",
-                            temporal="prev",
-                            batch_size=2048,
-                            seq_batch_size=512,
-                            ar_batch_size=1024,
-                            epochs_lh=12,
-                            epochs_dh=12,
-                            epochs_cox=8,
-                            epochs_ct=8,
-                            epochs_dh_cr=12,
-                            epochs_trans=10,
-                            epochs_ar=6,
-                            epochs_seq=10,
-                            skip_surv=False,
-                            skip_trans=False,
-                            include_ar=True,
-                            include_seq=True,
-                            seed=42,
-                        ),
-                        _sync_flat_metrics(so, so / "torch_lxc" / sid / "universe_A"),
-                    ),
-                ),
-                (
-                    "S5_pytorch_causal_dml_msm_gcomp_suite",
-                    lambda ua=u_a_dir, so=scen_out, sid=sc_id: (
-                        run_causal_scenario(
-                            data_dir=ua,
-                            output_dir=so / "torch_causal",
-                            data_grid_dir=work_dir,
-                            scenario_name=sid,
-                            universe_name="universe_A",
-                            mode="standard",
-                            temporal="prev",
-                            n_folds=5,
-                            epochs_nuisance=10,
-                            epochs_dml=15,
-                            epochs_gcomp=12,
-                            seed=42,
-                        ),
-                        run_causal_scenario(
-                            data_dir=ua,
-                            output_dir=so / "torch_causal",
-                            data_grid_dir=work_dir,
-                            scenario_name=sid,
-                            universe_name="universe_A",
-                            mode="oracle",
-                            temporal="prev",
-                            n_folds=5,
-                            epochs_nuisance=10,
-                            epochs_dml=15,
-                            epochs_gcomp=12,
-                            seed=42,
-                        ),
-                    ),
-                ),
-            ])
-
             all_sc_passed = True
-            for step_key, step_fn in step_plan:
+            for step_key in SUBPROCESS_STEPS_DEFAULT:
                 if step_key in done_for_sc:
-                    print(f"  [SKIP] {sc_id} :: {step_key} bereits im Checkpoint.")
+                    print(f"  [SKIP] {sc_id} :: {step_key} bereits erledigt (JSON/Checkpoint vorhanden).")
                     continue
 
-                print(f"\n>>> [{time.strftime('%H:%M:%S')}] Starte {sc_id} :: {step_key} ...")
+                print(f"\n>>> [{time.strftime('%H:%M:%S')}] Starte isolierten Subprozess {sc_id} :: {step_key} ...")
                 t_step = time.time()
-                try:
-                    step_fn()
-                    dur_s = round(time.time() - t_step, 2)
-                    step_durations.append(dur_s)
-                    _purge_heavy_model_weights(scen_out)
+                cmd = [
+                    sys.executable,
+                    "-u",
+                    str(Path(__file__).resolve()),
+                    "--_worker_step",
+                    step_key,
+                    "--_worker_scenario",
+                    sc_id,
+                    "--work_dir",
+                    str(work_dir),
+                    "--out_dir",
+                    str(out_dir),
+                ]
+                proc_res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                if proc_res.stdout:
+                    print(proc_res.stdout.rstrip())
 
+                dur_s = round(time.time() - t_step, 2)
+                if proc_res.returncode == 0:
+                    step_durations.append(dur_s)
                     ckpt["completed_steps"][sc_id].append(step_key)
                     done_for_sc.add(step_key)
                     _atomic_write_json(ckpt_path, ckpt)
@@ -441,7 +471,7 @@ def run_contrast_scenarios(
                     rem_steps = max(0, total_steps - done_now)
                     avg_step_s = float(sum(step_durations) / len(step_durations))
                     eta_min = round((rem_steps * avg_step_s) / 60.0, 1)
-                    ram_mb = round(proc.memory_info().rss / (1024 * 1024), 1)
+                    parent_ram_mb = round(proc.memory_info().rss / (1024 * 1024), 1)
 
                     _atomic_write_json(
                         heartbeat_path,
@@ -455,24 +485,35 @@ def run_contrast_scenarios(
                             "progress_pct": round(100.0 * done_now / max(1, total_steps), 1),
                             "last_step_duration_s": dur_s,
                             "eta_minutes": eta_min,
-                            "ram_rss_mb": ram_mb,
+                            "parent_rss_mb": parent_ram_mb,
                         },
                     )
                     print(f"<<< [OK] {sc_id} :: {step_key} fertig in {dur_s:.1f}s | Fortschritt {done_now}/{total_steps} | ETA ~{eta_min:.1f} Min.")
-                except Exception as exc:
+                else:
                     all_sc_passed = False
-                    print(f"<<< [FEHLER] {sc_id} :: {step_key} fehlgeschlagen: {exc}")
-                    import traceback
-                    traceback.print_exc()
+                    any_global_failure = True
+                    sig_hint = " (vermutlich Linux OOM-Killer SIGKILL!)" if proc_res.returncode in (-9, 137) else ""
+                    print(f"<<< [SUBPROCESS FEHLER] {sc_id} :: {step_key} beendet mit Returncode {proc_res.returncode}{sig_hint} nach {dur_s:.1f}s!")
+                    _atomic_write_json(
+                        heartbeat_path,
+                        {
+                            "status": "STEP_FAILED",
+                            "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                            "failed_step": f"{sc_id}::{step_key}",
+                            "returncode": proc_res.returncode,
+                            "completed_steps": _count_done(),
+                            "total_steps": total_steps,
+                        },
+                    )
 
-            ckpt["scenario_summaries"][sc_id] = _collect_scenario_headline_metrics(scen_out)
+            ckpt["scenario_summaries"][sc_id] = _collect_scenario_headline_metrics(scen_out, sc_id)
             _atomic_write_json(ckpt_path, ckpt)
 
             if all_sc_passed and not keep_raw_csvs and sc_data_dir.exists():
                 shutil.rmtree(sc_data_dir, ignore_errors=True)
                 print(f"[CLEANUP] Temporäre Roh-CSVs für {sc_id} gelöscht ({sc_data_dir}).")
 
-        if not keep_raw_csvs and work_dir.exists():
+        if not any_global_failure and not keep_raw_csvs and work_dir.exists():
             try:
                 if not any(work_dir.iterdir()):
                     work_dir.rmdir()
@@ -488,7 +529,7 @@ def run_contrast_scenarios(
             split_seed=42,
             n_students=n_students,
             project_root=PROJECT_ROOT,
-            extra={"scenarios": scenarios},
+            extra={"scenarios": scenarios, "all_passed": not any_global_failure},
         )
 
         master_summary = {
@@ -496,6 +537,7 @@ def run_contrast_scenarios(
             "n_students": int(n_students),
             "population_seed": int(population_seed),
             "scenarios_executed": scenarios,
+            "all_passed": not any_global_failure,
             "total_elapsed_seconds": round(time.time() - t0_all, 2),
             "manifest_path": str(manifest).replace("\\", "/"),
             "scenarios": ckpt["scenario_summaries"],
@@ -503,11 +545,23 @@ def run_contrast_scenarios(
         summary_path = out_dir / "metrics" / "contrast_scenarios_v5_summary.json"
         _atomic_write_json(summary_path, master_summary)
 
-        print("\n" + "=" * 90)
-        print("  [OK] ALLE KONTRASTSZENARIEN ABGESCHLOSSEN!")
+        _atomic_write_json(
+            heartbeat_path,
+            {
+                "status": "COMPLETED" if not any_global_failure else "COMPLETED_WITH_ERRORS",
+                "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "completed_steps": _count_done(),
+                "total_steps": total_steps,
+                "progress_pct": round(100.0 * _count_done() / max(1, total_steps), 1),
+                "summary_path": str(summary_path),
+            },
+        )
+
+        print("\n" + "=" * 92)
+        print(f"  [{'OK' if not any_global_failure else 'WARN'}] LXC KONTRAST-LAUF BEENDET (Status: {'COMPLETED' if not any_global_failure else 'COMPLETED_WITH_ERRORS'})")
         print(f"  Gesamtsynopse: {summary_path}")
         print(f"  Manifest     : {manifest}")
-        print("=" * 90)
+        print("=" * 92)
         return master_summary
     finally:
         sys.stdout = old_stdout
@@ -515,21 +569,26 @@ def run_contrast_scenarios(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="DeepSupport V5.0 LXC Contrast Scenarios Runner")
-    parser.add_argument(
-        "--scenarios",
-        nargs="+",
-        default=DEFAULT_CONTRAST_ORDER,
-        help="Liste der Kontrastszenarien (Standard: S07 S08 S11 S02 S03)",
-    )
+    parser = argparse.ArgumentParser(description="DeepSupport V5.0 Subprocess-Isolated LXC Contrast Runner")
+    parser.add_argument("--scenarios", nargs="+", default=DEFAULT_CONTRAST_ORDER)
     parser.add_argument("--n_students", type=int, default=50000)
     parser.add_argument("--population_seed", type=int, default=99999)
     parser.add_argument("--work_dir", type=str, default="data_v5_lxc_contrast")
     parser.add_argument("--out_dir", type=str, default="outputs/contrast_scenarios_v5")
     parser.add_argument("--keep_raw_csvs", action="store_true")
-    parser.add_argument("--include_keras_seq", action="store_true", help="Optional zusätzlich Keras-Sequenzmodelle rechnen")
     parser.add_argument("--no_resume", action="store_true")
+    parser.add_argument("--_worker_step", type=str, default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--_worker_scenario", type=str, default=None, help=argparse.SUPPRESS)
     args = parser.parse_args()
+
+    if args._worker_step and args._worker_scenario:
+        _execute_worker_step(
+            step_key=args._worker_step,
+            sc_id=args._worker_scenario,
+            work_dir=Path(args.work_dir).resolve(),
+            scen_out=(Path(args.out_dir).resolve() / args._worker_scenario),
+        )
+        return
 
     run_contrast_scenarios(
         scenarios=args.scenarios,
@@ -538,7 +597,6 @@ def main():
         work_dir=Path(args.work_dir),
         out_dir=Path(args.out_dir),
         keep_raw_csvs=args.keep_raw_csvs,
-        include_keras_seq=args.include_keras_seq,
         resume=not args.no_resume,
     )
 

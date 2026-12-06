@@ -1,278 +1,119 @@
-# DeepSupport: Kausale Evaluation von Bildungsinterventionen & Deep Survival Sequences
+# DeepSupport: Synthetischer Kausal- & Survival-Benchmark für Studienunterstützung
 
 <p align="left">
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white" height="20" alt="Python 3.12"></a>
   <a href="https://keras.io/"><img src="https://img.shields.io/badge/Keras_3-TensorFlow_2.x-FF6F00?style=flat-square&logo=tensorflow&logoColor=white" height="20" alt="TensorFlow / Keras 3"></a>
-  <a href="docs/03_evaluations_and_benchmarks/pytorch_lxc_benchmark_evaluation_v42.md"><img src="https://img.shields.io/badge/PyTorch_2.x-PyCox_0.3-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" height="20" alt="PyTorch / PyCox"></a>
+  <a href="docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md"><img src="https://img.shields.io/badge/PyTorch_2.x-Survival_%26_Causal-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" height="20" alt="PyTorch 2.x"></a>
   <a href="https://duckdb.org/"><img src="https://img.shields.io/badge/DuckDB-In--Memory_SQL-FFF000?style=flat-square&logo=duckdb&logoColor=black" height="20" alt="DuckDB"></a>
-  <a href="docs/04_causal_and_simulation/"><img src="https://img.shields.io/badge/Causal_ML-Double_Machine_Learning-4B8BBE?style=flat-square" height="20" alt="Causal ML"></a>
-  <a href="docs/04_causal_and_simulation/04_Kausale_Vergleichsanalyse.md"><img src="https://img.shields.io/badge/Ground_Truth-8_Parallel_Worlds-10B981?style=flat-square" height="20" alt="Parallel Universes"></a>
-  <a href="docs/03_evaluations_and_benchmarks/master_synopse_v4_gesamt.md"><img src="https://img.shields.io/badge/Sensitivity_Grid-15_Scenarios_x_225_Models-6366F1?style=flat-square" height="20" alt="Sensitivity Grid"></a>
+  <a href="docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md"><img src="https://img.shields.io/badge/DGP_V5.0-16_Scenarios_x_10_Worlds-10B981?style=flat-square" height="20" alt="10 Parallel Worlds"></a>
+  <a href="docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md"><img src="https://img.shields.io/badge/Provenance-100%25_JSON_Verified-6366F1?style=flat-square" height="20" alt="Provenance Verified"></a>
 </p>
 
-> **Hinweis zur KI-Transparenz:** Dieses Projekt wurde als transparentes Portfolio- und Forschungsprojekt in intensiver Paarprogrammierung mit modernen KI-Systemen (Antigravity IDE, Claude Opus/Sonnet 4.6 & 5.5, Gemini Pro 3.1, Flash 3.6/3.7/3.8, Gemini 4 Argon) entwickelt und lückenlos dokumentiert. Ausführliche Details siehe [Abschnitt Autorschaft & KI-Transparenz](#10-autorschaft--ki-transparenz).
-
----
-
-## 1. Ursprung & Forschungsfrage
-
-Dieses Projekt hat einen ganz konkreten, praktischen Ausgangspunkt: Zuletzt (bis Ende 2025) war ich selbst im Projekt **SoliD** an der **Hochschule Kaiserslautern (HSKL)** an der Konzeption und Durchführung eines hybriden Mathematik-Unterstützungsangebots beteiligt. Dabei drängte sich eine fundamentale Frage auf, die in der Hochschulpraxis überraschend selten methodisch sauber beantwortet werden kann:
-
-> *„Bringen unsere Förderangebote eigentlich wirklich etwas – und wie lässt sich ihr kausaler Nutzen datengetrieben nachweisen, ohne in die klassischen statistischen Verzerrungsfallen zu tappen?“*
-
-Im Bildungsbereich stehen Entscheidungsträger vor einem Dilemma: Reale Individualdaten von Studierenden sind aus guten Gründen (Datenschutz, institutionelle Silos zwischen Prüfungsamt und Lernmanagementsystemen) extrem restriktiv geschützt. Noch schwerwiegender ist jedoch das **methodische Problem**: Studierende wählen Fördermaßnahmen nicht zufällig aus. Wer sich in einer akuten Leistungskrise befindet, greift eher nach Hilfe. 
-
-Das Projekt **DeepSupport** ist das Resultat einer hartnäckigen Auseinandersetzung mit dieser Fragestellung, um dieses Problem von Grund auf zu verstehen und methodisch zu untersuchen:
-- **Phase 1 (Data Engineering):** Konzeption relationaler Datenmodelle in 3NF und eines ROLAP Star-Schemas zur Abbildung universitärer Studienverläufe.
-- **Phase 2 (Data Analysis):** Entwicklung eines ersten dynamisch-stochastischen Studierendensimulators und Entdeckung des *Time-Varying Confounding*.
-- **Phase 3 (Deep Learning):** Einsatz moderner Sequenzmodelle (Causal Transformers, Recurrent Neural Networks, Dynamic DeepHit) zur Vorhersage von Noten und Studienabbrüchen.
-- **Phase 4 (Causal Benchmarking & V4.2):** Etablierung einer synthetischen Ground Truth über **acht parallele Welten**, Ausführung eines systematischen **Sensitivitätsgitters über 15 Szenarien ($N=50.000$, 225 trainierte DL-Modelle)** und datengetriebene Reflexion der Modellgrenzen.
-
-*(Die vollständige chronologische Entwicklung ist im Dokument [DeepSupport Projektentwicklung](docs/08_project_evolution/DeepSupport_Projektentwicklung.md) dokumentiert.)*
-
----
-
-## 2. Status Quo auf einen Blick (DeepSupport V4.2.5 / Simulator V5.0)
-
-DeepSupport ist heute ein vollwertiges, modulares **Forschungs- und Evaluierungs-Framework**, das Methoden der Kausalinferenz, der klassischen Biostatistik (Survival-Analyse) und modernste Deep-Learning-Architekturen auf einer kontrollierten, synthetischen Simulationsbasis vergleicht:
-
-1. **Synthetisches Multi-Universe-Testbed (DGP V4.1 & V5.0):** $N = 50.000$ Studierende werden über bis zu 16 Fachsemester mit individuellen Curricula, Prüfungsversuchen, Zeitkontomodell und Belastungsgrenzen simuliert (in **DGP V5.0** empirisch rekalibriert nach AMS/SELLMO, 22. DSW-Sozialerhebung und Destatis Fachserie 11; siehe [`config_audit_und_v5_roadmap.md`](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md)).
-2. **Kausale Ground Truth Ebene (8 Parallelwelten):** Identische Studierende durchlaufen zeitgleich acht deterministisch synchronisierte Universen mit variierter Supportverfügbarkeit (Voll-Support, Null-Support, partielle und isolierte Angebote).
-3. **Modell-Portfolio:** Vollständige Dual-Framework-Architektur in **TensorFlow/Keras 3** und **PyTorch 2.x / PyCox** – von klassischen Cox-Proportional-Hazards-Panels über Double Machine Learning (DML) bis hin zu Autoregressiven Deep Transformern (Pre-LayerNorm, FlashAttention) und Multi-Task Survival Netzen.
-4. **Strikte Evaluierungsstandards & Unit-Tests:** Fünf typisierte, modulare Evaluator-Klassen mit Zero-Imputation-Policy im Metrik-Logging (`null` statt `0.0` bei nicht definierten Kennzahlen)[^1], Dual-Konfidenzintervallen (asymptotisch & Bootstrap), Precision-Recall-AUC für alle Klassen sowie **23 automatisierte Unit-Tests** (`tests/`).
-
----
-
-## 3. Das methodische Problem: Das „Dropout-Paradoxon“ (im Simulator modelliert)
+> **Leit-These dieses Forschungs- & Engineering-Portfolios:**  
+> *Erkennt ein datengetriebenes Modell die tatsächliche Wirkung eines Förderangebots – oder erkennt es nur, wer dieses Angebot in einer akuten Krise aufsucht?*  
+> DeepSupport schickt identische synthetische Studierende durch **zehn deterministisch synchronisierte Parallelwelten** (DGP V5.0, `16 Szenarien x 10 Welten = 8.000.000` Trajektorien sowie `R = 50` Multi-Seed-Replikationen), um klassische Biostatistik, GBDT/XGBoost, kausale Inferenz (Cross-Fitted DML, MSM/IPTW, G-Computation, Doubly-Robust Uplift) und 3D-Sequenzarchitekturen (Keras 3 & PyTorch 2.x) gegen eine exakt bekannte kontrafaktische Ground Truth zu prüfen.
 
 > [!IMPORTANT]
-> **Simulations-Prämisse, Plausibilität & Grenzen realer Hochschuldaten:** Reale Hochschul-Verwaltungsdaten sind in der Regel nicht spezifisch genug, um einen solchen Selbstselektionseffekt empirisch trennscharf nachzuweisen; über die tatsächliche quantitative Stärke der Selbstselektion in der Realität lässt sich daher keine gesicherte Aussage treffen. Die Entscheidung, diesen Mechanismus als zentrale Strukturprämisse in den Simulator einzubauen, stützt sich vielmehr auf zwei Gründe: Erstens ist er **psychologisch und entscheidungsrational unmittelbar plausibel** (Hilfsangebote werden primär bei akutem Bedarf wie Fehlversuchen oder Überforderung aufgesucht), zweitens deckt er sich mit der **eigenen praktischen Beratungserfahrung (anekdotische Evidenz)**. Gerade weil die wahre Ausprägung im Feld verborgen bleibt, erlaubt die explizite Konstruktion im Simulator später im kontrollierten Experiment (durch simuliertes RCT in `S11`, Dosis-Variationen in `S02/S03` sowie KI-gestützte Budgetallokation) präzise zu prüfen, wie sich unterschiedliche Selektionsregime auswirken und welche kausalen Schätzer eine solche Verzerrung überhaupt auflösen können.
+> **Epistemische Abgrenzung (Synthetischer Simulator vs. Hochschulrealität):** Sämtliche Zahlen in diesem Repository beschreiben Eigenschaften des synthetischen Datengenerators **DGP V5.0**. Sie erlauben **keine** empirischen Schlussfolgerungen über reale Hochschulen, sondern prüfen unter kontrollierten Bedingungen, wo Standard-Risikomodelle und Beobachtungsschätzer durch Selbstselektion, Kompositionseffekte und Ressourcenknappheit fehlgeleitet werden.
 
-Wer derart strukturierte Verlaufsdaten naiv mit Standard-Verfahren des maschinellen Lernens auswertet, erlebt regelmäßig eine böse Überraschung: **Unadjustierte Modelle weisen für Support-Teilnehmer ein signifikant höheres Abbruchrisiko aus ($HR > 1{,}0$)!**
-
-```mermaid
-graph LR
-    subgraph Naiv["1. Naive Korrelation (Scheinkausalitaet)"]
-        S1["Support-Nutzung"] -->|"Scheinbar schaedlich (HR > 1.0)"| D1["Studienabbruch (Dropout)"]
-    end
-
-    subgraph Real["2. Simulierte Dynamik (Time-Varying Confounding by Indication)"]
-        F["Pruefungsfehlversuch / Krise (t-1)"] -->|"Senkt Motivation & Leistung"| D2["Erhoehtes Dropout-Risiko (t)"]
-        F -->|"Loest reaktiv aus (+20%)"| S2["Support-Nutzung (t)"]
-        S2 -->|"Schuetzt in Wahrheit (HR < 1.0)"| D2
-    end
-
-    style Naiv fill:#fff1f2,stroke:#e11d48,stroke-width:1px
-    style Real fill:#f0fdf4,stroke:#16a34a,stroke-width:1px
-```
-
-### Die medizinische Analogie: *Confounding by Indication*
-In der Pharmakoepidemiologie ist dieses Phänomen als **Indikationsverzerrung** bestens bekannt:  
-Untersucht man rein beobachtende Patientendaten, sterben Menschen, die Notfall-Herzmedikamente (z. B. Digitalis) einnehmen, signifikant häufiger an Herzinsuffizienz als Menschen ohne diese Medikation. Ein naiver Algorithmus würde schlussfolgern, das Medikament sei tödlich. In Wahrheit wird das Medikament jedoch selektiv genau jenen Patienten verabreicht, die sich bereits im schwersten Krankheitsstadium befinden.
-
-Exakt diese Dynamik bildet der DeepSupport-Generator für Hochschulen nach: Freiwillige Förderangebote sind als **krisengetriebene Intervention** modelliert. Studierende suchen Tutorien im Simulator vor allem dann auf, wenn sie eine Klausur im Erstversuch nicht bestanden haben ($+20\,\text{pp}$ Aufnahmewahrscheinlichkeit) oder die Motivation sinkt. Statische Modelle verwechseln die Indikation (die Krise) mit der Wirkung der Förderung.
+### Drei direkte Lesepfade für den Einstieg
+1. **[Pfad 1 — Ursprung & die drei Kausalparadoxa verstehen](#1-ursprung--die-drei-kausalparadoxa-im-simulator):** Vom praktischen Ausgangspunkt (`SoliD` @ HSKL) zu Indikationsverzerrung, Kompositions-Paradoxon („Verlängertes Leiden“) und der *Lost-Causes*-Falle bei der Förderplatzvergabe.
+2. **[Pfad 2 — In 3 Minuten ohne Git-LFS auf CPU selbst ausführen](#2-in-3-minuten-ohne-git-lfs-reproduzieren-quickstart--tests):** Leichtgewichtiges Klonen, `pip install -e .`, 37 Vertrags-Unit-Tests (`pytest`) und der selbstenthaltene End-to-End-Demo-Lauf `run_quickstart_demo.py`.
+3. **[Pfad 3 — Methodische Tiefe, GBDT vs. DL & Multi-Seed-Ergebnisse](#3-kernergebnisse-auf-dgp-v50--methodenvergleich):** Vollständige V5.0-Ergebnisse in **[`master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md)** samt `@prov`-Prüfprotokoll in **[`audit_berichtsheft_zahlen_und_prosa.md`](docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md)**.
 
 ---
 
-## 4. Das 8-Parallelwelten-Design als synthetische Ground Truth
+## 1. Ursprung & die drei Kausalparadoxa im Simulator
 
-In realen Beobachtungsdaten ist das *Fundamental Problem of Causal Inference* unlösbar: Wir können denselben Studierenden im selben Semester nicht gleichzeitig mit und ohne Support beobachten. 
-
-Im Rahmen von Judea Pearls *Structural Causal Models* (SCM) nutzt DeepSupport die synthetische Simulation, um eine **kontrollierte Ground-Truth-Ebene** einzuziehen. Für jeden einzelnen Studierenden wird derselbe Basis-Zufalls-Seed verwendet, sodass exakt identische Personen in acht Parallelwelten existieren:
+Ausgangspunkt des Projekts war die Mitarbeit im Projekt **SoliD** an der **Hochschule Kaiserslautern (HSKL)** (bis Ende 2025) bei Konzeption und Durchführung eines hybriden Mathematik-Unterstützungsangebots. In realen Hochschul-Verwaltungsdaten sind Datenschutzgrenzen eng und Selbstselektionsprozesse unbeobachtet: Wer nach nicht bestandenen Prüfungen oder bei Überlastung Hilfe sucht, bringt bereits ein erhöhtes Basisrisiko mit. DeepSupport modelliert diesen Mechanismus als explizite Strukturprämisse in einem 10-Welten-Simulator (`Welt A` bis `Welt H` + Volumen-Kontrollwelt `Welt I` + Verzweigungswelt `Welt B_t2`), wodurch drei lehrreiche Kausalparadoxa sichtbar werden:
 
 ```mermaid
 graph TD
-    Pop["Synthetische Population (N = 50.000 identische Klone)"] --> UniA["Welt A: Voll-Support (Beobachtbare Realitaet)"]
-    Pop --> UniB["Welt B: Null-Support (Kontrafaktische Gegenwelt)"]
-    Pop --> UniCDE["Welten C, D, E: Partielle Ablation (Ausschluss je eines Typs)"]
-    Pop --> UniFGH["Welten F, G, H: Isolierte Wirkung (Nur ein Typ aktiv)"]
-
-    UniA -.->|"Kausaler Vergleich: A vs. B"| GT["Wahre Kausalwirkung: ARR = 7,9 pp, RR = 0,787 (-21,3% Risiko)"]
-    UniB -.->|"Kausaler Vergleich: A vs. B"| GT
-
-    style Pop fill:#f8fafc,stroke:#64748b,stroke-width:2px
-    style UniA fill:#eff6ff,stroke:#3b82f6,stroke-width:1px
-    style UniB fill:#fef2f2,stroke:#ef4444,stroke-width:1px
-    style GT fill:#ecfdf5,stroke:#10b981,stroke-width:2px
+    Pop["Identische Startkohorte (N = 50.000, synchronisierte Prüfungs-RNGs)"] --> WA["Welt A: Freiwilliger Voll-Support"]
+    Pop --> WI["Welt I: Gleiche Angebotsraten zufällig (ohne Selbstselektion)"]
+    Pop --> WB["Welt B: Kein Support (kontrafaktische Nullwelt)"]
+    Pop --> WB2["Welt B_t2: Identisch zu A bis Sem. 2, ab Sem. 3 kein Support"]
+    WA -.->|"Allokationsgewinn der Selbstselektion"| WI
+    WI -.->|"Reiner Volumeneffekt"| WB
+    WA -.->|"Zeitechtes Policy-Targeting ab t0 = 2"| WB2
 ```
 
-### Methodische Designentscheidung: RNG-Stream-Synchronisation
-Um den kausalen Effekt isoliert messbar zu machen, ist das Prüfungsrauschen in allen Welten deterministisch an das Tripel `(Student, Modul, Versuch)` gekoppelt. Die Rauschrichtung bleibt identisch; nur der Behandlungsmechanismus unterscheidet die Universen. 
-*Hinweis zur methodischen Grenze:* Diese Synchronisation ist eine bewusste Designentscheidung. Ein stochastischer „Schmetterlingseffekt“ (z. B. verändertes Schlafverhalten bei Supportnutzung) würde die Kontrafakten leicht verschieben – die gewählte Variante maximiert jedoch die interne Validität für das Algorithmen-Benchmarking.
-
-### Die wahre Kausalität im Datensatz (Ground Truth, $N=50.000$):
-- **Gesamteffekt (A vs. B):** Der Support senkt die Studienabbruchquote in **DGP V4.1** von **37,12 % auf 29,21 %** ($\text{ARR} = 7{,}91\,\text{pp}$, $\text{RR} = 0{,}7868$, $-21{,}3\,\%$) bzw. im rekalibrierten **DGP V5.0** von **35,47 % auf 27,82 %** ($\text{ARR} = 7{,}65\,\text{pp}$, $\text{RR} = 0{,}7843$, $-21{,}6\,\%$).
-- **Verweildauer bei Abbruch:** Support verlängert nicht das Scheitern, sondern **verkürzt die Verweildauer von Abbrechern** um ein halbes Semester ($4{,}48$ vs. $4{,}94$ Semester) – falsche Studienentscheidungen werden schneller korrigiert.
-
----
-
-## 5. System- & Software-Architektur
-
-Das Framework wurde im V4-Refactoring als modulares, typisiertes Python-Package [`deepsupport`](src/deepsupport/) realisiert:
-
-```mermaid
-flowchart TD
-    subgraph Data["1. Data Engine (In-Memory SQL)"]
-        Raw["Curricula & Stammdaten"] --> DuckDB["DuckDB Voraggregation (10.6x Speedup)"]
-    end
-
-    subgraph Sim["2. Simulation Engine"]
-        DuckDB --> Engine["engine.py (Zeitkonto, Module, Dropout)"]
-        Engine --> Worlds["8 Parallelwelten (A bis H)"]
-    end
-
-    subgraph Feat["3. Feature Engineering Backbone"]
-        Worlds --> FB["feature_builder.py (5 kontrollierte Modi)"]
-        FB --> Modes["standard, gradeblind, blind, oracle, realistic"]
-    end
-
-    subgraph Models["4. Modell-Portfolio (15 Architekturen)"]
-        Modes --> Causal["Kausalinferenz: DML & Extended Cox"]
-        Modes --> DeepSeq["Sequenzmodelle: Landmark Transformer & GRU"]
-        Modes --> Multi["Survival: Dynamic DeepHit (Multi-Task)"]
-    end
-
-    subgraph Eval["5. Evaluierungs-Architektur"]
-        Causal & DeepSeq & Multi --> OOP["5 OOP Evaluator-Klassen"]
-        OOP --> Out["Dual-CIs, All-Class PR-AUC, Zero-Imputation"]
-    end
-
-    style Data fill:#f8fafc,stroke:#475569
-    style Sim fill:#eff6ff,stroke:#2563eb
-    style Feat fill:#fefce8,stroke:#ca8a04
-    style Models fill:#f5f3ff,stroke:#7c3aed
-    style Eval fill:#ecfdf5,stroke:#059669
-```
-
-### Kernkomponenten:
-- **`data_engine/`:** DuckDB-Integration zur spaltenbasierten SQL-Aggregation von Millionen Prüfungsdatensätzen. Vollständiges relationales 11-Tabellen-ERD, Curriculumsstruktur und DGP-Dekonstruktion siehe [`datenarchitektur_und_eda_v4.md`](docs/04_causal_and_simulation/datenarchitektur_und_eda_v4.md).
-- **`features/feature_builder.py`:** Zentraler Feature-Backbone, der Data-Leakage verhindert (z. B. strikt zeitverzögerte CP-Stände) und 5 standardisierte Feature-Räume generiert.
-- **`evaluation/metrics_logger.py`:** Standardisiertes OOP-Logging über 5 Klassen (`SurvivalEvaluator`, `RegressionEvaluator`, `MulticlassEvaluator`, `CausalEvaluator`, `DualHeadEvaluator`).
+1. **Paradoxon 1 — Indikationsverzerrung vs. positiver Sortiergewinn (`Welt A`, `Welt I`, `Welt B`):**  
+   In Beobachtungsdaten (`Welt A`) erscheinen Förderteilnehmer naiv betrachtet stark abbruchgefährdet (`fachlich` rohes $\text{RR} = $ 1,5711<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.naive_unadjusted.fachlich -->, `ueberfachlich` 1,5591<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.naive_unadjusted.ueberfachlich -->). Kontrafaktisch senkt das Angebot die Abbruchquote jedoch von 35,47 %<!-- @prov-calc: a*100.0 | a=outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json::simulator_ground_truth.dropout_rates.B --> (`Welt B`) auf 27,82 %<!-- @prov-calc: a*100.0 | a=outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json::simulator_ground_truth.dropout_rates.A --> (`Welt A`, $\text{ARR} = $ **+7,65 pp**<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_arr_pp.total_A_vs_B -->, $\text{RR} = $ **0,7843**<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_rr.total_A_vs_B -->). Die neue Kontrollwelt `Welt I` (30,15 %<!-- @prov-calc: a*100.0 | a=outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json::simulator_ground_truth.dropout_rates.I -->) zeigt darüber hinaus: +5,33 pp<!-- @prov: outputs/S01_baseline_v5/metrics/full_sensitivity_grid_v5_results.json :: 0.arr_rct_volume_I_vs_B_pp --> entfallen auf das reine Fördervolumen (`Welt I` vs. `B`) und zusätzliche **+2,33 pp**<!-- @prov: outputs/S01_baseline_v5/metrics/full_sensitivity_grid_v5_results.json :: 0.arr_self_selection_allocation_A_vs_I_pp --> auf den Zielgruppenvorteil der freiwilligen Krisen-Selbstselektion (`Welt A` vs. `I`).
+2. **Paradoxon 2 — Verweildauer bei Abbruch („Verlängertes Leiden“ vs. Nenner-Austritt):**  
+   Unstratifiziert brechen Studierende in `Welt A` scheinbar früher ab als in `Welt B` (4,34 Sem.<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.naive_unstratified_dropout_duration_A --> vs. 4,73 Sem.<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.naive_unstratified_dropout_duration_B -->, Differenz -0,39 Sem.<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.naive_unstratified_diff_A_minus_B -->). Die Principal Stratification über identische Personen zeigt das Gegenteil: Tatsächliche Dauer-Abbrecher (`Always-Dropouts`, $n = $ 13800<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.n -->) verbleiben mit Support um **+0,21 Sem.**<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.mean_delta_A_minus_B --> **länger** im Studium (positiv in 100,0 %<!-- @prov: outputs/multiseed_v5/metrics/multiseed_ademp_summary.json :: ademp_summary.structural_paradox_summary.always_dropouts_delta_duration_A_minus_B_sem.share_positive_prolonged_pct --> aller $R=50$ Seeds). Der unstratifizierte Schnitt sinkt nur deshalb, weil die 3937<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.n --> geretteten `Rescued Compliers` in `Welt B` späte Abbrüche gewesen wären (Ø 6,88 Sem.<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.mean_duration_B -->).
+3. **Paradoxon 3 — Risiko $\neq$ Behandelbarkeit bei knappen Förderplätzen (`t0 = 2` Policy-Targeting):**  
+   Stehen nach Semester 2 nur für `10 %` der aktiven Studierenden Plätze zur Verfügung (`Welt A` vs. `Welt B_t2`), schneidet ein reines ML-Abbruchrisikomodell (`ml_risk_score`: +1,14 pp<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: policy_targeting_showcase.t2_branched_landmark.policies_by_budget.budget_10pct.ml_risk_score.cohort_arr_pp -->) nicht besser ab als eine einfache 2-Variablen-Regel (+1,27 pp<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: policy_targeting_showcase.t2_branched_landmark.policies_by_budget.budget_10pct.admin_rule_2var.cohort_arr_pp -->), weil es Plätze an kaum noch rettbare `Always-Dropouts` vergibt. Erst **5-Fold Cross-Fitted Doubly-Robust Uplift (`dr_aipw_cate`)** hebt den Effekt auf **+1,62 pp**<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: policy_targeting_showcase.t2_branched_landmark.policies_by_budget.budget_10pct.dr_aipw_cate.cohort_arr_pp --> (39,4 %<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: policy_targeting_showcase.t2_branched_landmark.policies_by_budget.budget_10pct.dr_aipw_cate.share_of_full_support_effect_pct --> des 100%-Effekts, $\text{NNT} = $ 6,2<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: policy_targeting_showcase.t2_branched_landmark.policies_by_budget.budget_10pct.dr_aipw_cate.effective_nnt -->, Lift 3,86 ×<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: policy_targeting_showcase.t2_branched_landmark.policies_by_budget.budget_10pct.dr_aipw_cate.lift_vs_random -->; 95%-KI vs. `ml_risk_score`: [+0,13 pp<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: policy_targeting_showcase.t2_branched_landmark.policies_by_budget.budget_10pct.dr_aipw_cate.delta_arr_vs_ml_risk_ci95_pp.0 -->; +0,86 pp<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: policy_targeting_showcase.t2_branched_landmark.policies_by_budget.budget_10pct.dr_aipw_cate.delta_arr_vs_ml_risk_ci95_pp.1 -->]).
 
 ---
 
-## 6. Wichtigste Erkenntnisse im relativen Modellvergleich
+## 2. In 3 Minuten ohne Git-LFS reproduzieren (Quickstart & Tests)
 
-> [!NOTE]
-> **Epistemische Einordnung:** Die absoluten Kennzahlen ($R^2$, ROC-AUC) spiegeln die Gesetzmäßigkeiten des synthetischen Generators wider. Der wissenschaftliche Erkenntnisgewinn liegt im **relativen Vergleich der Methoden**, da alle Architekturen auf exakt derselben Datenbasis konkurrieren.  
-> - **Vollständige Side-by-Side-Gegenüberstellung aller >25 Modelle (alle 6 Modellfamilien, Pre- vs. Post-Refactor V4.2.5, Keras 3 vs. PyTorch 2.x):** **[`modell_gegenueberstellung_gesamt_v425.md`](docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_gesamt_v425.md)**.  
-> - **Direkter Head-to-Head-Benchmark DGP V4.1 vs. DGP V5.0 (alle 8 Universen & 34 Modellschritte):** **[`modell_gegenueberstellung_v41_vs_v50.md`](docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md)**.
+Das Repository ist als installierbares Python-Paket (`pyproject.toml`) aufgebaut und benötigt für Tests, Audits und den End-to-End-Quickstart **keine** großen Rohdaten-Downloads:
 
-### A. Kausale Inferenz: Unified Ground-Truth Benchmark & KI-Policy-Targeting
-
-![Kausaler Forest Plot](docs/images/forest_plot_kausal_vergleich.png)
-
-*(Vollständiger Benchmark-Report: [`causal_ground_truth_benchmark.md`](docs/03_evaluations_and_benchmarks/causal_ground_truth_benchmark.md) | Gesamt-Modellvergleich: [`modell_gegenueberstellung_gesamt_v425.md`](docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_gesamt_v425.md) | Visuelle Exploration: [`visuelle_datenexploration_v4.md`](docs/04_causal_and_simulation/visuelle_datenexploration_v4.md))*
-
-| Schätzer / Ground-Truth-Referenz (`S01_baseline`, $N=50.000$) | Modus | Fachlich | Überfachlich | Psychosozial | Einordnung |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **GT 1: Population Knockout RR** (Welt A vs. C/D/E) | *Kontrafaktisch* | **0.9087** (+2.93 pp) | **0.9210** (+2.50 pp) | **0.9458** (+1.67 pp) | Kohorten-Effekt bei Wegfall einer Säule (A vs. B: **RR = 0.7858**, **+7.95 pp**) |
-| **GT 3: Subgruppen-ATT Interval-HR** | *Kontrafaktisch* | **0.8465** (RR 0.8535) | **0.8054** (RR 0.8193) | **0.7874** (RR 0.7970) | Wahrer Schutzeffekt auf den tatsächlichen Support-Nutzern in Welt A |
-| **1. Naiver Unadjustierter Vergleich** | `standard` | 1.4788 | 1.5346 | 0.8776 | Massives *Confounding by Indication* durch den 2./3.-Versuchs-Trigger |
-| **2. Extended Cox (`PHReg`, `strata=t_stop`)** | `standard` / `oracle` | **0.9587** / **0.9581** | **0.9906** / **0.9881** | **0.9770** / **0.9685** | Nach Behebung der Float64-Auslöschung konsistent $\text{HR} < 1{,}0$ auf allen 3 Säulen |
-| **3. MSM / IPTW** (`cloglog` Gepooltes Hazard) | `standard` / `oracle` | **0.9374** / **0.9235** | **0.9001** / **0.8890** | **0.8926** / **0.8715** | Stabilisierte Propensity-Gewichte mit multinomialem Cluster-Bootstrap ($\text{HR}_{\text{all}}=0{,}9170$) |
-| **4. Double ML** (Multivariate Robinson, 5-Fold) | `standard` / `oracle` | **0.8952** / **0.9135** | **0.9711** / **0.9410** | **0.9737** / **0.9642** | Gemeinsame Orthogonalisierung aller 3 Säulen rekonstruiert GT auf $\pm 0{,}025$ |
-| **5. G-Computation** (Step-Standardized & Rollout) | `standard` / `oracle` | **0.9501** / **0.9621** | **0.9182** / **0.9208** | **0.9129** / **0.9417** | 1-Step $\text{RR}_{\text{all}}=0{,}8603 / 0{,}8787$, 16-Sem.-Rollout $\text{RR}=\mathbf{0{,}7611}$ |
-
-- **KI-Policy-Targeting unter 20 % Budgetrestriktion ($N_{\text{test}} = 7.196$):**  
-  Wenn nur für **20 % der Kohorte** Förderplätze verfügbar sind, erzielt eine **Zufalls-Allokation (Lotterie)** lediglich $+1{,}60\,\text{pp}$ ARR (19,9 % des Voll-Support-Effekts, $\text{NNT} = 12{,}5$). Eine **reaktive Verwaltungsregel** (HZB + Erwerbsstunden) steigert den Effekt auf $+3{,}10\,\text{pp}$ ($\text{NNT} = 6{,}5$, Lift $1{,}94\times$). **Kausales CATE/Uplift-Scoring (`standard`, nach Semester 2)** realisiert mit nur 20 % Budget bereits **$+3{,}36\,\text{pp}$ Kohorten-ARR (41,9 % des 100%-Effekts)**, halbiert die Number Needed to Treat auf **$\text{NNT} = 5{,}9$** und verdoppelt die Fördereffizienz (**$2{,}11\times$ Lift vs. Zufall**).
-
-### B. Operative Früherkennung: Deep Learning & Landmark-Attention
-- **Landmark-Prognose nach 2 Semestern (Hurdle Stage 2):** Bereits nach zwei absolvierten Semestern erklären Regressoren auf den tatsächlichen Absolventen (`graduates_only=True`) **$77{,}5\,\%$ der Varianz der späteren Abschlussnote ohne Einzelnoten (`gradeblind`)** bzw. **$87{,}1\,\%$ mit S1–S2-Noten (`standard`)**; der hybride 32-D-Exam-Transformer-Embedding-Klassifikator erreicht bei der 4-Klassen-Statusprognose **$79{,}6\,\%$ Accuracy** ($\text{OVR ROC-AUC} = 0{,}8500$).
-- **Precision-Recall Lift bei seltenen Events & Klausur-Durchfallprognose:** Auf Prüfungsebene erreichen `Exam GRU` und `CausalExamTransformer` einen **$9{,}3\times–11{,}9\times$ PR-AUC Lift** bei akuten Dropout-Ereignissen ($\text{ROC-AUC} = 0{,}8976$), während die $1/K_i$-gewichteten **Dual-Head Next-Exam Autoregressoren** Nichtbestehen ($\pi_0 = 16{,}4\,\%$) mit **`Fail PR-AUC = 0,7779`** ($4{,}75\times$ Lift, $\text{Pass ROC-AUC} = 0{,}9409$, Note $R^2 = 0{,}7050$) prognostizieren.
-
-### C. Sensitivitätsgitter über 15 Szenarien ($N=50.000$, 225 DL-Modelle)
-Die systematische Variation von Supportdosis, Rauschlevel, Zeitkosten und Überlastungsstrafen ([`master_synopse_v4_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v4_gesamt.md)) belegt eine bemerkenswerte **ARR-Stabilität zwischen $7{,}3$ und $8{,}5\,\text{pp}$** – der kausale Schutzeffekt bricht selbst unter widrigen Rahmenbedingungen nicht zusammen.
-
----
-
-## 7. Wissenschaftliche Praxis & Datengetriebene Reflexion
-
-Ein zentrales Merkmal dieses Projekts ist die Verpflichtung zu transparenter wissenschaftlicher Praxis: Hypothesen werden nicht post-hoc gerechtfertigt, sondern am Datengenerator überprüft und bei Bedarf verworfen:
-
-- **Prüfung der Apathie-Hypothese (Szenario S16) & Grenzen des Semester-1-Tests:**  
-  Ursprünglich wurde vermutet, die verhaltensbasierte Apathie-Dämpfung bei stark entmutigten Studierenden ($\text{Motivation} < 0{,}20$ bzw. $\text{Soziale Integration} < 0{,}20$) sei die Hauptursache für die unterschiedlichen Entzerrungsprofile zwischen V3.6 und V4.1. Ein Deaktivierungslauf ($N=20.000$, identischer Seed) zeigte im Selektionsbias von **Semester 1** einen Nettoeffekt von exakt $0{,}0000$ und über den gesamten Studienverlauf lediglich $0{,}22\,\text{pp}$. Die strukturelle Code-Analyse zeigte jedoch auch, *warum* ein Semester-1-Test diese Hypothese in V4.1 gar nicht greifen konnte: Durch die stark komprimierte Startverteilung in V4.1 ($\kappa=20{,}0$) startet in Semester 1 praktisch niemand unterhalb der Apathieschwelle von $0{,}20$ ($P(\text{Mot}_0 < 0{,}20) < 10^{-5}$); die Schwelle wird erst in höheren Semestern ($t \ge 3$) nach kumulierten Prüfungsfehlversuchen ($-0{,}05$ pro Fehlversuch) erreicht. Ein aussagekräftiger Test des Apathie-Mechanismus erfordert daher die isolierte Betrachtung höherer Krisensemester bzw. die breitere V5-Motivationsvarianz ($\kappa=9{,}0$).
-- **Aufdeckung des selektiven Motivations-Varianzkollapses:**  
-  Eine systematische Verteilungsanalyse aller Merkmale ($N=50.000$) deckte auf, dass bei der Umstellung auf Beta-Verteilungen in V4.1 die Varianz der Motivation unbemerkt um $50\,\%$ kollabiert war ($\kappa=20{,}0$), während HZB-Note und Alter perfekt repliziert wurden.
-- **Roadmap für Version 5:**  
-  Die gewonnenen Erkenntnisse wurden in einen empirischen Kalibrierungsplan überführt: Rekalibrierung der Motivation auf $\kappa=9{,}0$ ($\sigma \approx 0{,}15$) gestützt auf psychometrische Normdaten (Academic Motivation Scale AMS), Zero-Inflated Erwerbsmodellierung nach der 22. DSW-Sozialerhebung und Destatis-Geschlechtermatrizen ([`config_audit_und_v5_roadmap.md`](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md)).
-
----
-
-## 8. Themen-Gateways zur Wissensbasis
-
-Die vollständige Dokumentation umfasst über 60 Fachdokumente. Für den gezielten Einstieg sind die Themen in fünf Gateways strukturiert:
-
-| Gateway | Themenschwerpunkt | Zentrale Dokumente |
-|:---|:---|:---|
-| **DGP & Kausalität** | Simulationsarchitektur, 8 Universen, Bias-Analysen, Survival-Mathematik, V5-Spezifikation | [`causal_ground_truth_benchmark.md`](docs/03_evaluations_and_benchmarks/causal_ground_truth_benchmark.md)<br>[`datenarchitektur_und_eda_v4.md`](docs/04_causal_and_simulation/datenarchitektur_und_eda_v4.md)<br>[`grundlagen_survival_analyse_und_zensierung.md`](docs/04_causal_and_simulation/grundlagen_survival_analyse_und_zensierung.md)<br>[`visuelle_datenexploration_v4.md`](docs/04_causal_and_simulation/visuelle_datenexploration_v4.md)<br>[`04_Kausale_Vergleichsanalyse.md`](docs/04_causal_and_simulation/04_Kausale_Vergleichsanalyse.md)<br>[`config_audit_und_v5_roadmap.md`](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md)<br>[`systematische_verteilungsanalyse_v36_vs_v41.md`](docs/04_causal_and_simulation/systematische_verteilungsanalyse_v36_vs_v41.md) |
-| **Deep Learning** | Autoregressive Transformer, Causal Masking, Dynamic DeepHit, Vollvergleich aller >25 Modelle | **[`modell_gegenueberstellung_gesamt_v425.md`](docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_gesamt_v425.md)**<br>[`model_architectures.md`](docs/02_architectures_and_models/model_architectures.md)<br>[`synopse_heavy_suite_s01_s07_s08.md`](docs/03_evaluations_and_benchmarks/synopse_heavy_suite_s01_s07_s08.md) |
-| **Benchmarks** | V4.2.5 Post-Refactor Gesamt-Benchmark (>25 Modelle), Master-Synopse S01–S15, Kausaler Benchmark | **[`modell_gegenueberstellung_gesamt_v425.md`](docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_gesamt_v425.md)**<br>[`master_synopse_v4_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v4_gesamt.md)<br>[`causal_ground_truth_benchmark.md`](docs/03_evaluations_and_benchmarks/causal_ground_truth_benchmark.md)<br>[`pytorch_lxc_benchmark_evaluation_v42.md`](docs/03_evaluations_and_benchmarks/pytorch_lxc_benchmark_evaluation_v42.md)<br>[`synopse_supportwirkung_s01_s02_s03.md`](docs/03_evaluations_and_benchmarks/synopse_supportwirkung_s01_s02_s03.md) |
-| **Engineering** | DuckDB In-Memory SQL, 5 Feature-Modi, 5 OOP-Evaluatoren | [`feature_builder_map.md`](docs/02_architectures_and_models/feature_builder_map.md)<br>[`duckdb_architecture_analysis.md`](docs/02_architectures_and_models/duckdb_architecture_analysis.md)<br>[`refactoring_plan_evaluation_pipeline1.md`](docs/01_master_plans/refactoring_plan_evaluation_pipeline1.md) |
-| **Evolution** | Chronologische Entwicklungsreise, DE/DA/DL-Submodule, Kritik | [`DeepSupport_Projektentwicklung.md`](docs/08_project_evolution/DeepSupport_Projektentwicklung.md)<br>[`DeepSupport_Kritische_Bewertung.md`](docs/08_project_evolution/DeepSupport_Kritische_Bewertung.md) |
-
-*Das vollständige, detaillierte Dokumentenverzeichnis befindet sich im [Dokumentations-Index (`docs/README.md`)](docs/README.md).*
-
----
-
-## 9. Quickstart & Reproduzierbarkeit
-
-### Voraussetzungen
-- **OS:** Windows 10/11 oder Linux (Debian/Ubuntu)
-- **Python:** 3.12 (empfohlen im dedizierten Virtual Environment)
-- **Wichtig für Windows:** Aufgrund von Sicherheitsrichtlinien für native DLLs (HiGHS-Solver / SciPy) stets das whitelisted venv verwenden.
-
-### Installation
 ```powershell
-# A) Vollständiges Repository klonen (inkl. LFS-Rohdaten):
-git clone https://github.com/mAInbrAIn-wk/DeepHSSupport.git
-
-# B) Leichtgewichtiges Klonen (nur Code, Metriken & Dokumentation ohne ~20 GB LFS-CSVs):
+# 1. Leichtgewichtig klonen (ohne optionale Archivdaten) & Paket editierbar installieren
 $env:GIT_LFS_SKIP_SMUDGE = "1"
 git clone https://github.com/mAInbrAIn-wk/DeepHSSupport.git
 cd DeepHSSupport
+pip install -e .
 
-# Virtuelle Umgebung aktivieren (Beispiel Windows PowerShell)
-$env:PYTHONPATH = "src"
-C:\GitHub_public\.venv\Scripts\Activate.ps1
-```
+# Hinweis für Windows mit AppControl/WDAC-Richtlinien: Whitelisted venv nutzen
+# C:\GitHub_public\.venv\Scripts\python.exe ...
 
-### Ausführen von Unit-Tests, Benchmarks & Training
-```powershell
-# 1. Automatisierte Unit-Test-Suite (23 Tests: DGP-V5-Simulator, Survival-Losses, Kausalschätzer, Splits & Evaluatoren)
-$env:PYTHONPATH = "src"
-C:\GitHub_public\.venv\Scripts\python.exe -m unittest discover -s tests -v
+# 2. Vollständige Vertrags-Unit-Test-Suite ausführen (Simulator, RNG-Sync, Survival, Kausal, Splits, Auditoren)
+pytest tests -v
 
-# 2. Vollständiger Post-Refactor Master-Benchmark (V4.2.5: Alle 6 Modellfamilien, >25 Architekturen)
-$env:PYTHONPATH = "src"
-C:\GitHub_public\.venv\Scripts\python.exe src/deepsupport/runners/run_post_refactor_benchmark_s01.py --phase all
+# 3. Selbstenthaltener 3-Minuten-CPU-Quickstart (simuliert N=2.500 in DGP V5.0 + Kausal-, GBDT/GRU- & Policy-Demo)
+python -m deepsupport.runners.run_quickstart_demo
 
-# 3. Vereinheitlichter Kausaler Ground-Truth Benchmark & KI-Policy-Targeting Showcase
-$env:PYTHONPATH = "src"
-C:\GitHub_public\.venv\Scripts\python.exe src/deepsupport/evaluation/causal_ground_truth_benchmark.py
-
-# 4. Schneller Rauchtest der Evaluator-Pipeline
-C:\GitHub_public\.venv\Scripts\python.exe src/deepsupport/runners/run_smoke_test_evaluators.py
-
-# 5. PyTorch & PyCox Turnkey Runner (LXC-Container / Multi-Threading)
-python3 src/run_torch_lxc.py --include_ar --include_seq
-
-# 6. Vollständiger Overnight-Runner auf V4.1-Daten
-C:\GitHub_public\.venv\Scripts\python.exe src/run_overnight_v41.py
+# 4. Verbindliche Zahlen-Provenienz- & Prosa-Qualitätsprüfung (AP 0)
+python -m deepsupport.evaluation.provenance_auditor README.md docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md --strict
+python -m deepsupport.evaluation.prose_auditor README.md docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md --strict
 ```
 
 ---
 
-## 10. Autorschaft & KI-Transparenz
+## 3. Kernergebnisse auf DGP V5.0 & Methodenvergleich
 
-Dieses Projekt wurde von **Wilfried Keller** konzipiert, geleitet und iterativ weiterentwickelt.
+### A. Kausale Deconfounding-Verfahren auf `S01_baseline` (`Welt A`)
 
-### Transparente Arbeitsweise im KI-Zeitalter
-Die Umsetzung erfolgte in intensiver, dokumentierter Paarprogrammierung mit modernen generativen KI-Systemen. Sämtliche Designentscheidungen, Architektur-Iterationen, Fehlversuche und Korrekturen wurden als unverfälschte Protokolle archiviert:
-- **Konversationsprotokolle:** Über 300 Iterationsschritte sind im Ordner [`docs/07_conversation_logs/`](docs/07_conversation_logs/) chronologisch einsehbar.
-- **Rollenverteilung:** Die konzeptionelle Steuerung, Fragestellung, Methodenwahl und kritische Prüfung lag beim menschlichen Autor; die Codegenerierung, das Refactoring, das Erstellen repetitiver Benchmark-Skripte und die formale Doku-Pflege wurden durch KI-Agenten assistiert.
+| Verfahren (`S01_baseline`, `N = 50.000`) | Modus | Fachlich | Überfachlich | Psychosozial | Identifizierte Zielgröße |
+| :--- | :---: | ---: | ---: | ---: | :--- |
+| **GT: Kohorten-Knockout (`Welt A` vs. `C/D/E`)** | Kontrafaktisch | **0,9090**<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_rr.fachlich --> | **0,9200**<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_rr.ueberfachlich --> | **0,9424**<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_rr.psychosozial --> | 16-Sem. Populations-Risikoverhältnis |
+| **GT: Nutzer-Intervall-Hazard (`ATT-HR`)** | Kontrafaktisch | **0,8467**<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.att_knockout_hr.fachlich --> | **0,7947**<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.att_knockout_hr.ueberfachlich --> | **0,7796**<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.att_knockout_hr.psychosozial --> | 16-Sem. Hazard-Ratio auf Geförderten |
+| **GT: 1-Schritt-Populations-RR ($R=50$ Seeds)** | Kontrafaktisch | **0,9792**<!-- @prov: outputs/multiseed_v5/metrics/multiseed_ademp_summary.json :: ademp_summary.gcomp_step_std.fachlich.mean_true --> | **0,9755**<!-- @prov: outputs/multiseed_v5/metrics/multiseed_ademp_summary.json :: ademp_summary.gcomp_step_std.ueberfachlich.mean_true --> | **0,9828**<!-- @prov: outputs/multiseed_v5/metrics/multiseed_ademp_summary.json :: ademp_summary.gcomp_step_std.psychosozial.mean_true --> | 1-Sem. standardisiertes Schritt-RR |
+| 1. Naiver unbereinigter Vergleich | `standard` | 1,5711<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.naive_unadjusted.fachlich --> | 1,5591<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.naive_unadjusted.ueberfachlich --> | 0,8940<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.naive_unadjusted.psychosozial --> | Scheinschaden durch Krisen-Selbstselektion |
+| 2. Extended Cox (`PHReg`, `strata=t_stop`) | `standard` / `oracle` | 0,9752<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.extended_cox_tvc.fachlich --> / 0,9712<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.extended_cox_tvc.fachlich --> | 0,9179<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.extended_cox_tvc.ueberfachlich --> / 0,8770<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.extended_cox_tvc.ueberfachlich --> | 0,8434<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.extended_cox_tvc.psychosozial --> / 0,7992<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.extended_cox_tvc.psychosozial --> | Bedingtes 1-Sem. Step-HR (Cluster-SE) |
+| 3. Stabilisiertes MSM / IPTW (`cloglog`) | `standard` / `oracle` | 0,9739<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.msm_iptw_cloglog_hr.fachlich --> / 0,9690<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.msm_iptw_cloglog_hr.fachlich --> | 0,9168<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.msm_iptw_cloglog_hr.ueberfachlich --> / 0,8738<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.msm_iptw_cloglog_hr.ueberfachlich --> | 0,8519<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.msm_iptw_cloglog_hr.psychosozial --> / 0,8366<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.msm_iptw_cloglog_hr.psychosozial --> | Marginales 1-Sem. Step-HR |
+| 4. Cross-Fitted Robinson-DML (5-Fold) | `standard` / `oracle` | 0,9640<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.dml_multivariate_robinson_rr_step_binary.fachlich --> / 0,9575<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.dml_multivariate_robinson_rr_step_binary.fachlich --> | 0,8424<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.dml_multivariate_robinson_rr_step_binary.ueberfachlich --> / 0,7506<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.dml_multivariate_robinson_rr_step_binary.ueberfachlich --> | 0,8444<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.dml_multivariate_robinson_rr_step_binary.psychosozial --> / 0,7823<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.dml_multivariate_robinson_rr_step_binary.psychosozial --> | Overlap-gewichtetes `RR_step` |
+| 5. 1-Schritt G-Computation (Out-of-Sample) | `standard` / `oracle` | 0,9972<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.gcomp_step_standardized_rr.fachlich --> / 0,9970<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.gcomp_step_standardized_rr.fachlich --> | 0,9260<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.gcomp_step_standardized_rr.ueberfachlich --> / 0,9179<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.gcomp_step_standardized_rr.ueberfachlich --> | 0,8759<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.gcomp_step_standardized_rr.psychosozial --> / 0,8949<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_oracle.gcomp_step_standardized_rr.psychosozial --> | Trifft 1-Sem. `gt_step_rr` nahezu verzerrungsfrei |
+
+*Quelle: `outputs/S01_baseline_v5/run_manifest.json` (DGP V5.0, Pop-Seed 99999, Split-Seed 42, N = 50000, Commit `c405cc4`).*
+
+- **Multi-Seed-Reproduzierbarkeit (`R = 50, N = 20.000`):** Über `1.000.000` simulierte Verläufe (`outputs/multiseed_v5/`) decken sich die analytischen Liang-Zeger-Cluster-Standardfehler eng mit der empirischen Monte-Carlo-Streuung (`ModSE` vs. `EmpSE` Abweichung $\le 0,006$<!-- @prov-const: methodenkonstante -->); über 16 Sensitivitätsszenarien (`S01–S16`) variiert der wahre Kohorten-ARR zwischen +4,13 pp<!-- @prov: outputs/S01_baseline_v5/metrics/full_sensitivity_grid_v5_results.json :: 10.arr_total_A_vs_B_pp --> (`S11_rct_calibrated`) und +11,66 pp<!-- @prov: outputs/S01_baseline_v5/metrics/full_sensitivity_grid_v5_results.json :: 2.arr_total_A_vs_B_pp --> (`S03_supp_double`).
+
+### B. Tabular GBDT/XGBoost vs. 3D-Sequenz-DL & Keras 3 vs. PyTorch 2.x
+
+- **Starke tabellarische Baselines vs. 3D-Sequenzen:** Auf tabellarischen Landmark-Features ($t_0 = 2$) und aggregierten Panels erreichen `XGBoost` und `HistGBDT` Gleichstand mit neuronalen Netzen (`Landmark XGBoost` `ROC-AUC` 0,8720<!-- @prov: outputs/S01_baseline_v5/metrics/landmark_xgboost_standard_flat_metrics.json :: roc_auc -->, `BSS` 0,4095<!-- @prov: outputs/S01_baseline_v5/metrics/landmark_xgboost_standard_flat_metrics.json :: brier_skill_score -->; Hurdle-GPA $R^2$ 0,8689<!-- @prov: outputs/S01_baseline_v5/metrics/landmark_xgboost_regressor_standard_flat_metrics.json :: r2 -->; Next-Exam `XGBoost` Grade $R^2$ 0,7056<!-- @prov: outputs/S01_baseline_v5/metrics/next_exam_xgboost_grade_standard_prev_metrics.json :: r2 -->, Pass `ROC-AUC` 0,9409<!-- @prov: outputs/S01_baseline_v5/metrics/next_exam_xgboost_pass_standard_prev_metrics.json :: roc_auc -->). Einen klaren Mehrwert liefern 3D-Sequenzmodelle dort, wo Einzelnoten fehlen (`gradeblind` Sequenz-GPA: `PyTorch Exam Transformer` $R^2 = $ 0,7655<!-- @prov: outputs/S01_baseline_v5/metrics/torch_exam_transformer_regressor_gradeblind_prev_metrics.json :: r2 --> vs. statisches `gradeblind` `XGBoost` $R^2 = $ 0,7141<!-- @prov: outputs/S01_baseline_v5/metrics/landmark_xgboost_regressor_gradeblind_flat_metrics.json :: r2 -->) oder feingranulare Prüfungssequenzen für `PyTorch Next-Exam GRU` (`Pass ROC-AUC` 0,9402<!-- @prov: outputs/S01_baseline_v5/metrics/torch_autoregressive_next_exam_gru_pass_standard_flat_metrics.json :: roc_auc -->, `Fail PR-AUC` 0,7685<!-- @prov: outputs/S01_baseline_v5/metrics/torch_autoregressive_next_exam_gru_pass_standard_flat_metrics.json :: pr_auc_class_0 -->) ausgewertet werden.
+- **Framework-Parität (Keras 3 vs. PyTorch 2.x):** Die $2^4$-Ablation (`R0–R8`) belegt, dass frühere Differenzen fast vollständig aus `Pre-LN` vs. `Post-LN` stammten (`R5` vs. `R7`: $\Delta R^2 = $ -0,0702<!-- @prov-calc: r5 - r7 | r5=outputs/S01_baseline_v5/metrics/ablation_R5_metrics.json::grade_r2 | r7=outputs/S01_baseline_v5/metrics/ablation_R7_metrics.json::grade_r2 -->); bei abgeglichener Konfiguration (`R1` Keras 0,6911<!-- @prov: outputs/S01_baseline_v5/metrics/ablation_R1_metrics.json :: grade_r2 --> vs. `R7` PyTorch 0,6995<!-- @prov: outputs/S01_baseline_v5/metrics/ablation_R7_metrics.json :: grade_r2 -->) liefern beide Backends konsistente Ergebnisse.
 
 ---
 
-[^1]: **Abgrenzung von Metrik-Logging (Zero-Imputation) und Noten-Vorverarbeitung:** Die *Zero-Imputation-Policy* in [`metrics_logger.py`](src/deepsupport/evaluation/metrics_logger.py) bezieht sich auf das JSON-Reporting (nicht berechnete oder auf eine Modellklasse nicht anwendbare Metriken wie `c_index` bei reinen Klassifikatoren werden strikt als `null`/`None` statt `0.0` protokolliert). Auf der **Feature- und Target-Ebene** in [`feature_builder.py`](src/deepsupport/data_engine/feature_builder.py) gilt hingegen eine differenzierte Domänenlogik: (a) Nicht bestandene **Einzelprüfungen** in den Sequenzhistorien (`note_clean`) erhalten die reale Fehlversuchsnote **`5.0`** (während lediglich vor der allerersten Klausur in Semester 1 ein neutraler Prior von `3.0` für den verzögerten `gpa_prev` genutzt wird). (b) Bei der **Abschlussnoten-Regression** (`target='abschlussnote'`) haben Studienabbrecher naturgemäß keine Abschlussnote (`NaN`). Um keine künstliche Punktmasse bei `5.0` oder `3.0` in die stetige Regression einzuführen, folgt das Framework hier einer **zweistufigen Hurdle-Architektur**: Stufe 1 (Survival / Competing Risks / 4-Klassen-Status) modelliert die Abschluss- vs. Abbruchwahrscheinlichkeit auf der Gesamtkohorte, während Stufe 2 (`graduates_only=True`) die erwartete Abschlussnote $\mathbb{E}[Y \mid \text{Abschluss}]$ bedingt auf erfolgreiche Absolventen schätzt.
+## 4. Paket-Architektur & Zentrale Dokumentations-Gateways
 
+| Bereich | Pfad | Inhalt |
+| :--- | :--- | :--- |
+| **Master-Synopse V5.0** | [`docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger V5.0-Referenzbericht (10 Welten, $R=50$ ADEMP, GBDT vs. DL, Keras vs. PyTorch, 16 Szenarien) |
+| **Provenienz-Berichtsheft** | [`docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md`](docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Systematisch geführtes Prüfprotokoll von `provenance_auditor.py` & `prose_auditor.py` |
+| **Versionsvergleich V4.1 vs. V5.0** | [`docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md`](docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md) | Bereinigter Vergleich zwischen DGP V4.1 und DGP V5.0 inkl. `BSS` |
+| **DGP-Spezifikation & Survival-Theorie** | [`docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md`](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md)<br>[`docs/04_causal_and_simulation/grundlagen_survival_analyse_und_zensierung.md`](docs/04_causal_and_simulation/grundlagen_survival_analyse_und_zensierung.md) | Mathematische Herleitung des Simulators (AMS, 22. DSW, Destatis) sowie Counting-Process-Survival & Zensierung |
+| **Python-Paket & Tests** | [`src/deepsupport/`](src/deepsupport/) · [`tests/`](tests/) · [`docs/README.md`](docs/README.md) | Modulares Paket (`simulation`, `data_engine`, `models`, `causal`, `evaluation`, `runners`) & Gesamtindex |
+
+---
+
+## 5. Autorschaft & KI-Transparenz
+
+Dieses Projekt wurde von **Wilfried Keller** konzipiert, methodisch gesteuert und iterativ weiterentwickelt. Die technische Umsetzung, das Refactoring, die Benchmark-Orchestrierung und die formale Qualitätssicherung erfolgten in transparent dokumentierter Paarprogrammierung mit generativen KI-Systemen (Antigravity IDE, Claude Opus/Sonnet, Gemini); sämtliche Entwicklungs- und Prüfprotokolle sind in [`docs/07_conversation_logs/`](docs/07_conversation_logs/) und [`docs/08_project_evolution/DeepSupport_Projektentwicklung.md`](docs/08_project_evolution/DeepSupport_Projektentwicklung.md) archiviert.[^1]
+
+[^1]: **Abgrenzung von Metrik-Logging (Zero-Imputation) und Noten-Vorverarbeitung:** Nicht definierte Evaluationskennzahlen (etwa `c_index` bei reinen Klassifikatoren oder `effective_nnt` bei $\text{ATT} \le 0$) werden in [`metrics_logger.py`](src/deepsupport/evaluation/metrics_logger.py) strikt als `null` protokolliert. Auf Feature-Ebene erhalten nicht bestandene Einzelprüfungen die Prüfungsnote `5.0`, während die Abschlussnoten-Regression einer zweistufigen Hurdle-Architektur folgt (`graduates_only=True` für Stufe 2).

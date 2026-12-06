@@ -115,9 +115,9 @@ else
     echo ""
     echo "Live-Überwachung jederzeit mit:"
     echo "  tail -f ${TEE_LOG}"
-    echo "  cat ${HEARTBEAT}"
+    echo "  cat ${HEARTBEAT}   # erst fertig, wenn dort '\"status\": \"COMPLETED\"' steht!"
     echo ""
-    echo "Nach Abschluss gezielt nur die sauberen Ergebnis-JSONs pushen mit:"
+    echo "Nach Abschluss (sobald '\"status\": \"COMPLETED\"' im Heartbeat steht) pushen mit:"
     echo "  git add outputs/contrast_scenarios_v5 && git commit -m 'Add V5.0 contrast scenarios results' && git push"
     echo "=============================================================================="
 fi
