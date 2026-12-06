@@ -195,8 +195,9 @@ def run_next_exam_gbdt_baselines(
     sample_weights *= len(sample_weights) / np.sum(sample_weights)
 
     tr_ids, _, te_ids = fb.get_canonical_student_splits(data_dir, seed=seed)
-    tr_mask = np.isin(student_ids, tr_ids)
-    te_mask = np.isin(student_ids, te_ids)
+    sid_index = pd.Index(student_ids)
+    tr_mask = sid_index.isin(tr_ids)
+    te_mask = sid_index.isin(te_ids)
 
     X_tr, X_te = X_tab[tr_mask], X_tab[te_mask]
     yg_tr, yg_te = y_grade[tr_mask], y_grade[te_mask]

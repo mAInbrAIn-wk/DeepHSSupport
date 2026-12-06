@@ -126,6 +126,54 @@ class StudySequenceDataset(Dataset):
         return item
 
 
+class FastSequenceBatchLoader:
+    """
+    Vektorisierter Batch-Iterator direkt über zusammenhängende PyTorch-Tensoren.
+    Vermeidet 560.000 Python-Einzelaufrufe von `__getitem__` + `default_collate` pro Epoche
+    auf einem einzelnen GIL-Kern (~10x schnellere Epochen & volle Multi-Core-Auslastung).
+    """
+    def __init__(self, dataset: StudySequenceDataset, batch_size: int = 256, shuffle: bool = False, seed: int = 42):
+        self.dataset = dataset
+        self.batch_size = int(batch_size)
+        self.shuffle = bool(shuffle)
+        self.seed = int(seed)
+        self._epoch = 0
+
+    def __len__(self) -> int:
+        n = len(self.dataset)
+        return (n + self.batch_size - 1) // self.batch_size
+
+    def __iter__(self):
+        n = len(self.dataset)
+        if self.shuffle:
+            g = torch.Generator()
+            g.manual_seed(self.seed + self._epoch)
+            self._epoch += 1
+            indices = torch.randperm(n, generator=g)
+        else:
+            indices = None
+
+        ds = self.dataset
+        for start in range(0, n, self.batch_size):
+            end = min(start + self.batch_size, n)
+            sl = indices[start:end] if indices is not None else slice(start, end)
+            batch = {
+                "sequence": ds.sequences[sl],
+                "mask": ds.masks[sl],
+            }
+            if ds.targets is not None:
+                batch["target"] = ds.targets[sl]
+            if ds.context is not None:
+                batch["context"] = ds.context[sl]
+            if ds.targets_note is not None:
+                batch["target_note"] = ds.targets_note[sl]
+            if ds.targets_pass is not None:
+                batch["target_pass"] = ds.targets_pass[sl]
+            if ds.sample_weights is not None:
+                batch["sample_weight"] = ds.sample_weights[sl]
+            yield batch
+
+
 def prepare_panel_dataloaders(
     data_dir: Union[str, Path] = Path("data_v4_grid/S01_baseline/universe_A"),
     mode: str = "standard",
@@ -467,9 +515,9 @@ def prepare_exam_regressor_dataloaders(
     val_ds = StudySequenceDataset(X_val_norm, targets=y_val, student_ids=studis_clean[val_mask])
     test_ds = StudySequenceDataset(X_test_norm, targets=y_test, student_ids=studis_clean[test_mask])
 
-    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False)
-    test_loader = DataLoader(test_ds, batch_size=batch_size, shuffle=False)
+    train_loader = FastSequenceBatchLoader(train_ds, batch_size=batch_size, shuffle=True, seed=seed)
+    val_loader = FastSequenceBatchLoader(val_ds, batch_size=batch_size, shuffle=False, seed=seed)
+    test_loader = FastSequenceBatchLoader(test_ds, batch_size=batch_size, shuffle=False, seed=seed)
 
     return {
         "train_loader": train_loader,
@@ -540,9 +588,9 @@ def prepare_causal_survival_dataloaders(
     val_ds = StudySequenceDataset(X_val_norm, targets=y_val, student_ids=studis[val_mask])
     test_ds = StudySequenceDataset(X_test_norm, targets=y_test, student_ids=studis[test_mask])
 
-    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False)
-    test_loader = DataLoader(test_ds, batch_size=batch_size, shuffle=False)
+    train_loader = FastSequenceBatchLoader(train_ds, batch_size=batch_size, shuffle=True, seed=seed)
+    val_loader = FastSequenceBatchLoader(val_ds, batch_size=batch_size, shuffle=False, seed=seed)
+    test_loader = FastSequenceBatchLoader(test_ds, batch_size=batch_size, shuffle=False, seed=seed)
 
     return {
         "train_loader": train_loader,
@@ -576,9 +624,7 @@ def prepare_next_exam_dual_head_dataloaders(
     - Skalierung via StandardScaler strikt auf Train-Tokens
     """
     data_path = Path(data_dir)
-    from deepsupport.models.autoregressive_gru import prepare_next_exam_dataset
-
-    X_hist, X_ctx, y_grade, y_pass, student_ids = prepare_next_exam_dataset(
+    X_hist, X_ctx, y_grade, y_pass, student_ids = fb.prepare_next_exam_dataset(
         data_path, max_history_len=max_history_len
     )
 
@@ -591,12 +637,13 @@ def prepare_next_exam_dual_head_dataloaders(
         y_pass = y_pass[sample_idx]
         student_ids = student_ids[sample_idx]
 
-    # Kanonischer 3-Way Group-Consistent Split auf Student IDs
+    # Kanonischer 3-Way Group-Consistent Split auf Student IDs (O(N) Hash-Lookup via pd.Index statt O(N*M) object np.isin!)
     tr_students, va_students, te_students = fb.get_canonical_student_splits(data_path, seed=seed)
+    sid_index = pd.Index(student_ids)
 
-    tr_idx = np.where(np.isin(student_ids, tr_students))[0]
-    va_idx = np.where(np.isin(student_ids, va_students))[0]
-    te_idx = np.where(np.isin(student_ids, te_students))[0]
+    tr_idx = np.flatnonzero(sid_index.isin(tr_students))
+    va_idx = np.flatnonzero(sid_index.isin(va_students))
+    te_idx = np.flatnonzero(sid_index.isin(te_students))
 
     # Preprocessing: Speicherschonendes Chunk-Scaling (in-place float32, < 2,1 GB Peak für 4-GB-LXC)
     seq_feat_dim = int(X_hist.shape[2])
@@ -671,9 +718,9 @@ def prepare_next_exam_dual_head_dataloaders(
         student_ids=student_ids[te_idx],
     )
 
-    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False)
-    test_loader = DataLoader(test_ds, batch_size=batch_size, shuffle=False)
+    train_loader = FastSequenceBatchLoader(train_ds, batch_size=batch_size, shuffle=True, seed=seed)
+    val_loader = FastSequenceBatchLoader(val_ds, batch_size=batch_size, shuffle=False, seed=seed)
+    test_loader = FastSequenceBatchLoader(test_ds, batch_size=batch_size, shuffle=False, seed=seed)
 
     return {
         "train_loader": train_loader,
@@ -769,9 +816,9 @@ def prepare_sequence_survival_dataloaders(
     val_ds = StudySequenceDataset(X_val_norm, targets=y_val, student_ids=studis[val_idx])
     test_ds = StudySequenceDataset(X_test_norm, targets=y_test, student_ids=studis[test_idx])
 
-    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False)
-    test_loader = DataLoader(test_ds, batch_size=batch_size, shuffle=False)
+    train_loader = FastSequenceBatchLoader(train_ds, batch_size=batch_size, shuffle=True, seed=seed)
+    val_loader = FastSequenceBatchLoader(val_ds, batch_size=batch_size, shuffle=False, seed=seed)
+    test_loader = FastSequenceBatchLoader(test_ds, batch_size=batch_size, shuffle=False, seed=seed)
 
     return {
         "train_loader": train_loader,

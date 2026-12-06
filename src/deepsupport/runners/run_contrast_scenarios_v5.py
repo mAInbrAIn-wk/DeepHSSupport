@@ -456,12 +456,20 @@ def run_contrast_scenarios(
                     "--out_dir",
                     str(out_dir),
                 ]
-                proc_res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-                if proc_res.stdout:
-                    print(proc_res.stdout.rstrip())
+                proc_sub = subprocess.Popen(
+                    cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    bufsize=1,
+                )
+                assert proc_sub.stdout is not None
+                for line in proc_sub.stdout:
+                    print(line, end="")
+                proc_rc = proc_sub.wait()
 
                 dur_s = round(time.time() - t_step, 2)
-                if proc_res.returncode == 0:
+                if proc_rc == 0:
                     step_durations.append(dur_s)
                     ckpt["completed_steps"][sc_id].append(step_key)
                     done_for_sc.add(step_key)
@@ -492,15 +500,15 @@ def run_contrast_scenarios(
                 else:
                     all_sc_passed = False
                     any_global_failure = True
-                    sig_hint = " (vermutlich Linux OOM-Killer SIGKILL!)" if proc_res.returncode in (-9, 137) else ""
-                    print(f"<<< [SUBPROCESS FEHLER] {sc_id} :: {step_key} beendet mit Returncode {proc_res.returncode}{sig_hint} nach {dur_s:.1f}s!")
+                    sig_hint = " (Signal SIGKILL -9!)" if proc_rc in (-9, 137) else ""
+                    print(f"<<< [SUBPROCESS FEHLER] {sc_id} :: {step_key} beendet mit Returncode {proc_rc}{sig_hint} nach {dur_s:.1f}s!")
                     _atomic_write_json(
                         heartbeat_path,
                         {
                             "status": "STEP_FAILED",
                             "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
                             "failed_step": f"{sc_id}::{step_key}",
-                            "returncode": proc_res.returncode,
+                            "returncode": proc_rc,
                             "completed_steps": _count_done(),
                             "total_steps": total_steps,
                         },
