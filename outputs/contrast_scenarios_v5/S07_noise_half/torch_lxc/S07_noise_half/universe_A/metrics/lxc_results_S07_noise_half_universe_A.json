@@ -1,0 +1,55 @@
+{
+    "scenario": "S07_noise_half",
+    "universe": "universe_A",
+    "timestamp": "2026-12-06 17:00:47",
+    "models": {
+        "torch_semester_gru": {
+            "Step_ROC_AUC": 0.8280434916270111,
+            "Step_PR_AUC": 0.3236051667199634,
+            "Step_Brier_Score": 0.029489751905202866,
+            "Student_ROC_AUC": 0.8910711466165413,
+            "Student_PR_AUC": 0.8144048627356344,
+            "roc_auc_student": 0.8910711466165413,
+            "roc_auc_student_cum_realized": 0.7442575187969924,
+            "n_parameters": 36513,
+            "temporal": "prev",
+            "mode": "standard"
+        },
+        "torch_semester_transformer": {
+            "Step_ROC_AUC": 0.8251001769262327,
+            "Step_PR_AUC": 0.31744496878540246,
+            "Step_Brier_Score": 0.029732536524534225,
+            "Student_ROC_AUC": 0.8913859962406016,
+            "Student_PR_AUC": 0.8227327501357089,
+            "roc_auc_student": 0.8913859962406016,
+            "roc_auc_student_cum_realized": 0.7309085056390977,
+            "n_parameters": 70529,
+            "temporal": "prev",
+            "mode": "standard"
+        },
+        "torch_exam_gru": {
+            "Step_ROC_AUC": 0.8996753319648471,
+            "Step_PR_AUC": 0.21268360892529134,
+            "Step_Brier_Score": 0.013064454309642315,
+            "Student_ROC_AUC": 0.8779300751879698,
+            "Student_PR_AUC": 0.7944460011921408,
+            "roc_auc_student": 0.8779300751879698,
+            "roc_auc_student_cum_realized": 0.7341447838345865,
+            "n_parameters": 28993,
+            "temporal": "prev",
+            "mode": "standard"
+        },
+        "torch_dynamic_deephit": {
+            "Step_ROC_AUC": 0.8147222607971115,
+            "Step_PR_AUC": 0.29433806649794103,
+            "Step_Brier_Score": 0.032066941261291504,
+            "Student_ROC_AUC": 0.8828100563909774,
+            "Student_PR_AUC": 0.825606933302584,
+            "roc_auc_student": 0.8828100563909774,
+            "roc_auc_student_cum_realized": 0.6292423402255639,
+            "n_parameters": 36513,
+            "temporal": "prev",
+            "mode": "standard"
+        }
+    }
+}

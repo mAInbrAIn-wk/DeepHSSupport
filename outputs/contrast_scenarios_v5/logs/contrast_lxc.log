@@ -778,3 +778,306 @@ Dataset: 48134 Studierende, 16 Landmark-Features
 --- [LXC] Phase 1: Survival Modeling Suite (5 Architekturen) ---
 
 [1/5] Training PyTorchLogisticHazard...
+============================================================================================
+  DEEPSUPPORT V5.0 — SUBPROCESS-ISOLIERTE LXC SUITE (4-GB-CGROUP SAFE)
+  Startzeit    : 2026-12-06 16:37:58
+  Szenarien    : ['S07_noise_half', 'S08_noise_double', 'S11_rct_calibrated', 'S02_supp_half', 'S03_supp_double']
+  Population   : N = 50,000 | Pop-Seed = 99999 | Kerne = 8
+  Output-Ordner: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5
+============================================================================================
+[RESUME] Checkpoint geladen (1 Szenarien bekannt).
+
+############################################################################################
+  SZENARIO [1/5]: S07_noise_half — Rauschen Halbiert (0.09 statt 0.18)
+############################################################################################
+  [SKIP] S07_noise_half :: S1_landmark_baselines_and_deepsurv bereits erledigt (JSON/Checkpoint vorhanden).
+  [SKIP] S07_noise_half :: S2_longitudinal_panel_and_next_exam_gbdt bereits erledigt (JSON/Checkpoint vorhanden).
+
+>>> [16:37:58] Starte isolierten Subprozess S07_noise_half :: S4a_pytorch_panel_survival ...
+
+========================================================================================
+>>> [LXC EXECUTION] Szenario: S07_noise_half | Universum: universe_A
+    Pfad: /home/mluser/projects/DeepHSSurvial/data_v5_lxc_contrast/S07_noise_half/universe_A
+    Survival-Mode: standard | Regressor-Mode: gradeblind | Temporal: prev
+========================================================================================
+
+--- [LXC] Phase 1: Survival Modeling Suite (5 Architekturen) ---
+
+[1/5] Training PyTorchLogisticHazard...
+    -> PyTorch LogisticHazard Paritaet: Instant-Hazard ROC-AUC = 0.8279 (vs. Keras 0.8002)
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/torch_logistic_hazard_standard_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- torch_logistic_hazard [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8279
+  PR-AUC (Dropout  y=1)  : 0.3236  (Baseline pi0=0.037, Lift: 8.78x)
+  PR-AUC (Non-Drop y=0)  : 0.9905  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0295  (BSS=0.169)
+  F1 Score (tau=0.5)     : 0.2518
+  Balanced Accuracy      : 0.5744
+  Harrell C-Index        : 0.8042
+  Training Time          : 127.80s
+======================================================================
+
+[2/5] Training PyTorchDeepHit (Single Event)...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/torch_deephit_standard_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- torch_deephit [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8153
+  PR-AUC (Dropout  y=1)  : 0.2285  (Baseline pi0=0.037, Lift: 6.20x)
+  PR-AUC (Non-Drop y=0)  : 0.9893  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0323  (BSS=0.090)
+  F1 Score (tau=0.5)     : 0.0021
+  Balanced Accuracy      : 0.5005
+  Harrell C-Index        : 0.7794
+  Training Time          : 102.95s
+======================================================================
+
+[3/5] Training PyTorchCoxPH (Extended DeepSurv mit Breslow)...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/torch_coxph_extended_standard_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- torch_coxph_extended [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8306
+  PR-AUC (Dropout  y=1)  : 0.3183  (Baseline pi0=0.037, Lift: 8.64x)
+  PR-AUC (Non-Drop y=0)  : 0.9908  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0302  (BSS=0.150)
+  F1 Score (tau=0.5)     : 0.1392
+  Balanced Accuracy      : 0.5375
+  Harrell C-Index        : 0.8145
+  Training Time          : 146.47s
+======================================================================
+
+[4/5] Training PyTorchCoxTime (Non-Proportional Hazards)...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/torch_coxtime_standard_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- torch_coxtime [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8307
+  PR-AUC (Dropout  y=1)  : 0.3148  (Baseline pi0=0.037, Lift: 8.54x)
+  PR-AUC (Non-Drop y=0)  : 0.9907  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0302  (BSS=0.150)
+  F1 Score (tau=0.5)     : 0.1395
+  Balanced Accuracy      : 0.5377
+  Harrell C-Index        : 0.8142
+  Training Time          : 126.91s
+======================================================================
+
+[5/5] Training PyTorchDeepHitCompetingRisks (Multi-Event)...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/torch_deephit_competing_risks_standard_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- torch_deephit_competing_risks [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8205
+  PR-AUC (Dropout  y=1)  : 0.2508  (Baseline pi0=0.037, Lift: 6.80x)
+  PR-AUC (Non-Drop y=0)  : 0.9901  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0320  (BSS=0.099)
+  F1 Score (tau=0.5)     : 0.0000
+  Balanced Accuracy      : 0.5000
+  Harrell C-Index        : 0.8028
+  Training Time          : 140.58s
+======================================================================
+
+
+[LXC INFO] Ergebnisse gespeichert unter: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/lxc_results_S07_noise_half_universe_A.json
+<<< [OK] S07_noise_half :: S4a_pytorch_panel_survival fertig in 671.7s | Fortschritt 3/45 | ETA ~470.2 Min.
+
+>>> [16:49:10] Starte isolierten Subprozess S07_noise_half :: S4b_pytorch_exam_transformers ...
+
+========================================================================================
+>>> [LXC EXECUTION] Szenario: S07_noise_half | Universum: universe_A
+    Pfad: /home/mluser/projects/DeepHSSurvial/data_v5_lxc_contrast/S07_noise_half/universe_A
+    Survival-Mode: standard | Regressor-Mode: gradeblind | Temporal: prev
+========================================================================================
+
+--- [LXC] Phase 2: Transformer Suite (Gradeblind Regressor & Causal Survival) ---
+
+[1/2] Training PyTorchExamTransformerRegressor (Gradeblind)...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/torch_exam_transformer_regressor_gradeblind_prev_metrics.json
+
+======================================================================
+  RegressionEvaluator -- torch_exam_transformer_regressor [gradeblind/prev]
+======================================================================
+  R2                     : 0.8149
+  RMSE                   : 0.3010
+  MAE                    : 0.2336  (MedianAE=0.1881)
+  Max Error              : 1.2325
+  Training Time          : 224.39s
+======================================================================
+
+[2/2] Training PyTorchCausalExamTransformerSurvival...
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/torch_causal_exam_transformer_survival_gradeblind_prev_metrics.json
+
+======================================================================
+  SurvivalEvaluator -- torch_causal_exam_transformer_survival [gradeblind/prev]
+======================================================================
+  ROC-AUC                : 0.8331
+  PR-AUC (Dropout  y=1)  : 0.1634  (Baseline pi0=0.015, Lift: 10.89x)
+  PR-AUC (Non-Drop y=0)  : 0.9960  (Baseline pi0=0.985, Lift: 1.01x)
+  Brier Score            : 0.0136  (BSS=0.081)
+  F1 Score (tau=0.5)     : 0.0000
+  Balanced Accuracy      : 0.5000
+  Training Time          : 323.75s
+======================================================================
+
+
+[LXC INFO] Ergebnisse gespeichert unter: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/lxc_results_S07_noise_half_universe_A.json
+<<< [OK] S07_noise_half :: S4b_pytorch_exam_transformers fertig in 691.2s | Fortschritt 4/45 | ETA ~465.6 Min.
+
+>>> [17:00:41] Starte isolierten Subprozess S07_noise_half :: S4c_pytorch_sequence_survival ...
+
+========================================================================================
+>>> [LXC EXECUTION] Szenario: S07_noise_half | Universum: universe_A
+    Pfad: /home/mluser/projects/DeepHSSurvial/data_v5_lxc_contrast/S07_noise_half/universe_A
+    Survival-Mode: standard | Regressor-Mode: gradeblind | Temporal: prev
+    [Option] Inklusive Sequentielle Survival-Modelle (Semester- & Prüfungsverläufe)
+========================================================================================
+
+--- [LXC] Phase 4: Sequentielle Survival-Modelle (Semester- & Prüfungsverläufe) ---
+
+[1/4] Training PyTorchSemesterGRU...
+
+[TORCH TRAIN] Starte Training: torch_semester_gru_prev_standard (Device: cpu, Epochen: 10)...
+  Epoche 02/10 | Train-Loss: 0.1309 | Val-Loss: 0.1255
+  Epoche 04/10 | Train-Loss: 0.1278 | Val-Loss: 0.1241
+  Epoche 06/10 | Train-Loss: 0.1259 | Val-Loss: 0.1229
+  Epoche 08/10 | Train-Loss: 0.1242 | Val-Loss: 0.1230
+  Epoche 10/10 | Train-Loss: 0.1238 | Val-Loss: 0.1217
+
+==========================================================================
+   ERGEBNISSE TORCH_SEMESTER_GRU_PREV_STANDARD (TEST-SET)
+==========================================================================
+  • Zeitschritt ROC-AUC        : 0.8280
+  • Zeitschritt PR-AUC (y=1)   : 0.3236
+  • Zeitschritt Brier Score    : 0.0295
+  • Studierenden-Level ROC-AUC : 0.8911
+  • Studierenden-Level PR-AUC  : 0.8144
+==========================================================================
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/torch_semester_gru_standard_prev_metrics.json
+[INFO] PyTorch-Modell torch_semester_gru_prev_standard unter /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/models/torch_semester_gru_prev_standard.pt gespeichert.
+
+======================================================================
+  SurvivalEvaluator -- torch_semester_gru_prev_standard [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8280
+  PR-AUC (Dropout  y=1)  : 0.3236  (Baseline pi0=0.037, Lift: 8.78x)
+  PR-AUC (Non-Drop y=0)  : 0.9905  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0295  (BSS=0.169)
+  F1 Score (tau=0.5)     : 0.2619
+  Balanced Accuracy      : 0.5782
+======================================================================
+
+[OK] Modellgewichte gespeichert unter: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/models/torch_semester_gru_prev_standard.pt
+
+[2/4] Training PyTorchSemesterTransformer...
+
+[TORCH TRAIN] Starte Training: torch_semester_transformer_prev_standard (Device: cpu, Epochen: 10)...
+  Epoche 02/10 | Train-Loss: 0.1418 | Val-Loss: 0.1289
+  Epoche 04/10 | Train-Loss: 0.1278 | Val-Loss: 0.1253
+  Epoche 06/10 | Train-Loss: 0.1261 | Val-Loss: 0.1236
+  Epoche 08/10 | Train-Loss: 0.1244 | Val-Loss: 0.1237
+  Epoche 10/10 | Train-Loss: 0.1240 | Val-Loss: 0.1224
+
+==========================================================================
+   ERGEBNISSE TORCH_SEMESTER_TRANSFORMER_PREV_STANDARD (TEST-SET)
+==========================================================================
+  • Zeitschritt ROC-AUC        : 0.8251
+  • Zeitschritt PR-AUC (y=1)   : 0.3174
+  • Zeitschritt Brier Score    : 0.0297
+  • Studierenden-Level ROC-AUC : 0.8914
+  • Studierenden-Level PR-AUC  : 0.8227
+==========================================================================
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/torch_semester_transformer_standard_prev_metrics.json
+[INFO] PyTorch-Modell torch_semester_transformer_prev_standard unter /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/models/torch_semester_transformer_prev_standard.pt gespeichert.
+
+======================================================================
+  SurvivalEvaluator -- torch_semester_transformer_prev_standard [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8251
+  PR-AUC (Dropout  y=1)  : 0.3174  (Baseline pi0=0.037, Lift: 8.61x)
+  PR-AUC (Non-Drop y=0)  : 0.9897  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0297  (BSS=0.162)
+  F1 Score (tau=0.5)     : 0.2587
+  Balanced Accuracy      : 0.5775
+======================================================================
+
+[OK] Modellgewichte gespeichert unter: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/models/torch_semester_transformer_prev_standard.pt
+
+[3/4] Training PyTorchExamGRU...
+
+[TORCH TRAIN] Starte Training: torch_exam_gru_prev_standard (Device: cpu, Epochen: 10)...
+  Epoche 02/10 | Train-Loss: 0.0749 | Val-Loss: 0.0680
+  Epoche 04/10 | Train-Loss: 0.0674 | Val-Loss: 0.0640
+  Epoche 06/10 | Train-Loss: 0.0625 | Val-Loss: 0.0599
+  Epoche 08/10 | Train-Loss: 0.0599 | Val-Loss: 0.0578
+  Epoche 10/10 | Train-Loss: 0.0579 | Val-Loss: 0.0562
+
+==========================================================================
+   ERGEBNISSE TORCH_EXAM_GRU_PREV_STANDARD (TEST-SET)
+==========================================================================
+  • Zeitschritt ROC-AUC        : 0.8997
+  • Zeitschritt PR-AUC (y=1)   : 0.2127
+  • Zeitschritt Brier Score    : 0.0131
+  • Studierenden-Level ROC-AUC : 0.8779
+  • Studierenden-Level PR-AUC  : 0.7944
+==========================================================================
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/torch_exam_gru_standard_prev_metrics.json
+[INFO] PyTorch-Modell torch_exam_gru_prev_standard unter /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/models/torch_exam_gru_prev_standard.pt gespeichert.
+
+======================================================================
+  SurvivalEvaluator -- torch_exam_gru_prev_standard [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8997
+  PR-AUC (Dropout  y=1)  : 0.2127  (Baseline pi0=0.015, Lift: 14.17x)
+  PR-AUC (Non-Drop y=0)  : 0.9981  (Baseline pi0=0.985, Lift: 1.01x)
+  Brier Score            : 0.0131  (BSS=0.116)
+  F1 Score (tau=0.5)     : 0.1060
+  Balanced Accuracy      : 0.5287
+======================================================================
+
+[OK] Modellgewichte gespeichert unter: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/models/torch_exam_gru_prev_standard.pt
+
+[4/4] Training PyTorchDynamicDeepHit...
+
+[TORCH TRAIN] Starte Training: torch_dynamic_deephit_prev_standard (Device: cpu, Epochen: 10)...
+  Epoche 02/10 | Train-Loss: 0.2070 | Val-Loss: 0.1936
+  Epoche 04/10 | Train-Loss: 0.2016 | Val-Loss: 0.1929
+  Epoche 06/10 | Train-Loss: 0.1978 | Val-Loss: 0.1890
+  Epoche 08/10 | Train-Loss: 0.1956 | Val-Loss: 0.1890
+  Epoche 10/10 | Train-Loss: 0.1942 | Val-Loss: 0.1885
+
+==========================================================================
+   ERGEBNISSE TORCH_DYNAMIC_DEEPHIT_PREV_STANDARD (TEST-SET)
+==========================================================================
+  • Zeitschritt ROC-AUC        : 0.8147
+  • Zeitschritt PR-AUC (y=1)   : 0.2943
+  • Zeitschritt Brier Score    : 0.0321
+  • Studierenden-Level ROC-AUC : 0.8828
+  • Studierenden-Level PR-AUC  : 0.8256
+==========================================================================
+[INFO] Metriken gespeichert: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/torch_dynamic_deephit_standard_prev_metrics.json
+[INFO] PyTorch-Modell torch_dynamic_deephit_prev_standard unter /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/models/torch_dynamic_deephit_prev_standard.pt gespeichert.
+
+======================================================================
+  SurvivalEvaluator -- torch_dynamic_deephit_prev_standard [standard/prev]
+======================================================================
+  ROC-AUC                : 0.8147
+  PR-AUC (Dropout  y=1)  : 0.2943  (Baseline pi0=0.037, Lift: 7.99x)
+  PR-AUC (Non-Drop y=0)  : 0.9896  (Baseline pi0=0.963, Lift: 1.03x)
+  Brier Score            : 0.0321  (BSS=0.097)
+  F1 Score (tau=0.5)     : 0.0000
+  Balanced Accuracy      : 0.5000
+======================================================================
+
+[OK] Modellgewichte gespeichert unter: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/models/torch_dynamic_deephit_prev_standard.pt
+
+[LXC INFO] Ergebnisse gespeichert unter: /home/mluser/projects/DeepHSSurvial/outputs/contrast_scenarios_v5/S07_noise_half/torch_lxc/S07_noise_half/universe_A/metrics/lxc_results_S07_noise_half_universe_A.json
+<<< [OK] S07_noise_half :: S4c_pytorch_sequence_survival fertig in 584.3s | Fortschritt 5/45 | ETA ~432.7 Min.
+
+>>> [17:10:25] Starte isolierten Subprozess S07_noise_half :: S4d_pytorch_autoregressive_gru ...
