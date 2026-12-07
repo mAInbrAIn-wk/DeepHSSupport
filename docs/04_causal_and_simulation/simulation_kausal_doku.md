@@ -1,3 +1,13 @@
+---
+created: 2026-08-20
+last_updated: 2026-12-07
+status: archiv
+tags: [simulation, dgp, v3.3, archiv, kausalarchitektur]
+---
+
+> [!WARNING]
+> **Historisches Archivdokument (DGP V3.3, August 2026):** Dieses Dokument beschreibt die frühe V3.3-Simulationslogik. Die verbindliche Kausal- und Rückkopplungsarchitektur des aktuellen **DGP V5.0** (inkl. der unterschiedlichen Rückkopplungsschleifen der drei Förderkanäle, der Kontrollwelten `Welt I` & `Welt B_t2` sowie des Encouragement-IV-Designs) ist in [dgp_v5_kausalarchitektur_und_support_rueckkopplung.md](dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) sowie der [Master-Synopse DGP V5.0](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) dokumentiert.
+
 # Kausale Architektur & Datengenerierender Prozess (DGP) der Simulation V3.3
 
 **Projekt:** DeepSupport – Wirksamkeitsanalyse von Hochschulsupport  
@@ -8,7 +18,7 @@
 
 ## 1. Übersicht & Zielsetzung
 
-Die Simulations-Engine in [`src/simulation_v3.py`](file:///c:/GitHub_public/Abschlussprojekt/src/simulation_v3.py) erzeugt realitätsnahe, synthetische Studienverläufe für $N = 50.000$ Studierende pro Universum. 
+Die historische Simulations-Engine (`legacy_projects/legacy_code/simulation_v3.py`, abgelöst durch `src/deepsupport/simulation/engine.py`) erzeugte synthetische Studienverläufe für $N = 50.000$ Studierende pro Universum. 
 Ziel der Simulation ist es, ein kontrolliertes Laboratorium bereitzustellen, in dem die **wahre kausale Wirkung** von Unterstützungsangeboten (Ground Truth) exakt bekannt ist, während gleichzeitig die typischen empirischen Verzerrungen realer Hochschuldaten (Endogenität, Confounding by Indication, Immortal-Time-Bias, unbeobachtbare Heterogenität) präzise modelliert werden.
 
 ---

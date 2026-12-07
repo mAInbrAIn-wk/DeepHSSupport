@@ -1,16 +1,16 @@
 ---
 created: 2026-09-04
-last_updated: 2026-09-04
+last_updated: 2026-12-07
 status: abgeschlossen
-tags: [projektentwicklung, legacy, evolution, v4.2]
+tags: [projektentwicklung, legacy, evolution, v4.2, dgp-v5, provenance]
 ---
 
 # DeepSupport: Projektentwicklung & Methodische Evolution
 
-**Erstellt:** September 2026 | **Basis:** Gesamtprojekt inkl. Legacy Submodule
-**Autor (Analyse):** Antigravity / Claude Sonnet 4.6 Thinking Mode
+**Erstellt:** September 2026 | **Aktualisiert:** Dezember 2026 (Stand DGP V5.2)
+**Basis:** Gesamtprojekt inkl. Legacy-Submodule (`DE`, `DA`, `DL`) & V5.0-Benchmark-Suite
 
-> Dieses Dokument zeichnet die intellektuelle und technische Reise des Projekts von seinen Ursprüngen im Data-Engineering-Kurs bis zum aktuellen Stand (V4.2) nach. Die Legacy-Phasen DE, DA und DL sind als Git-Submodule unter `legacy_projects/` vollständig erhalten und lesbar.
+> Dieses Dokument zeichnet die intellektuelle und technische Reise des Projekts von seinen Ursprüngen im Data-Engineering-Kurs bis zum konsolidierten Stand **DGP V5.0 / V5.2** nach. Die Legacy-Phasen DE, DA und DL sind als Git-Submodule unter `legacy_projects/` vollständig erhalten und lesbar.
 
 ---
 
@@ -103,7 +103,7 @@ Das DL-Vorgängerprojekt ist ambitioniert und produziert beeindruckende Ergebnis
 ## Phase 4: DeepSupport V4.x — Methodische Reife & systematisches Benchmarking
 
 ### Zeitraum & Kontext
-Das aktuelle Projekt (V4.0 bis V4.2, August–September 2026) ist keine Iteration — es ist eine vollständige Neuarchitektur auf Basis der gesammelten Erkenntnisse. Das zentrale Dokument [`docs/01_master_plans/02_Methodische_Evolution_und_Synthese.md`](file:///C:/GitHub_public/Abschlussprojekt/docs/01_master_plans/02_Methodische_Evolution_und_Synthese.md) nennt es treffend eine „methodische Brücke" zwischen der Fragestellung der frühen Phasen und den High-End-Lösungen des aktuellen Systems.
+Das aktuelle Projekt (V4.0 bis V4.2, August–September 2026) ist keine Iteration — es ist eine vollständige Neuarchitektur auf Basis der gesammelten Erkenntnisse. Das zentrale Dokument [`02_Methodische_Evolution_und_Synthese.md`](../01_master_plans/02_Methodische_Evolution_und_Synthese.md) nennt es treffend eine „methodische Brücke" zwischen der Fragestellung der frühen Phasen und den High-End-Lösungen des aktuellen Systems.
 
 ### Das 8-Universen Counterfactual Framework
 Der radikalste konzeptionelle Schritt ist die Einführung eines **deterministischen Paralleluniversen-Simulators**. $N=50.000$ Studierende werden mit identischen Charakteristika in acht parallelen Welten (A–H) simuliert:
@@ -191,33 +191,45 @@ DL:  Competing Risks (Dropout vs. Abschluss) via Dynamic DeepHit
 V4:  4-Klassen Landmark-Prognose (Absolviert / Abbruch Freiwillig / Exma Zwang / Zeitüberschreitung)
      + Exam-Level-Sequenzen (40 Prüfungsschritte)
      + Next-Exam-Note als kontinuierliches Ziel (MSE-Regression)
+↓
+V5:  10 synchronisierte Parallel- & Verzweigungswelten (A–H + Welt I + Welt B_t2)
+     + Multi-Seed ADEMP (R=50 / R=20), Falsifikationswelten (S00 Null, S17 Schaden) & Encouragement-IV
+     + Maschinenprüfbare Zahlen-Provenienz (@prov) & semantische Vergleichsverträge
 ```
 
 ---
 
-## Offene Fäden & Ausblick
+## Phase 5: DGP V5.0 / V5.2 — Kausale Kontrollwelten, Policy-Stresstests & Revisionsfeste Provenienz (Oktober – Dezember 2026)
 
-### 1. Evaluierungs-Refactoring (Priorität: Hoch)
-Das Refactoring-Dokument [`refactoring_plan_evaluation_pipeline1.md`](../01_master_plans/refactoring_plan_evaluation_pipeline1.md) beschreibt die Ablösung manuellen Logging-Boilerplates durch **5 typisierte Evaluator-Klassen**:
-- `SurvivalEvaluator`, `RegressionEvaluator`, `MulticlassEvaluator`, `CausalEvaluator`, `DualHeadEvaluator`
-- Automatische Baseline-Linie $\pi_0$ und Brier-Skill-Score
+### Zeitraum & Kontext
+Nach Abschluss der PyTorch-Portierung und des numerischen Refactorings (Breslow Log-Sum-Exp, Counting-Process-Links-Trunkierung, Liang-Zeger-Cluster-Inferenz) folgte der Übergang von einer breit gefächerten Modell-Exploration zu einem **methodisch streng kontrollierten Kausal- und Entscheidungs-Benchmark** unter **DGP V5.0**.
 
-Dieser Schritt würde die bestehenden Schwächen in der Metriken-Konsistenz beseitigen und den Code erheblich wartbarer machen.
+### Zentrale Weiterentwicklungen in Phase 5
+1. **Empirisch rekalibrierter Simulator DGP V5.0 & explizite 3-Kanal-Kausaltopologie:**
+   - Behebung des früheren Motivations-Varianzkollapses ($\kappa_{\text{Motivation}}: 20{,}0 \to 9{,}0$), Einführung einer Zero-Inflated-Beta-Erwerbstätigkeitsverteilung nach 22. DSW-Sozialerhebung sowie fachbereichsspezifischer Geschlechterquoten nach Destatis.
+   - Herausarbeitung der asymmetrischen Rückkopplungsstruktur der drei Förderkanäle ([`dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md)): Während `fachlich` indirekt über beobachtbare Prüfungsnoten wirkt und `ueberfachlich` in einer Rückkopplungsschleife zwischen latenter Motivation und Prüfungserfolg steht, wirkt `psychosozial` über soziale Integration, die ohne Support einem exogenen Random Walk ohne Noten-Proxy folgt.
+2. **Erweiterung auf 10 Parallelwelten (`Welt I` & `Welt B_t2`), Falsifikation & Encouragement-IV:**
+   - **`Welt I`** trennt im `16 × 10`-Sensitivitätsgitter (`8.000.000` Trajektorien) den Effekt zufälliger Vergabe gleichen Volumens vom Sortiergewinn bedarfsgetriebener Selbstselektion.
+   - **`Welt B_t2`** ermöglicht eine zeitechte Förderplatzvergabe nach Semester 2 ohne *Immortal-Time-Bias*, ergänzt um gezielte **Stresstests** (*Wann schlägt eine einfache 2-Variablen-Regel komplexe Uplift-Modelle?*), scharfe Null- und Schadenswelten (`S00_placebo_null`, `S17_harmful_overload`) sowie eine **Instrumentvariablen-Brücke (`Z -> A -> Y`)** für unbeobachtet konfundierte Beratung.
+3. **Starke tabellarische Gegenmodelle (`XGBoost` / `HistGBDT`) & Ceteris-Paribus-Ablation (`R0–R11`):**
+   - Durchgängige Gegenüberstellung von linearen Modellen, GBDT/XGBoost und 3D-Sequenznetzen (Keras 3 & PyTorch 2.x) auf identischen kanonischen Studierenden-Splits (`split_ids_seed42.json`) sowie gezielte Teil-Ablation mit exakt gepaarten Framework-Zwillingen.
+4. **Automatisierte Qualitäts- & Vertragsprüfung (`AP 0` & `AP 8`):**
+   - Vollständige Ablösung händisch gepflegter Ergebnistabellen durch deterministisches JSON-Rendering (`render_v5_reports.py`), `provenance_auditor.py --strict`, `prose_auditor.py --strict`, semantische Vergleichsverträge (`tests/test_comparison_contracts.py` — keine `bias`/`coverage`-Ausweisung bei abweichender Zielgröße) und GitHub-Actions-CI ohne Git-LFS (`.github/workflows/ci.yml`).
 
-### 2. MoE / Stacking Router (Priorität: Mittel, wissenschaftlich spannend)
-Die kontrafaktischen Schätzungen zeigen: Support wirkt **hochgradig individuell**. Ein Mixture-of-Experts-Router, der basierend auf individuellem Profil und bisheriger Trajektorie entscheidet, welche Maßnahme am besten wirkt, wäre der logische nächste Schritt hin zu einem operativen Frühwarnsystem. Das ist auch der Punkt, wo das Projekt von einer Evaluation zum **Decision-Support-System** werden würde.
+---
 
-### 3. PyTorch / PyCox Portierung (Priorität: Mittel, Zukunftsfähigkeit)
-Das Framework stützt sich vollständig auf TensorFlow 2.21 / Keras. Die Survival-Analysis-Community hat sich jedoch mehrheitlich in Richtung PyTorch (mit PyCox, lifelines, auton-survival) entwickelt. Eine Migration würde die Nutzbarkeit und Anschlussfähigkeit an aktuelle Forschung deutlich verbessern.
+## Offene Fäden & Ausblick (Stand Dezember 2026)
 
-### 4. Dashboard & Interaktive Visualisierung (Priorität: Mittel, Präsentierbarkeit)
-Das interaktive Dash-Dashboard wurde in der DL-Phase als funktionierend beschrieben, aber im August 2026 Review noch als „Work in Progress" markiert. Ein vollständig funktionsfähiges Dashboard, das die Sensitivitäts-Synopsen, die Kausal-Schätzer und die Transformer-Visualisierungen interaktiv zeigt, würde die Zugänglichkeit des Projekts für externe Betrachter enorm erhöhen.
+Nachdem die früheren offenen Punkte aus V4.2 (5 OOP-Evaluatoren, PyTorch/PyCox-Portierung, 11-Tabellen-ERD, Multi-Seed-Validierung und Policy-Targeting) vollständig umgesetzt wurden, verbleiben bewusst klar abgegrenzte Forschungsrichtungen:
 
-### 5. Empirische Validierung (Priorität: Langfristig, transformativ)
-Der fundamentalste offene Faden ist die Validierung an echten Hochschuldaten. Das Projekt hat demonstriert, dass sein Framework methodisch belastbar ist. Ob die gelernten Repräsentationen und Effektgrößen auf reale Hochschuldaten übertragen werden können, bleibt die offene Kernfrage — und das Kernargument für weitere Forschungsfinanzierung.
+### 1. Empirische Validierung an realen Hochschuldaten (Priorität: Langfristig, zentral)
+Sämtliche Ergebnisse im Repository entstammen dem synthetischen Simulator DGP V5.0. Ob reale Selbstselektions- und Wirkungsprozesse den hier modellierten Parametern folgen, lässt sich ausschließlich an echten Kohortendaten (idealerweise über ein reales Encouragement-Design mit zufälligen Beratungseinladungen $Z_i$) prüfen.
 
-### 6. ER-Diagramm & Strukturdokumentation aktualisieren (Priorität: Niedrig)
-Das ER-Diagramm aus der DE-Phase ist veraltet. Die aktuelle V4-Datenbankarchitektur (DuckDB-Backend, Parquet-Intermediate, Universum-Schema) verdient ein aktualisiertes Entity-Relationship-Diagram und Datenflussdokumentation.
+### 2. Netzwerk- & Desillusionierungs-Dynamik im Simulator (Optionales Forschungs-Backlog)
+Erweiterung des individuellen Random Walks der sozialen Integration um explizite Kohorten-/Lerngruppen-Graphen (Tinto-Netzwerkmodell) sowie kontinuierliche Erwartungs-Wert-Dynamiken nach Eccles & Wigfield.
+
+### 3. Interaktives Policy-Simulations-Cockpit (Präsentationsebene)
+Ausbau eines schlanken Web-Frontends, in dem Studiengangsverantwortliche Förderbudgets (`5 %–30 %`), Messrauschen und Selbstselektionsannahmen interaktiv variieren und die Allokationskurven vergleichen können.
 
 ---
 
@@ -225,11 +237,12 @@ Das ER-Diagramm aus der DE-Phase ist veraltet. Die aktuelle V4-Datenbankarchitek
 
 | Dokument | Bezug |
 |:---|:---|
-| [DeepSupport_Kritische_Bewertung.md](DeepSupport_Kritische_Bewertung.md) | Ehrliche externe Bewertung des Gesamtprojekts |
-| [Master-Synopse V4 Gesamt](../03_evaluations_and_benchmarks/master_synopse_v4_gesamt.md) | Quantitative Ergebnisse aller 225 Modelle |
-| [Heavy Suite Synopse](../03_evaluations_and_benchmarks/synopse_heavy_suite_s01_s07_s08.md) | Deep-Dive: Dual-Head GRU vs. Transformer, Rausch-Resilienz |
-| [Kausale Vergleichsanalyse](../04_causal_and_simulation/04_Kausale_Vergleichsanalyse.md) | HR/RR-Schätzer über 8 Parallelwelten |
-| [Refactoring-Plan Evaluierungspipeline](../01_master_plans/refactoring_plan_evaluation_pipeline1.md) | 5 OOP Evaluator-Klassen (umgesetzt Sept. 2026) |
+| [Master-Synopse DGP V5.0](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Aktuelle Gesamtsynopse über alle 10 Welten, Multi-Seed-Studien, GBDT vs. DL & Policy-Stresstests |
+| [Kausalarchitektur & Rückkopplungslogik DGP V5.0](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Strukturelle Rolle und Rückkopplung der drei Förderkanäle im Simulator |
+| [Revisions-Berichtsheft Zahlen & Prosa](../03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Dokumentierte Zahlen-Provenienz- und Prosa-Qualitätsprüfung (`AP 0` / `AP 8`) |
+| [Executive Summary (EN)](../EXECUTIVE_SUMMARY_EN.md) | Zweitseitige englischsprachige Projektzusammenfassung |
+| [Konversationsprotokoll Dez. 2026 (V5.2)](../07_conversation_logs/2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md) | Vollständiges Entwicklungsprotokoll der V5.2-Konsolidierung & Review-Härtung |
+| [DeepSupport_Kritische_Bewertung.md (Archiv)](DeepSupport_Kritische_Bewertung.md) | Historische Bewertung aus der V4.2-Entwicklungsphase |
 | [Legacy: Data Engineering README](../../legacy_projects/DataEngineering/README.md) | Phase 1: 3NF-Schema, ETL, DuckDB |
 | [Legacy: Data Analysis README](../../legacy_projects/DataAnalysis/README.md) | Phase 2: Selbstkritische DA mit Time-Varying-Confounding-Problem |
 | [Legacy: Deep Learning README](../../legacy_projects/DeepLearning/README.md) | Phase 3: 4-stufige Modellhierarchie, Data-Leakage-Warnung |

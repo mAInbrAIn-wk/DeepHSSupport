@@ -153,6 +153,93 @@ GRID_SCENARIOS = [
     }
 ]
 
+# Gezielte Falsifikations- & Encouragement-Szenarien (Stufe 2 / AP 7.1 & AP 7.2)
+FALSIFICATION_SCENARIOS_V5 = [
+    {
+        "id": "S00_placebo_null",
+        "name": "Placebo-Nullwirkung unter voller Krisen-Selbstselektion (RR_true = 1.00)",
+        "dim": "Falsifikation",
+        "override": {
+            "support_effect_multiplier": 0.0,
+            "support_kosten_faktor": 0.0,
+            "overload_penalty_factor": 0.0,
+            "overload_penalty_cap": 0.0,
+        },
+    },
+    {
+        "id": "S17_harmful_overload",
+        "name": "Netto-Schaden durch Null-Nutzen und hohe Zeitüberlastung (RR_true > 1.00)",
+        "dim": "Falsifikation",
+        "override": {
+            "support_effect_multiplier": 0.0,
+            "support_kosten_faktor": 2.0,
+            "overload_penalty_factor": 0.20,
+            "overload_penalty_cap": 0.45,
+        },
+    },
+    {
+        "id": "S18_iv_encouragement",
+        "name": "Randomisierte Beratungs-Einladung Z -> A -> Y (+15 pp Aufnahme-Impuls)",
+        "dim": "Instrumentvariable",
+        "override": {
+            "encouragement_nudge": {
+                "enabled": True,
+                "p_assign": 0.50,
+                "uptake_boost_pp": 0.15,
+                "target_fachsem": [1, 2],
+                "target_typ": "all",
+            }
+        },
+    },
+]
+
+
+def simulate_scenario_universes(
+    scenario_id: str,
+    out_base: Path,
+    universe_keys: List[str] | Tuple[str, ...] = ("A", "B"),
+    n_students: int = 2500,
+    population_seed: int = 99999,
+    cfg_override: Dict | None = None,
+    aggregate: bool = True,
+    save_csv: bool = True,
+) -> Dict[str, Dict]:
+    """
+    Öffentliche API zur synchronisierten Simulation ausgewählter Parallelwelten eines Szenarios.
+    Kapselt Konfiguration, Welt-I-Volumenkalibrierung und optionale DuckDB-Voraggregation sauber,
+    ohne dass externe Aufrufer interne Multiprocessing-Worker importieren müssen.
+    """
+    from deepsupport.data_engine.aggregate import aggregiere_daten
+
+    out_base = Path(out_base)
+    cfg_run = copy.deepcopy(CONFIG)
+    cfg_run["n_studierende"] = int(n_students)
+    cfg_run["log_every_n_studis"] = max(100000, int(n_students) + 1)
+    if cfg_override:
+        cfg_run.update(cfg_override)
+
+    results_by_uni: Dict[str, Dict] = {}
+    ordered_keys = list(universe_keys)
+    # Falls Welt I angefordert ist, zuerst Welt A simulieren, um exakte Angebotsraten zu kalibrieren
+    if "I" in ordered_keys and "A" in ordered_keys and ordered_keys.index("I") < ordered_keys.index("A"):
+        ordered_keys.remove("A")
+        ordered_keys.insert(0, "A")
+
+    calibrated_rates = None
+    for u_key in ordered_keys:
+        u_cfg = copy.deepcopy(UNIVERSES[u_key])
+        if u_key == "I" and calibrated_rates is not None:
+            u_cfg["calibrated_rct_rates"] = calibrated_rates
+        res = _simulate_single_universe_worker(
+            (scenario_id, u_key, u_cfg, cfg_run, int(population_seed), bool(save_csv), str(out_base))
+        )
+        results_by_uni[u_key] = res
+        if u_key == "A" and res.get("empirical_marginal_attempt_rates"):
+            calibrated_rates = res["empirical_marginal_attempt_rates"]
+        if aggregate and save_csv:
+            aggregiere_daten(out_base / scenario_id / f"universe_{u_key}")
+    return results_by_uni
+
 
 def _init_worker_single_thread():
     for _ev in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):

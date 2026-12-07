@@ -1,15 +1,15 @@
 ---
 created: 2026-09-02
-last_updated: 2026-10-18
+last_updated: 2026-12-07
 status: abgeschlossen
-tags: [dokumentation, index, navigation]
+tags: [dokumentation, index, navigation, dgp-v5]
 ---
 
 # DeepSupport: Dokumentations-Index & Wissensbasis
 
-Dieses Verzeichnis bündelt alle architektonischen Entscheidungen (ADRs), Kausalsynthesen, Evaluierungsberichte, Master-Pläne und Entwicklungs-Protokolle des DeepSupport-Projekts.
+Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (DGP V5.0 / V5.2), Kausal- und Simulator-Spezifikationen, Qualitäts-Audits sowie das historische Entwicklungsarchiv des Projekts.
 
-[**Zurueck zur Projektuebersicht / Portfolio Showcase**](../README.md)
+[**Zurück zur Projektübersicht (`README.md`)**](../README.md) · [**English Executive Summary (`EXECUTIVE_SUMMARY_EN.md`)**](EXECUTIVE_SUMMARY_EN.md)
 
 ---
 
@@ -31,13 +31,16 @@ Dieses Verzeichnis bündelt alle architektonischen Entscheidungen (ADRs), Kausal
 
 ---
 
-### 3. [03_evaluations_and_benchmarks/](03_evaluations_and_benchmarks/) — Synopsen & Benchmarks (V4.2 / V4.2.5 / V5.0)
-- **Gesamtsynthesen & Modell-Gegenüberstellungen:**
-  - [`modell_gegenueberstellung_v41_vs_v50.md`](03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md): **Direkte Gegenüberstellung DGP V4.1 vs. DGP V5.0 über alle 8 Universen und 6 Modellfamilien** (34/34 Benchmark-Schritte auf `data_v5_grid/S01_baseline`).
-  - [`modell_gegenueberstellung_gesamt_v425.md`](03_evaluations_and_benchmarks/modell_gegenueberstellung_gesamt_v425.md): **Vollständige Side-by-Side-Gegenüberstellung aller >25 Modelle aus dem V4.2.5 Post-Refactor Benchmark** (alle 6 Modellfamilien, Pre- vs. Post-Refactor, Keras 3 vs. PyTorch 2.x Paritätsanalyse).
-  - [`master_synopse_v4_gesamt.md`](03_evaluations_and_benchmarks/master_synopse_v4_gesamt.md): **Master-Synthese über alle 15 Szenarien und 225 DL-Modelle** des Feature Grids.
-  - [`causal_ground_truth_benchmark.md`](03_evaluations_and_benchmarks/causal_ground_truth_benchmark.md): **Vereinheitlichter Kausaler Ground-Truth Benchmark & KI-Policy-Targeting Showcase** (8 Parallelwelten vs. Cox/MSM/DML/G-Computation & 20%-Budget-Allokation).
-  - [`synopse_heavy_suite_s01_s07_s08.md`](03_evaluations_and_benchmarks/synopse_heavy_suite_s01_s07_s08.md): **Heavy Deep Suite Gesamtauswertung** (Dual-Head GRU vs. Deep Transformer, Fail PR-AUC, Landmark Representation Learning).
+### 3. [03_evaluations_and_benchmarks/](03_evaluations_and_benchmarks/) — Aktive V5.0-Referenzberichte & Historisches Archiv
+- **Aktuelle Referenzdokumente (DGP V5.0 / V5.2, 100 % `@prov`-geprüft):**
+  - [`master_synopse_v5_gesamt.md`](03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md): **Zentrale Gesamtsynopse DGP V5.0** (10 Parallelwelten inkl. `Welt I` & `Welt B_t2`, Multi-Seed-ADEMP, Falsifikations- & Policy-Stresstests, Encouragement-IV, GBDT vs. Sequenz-DL, Ceteris-Paribus-Teil-Ablation `R0–R11` & 16-Szenarien-Grid).
+  - [`audit_berichtsheft_zahlen_und_prosa.md`](03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md): **Verbindliches Revisions-Berichtsheft (`AP 0` & `AP 8`)** zur maschinenprüfbaren Zahlen-Provenienz, Estimand-Trennung und nüchternen Wissenschaftsprosa.
+  - [`modell_gegenueberstellung_v41_vs_v50.md`](03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md): **Bereinigte Gegenüberstellung DGP V4.1 vs. DGP V5.0** über alle Universen und 6 Modellfamilien inkl. Brier Skill Score (`BSS`).
+- **Archivierte Entwicklungsstände (V3.6 / V4.1 / V4.2.5):**
+  - [`modell_gegenueberstellung_gesamt_v425.md`](03_evaluations_and_benchmarks/modell_gegenueberstellung_gesamt_v425.md) *(Archiv)*: Side-by-Side-Gegenüberstellung aus dem V4.2.5 Post-Refactor Benchmark.
+  - [`master_synopse_v4_gesamt.md`](03_evaluations_and_benchmarks/master_synopse_v4_gesamt.md) *(Archiv)*: Historische V4.1-Synthese über 15 Szenarien.
+  - [`causal_ground_truth_benchmark.md`](03_evaluations_and_benchmarks/causal_ground_truth_benchmark.md): Kausaler Ground-Truth- & Policy-Targeting-Einzelbericht.
+  - [`synopse_heavy_suite_s01_s07_s08.md`](03_evaluations_and_benchmarks/synopse_heavy_suite_s01_s07_s08.md) *(Archiv)*: Historische Heavy-Suite-Auswertung auf DGP V4.1.
 - **Isolierte Sensitivitäts-Synopsen:**
   - [`synopse_supportwirkung_s01_s02_s03.md`](03_evaluations_and_benchmarks/synopse_supportwirkung_s01_s02_s03.md): Variation der Supportwirkung (0.5× bis 2.0×).
   - [`synopse_notenboost_s01_s04_s05_s06.md`](03_evaluations_and_benchmarks/synopse_notenboost_s01_s04_s05_s06.md): Isolierte Analyse des Notenboosts auf den fachlichen Support.
@@ -50,6 +53,7 @@ Dieses Verzeichnis bündelt alle architektonischen Entscheidungen (ADRs), Kausal
 ---
 
 ### 4. [04_causal_and_simulation/](04_causal_and_simulation/) — Kausale Inferenz & Data-Generating Process
+- [`dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md): **Kausalarchitektur & Rückkopplungslogik der drei Förderkanäle in DGP V5.0** (Warum `fachlich`, `ueberfachlich` und `psychosozial` kausal unterschiedlich rückkoppeln und was das für Beobachtungsschätzer vs. Instrumentvariablen bedeutet).
 - [`datenarchitektur_und_eda_v4.md`](04_causal_and_simulation/datenarchitektur_und_eda_v4.md): **Datenarchitektur, Relationales Schema & EDA** (Vollständiges Mermaid-ERD aller 11 Tabellen, Curriculares Noten- & Support-Gefüge via Sunburst I & II, mathematische DGP-Dekonstruktion von Overload/Dropouts & biostatistische Auflösung des Immortal Time Bias).
 - [`grundlagen_survival_analyse_und_zensierung.md`](04_causal_and_simulation/grundlagen_survival_analyse_und_zensierung.md): **Methodische Grundlagen der Survival-Analyse & Zensierungsmathematik** (Formales Time-to-Event-Framework, Greenwood-Formel, Auflösung des Verweildauer-Missverständnisses, Competing Risks CIF vs. Absolventen-Zensierung, Cox & Dynamic DeepHit).
 - [`visuelle_datenexploration_v4.md`](04_causal_and_simulation/visuelle_datenexploration_v4.md): Visuelle Datenexploration & Kausale Evidenz (6 Publikationsgrafiken, Kohorten-Sunburst, Modul-Treemap, KDE-Varianzanalyse, Kausaler Forest Plot & Kaplan-Meier-Dynamik).
@@ -76,6 +80,7 @@ Dieses Verzeichnis bündelt alle architektonischen Entscheidungen (ADRs), Kausal
 - [`2026_09_06_Evaluation_Architecture_and_Doc_Linking.md`](07_conversation_logs/2026_09_06_Evaluation_Architecture_and_Doc_Linking.md): 5 OOP Evaluator-Klassen, Rollout auf alle 14 Modelle, Markdown-Cross-Linking (Tier 1–3) & Windows venv Härtung.
 - [`2026_09_12_PyTorch_Suite_Causal_LXC_and_2x4_Ablation.md`](07_conversation_logs/2026_09_12_PyTorch_Suite_Causal_LXC_and_2x4_Ablation.md): PyTorch/PyCox Modeling Suite, LXC Multi-Mode Causal Benchmark, $2^4$-Architektur-Ablation & DGP-Audit.
 - [`2026_10_17_Post_Refactor_Benchmark_V425_and_DGP_V5.md`](07_conversation_logs/2026_10_17_Post_Refactor_Benchmark_V425_and_DGP_V5.md): Post-Refactor Gesamt-Benchmark (V4.2.5), Kausales Policy-Targeting, DGP V5.0 Rollout & 23 Unit-Tests.
+- [`2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md`](07_conversation_logs/2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md): Konsolidierung DGP V5.2 (`AP 0 – AP 8`), 10-Welten-Grid, Multi-Seed-ADEMP, LXC-Kontrastsuite, Falsifikations-/IV-Erweiterungen & Peer-Review-Härtung.
 
 ---
 

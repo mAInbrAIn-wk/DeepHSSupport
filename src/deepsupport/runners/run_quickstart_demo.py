@@ -26,11 +26,6 @@ from typing import Any, Dict
 
 import numpy as np
 
-SRC_DIR = Path(__file__).resolve().parents[2]
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
-
-from deepsupport.data_engine.aggregate import aggregiere_daten
 from deepsupport.data_engine.config import CONFIG
 import deepsupport.data_engine.feature_builder as fb
 from deepsupport.evaluation.causal_ground_truth_benchmark import (
@@ -42,8 +37,16 @@ from deepsupport.evaluation.causal_ground_truth_benchmark import (
 )
 from deepsupport.evaluation.table_renderer import write_run_manifest
 from deepsupport.models.longitudinal_gbdt_baselines import run_panel_gbdt_baselines
-from deepsupport.models.semester_gru import train_recurrent_survival_model
-from deepsupport.simulation.sensitivity_grid import UNIVERSES, _simulate_single_universe_worker
+from deepsupport.simulation.sensitivity_grid import simulate_scenario_universes
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _rel_posix(p: Path) -> str:
+    try:
+        return Path(p).resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    except Exception:
+        return Path(p).as_posix()
 
 
 def run_demo(
@@ -67,12 +70,15 @@ def run_demo(
     print("\n[1/5] Simuliere synchronisierte Parallelwelten A & B unter DGP V5.0 ...")
     cfg_demo = deepcopy(CONFIG)
     cfg_demo["n_studierende"] = int(n_students)
-    for u_key in ("A", "B"):
-        _simulate_single_universe_worker(
-            (scen_id, u_key, UNIVERSES[u_key], cfg_demo, pop_seed, True, str(sim_root))
-        )
-    aggregiere_daten(scen_dir / "universe_A")
-    aggregiere_daten(scen_dir / "universe_B")
+    simulate_scenario_universes(
+        scenario_id=scen_id,
+        out_base=sim_root,
+        universe_keys=("A", "B"),
+        n_students=n_students,
+        population_seed=pop_seed,
+        aggregate=True,
+        save_csv=True,
+    )
 
     # 2. Ground Truth & Principal Stratification
     print("\n[2/5] Berechne Parallelwelten-Ground-Truth & Principal Stratification ...")
@@ -105,14 +111,19 @@ def run_demo(
     # 4. GBDT vs. Sequenz-GRU auf identischem Studierenden-Split
     print("\n[4/5] Vergleiche Semester-Panel GBDT vs. Recurrent Semester GRU (kanonischer Split) ...")
     gbdt_res = run_panel_gbdt_baselines(u_a_dir, output_dir=out_dir, panel_type="semester", mode="standard", temporal="prev")
-    train_recurrent_survival_model(u_a_dir, temporal="prev", mode="standard", epochs=epochs_gru, batch_size=128, output_dir=out_dir)
-    gru_json = json.loads((out_dir / "metrics" / "recurrent_survival_gru_standard_prev_metrics.json").read_text(encoding="utf-8"))
     gbdt_auc = gbdt_res["semester_panel_hist_gbdt"]["roc_auc"]
-    gru_auc = gru_json["roc_auc"]
-    print(f"  -> Semester-Hazard ROC-AUC: HistGBDT = {gbdt_auc:.4f} | Keras GRU = {gru_auc:.4f}")
+    gru_auc = None
+    try:
+        from deepsupport.models.semester_gru import train_recurrent_survival_model
+        train_recurrent_survival_model(u_a_dir, temporal="prev", mode="standard", epochs=epochs_gru, batch_size=128, output_dir=out_dir)
+        gru_json = json.loads((out_dir / "metrics" / "recurrent_survival_gru_standard_prev_metrics.json").read_text(encoding="utf-8"))
+        gru_auc = gru_json["roc_auc"]
+        print(f"  -> Semester-Hazard ROC-AUC: HistGBDT = {gbdt_auc:.4f} | Keras GRU = {gru_auc:.4f}")
+    except ImportError:
+        print(f"  -> Semester-Hazard ROC-AUC: HistGBDT = {gbdt_auc:.4f} (Optionale `[dl]`-Extras nicht installiert -> GRU übersprungen)")
 
     # 5. Beide Policy-Targeting-Horizonte (t0=0 & Verzweigungs-Landmark t0=2)
-    print("\n[5/5] Evaluiere Allokations-Strategien bei 20 % Budget (t0=0 & verzweigtes t0=2) ...")
+    print("\n[5/5] Evaluiere Allokations-Strategien bei 10–30 % Budget (t0=0 & verzweigtes t0=2) ...")
     policy = run_policy_targeting_showcase(
         scen_dir, universes, population_seed=pop_seed, n_boot=200, run_branched_t2=True
     )
@@ -127,14 +138,15 @@ def run_demo(
         split_seed=42,
         n_students=n_students,
         data_dir=scen_dir,
-        project_root=SRC_DIR.parent,
+        project_root=REPO_ROOT,
     )
 
     bench_json = out_dir / "metrics" / "causal_ground_truth_benchmark.json"
     payload = {
         "scenario": scen_id,
-        "scenario_dir": str(scen_dir).replace("\\", "/"),
-        "manifest_path": str(manifest_p).replace("\\", "/"),
+        "demo_note": "Kleiner CPU-Demonstrationslauf (N=2.500, Seed=202605); der publizierte Hauptreferenzlauf liegt unter outputs/S01_baseline_v5/ (N=50.000, Seed=99999).",
+        "scenario_dir": _rel_posix(scen_dir),
+        "manifest_path": _rel_posix(manifest_p),
         "elapsed_seconds": elapsed,
         "simulator_ground_truth": gt,
         "estimators_standard": est_std,
@@ -149,7 +161,7 @@ def run_demo(
         json.dump(payload, f, indent=2, ensure_ascii=False)
 
     report_md = out_dir / "quickstart_demo_report.md"
-    write_markdown_report(report_md, bench_json, gt, est_std, est_ora, policy, project_root=SRC_DIR.parent)
+    write_markdown_report(report_md, bench_json, gt, est_std, est_ora, policy, project_root=REPO_ROOT)
 
     print("\n" + "=" * 80)
     print(f"  [OK] QUICKSTART DEMO IN {elapsed:.1f}s BEENDET!")

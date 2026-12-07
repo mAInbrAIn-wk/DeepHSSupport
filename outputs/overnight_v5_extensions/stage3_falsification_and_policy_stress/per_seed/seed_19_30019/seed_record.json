@@ -1,0 +1,1452 @@
+{
+  "seed_index": 19,
+  "population_seed": 30019,
+  "n_students": 20000,
+  "elapsed_seconds": 999.4,
+  "falsification": {
+    "S00_placebo_null": {
+      "ground_truth": {
+        "cohort_dropout_A_pct": 30.37,
+        "cohort_dropout_B_pct": 30.37,
+        "cohort_arr_pp": 0.0,
+        "cohort_rr": 1.0,
+        "effective_nnt": null,
+        "effective_nnh": null,
+        "att_hr": {
+          "fachlich": null,
+          "ueberfachlich": null,
+          "psychosozial": null
+        }
+      },
+      "est_standard": {
+        "naive_unadjusted": {
+          "fachlich": 1.7464990652577161,
+          "ueberfachlich": 1.5412763299886414,
+          "psychosozial": 1.1158005085734817,
+          "diff_pp": {
+            "fachlich": 2.8103834829775507,
+            "ueberfachlich": 2.2693784289415984,
+            "psychosozial": 0.5025966053385962
+          },
+          "steckbrief": {
+            "population": "Beobachtete Personen-Semester",
+            "intervention": "A_{it,k} > 0 vs. A_{it,k} = 0 (unbereinigt)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Rohes Schritt-Risikoverhältnis (verzerrt durch Krisen-Selbstselektion)"
+          }
+        },
+        "extended_cox_tvc": {
+          "fachlich": 0.9813183657941884,
+          "ueberfachlich": 1.0447195281438895,
+          "psychosozial": 1.0640941626326714,
+          "ci95": {
+            "fachlich": [
+              0.9317969762394196,
+              1.0334716248290798
+            ],
+            "ueberfachlich": [
+              0.9587792219385338,
+              1.1383631054065146
+            ],
+            "psychosozial": [
+              0.9629449537822768,
+              1.1758682388868307
+            ]
+          },
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (Train-Split)",
+            "intervention": "+1 Angebot im aktuellen Semester t (bedingt auf L_t, V)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Bedingte diskrete Proportional-Hazard-Ratio (strata=t_stop)"
+          }
+        },
+        "msm_iptw_cloglog_hr": {
+          "fachlich": 1.0235936219441766,
+          "ueberfachlich": 1.0431466875230075,
+          "psychosozial": 1.0598077304427005,
+          "ci95": {
+            "fachlich": [
+              0.9617312357405515,
+              1.0894352433900256
+            ],
+            "ueberfachlich": [
+              0.9583841778968877,
+              1.1354058599737207
+            ],
+            "psychosozial": [
+              0.9650941044365275,
+              1.163816482084808
+            ]
+          },
+          "steckbrief": {
+            "population": "Pseudopopulation unter longitudinalem IPTW (alle Studierenden)",
+            "intervention": "Binäres Angebot A_{it,k} = 1 vs. 0 (kontrolliert für A_hist & A_{-k})",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Marginale diskrete Proportional-Hazard-Ratio (cloglog-Link, Cluster-SE)"
+          }
+        },
+        "msm_iptw_logit_or": {
+          "fachlich": 1.0286132143549696,
+          "ueberfachlich": 1.052424086750632,
+          "psychosozial": 1.060178980720559,
+          "steckbrief": {
+            "population": "Pseudopopulation unter longitudinalem IPTW",
+            "intervention": "Binäres Angebot A_{it,k} = 1 vs. 0",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Marginale diskrete Odds Ratio (logit-Link)"
+          }
+        },
+        "dml_multivariate_robinson_ate_step_pp": {
+          "fachlich": 0.05110480261587716,
+          "ueberfachlich": 0.12076889027828527,
+          "psychosozial": 0.202386739468069
+        },
+        "dml_multivariate_robinson_ate_step_ci95_pp": {
+          "fachlich": [
+            -0.2446094906057552,
+            0.3468190958375096
+          ],
+          "ueberfachlich": [
+            -0.32901184632507985,
+            0.5705496268816505
+          ],
+          "psychosozial": [
+            -0.19595975217864484,
+            0.6007332311147828
+          ]
+        },
+        "dml_multivariate_robinson_rr_step_binary": {
+          "fachlich": 1.0117672338872463,
+          "ueberfachlich": 1.0278078713832317,
+          "psychosozial": 1.0466009450598688,
+          "ci95": {
+            "fachlich": [
+              0.9436769747721552,
+              1.0798574930023372
+            ],
+            "ueberfachlich": [
+              0.9242427492288344,
+              1.131372993537629
+            ],
+            "psychosozial": [
+              0.95487891316781,
+              1.1383229769519276
+            ]
+          },
+          "mu0_counterfactual": 0.04342975002074747,
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (alle Studierenden, 5-Fold GroupKFold Cross-Fitting)",
+            "intervention": "Binäres Angebot I(A_{it,k} > 0) = 1 vs. 0 (multivariat bereinigt für A_{-k})",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Kontrafaktisches Schritt-Risikoverhältnis 1 + theta_k / mu_0 (kein Cox-HR!)"
+          }
+        },
+        "dml_multivariate_robinson_rr_step_dose": {
+          "fachlich": 1.0125648105513803,
+          "ueberfachlich": 1.0287057638145152,
+          "psychosozial": 1.0450969536701447,
+          "ate_dose_pp": {
+            "fachlich": 0.054519927093280136,
+            "ueberfachlich": 0.12455708296790498,
+            "psychosozial": 0.19568003959719305
+          },
+          "mu0_counterfactual": 0.0433909662786686,
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (5-Fold GroupKFold Cross-Fitting)",
+            "intervention": "+1 Angebot Dosis A_{it,k}",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Kontrafaktisches Dosis-Schritt-Risikoverhältnis 1 + theta_dose / mu_0"
+          }
+        },
+        "gcomp_step_standardized_rr": {
+          "fachlich": 1.0084890328148153,
+          "ueberfachlich": 1.0066765786281298,
+          "psychosozial": 1.0240066440354005,
+          "ate_step_pp": {
+            "fachlich": 0.036503623866269985,
+            "ueberfachlich": 0.02870990373950305,
+            "psychosozial": 0.10323078297333269
+          },
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (Out-of-Sample Test-Split)",
+            "intervention": "do(A_{it,k}=1, A_{it,-k}=0) vs. do(A_{it}=0)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Standardisiertes Schritt-Risikoverhältnis E[h(1,W)] / E[h(0,W)]"
+          }
+        }
+      },
+      "est_oracle": {
+        "naive_unadjusted": {
+          "fachlich": 1.7464990652577161,
+          "ueberfachlich": 1.5412763299886414,
+          "psychosozial": 1.1158005085734817,
+          "diff_pp": {
+            "fachlich": 2.8103834829775507,
+            "ueberfachlich": 2.2693784289415984,
+            "psychosozial": 0.5025966053385962
+          },
+          "steckbrief": {
+            "population": "Beobachtete Personen-Semester",
+            "intervention": "A_{it,k} > 0 vs. A_{it,k} = 0 (unbereinigt)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Rohes Schritt-Risikoverhältnis (verzerrt durch Krisen-Selbstselektion)"
+          }
+        },
+        "extended_cox_tvc": {
+          "fachlich": 0.9837900540298986,
+          "ueberfachlich": 0.985890476341622,
+          "psychosozial": 0.9904394137847428,
+          "ci95": {
+            "fachlich": [
+              0.9341461062036572,
+              1.0360722631938555
+            ],
+            "ueberfachlich": [
+              0.9045508568194179,
+              1.0745443708480766
+            ],
+            "psychosozial": [
+              0.8951961475972546,
+              1.0958159672729062
+            ]
+          },
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (Train-Split)",
+            "intervention": "+1 Angebot im aktuellen Semester t (bedingt auf L_t, V)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Bedingte diskrete Proportional-Hazard-Ratio (strata=t_stop)"
+          }
+        },
+        "msm_iptw_cloglog_hr": {
+          "fachlich": 1.0190602072763821,
+          "ueberfachlich": 0.9397372230315664,
+          "psychosozial": 1.037462648546539,
+          "ci95": {
+            "fachlich": [
+              0.9574749880427615,
+              1.0846066153404346
+            ],
+            "ueberfachlich": [
+              0.8560988715569717,
+              1.0315467963939617
+            ],
+            "psychosozial": [
+              0.9367583518022332,
+              1.1489929553960703
+            ]
+          },
+          "steckbrief": {
+            "population": "Pseudopopulation unter longitudinalem IPTW (alle Studierenden)",
+            "intervention": "Binäres Angebot A_{it,k} = 1 vs. 0 (kontrolliert für A_hist & A_{-k})",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Marginale diskrete Proportional-Hazard-Ratio (cloglog-Link, Cluster-SE)"
+          }
+        },
+        "msm_iptw_logit_or": {
+          "fachlich": 1.0233587676083944,
+          "ueberfachlich": 0.9406037567081857,
+          "psychosozial": 1.0357254487221625,
+          "steckbrief": {
+            "population": "Pseudopopulation unter longitudinalem IPTW",
+            "intervention": "Binäres Angebot A_{it,k} = 1 vs. 0",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Marginale diskrete Odds Ratio (logit-Link)"
+          }
+        },
+        "dml_multivariate_robinson_ate_step_pp": {
+          "fachlich": 0.05341873904263066,
+          "ueberfachlich": -0.2104362282020922,
+          "psychosozial": -0.10003755699323374
+        },
+        "dml_multivariate_robinson_ate_step_ci95_pp": {
+          "fachlich": [
+            -0.2406016915177427,
+            0.34743916960300397
+          ],
+          "ueberfachlich": [
+            -0.6687275056253725,
+            0.24785504922118815
+          ],
+          "psychosozial": [
+            -0.5032786370189999,
+            0.3032035230325324
+          ]
+        },
+        "dml_multivariate_robinson_rr_step_binary": {
+          "fachlich": 1.0121572114850774,
+          "ueberfachlich": 0.9521082343719645,
+          "psychosozial": 0.9772331253299209,
+          "ci95": {
+            "fachlich": [
+              0.9452430794909958,
+              1.079071343479159
+            ],
+            "ueberfachlich": [
+              0.8478088053466037,
+              1.0564076633973252
+            ],
+            "psychosozial": [
+              0.8854622004222396,
+              1.0690040502376021
+            ]
+          },
+          "mu0_counterfactual": 0.0439399603339962,
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (alle Studierenden, 5-Fold GroupKFold Cross-Fitting)",
+            "intervention": "Binäres Angebot I(A_{it,k} > 0) = 1 vs. 0 (multivariat bereinigt für A_{-k})",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Kontrafaktisches Schritt-Risikoverhältnis 1 + theta_k / mu_0 (kein Cox-HR!)"
+          }
+        },
+        "dml_multivariate_robinson_rr_step_dose": {
+          "fachlich": 1.0085990277026444,
+          "ueberfachlich": 0.9545120142167525,
+          "psychosozial": 0.9785462580364419,
+          "ate_dose_pp": {
+            "fachlich": 0.03780228376039605,
+            "ueberfachlich": -0.19997025311807942,
+            "psychosozial": -0.09431303973812469
+          },
+          "mu0_counterfactual": 0.04396111405568652,
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (5-Fold GroupKFold Cross-Fitting)",
+            "intervention": "+1 Angebot Dosis A_{it,k}",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Kontrafaktisches Dosis-Schritt-Risikoverhältnis 1 + theta_dose / mu_0"
+          }
+        },
+        "gcomp_step_standardized_rr": {
+          "fachlich": 1.0045517259036847,
+          "ueberfachlich": 1.001143408823258,
+          "psychosozial": 1.010880570407799,
+          "ate_step_pp": {
+            "fachlich": 0.01954751943331612,
+            "ueberfachlich": 0.004910402485960169,
+            "psychosozial": 0.04672692644340504
+          },
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (Out-of-Sample Test-Split)",
+            "intervention": "do(A_{it,k}=1, A_{it,-k}=0) vs. do(A_{it}=0)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Standardisiertes Schritt-Risikoverhältnis E[h(1,W)] / E[h(0,W)]"
+          }
+        }
+      }
+    },
+    "S17_harmful_overload": {
+      "ground_truth": {
+        "cohort_dropout_A_pct": 39.855,
+        "cohort_dropout_B_pct": 38.515,
+        "cohort_arr_pp": -1.34,
+        "cohort_rr": 1.0348,
+        "effective_nnt": null,
+        "effective_nnh": 74.63,
+        "att_hr": {
+          "fachlich": null,
+          "ueberfachlich": null,
+          "psychosozial": null
+        }
+      },
+      "est_standard": {
+        "naive_unadjusted": {
+          "fachlich": 1.9292164003808119,
+          "ueberfachlich": 1.5721762841102684,
+          "psychosozial": 1.0910305746390763,
+          "diff_pp": {
+            "fachlich": 4.59904325141552,
+            "ueberfachlich": 3.2667251434904623,
+            "psychosozial": 0.5416050992346086
+          },
+          "steckbrief": {
+            "population": "Beobachtete Personen-Semester",
+            "intervention": "A_{it,k} > 0 vs. A_{it,k} = 0 (unbereinigt)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Rohes Schritt-Risikoverhältnis (verzerrt durch Krisen-Selbstselektion)"
+          }
+        },
+        "extended_cox_tvc": {
+          "fachlich": 1.0407328507887101,
+          "ueberfachlich": 1.0861895570231654,
+          "psychosozial": 1.0103112239508514,
+          "ci95": {
+            "fachlich": [
+              0.9969927377309655,
+              1.086391932177817
+            ],
+            "ueberfachlich": [
+              1.0112472986761663,
+              1.166685691354309
+            ],
+            "psychosozial": [
+              0.9249254592433833,
+              1.1035794928556233
+            ]
+          },
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (Train-Split)",
+            "intervention": "+1 Angebot im aktuellen Semester t (bedingt auf L_t, V)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Bedingte diskrete Proportional-Hazard-Ratio (strata=t_stop)"
+          }
+        },
+        "msm_iptw_cloglog_hr": {
+          "fachlich": 1.057307649157243,
+          "ueberfachlich": 1.0500367787572322,
+          "psychosozial": 0.9907358598328901,
+          "ci95": {
+            "fachlich": [
+              1.0015517800810727,
+              1.1161674185990913
+            ],
+            "ueberfachlich": [
+              0.9762268907788423,
+              1.1294272337276212
+            ],
+            "psychosozial": [
+              0.9121710565542661,
+              1.0760674074297623
+            ]
+          },
+          "steckbrief": {
+            "population": "Pseudopopulation unter longitudinalem IPTW (alle Studierenden)",
+            "intervention": "Binäres Angebot A_{it,k} = 1 vs. 0 (kontrolliert für A_hist & A_{-k})",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Marginale diskrete Proportional-Hazard-Ratio (cloglog-Link, Cluster-SE)"
+          }
+        },
+        "msm_iptw_logit_or": {
+          "fachlich": 1.0678949214961821,
+          "ueberfachlich": 1.0649295510268377,
+          "psychosozial": 0.9902760708072976,
+          "steckbrief": {
+            "population": "Pseudopopulation unter longitudinalem IPTW",
+            "intervention": "Binäres Angebot A_{it,k} = 1 vs. 0",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Marginale diskrete Odds Ratio (logit-Link)"
+          }
+        },
+        "dml_multivariate_robinson_ate_step_pp": {
+          "fachlich": 0.5166751185166971,
+          "ueberfachlich": 0.351027633597962,
+          "psychosozial": -0.09706591426575675
+        },
+        "dml_multivariate_robinson_ate_step_ci95_pp": {
+          "fachlich": [
+            0.1848751594270411,
+            0.848475077606353
+          ],
+          "ueberfachlich": [
+            -0.1504993146893533,
+            0.8525545818852773
+          ],
+          "psychosozial": [
+            -0.5459934441270617,
+            0.35186161559554824
+          ]
+        },
+        "dml_multivariate_robinson_rr_step_binary": {
+          "fachlich": 1.0882740586418103,
+          "ueberfachlich": 1.059973149088504,
+          "psychosozial": 0.9834162670100797,
+          "ci95": {
+            "fachlich": [
+              1.0315859620094117,
+              1.144962155274209
+            ],
+            "ueberfachlich": [
+              0.9742871586915581,
+              1.14565913948545
+            ],
+            "psychosozial": [
+              0.9067168989223182,
+              1.0601156350978411
+            ]
+          },
+          "mu0_counterfactual": 0.05853079902139877,
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (alle Studierenden, 5-Fold GroupKFold Cross-Fitting)",
+            "intervention": "Binäres Angebot I(A_{it,k} > 0) = 1 vs. 0 (multivariat bereinigt für A_{-k})",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Kontrafaktisches Schritt-Risikoverhältnis 1 + theta_k / mu_0 (kein Cox-HR!)"
+          }
+        },
+        "dml_multivariate_robinson_rr_step_dose": {
+          "fachlich": 1.076802886857117,
+          "ueberfachlich": 1.048280179007905,
+          "psychosozial": 0.9903872263527076,
+          "ate_dose_pp": {
+            "fachlich": 0.4495084514289311,
+            "ueberfachlich": 0.2825720410865513,
+            "psychosozial": -0.05626120544361833
+          },
+          "mu0_counterfactual": 0.05852754627116954,
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (5-Fold GroupKFold Cross-Fitting)",
+            "intervention": "+1 Angebot Dosis A_{it,k}",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Kontrafaktisches Dosis-Schritt-Risikoverhältnis 1 + theta_dose / mu_0"
+          }
+        },
+        "gcomp_step_standardized_rr": {
+          "fachlich": 1.047665515426382,
+          "ueberfachlich": 1.0614264141639564,
+          "psychosozial": 1.0092854689758612,
+          "ate_step_pp": {
+            "fachlich": 0.28226755185431496,
+            "ueberfachlich": 0.363757391274374,
+            "psychosozial": 0.05498706081723953
+          },
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (Out-of-Sample Test-Split)",
+            "intervention": "do(A_{it,k}=1, A_{it,-k}=0) vs. do(A_{it}=0)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Standardisiertes Schritt-Risikoverhältnis E[h(1,W)] / E[h(0,W)]"
+          }
+        }
+      },
+      "est_oracle": {
+        "naive_unadjusted": {
+          "fachlich": 1.9292164003808119,
+          "ueberfachlich": 1.5721762841102684,
+          "psychosozial": 1.0910305746390763,
+          "diff_pp": {
+            "fachlich": 4.59904325141552,
+            "ueberfachlich": 3.2667251434904623,
+            "psychosozial": 0.5416050992346086
+          },
+          "steckbrief": {
+            "population": "Beobachtete Personen-Semester",
+            "intervention": "A_{it,k} > 0 vs. A_{it,k} = 0 (unbereinigt)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Rohes Schritt-Risikoverhältnis (verzerrt durch Krisen-Selbstselektion)"
+          }
+        },
+        "extended_cox_tvc": {
+          "fachlich": 1.0356768405935894,
+          "ueberfachlich": 1.0463726163630276,
+          "psychosozial": 0.9564228601137286,
+          "ci95": {
+            "fachlich": [
+              0.9921036134484865,
+              1.0811638054754589
+            ],
+            "ueberfachlich": [
+              0.9741445907598271,
+              1.1239559944796238
+            ],
+            "psychosozial": [
+              0.8749464814336374,
+              1.0454864460387068
+            ]
+          },
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (Train-Split)",
+            "intervention": "+1 Angebot im aktuellen Semester t (bedingt auf L_t, V)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Bedingte diskrete Proportional-Hazard-Ratio (strata=t_stop)"
+          }
+        },
+        "msm_iptw_cloglog_hr": {
+          "fachlich": 1.0532731657510535,
+          "ueberfachlich": 0.9979594023577057,
+          "psychosozial": 0.9824517524179835,
+          "ci95": {
+            "fachlich": [
+              0.9977330472348682,
+              1.1119049978005737
+            ],
+            "ueberfachlich": [
+              0.9234730461184322,
+              1.0784537490728512
+            ],
+            "psychosozial": [
+              0.8972053142801651,
+              1.0757977359993278
+            ]
+          },
+          "steckbrief": {
+            "population": "Pseudopopulation unter longitudinalem IPTW (alle Studierenden)",
+            "intervention": "Binäres Angebot A_{it,k} = 1 vs. 0 (kontrolliert für A_hist & A_{-k})",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Marginale diskrete Proportional-Hazard-Ratio (cloglog-Link, Cluster-SE)"
+          }
+        },
+        "msm_iptw_logit_or": {
+          "fachlich": 1.0635415915517628,
+          "ueberfachlich": 1.0051424477727875,
+          "psychosozial": 0.9807411554422907,
+          "steckbrief": {
+            "population": "Pseudopopulation unter longitudinalem IPTW",
+            "intervention": "Binäres Angebot A_{it,k} = 1 vs. 0",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Marginale diskrete Odds Ratio (logit-Link)"
+          }
+        },
+        "dml_multivariate_robinson_ate_step_pp": {
+          "fachlich": 0.48992227907837216,
+          "ueberfachlich": -0.06280653669407,
+          "psychosozial": -0.43762850424110933
+        },
+        "dml_multivariate_robinson_ate_step_ci95_pp": {
+          "fachlich": [
+            0.1593867960757767,
+            0.8204577620809675
+          ],
+          "ueberfachlich": [
+            -0.5750133667095942,
+            0.44940029332145426
+          ],
+          "psychosozial": [
+            -0.8942459768795232,
+            0.018988968397304525
+          ]
+        },
+        "dml_multivariate_robinson_rr_step_binary": {
+          "fachlich": 1.0827242409705404,
+          "ueberfachlich": 0.9893950054980574,
+          "psychosozial": 0.9261056551489723,
+          "ci95": {
+            "fachlich": [
+              1.026912741651387,
+              1.1385357402896938
+            ],
+            "ueberfachlich": [
+              0.9029079787952308,
+              1.075882032200884
+            ],
+            "psychosozial": [
+              0.8490049894904163,
+              1.0032063208075281
+            ]
+          },
+          "mu0_counterfactual": 0.05922354479539342,
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (alle Studierenden, 5-Fold GroupKFold Cross-Fitting)",
+            "intervention": "Binäres Angebot I(A_{it,k} > 0) = 1 vs. 0 (multivariat bereinigt für A_{-k})",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Kontrafaktisches Schritt-Risikoverhältnis 1 + theta_k / mu_0 (kein Cox-HR!)"
+          }
+        },
+        "dml_multivariate_robinson_rr_step_dose": {
+          "fachlich": 1.065497871055769,
+          "ueberfachlich": 0.9818249356012727,
+          "psychosozial": 0.9384290791989723,
+          "ate_dose_pp": {
+            "fachlich": 0.38846133657366294,
+            "ueberfachlich": -0.10779449308559078,
+            "psychosozial": -0.3651709865206629
+          },
+          "mu0_counterfactual": 0.059309002004493024,
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (5-Fold GroupKFold Cross-Fitting)",
+            "intervention": "+1 Angebot Dosis A_{it,k}",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Kontrafaktisches Dosis-Schritt-Risikoverhältnis 1 + theta_dose / mu_0"
+          }
+        },
+        "gcomp_step_standardized_rr": {
+          "fachlich": 1.0284518377660181,
+          "ueberfachlich": 1.0109929684274002,
+          "psychosozial": 0.9975705608145046,
+          "ate_step_pp": {
+            "fachlich": 0.17063220546292765,
+            "ueberfachlich": 0.06592735635488345,
+            "psychosozial": -0.01456990475161013
+          },
+          "steckbrief": {
+            "population": "Semester-Risikoset R_t (Out-of-Sample Test-Split)",
+            "intervention": "do(A_{it,k}=1, A_{it,-k}=0) vs. do(A_{it}=0)",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Standardisiertes Schritt-Risikoverhältnis E[h(1,W)] / E[h(0,W)]"
+          }
+        }
+      }
+    }
+  },
+  "policy_stress": {
+    "P1_baseline": {
+      "n_test_students": 2793,
+      "baseline_no_support_dropout_pct": 25.42,
+      "full_support_100pct_dropout_pct": 22.13,
+      "max_possible_cohort_arr_pp": 3.29,
+      "policies_by_budget": {
+        "budget_10pct": {
+          "random_lottery": {
+            "cohort_dropout_rate_pct": 25.08,
+            "cohort_arr_pp": 0.34,
+            "share_of_full_support_effect_pct": 10.4,
+            "targeted_group_att_pp": 3.43,
+            "effective_nnt": 29.2,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 34.3,
+            "lift_vs_random": 1.0,
+            "delta_arr_vs_random_ci95_pp": [
+              0.0,
+              0.0
+            ],
+            "prevented_per_1000_eligible": 3.4
+          },
+          "admin_rule_2var": {
+            "cohort_dropout_rate_pct": 25.03,
+            "cohort_arr_pp": 0.39,
+            "share_of_full_support_effect_pct": 12.0,
+            "targeted_group_att_pp": 3.94,
+            "effective_nnt": 25.4,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 39.4,
+            "lift_vs_random": 1.15,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 3.9
+          },
+          "ml_risk_score": {
+            "cohort_dropout_rate_pct": 24.2,
+            "cohort_arr_pp": 1.22,
+            "share_of_full_support_effect_pct": 37.0,
+            "targeted_group_att_pp": 12.19,
+            "effective_nnt": 8.2,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 121.7,
+            "lift_vs_random": 3.55,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 12.2
+          },
+          "t_learner_cate": {
+            "cohort_dropout_rate_pct": 24.56,
+            "cohort_arr_pp": 0.86,
+            "share_of_full_support_effect_pct": 26.1,
+            "targeted_group_att_pp": 8.6,
+            "effective_nnt": 11.6,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 85.9,
+            "lift_vs_random": 2.51,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 8.6
+          },
+          "dr_aipw_cate": {
+            "cohort_dropout_rate_pct": 24.6,
+            "cohort_arr_pp": 0.82,
+            "share_of_full_support_effect_pct": 25.0,
+            "targeted_group_att_pp": 8.24,
+            "effective_nnt": 12.1,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 82.3,
+            "lift_vs_random": 2.4,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 8.2
+          },
+          "oracle_true_cate": {
+            "cohort_dropout_rate_pct": 23.7,
+            "cohort_arr_pp": 1.72,
+            "share_of_full_support_effect_pct": 52.2,
+            "targeted_group_att_pp": 17.2,
+            "effective_nnt": 5.8,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 171.9,
+            "lift_vs_random": 5.01,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 17.2
+          },
+          "_paired_deltas_per_1000": {
+            "t_learner_minus_admin_2var": 4.7,
+            "t_learner_minus_ml_risk": -3.6,
+            "dr_aipw_minus_admin_2var": 4.3,
+            "dr_aipw_minus_ml_risk": -4.0,
+            "admin_2var_minus_ml_risk": -8.3
+          }
+        },
+        "budget_20pct": {
+          "random_lottery": {
+            "cohort_dropout_rate_pct": 24.77,
+            "cohort_arr_pp": 0.65,
+            "share_of_full_support_effect_pct": 19.7,
+            "targeted_group_att_pp": 3.24,
+            "effective_nnt": 30.8,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 64.8,
+            "lift_vs_random": 1.0,
+            "delta_arr_vs_random_ci95_pp": [
+              0.0,
+              0.0
+            ],
+            "prevented_per_1000_eligible": 6.5
+          },
+          "admin_rule_2var": {
+            "cohort_dropout_rate_pct": 24.53,
+            "cohort_arr_pp": 0.9,
+            "share_of_full_support_effect_pct": 27.2,
+            "targeted_group_att_pp": 4.47,
+            "effective_nnt": 22.4,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 89.5,
+            "lift_vs_random": 1.38,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 9.0
+          },
+          "ml_risk_score": {
+            "cohort_dropout_rate_pct": 23.06,
+            "cohort_arr_pp": 2.36,
+            "share_of_full_support_effect_pct": 71.7,
+            "targeted_group_att_pp": 11.81,
+            "effective_nnt": 8.5,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 236.3,
+            "lift_vs_random": 3.64,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 23.6
+          },
+          "t_learner_cate": {
+            "cohort_dropout_rate_pct": 24.02,
+            "cohort_arr_pp": 1.4,
+            "share_of_full_support_effect_pct": 42.4,
+            "targeted_group_att_pp": 6.98,
+            "effective_nnt": 14.3,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 139.6,
+            "lift_vs_random": 2.15,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 14.0
+          },
+          "dr_aipw_cate": {
+            "cohort_dropout_rate_pct": 23.42,
+            "cohort_arr_pp": 2.01,
+            "share_of_full_support_effect_pct": 60.9,
+            "targeted_group_att_pp": 10.02,
+            "effective_nnt": 10.0,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 200.5,
+            "lift_vs_random": 3.09,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 20.1
+          },
+          "oracle_true_cate": {
+            "cohort_dropout_rate_pct": 22.66,
+            "cohort_arr_pp": 2.76,
+            "share_of_full_support_effect_pct": 83.7,
+            "targeted_group_att_pp": 13.77,
+            "effective_nnt": 7.3,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 275.7,
+            "lift_vs_random": 4.25,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 27.6
+          },
+          "_paired_deltas_per_1000": {
+            "t_learner_minus_admin_2var": 5.0,
+            "t_learner_minus_ml_risk": -9.6,
+            "dr_aipw_minus_admin_2var": 11.1,
+            "dr_aipw_minus_ml_risk": -3.5,
+            "admin_2var_minus_ml_risk": -14.6
+          }
+        }
+      }
+    },
+    "P2_high_exam_noise": {
+      "n_test_students": 2732,
+      "baseline_no_support_dropout_pct": 29.54,
+      "full_support_100pct_dropout_pct": 24.56,
+      "max_possible_cohort_arr_pp": 4.98,
+      "policies_by_budget": {
+        "budget_10pct": {
+          "random_lottery": {
+            "cohort_dropout_rate_pct": 29.03,
+            "cohort_arr_pp": 0.51,
+            "share_of_full_support_effect_pct": 10.2,
+            "targeted_group_att_pp": 5.06,
+            "effective_nnt": 19.8,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 50.6,
+            "lift_vs_random": 1.0,
+            "delta_arr_vs_random_ci95_pp": [
+              0.0,
+              0.0
+            ],
+            "prevented_per_1000_eligible": 5.1
+          },
+          "admin_rule_2var": {
+            "cohort_dropout_rate_pct": 28.62,
+            "cohort_arr_pp": 0.92,
+            "share_of_full_support_effect_pct": 18.4,
+            "targeted_group_att_pp": 9.16,
+            "effective_nnt": 10.9,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 91.5,
+            "lift_vs_random": 1.81,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 9.2
+          },
+          "ml_risk_score": {
+            "cohort_dropout_rate_pct": 28.18,
+            "cohort_arr_pp": 1.35,
+            "share_of_full_support_effect_pct": 27.2,
+            "targeted_group_att_pp": 13.55,
+            "effective_nnt": 7.4,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 135.4,
+            "lift_vs_random": 2.68,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 13.5
+          },
+          "t_learner_cate": {
+            "cohort_dropout_rate_pct": 28.4,
+            "cohort_arr_pp": 1.13,
+            "share_of_full_support_effect_pct": 22.8,
+            "targeted_group_att_pp": 11.36,
+            "effective_nnt": 8.8,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 113.5,
+            "lift_vs_random": 2.24,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 11.3
+          },
+          "dr_aipw_cate": {
+            "cohort_dropout_rate_pct": 28.7,
+            "cohort_arr_pp": 0.84,
+            "share_of_full_support_effect_pct": 16.9,
+            "targeted_group_att_pp": 8.42,
+            "effective_nnt": 11.9,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 84.2,
+            "lift_vs_random": 1.66,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 8.4
+          },
+          "oracle_true_cate": {
+            "cohort_dropout_rate_pct": 28.07,
+            "cohort_arr_pp": 1.46,
+            "share_of_full_support_effect_pct": 29.4,
+            "targeted_group_att_pp": 14.65,
+            "effective_nnt": 6.8,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 146.4,
+            "lift_vs_random": 2.9,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 14.6
+          },
+          "_paired_deltas_per_1000": {
+            "t_learner_minus_admin_2var": 2.1,
+            "t_learner_minus_ml_risk": -2.2,
+            "dr_aipw_minus_admin_2var": -0.8,
+            "dr_aipw_minus_ml_risk": -5.1,
+            "admin_2var_minus_ml_risk": -4.3
+          }
+        },
+        "budget_20pct": {
+          "random_lottery": {
+            "cohort_dropout_rate_pct": 28.54,
+            "cohort_arr_pp": 1.0,
+            "share_of_full_support_effect_pct": 20.1,
+            "targeted_group_att_pp": 5.0,
+            "effective_nnt": 20.0,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 100.0,
+            "lift_vs_random": 1.0,
+            "delta_arr_vs_random_ci95_pp": [
+              0.0,
+              0.0
+            ],
+            "prevented_per_1000_eligible": 10.0
+          },
+          "admin_rule_2var": {
+            "cohort_dropout_rate_pct": 27.89,
+            "cohort_arr_pp": 1.65,
+            "share_of_full_support_effect_pct": 33.1,
+            "targeted_group_att_pp": 8.24,
+            "effective_nnt": 12.1,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 164.7,
+            "lift_vs_random": 1.65,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 16.5
+          },
+          "ml_risk_score": {
+            "cohort_dropout_rate_pct": 26.65,
+            "cohort_arr_pp": 2.89,
+            "share_of_full_support_effect_pct": 58.1,
+            "targeted_group_att_pp": 14.47,
+            "effective_nnt": 6.9,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 289.2,
+            "lift_vs_random": 2.89,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 28.9
+          },
+          "t_learner_cate": {
+            "cohort_dropout_rate_pct": 27.38,
+            "cohort_arr_pp": 2.16,
+            "share_of_full_support_effect_pct": 43.4,
+            "targeted_group_att_pp": 10.81,
+            "effective_nnt": 9.3,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 216.0,
+            "lift_vs_random": 2.16,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 21.6
+          },
+          "dr_aipw_cate": {
+            "cohort_dropout_rate_pct": 27.31,
+            "cohort_arr_pp": 2.23,
+            "share_of_full_support_effect_pct": 44.9,
+            "targeted_group_att_pp": 11.17,
+            "effective_nnt": 9.0,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 223.3,
+            "lift_vs_random": 2.23,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 22.3
+          },
+          "oracle_true_cate": {
+            "cohort_dropout_rate_pct": 26.54,
+            "cohort_arr_pp": 3.0,
+            "share_of_full_support_effect_pct": 60.3,
+            "targeted_group_att_pp": 15.02,
+            "effective_nnt": 6.7,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 300.1,
+            "lift_vs_random": 3.0,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 30.0
+          },
+          "_paired_deltas_per_1000": {
+            "t_learner_minus_admin_2var": 5.1,
+            "t_learner_minus_ml_risk": -7.3,
+            "dr_aipw_minus_admin_2var": 5.8,
+            "dr_aipw_minus_ml_risk": -6.6,
+            "admin_2var_minus_ml_risk": -12.4
+          }
+        }
+      }
+    },
+    "P3_small_train_N1200": {
+      "n_test_students": 2793,
+      "baseline_no_support_dropout_pct": 25.42,
+      "full_support_100pct_dropout_pct": 22.13,
+      "max_possible_cohort_arr_pp": 3.29,
+      "policies_by_budget": {
+        "budget_10pct": {
+          "random_lottery": {
+            "cohort_dropout_rate_pct": 25.08,
+            "cohort_arr_pp": 0.34,
+            "share_of_full_support_effect_pct": 10.4,
+            "targeted_group_att_pp": 3.43,
+            "effective_nnt": 29.2,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 34.3,
+            "lift_vs_random": 1.0,
+            "delta_arr_vs_random_ci95_pp": [
+              0.0,
+              0.0
+            ],
+            "prevented_per_1000_eligible": 3.4
+          },
+          "admin_rule_2var": {
+            "cohort_dropout_rate_pct": 25.03,
+            "cohort_arr_pp": 0.39,
+            "share_of_full_support_effect_pct": 12.0,
+            "targeted_group_att_pp": 3.94,
+            "effective_nnt": 25.4,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 39.4,
+            "lift_vs_random": 1.15,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 3.9
+          },
+          "ml_risk_score": {
+            "cohort_dropout_rate_pct": 24.31,
+            "cohort_arr_pp": 1.11,
+            "share_of_full_support_effect_pct": 33.7,
+            "targeted_group_att_pp": 11.11,
+            "effective_nnt": 9.0,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 111.0,
+            "lift_vs_random": 3.24,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 11.1
+          },
+          "t_learner_cate": {
+            "cohort_dropout_rate_pct": 24.2,
+            "cohort_arr_pp": 1.22,
+            "share_of_full_support_effect_pct": 37.0,
+            "targeted_group_att_pp": 12.19,
+            "effective_nnt": 8.2,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 121.7,
+            "lift_vs_random": 3.55,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 12.2
+          },
+          "dr_aipw_cate": {
+            "cohort_dropout_rate_pct": 24.6,
+            "cohort_arr_pp": 0.82,
+            "share_of_full_support_effect_pct": 25.0,
+            "targeted_group_att_pp": 8.24,
+            "effective_nnt": 12.1,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 82.3,
+            "lift_vs_random": 2.4,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 8.2
+          },
+          "oracle_true_cate": {
+            "cohort_dropout_rate_pct": 23.56,
+            "cohort_arr_pp": 1.86,
+            "share_of_full_support_effect_pct": 56.5,
+            "targeted_group_att_pp": 18.64,
+            "effective_nnt": 5.4,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 186.2,
+            "lift_vs_random": 5.43,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 18.6
+          },
+          "_paired_deltas_per_1000": {
+            "t_learner_minus_admin_2var": 8.3,
+            "t_learner_minus_ml_risk": 1.1,
+            "dr_aipw_minus_admin_2var": 4.3,
+            "dr_aipw_minus_ml_risk": -2.9,
+            "admin_2var_minus_ml_risk": -7.2
+          }
+        },
+        "budget_20pct": {
+          "random_lottery": {
+            "cohort_dropout_rate_pct": 24.77,
+            "cohort_arr_pp": 0.65,
+            "share_of_full_support_effect_pct": 19.7,
+            "targeted_group_att_pp": 3.24,
+            "effective_nnt": 30.8,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 64.8,
+            "lift_vs_random": 1.0,
+            "delta_arr_vs_random_ci95_pp": [
+              0.0,
+              0.0
+            ],
+            "prevented_per_1000_eligible": 6.5
+          },
+          "admin_rule_2var": {
+            "cohort_dropout_rate_pct": 24.53,
+            "cohort_arr_pp": 0.9,
+            "share_of_full_support_effect_pct": 27.2,
+            "targeted_group_att_pp": 4.47,
+            "effective_nnt": 22.4,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 89.5,
+            "lift_vs_random": 1.38,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 9.0
+          },
+          "ml_risk_score": {
+            "cohort_dropout_rate_pct": 23.13,
+            "cohort_arr_pp": 2.29,
+            "share_of_full_support_effect_pct": 69.6,
+            "targeted_group_att_pp": 11.45,
+            "effective_nnt": 8.7,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 229.1,
+            "lift_vs_random": 3.53,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 22.9
+          },
+          "t_learner_cate": {
+            "cohort_dropout_rate_pct": 23.49,
+            "cohort_arr_pp": 1.93,
+            "share_of_full_support_effect_pct": 58.7,
+            "targeted_group_att_pp": 9.66,
+            "effective_nnt": 10.4,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 193.3,
+            "lift_vs_random": 2.98,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 19.3
+          },
+          "dr_aipw_cate": {
+            "cohort_dropout_rate_pct": 24.1,
+            "cohort_arr_pp": 1.32,
+            "share_of_full_support_effect_pct": 40.2,
+            "targeted_group_att_pp": 6.62,
+            "effective_nnt": 15.1,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 132.5,
+            "lift_vs_random": 2.04,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 13.2
+          },
+          "oracle_true_cate": {
+            "cohort_dropout_rate_pct": 22.63,
+            "cohort_arr_pp": 2.79,
+            "share_of_full_support_effect_pct": 84.8,
+            "targeted_group_att_pp": 13.95,
+            "effective_nnt": 7.2,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 279.3,
+            "lift_vs_random": 4.31,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 27.9
+          },
+          "_paired_deltas_per_1000": {
+            "t_learner_minus_admin_2var": 10.3,
+            "t_learner_minus_ml_risk": -3.6,
+            "dr_aipw_minus_admin_2var": 4.2,
+            "dr_aipw_minus_ml_risk": -9.7,
+            "admin_2var_minus_ml_risk": -13.9
+          }
+        }
+      }
+    },
+    "P4_weak_homogeneous_rct": {
+      "n_test_students": 2743,
+      "baseline_no_support_dropout_pct": 29.06,
+      "full_support_100pct_dropout_pct": 28.69,
+      "max_possible_cohort_arr_pp": 0.36,
+      "policies_by_budget": {
+        "budget_10pct": {
+          "random_lottery": {
+            "cohort_dropout_rate_pct": 29.02,
+            "cohort_arr_pp": 0.04,
+            "share_of_full_support_effect_pct": 10.1,
+            "targeted_group_att_pp": 0.37,
+            "effective_nnt": 272.9,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 3.7,
+            "lift_vs_random": 1.0,
+            "delta_arr_vs_random_ci95_pp": [
+              0.0,
+              0.0
+            ],
+            "prevented_per_1000_eligible": 0.4
+          },
+          "admin_rule_2var": {
+            "cohort_dropout_rate_pct": 28.95,
+            "cohort_arr_pp": 0.11,
+            "share_of_full_support_effect_pct": 30.0,
+            "targeted_group_att_pp": 1.09,
+            "effective_nnt": 91.3,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 10.9,
+            "lift_vs_random": 2.99,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 1.1
+          },
+          "ml_risk_score": {
+            "cohort_dropout_rate_pct": 28.95,
+            "cohort_arr_pp": 0.11,
+            "share_of_full_support_effect_pct": 30.0,
+            "targeted_group_att_pp": 1.09,
+            "effective_nnt": 91.3,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 10.9,
+            "lift_vs_random": 2.99,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 1.1
+          },
+          "t_learner_cate": {
+            "cohort_dropout_rate_pct": 28.91,
+            "cohort_arr_pp": 0.15,
+            "share_of_full_support_effect_pct": 40.0,
+            "targeted_group_att_pp": 1.46,
+            "effective_nnt": 68.5,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 14.6,
+            "lift_vs_random": 3.98,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 1.5
+          },
+          "dr_aipw_cate": {
+            "cohort_dropout_rate_pct": 29.02,
+            "cohort_arr_pp": 0.04,
+            "share_of_full_support_effect_pct": 10.0,
+            "targeted_group_att_pp": 0.36,
+            "effective_nnt": 274.0,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 3.6,
+            "lift_vs_random": 1.0,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 0.4
+          },
+          "oracle_true_cate": {
+            "cohort_dropout_rate_pct": 28.98,
+            "cohort_arr_pp": 0.07,
+            "share_of_full_support_effect_pct": 20.0,
+            "targeted_group_att_pp": 0.73,
+            "effective_nnt": 137.0,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 7.3,
+            "lift_vs_random": 1.99,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 0.7
+          },
+          "_paired_deltas_per_1000": {
+            "t_learner_minus_admin_2var": 0.4,
+            "t_learner_minus_ml_risk": 0.4,
+            "dr_aipw_minus_admin_2var": -0.7,
+            "dr_aipw_minus_ml_risk": -0.7,
+            "admin_2var_minus_ml_risk": 0.0
+          }
+        },
+        "budget_20pct": {
+          "random_lottery": {
+            "cohort_dropout_rate_pct": 28.99,
+            "cohort_arr_pp": 0.07,
+            "share_of_full_support_effect_pct": 19.0,
+            "targeted_group_att_pp": 0.35,
+            "effective_nnt": 288.7,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 6.9,
+            "lift_vs_random": 1.0,
+            "delta_arr_vs_random_ci95_pp": [
+              0.0,
+              0.0
+            ],
+            "prevented_per_1000_eligible": 0.7
+          },
+          "admin_rule_2var": {
+            "cohort_dropout_rate_pct": 28.87,
+            "cohort_arr_pp": 0.18,
+            "share_of_full_support_effect_pct": 50.0,
+            "targeted_group_att_pp": 0.91,
+            "effective_nnt": 109.8,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 18.2,
+            "lift_vs_random": 2.63,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 1.8
+          },
+          "ml_risk_score": {
+            "cohort_dropout_rate_pct": 28.91,
+            "cohort_arr_pp": 0.15,
+            "share_of_full_support_effect_pct": 40.0,
+            "targeted_group_att_pp": 0.73,
+            "effective_nnt": 137.2,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 14.6,
+            "lift_vs_random": 2.11,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 1.5
+          },
+          "t_learner_cate": {
+            "cohort_dropout_rate_pct": 28.91,
+            "cohort_arr_pp": 0.15,
+            "share_of_full_support_effect_pct": 40.0,
+            "targeted_group_att_pp": 0.73,
+            "effective_nnt": 137.2,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 14.6,
+            "lift_vs_random": 2.11,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 1.5
+          },
+          "dr_aipw_cate": {
+            "cohort_dropout_rate_pct": 28.98,
+            "cohort_arr_pp": 0.07,
+            "share_of_full_support_effect_pct": 20.0,
+            "targeted_group_att_pp": 0.36,
+            "effective_nnt": 274.5,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 7.3,
+            "lift_vs_random": 1.05,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 0.7
+          },
+          "oracle_true_cate": {
+            "cohort_dropout_rate_pct": 28.91,
+            "cohort_arr_pp": 0.15,
+            "share_of_full_support_effect_pct": 40.0,
+            "targeted_group_att_pp": 0.73,
+            "effective_nnt": 137.2,
+            "effective_nnh": null,
+            "prevented_per_10k_cohort": 14.6,
+            "lift_vs_random": 2.11,
+            "delta_arr_vs_random_ci95_pp": null,
+            "delta_arr_vs_admin_2var_ci95_pp": null,
+            "delta_arr_vs_ml_risk_ci95_pp": null,
+            "prevented_per_1000_eligible": 1.5
+          },
+          "_paired_deltas_per_1000": {
+            "t_learner_minus_admin_2var": -0.3,
+            "t_learner_minus_ml_risk": 0.0,
+            "dr_aipw_minus_admin_2var": -1.1,
+            "dr_aipw_minus_ml_risk": -0.8,
+            "admin_2var_minus_ml_risk": 0.3
+          }
+        }
+      }
+    }
+  }
+}

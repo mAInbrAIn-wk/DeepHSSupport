@@ -22,9 +22,6 @@ dependencies = [
     "scikit-survival>=0.23",
     "lifelines>=0.29",
     "duckdb>=1.1",
-    "tensorflow>=2.18",
-    "keras>=3.5",
-    "torch>=2.4",
     "matplotlib>=3.9",
     "seaborn>=0.13",
     "psutil>=6.0",
@@ -33,6 +30,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+dl = [
+    "tensorflow>=2.18",
+    "keras>=3.5",
+    "torch>=2.4",
+]
 dev = [
     "pytest>=8.0",
     "squarify>=0.4.4",
@@ -42,11 +44,15 @@ dashboard = [
     "dash-bootstrap-components>=1.6",
     "plotly>=5.22",
 ]
+all = [
+    "deepsupport[dl,dev,dashboard]",
+]
 
 [project.scripts]
 deepsupport-quickstart = "deepsupport.runners.run_quickstart_demo:main"
 deepsupport-causal-benchmark = "deepsupport.evaluation.causal_ground_truth_benchmark:main"
 deepsupport-multiseed = "deepsupport.runners.run_multiseed_causal_validation:main"
+deepsupport-iv-benchmark = "deepsupport.causal.iv_encouragement:main"
 deepsupport-prov-audit = "deepsupport.evaluation.provenance_auditor:main"
 deepsupport-prose-audit = "deepsupport.evaluation.prose_auditor:main"
 

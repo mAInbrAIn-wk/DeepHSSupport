@@ -1,11 +1,24 @@
 ---
 created: 2026-09-02
-last_updated: 2026-10-18
+last_updated: 2026-12-07
 status: abgeschlossen
-tags: [done, changelog, meilensteine, v4.2.5, v5.0]
+tags: [done, changelog, meilensteine, v4.2.5, v5.0, v5.2, provenance]
 ---
 
-# ✅ Abgeschlossene Aufgaben
+# Abgeschlossene Aufgaben
+
+## 2026-12-07: Konsolidierung DGP V5.2 (`AP 0 – AP 8`), 10-Welten-Grid, Multi-Seed-ADEMP, Falsifikation, IV-Brücke & Peer-Review-Härtung
+- [x] **Maschinenprüfbare Zahlen-Provenienz & Wissenschaftsprosa-Gate (`AP 0`):**
+  - `provenance_auditor.py`, `prose_auditor.py`, `table_renderer.py`, `render_v5_reports.py` und `audit_berichtsheft_zahlen_und_prosa.md` aufgebaut (`0 Findings` über alle aktiven Referenzdokumente).
+- [x] **10-Welten-Sensitivitätsgitter (`S01–S16 × 10 Welten = 8.000.000` Verläufe) & Kontrollwelten `Welt I` / `Welt B_t2` (`AP 1 & AP 3`):**
+  - Volumenkalibrierte Zufallswelt `Welt I` (`+0,00 pp` Konsistenzcheck auf `S11_rct_calibrated`) und zeitechte Verzweigungswelt `Welt B_t2` nach Semester 2.
+  - Vollständiger 43-Schritte-Master-Benchmark auf `S01_baseline` inkl. `XGBoost` & `HistGBDT` über Familien 1–4 sowie 5-Kontrastszenarien-Suite (`45/45` Schritte auf `PythonLXC`).
+- [x] **Multi-Seed-ADEMP (`R = 50` Tabular + `R = 20` Deep-Learning & Policy) & ~345x Next-Exam-Speedup:**
+  - Behebung des `O(N * M)`-`np.isin`-Engpasses auf `dtype=object`-IDs (`10,14 s` statt ~58 Min., bit-identisch).
+  - Multi-Seed-Evaluation über 6 Policy-Budgets (`5 %..30 %`) und empirische Auflösung von `Offer-ITT` vs. `do(A=1)` vs. `Treated-ATT`.
+- [x] **Stufe-2-Erweiterungen (`AP 7.1 – AP 7.4`) & Peer-Review-Schärfung (`AP 8.1 – AP 8.4`):**
+  - Scharfe Null- und Schadenswelten (`S00_placebo_null`, `S17_harmful_overload`), 4-Regime-Policy-Stresstest, Encouragement-IV-Brücke (`Z -> A -> Y` in `iv_encouragement.py`), GitHub-Actions-CI ohne LFS (`.github/workflows/ci.yml`) und `docs/EXECUTIVE_SUMMARY_EN.md`.
+  - Semantischer Vergleichsvertrag (`tests/test_comparison_contracts.py`: `exact_estimand_match`-Trennung von `bias` vs. `reference_gap` sowie 4-Faktor-Ceteris-Paribus-Zwillinge `R9–R11`) und 3-Kanal-Rückkopplungsarchitektur (`dgp_v5_kausalarchitektur_und_support_rueckkopplung.md` + `README.md`).
 
 ## 2026-10-18: DGP V5.0 8-Universen-Generierung ($N=50.000$), 34-Schritte-Modell-Benchmark & V4.1/V5.0-Gegenüberstellung
 - [x] **Vollständige DGP-V5.0-Generierung ($N = 50.000$, Universen A–H, `data_v5_grid/S01_baseline/`):**

@@ -1,0 +1,869 @@
+{
+  "n_completed_seeds": 20,
+  "policy_t2_multi_budget_summary": {
+    "budget_5pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 2.02,
+          "sd": 0.3533,
+          "p2_5": 1.4,
+          "p97_5": 2.5525,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 3.305,
+          "sd": 1.088,
+          "p2_5": 1.99,
+          "p97_5": 5.7675,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 2.29,
+          "sd": 0.7752,
+          "p2_5": 1.1,
+          "p97_5": 3.6,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 7.62,
+          "sd": 1.8591,
+          "p2_5": 5.0475,
+          "p97_5": 10.8825,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 6.82,
+          "sd": 2.4468,
+          "p2_5": 3.7425,
+          "p97_5": 11.515,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_true_cate": {
+          "mean": 10.815,
+          "sd": 1.9893,
+          "p2_5": 8.0,
+          "p97_5": 14.3875,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": 4.315,
+          "sd": 1.6165,
+          "p2_5": 1.57,
+          "p97_5": 6.6625,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": 5.33,
+          "sd": 1.9247,
+          "p2_5": 2.69,
+          "p97_5": 8.51,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": 3.515,
+          "sd": 1.9677,
+          "p2_5": 0.8425,
+          "p97_5": 6.8,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": 4.53,
+          "sd": 2.4809,
+          "p2_5": 1.595,
+          "p97_5": 8.825,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": 1.015,
+          "sd": 0.9938,
+          "p2_5": -0.4,
+          "p97_5": 2.71,
+          "share_gt_0_pct": 80.0
+        }
+      }
+    },
+    "budget_10pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 4.065,
+          "sd": 0.6184,
+          "p2_5": 3.1475,
+          "p97_5": 5.205,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 6.52,
+          "sd": 1.8418,
+          "p2_5": 3.4425,
+          "p97_5": 10.2575,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 10.275,
+          "sd": 1.5838,
+          "p2_5": 8.7,
+          "p97_5": 13.1575,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 13.015,
+          "sd": 2.5558,
+          "p2_5": 9.385,
+          "p97_5": 17.505,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 12.94,
+          "sd": 2.7899,
+          "p2_5": 9.4,
+          "p97_5": 19.035,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_true_cate": {
+          "mean": 19.435,
+          "sd": 3.0027,
+          "p2_5": 15.1325,
+          "p97_5": 23.8575,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": 6.495,
+          "sd": 1.7419,
+          "p2_5": 3.985,
+          "p97_5": 9.5775,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": 2.74,
+          "sd": 2.4629,
+          "p2_5": -0.42,
+          "p97_5": 7.9525,
+          "share_gt_0_pct": 90.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": 6.42,
+          "sd": 2.4183,
+          "p2_5": 3.2475,
+          "p97_5": 10.9575,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": 2.665,
+          "sd": 2.5529,
+          "p2_5": -1.0675,
+          "p97_5": 7.025,
+          "share_gt_0_pct": 90.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": -3.755,
+          "sd": 2.1382,
+          "p2_5": -6.8675,
+          "p97_5": 0.1025,
+          "share_gt_0_pct": 5.0
+        }
+      }
+    },
+    "budget_15pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 6.055,
+          "sd": 0.9058,
+          "p2_5": 4.5425,
+          "p97_5": 7.3625,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 8.96,
+          "sd": 2.3772,
+          "p2_5": 5.4325,
+          "p97_5": 13.3725,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 19.165,
+          "sd": 2.4472,
+          "p2_5": 15.395,
+          "p97_5": 23.21,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 17.675,
+          "sd": 3.023,
+          "p2_5": 14.4,
+          "p97_5": 24.0825,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 17.7,
+          "sd": 3.7883,
+          "p2_5": 13.2425,
+          "p97_5": 26.01,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_true_cate": {
+          "mean": 26.535,
+          "sd": 3.638,
+          "p2_5": 20.865,
+          "p97_5": 31.915,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": 8.715,
+          "sd": 1.9674,
+          "p2_5": 5.7125,
+          "p97_5": 11.405,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": -1.49,
+          "sd": 2.0976,
+          "p2_5": -5.155,
+          "p97_5": 1.6775,
+          "share_gt_0_pct": 25.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": 8.74,
+          "sd": 2.9962,
+          "p2_5": 4.5975,
+          "p97_5": 14.0625,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": -1.465,
+          "sd": 2.9679,
+          "p2_5": -6.01,
+          "p97_5": 4.4025,
+          "share_gt_0_pct": 20.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": -10.205,
+          "sd": 1.928,
+          "p2_5": -15.1175,
+          "p97_5": -8.07,
+          "share_gt_0_pct": 0.0
+        }
+      }
+    },
+    "budget_20pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 8.07,
+          "sd": 1.2389,
+          "p2_5": 6.1425,
+          "p97_5": 10.1675,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 11.515,
+          "sd": 2.4097,
+          "p2_5": 8.4425,
+          "p97_5": 15.205,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 26.175,
+          "sd": 3.2164,
+          "p2_5": 20.595,
+          "p97_5": 31.5675,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 20.88,
+          "sd": 3.3422,
+          "p2_5": 16.9325,
+          "p97_5": 28.0525,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 21.7,
+          "sd": 4.0822,
+          "p2_5": 16.6475,
+          "p97_5": 30.2775,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_true_cate": {
+          "mean": 31.765,
+          "sd": 4.2494,
+          "p2_5": 24.69,
+          "p97_5": 38.6775,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": 9.365,
+          "sd": 2.3836,
+          "p2_5": 5.4325,
+          "p97_5": 12.8575,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": -5.295,
+          "sd": 2.4274,
+          "p2_5": -9.0825,
+          "p97_5": -1.59,
+          "share_gt_0_pct": 0.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": 10.185,
+          "sd": 3.1247,
+          "p2_5": 6.3425,
+          "p97_5": 16.0675,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": -4.475,
+          "sd": 2.6921,
+          "p2_5": -8.4975,
+          "p97_5": -0.3325,
+          "share_gt_0_pct": 0.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": -14.66,
+          "sd": 1.7662,
+          "p2_5": -17.745,
+          "p97_5": -11.9475,
+          "share_gt_0_pct": 0.0
+        }
+      }
+    },
+    "budget_25pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 10.065,
+          "sd": 1.4719,
+          "p2_5": 7.7425,
+          "p97_5": 12.4675,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 14.005,
+          "sd": 2.989,
+          "p2_5": 9.8,
+          "p97_5": 18.9625,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 30.81,
+          "sd": 4.2229,
+          "p2_5": 24.9175,
+          "p97_5": 38.5425,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 22.98,
+          "sd": 3.5579,
+          "p2_5": 18.7475,
+          "p97_5": 29.9975,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 25.495,
+          "sd": 4.6346,
+          "p2_5": 18.6375,
+          "p97_5": 33.91,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_true_cate": {
+          "mean": 35.1,
+          "sd": 4.7444,
+          "p2_5": 28.29,
+          "p97_5": 42.7125,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": 8.975,
+          "sd": 2.5011,
+          "p2_5": 4.68,
+          "p97_5": 12.7575,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": -7.83,
+          "sd": 2.5159,
+          "p2_5": -11.2525,
+          "p97_5": -3.6,
+          "share_gt_0_pct": 0.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": 11.49,
+          "sd": 3.5095,
+          "p2_5": 6.1325,
+          "p97_5": 17.5525,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": -5.315,
+          "sd": 2.8346,
+          "p2_5": -9.8425,
+          "p97_5": -0.665,
+          "share_gt_0_pct": 0.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": -16.805,
+          "sd": 2.1382,
+          "p2_5": -20.7675,
+          "p97_5": -13.89,
+          "share_gt_0_pct": 0.0
+        }
+      }
+    },
+    "budget_30pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 12.115,
+          "sd": 1.8039,
+          "p2_5": 9.1425,
+          "p97_5": 15.0825,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 16.14,
+          "sd": 3.0971,
+          "p2_5": 11.6425,
+          "p97_5": 21.115,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 34.03,
+          "sd": 4.9911,
+          "p2_5": 26.9375,
+          "p97_5": 43.405,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 24.52,
+          "sd": 4.0476,
+          "p2_5": 19.7375,
+          "p97_5": 32.1975,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 27.66,
+          "sd": 5.5291,
+          "p2_5": 20.09,
+          "p97_5": 37.505,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_true_cate": {
+          "mean": 37.37,
+          "sd": 5.134,
+          "p2_5": 29.8175,
+          "p97_5": 45.8425,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": 8.38,
+          "sd": 2.3433,
+          "p2_5": 3.9475,
+          "p97_5": 12.125,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": -9.51,
+          "sd": 2.5516,
+          "p2_5": -13.82,
+          "p97_5": -5.0125,
+          "share_gt_0_pct": 0.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": 11.52,
+          "sd": 3.8138,
+          "p2_5": 6.3225,
+          "p97_5": 18.03,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": -6.37,
+          "sd": 2.9674,
+          "p2_5": -11.1325,
+          "p97_5": -1.275,
+          "share_gt_0_pct": 0.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": -17.89,
+          "sd": 2.4847,
+          "p2_5": -23.335,
+          "p97_5": -14.6425,
+          "share_gt_0_pct": 0.0
+        }
+      }
+    }
+  },
+  "predictive_gbdt_vs_dl_summary": {
+    "landmark_gradeblind_gpa": {
+      "xgboost_r2": {
+        "mean": 0.7172,
+        "sd": 0.0092,
+        "p2_5": 0.7006,
+        "p97_5": 0.7338,
+        "share_gt_0_pct": 100.0
+      },
+      "exam_transformer_r2": {
+        "mean": 0.7506,
+        "sd": 0.0085,
+        "p2_5": 0.7312,
+        "p97_5": 0.7603,
+        "share_gt_0_pct": 100.0
+      },
+      "delta_transformer_minus_xgb_r2": {
+        "mean": 0.0334,
+        "sd": 0.0074,
+        "p2_5": 0.0193,
+        "p97_5": 0.0443,
+        "share_gt_0_pct": 100.0
+      }
+    },
+    "exam_panel_survival": {
+      "exam_xgboost_roc_auc": {
+        "mean": 0.8826,
+        "sd": 0.0045,
+        "p2_5": 0.8751,
+        "p97_5": 0.8903,
+        "share_gt_0_pct": 100.0
+      },
+      "exam_gru_roc_auc": {
+        "mean": 0.8101,
+        "sd": 0.007,
+        "p2_5": 0.7988,
+        "p97_5": 0.8203,
+        "share_gt_0_pct": 100.0
+      },
+      "delta_gru_minus_xgb_auc": {
+        "mean": -0.0725,
+        "sd": 0.0053,
+        "p2_5": -0.0807,
+        "p97_5": -0.0639,
+        "share_gt_0_pct": 0.0
+      }
+    },
+    "next_exam_dual_head": {
+      "xgboost_grade_r2": {
+        "mean": 0.7038,
+        "sd": 0.0047,
+        "p2_5": 0.6963,
+        "p97_5": 0.7128,
+        "share_gt_0_pct": 100.0
+      },
+      "gru_grade_r2": {
+        "mean": 0.6971,
+        "sd": 0.0043,
+        "p2_5": 0.69,
+        "p97_5": 0.7056,
+        "share_gt_0_pct": 100.0
+      },
+      "delta_gru_minus_xgb_r2": {
+        "mean": -0.0067,
+        "sd": 0.0015,
+        "p2_5": -0.0092,
+        "p97_5": -0.0043,
+        "share_gt_0_pct": 0.0
+      },
+      "xgboost_pass_roc_auc": {
+        "mean": 0.9404,
+        "sd": 0.0022,
+        "p2_5": 0.9373,
+        "p97_5": 0.9444,
+        "share_gt_0_pct": 100.0
+      },
+      "gru_pass_roc_auc": {
+        "mean": 0.9388,
+        "sd": 0.0022,
+        "p2_5": 0.9359,
+        "p97_5": 0.943,
+        "share_gt_0_pct": 100.0
+      },
+      "delta_gru_minus_xgb_pass_auc": {
+        "mean": -0.0016,
+        "sd": 0.0006,
+        "p2_5": -0.0027,
+        "p97_5": -0.0007,
+        "share_gt_0_pct": 0.0
+      }
+    }
+  },
+  "gcomp_estimand_resolution_summary": {
+    "fachlich": {
+      "sem2_uptake_share_pct": {
+        "mean": 18.8945,
+        "sd": 0.3197,
+        "p2_5": 18.3843,
+        "p97_5": 19.4587,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_offer_itt_rr": {
+        "mean": 0.9803,
+        "sd": 0.0061,
+        "p2_5": 0.9698,
+        "p97_5": 0.989,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_treated_att_rr": {
+        "mean": 0.9086,
+        "sd": 0.0263,
+        "p2_5": 0.8621,
+        "p97_5": 0.9491,
+        "share_gt_0_pct": 100.0
+      },
+      "tabular_gcomp_oracle_do_all_rr": {
+        "mean": 0.9831,
+        "sd": 0.014,
+        "p2_5": 0.9561,
+        "p97_5": 1.0036,
+        "share_gt_0_pct": 100.0
+      }
+    },
+    "ueberfachlich": {
+      "sem2_uptake_share_pct": {
+        "mean": 8.622,
+        "sd": 0.2303,
+        "p2_5": 8.2885,
+        "p97_5": 9.0405,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_offer_itt_rr": {
+        "mean": 0.9791,
+        "sd": 0.0051,
+        "p2_5": 0.9722,
+        "p97_5": 0.988,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_treated_att_rr": {
+        "mean": 0.8407,
+        "sd": 0.042,
+        "p2_5": 0.7646,
+        "p97_5": 0.9105,
+        "share_gt_0_pct": 100.0
+      },
+      "tabular_gcomp_oracle_do_all_rr": {
+        "mean": 0.9587,
+        "sd": 0.0277,
+        "p2_5": 0.9043,
+        "p97_5": 1.0074,
+        "share_gt_0_pct": 100.0
+      }
+    },
+    "psychosozial": {
+      "sem2_uptake_share_pct": {
+        "mean": 7.537,
+        "sd": 0.2294,
+        "p2_5": 7.047,
+        "p97_5": 7.9015,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_offer_itt_rr": {
+        "mean": 0.9831,
+        "sd": 0.0052,
+        "p2_5": 0.9741,
+        "p97_5": 0.9906,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_treated_att_rr": {
+        "mean": 0.8007,
+        "sd": 0.0584,
+        "p2_5": 0.6943,
+        "p97_5": 0.8781,
+        "share_gt_0_pct": 100.0
+      },
+      "tabular_gcomp_oracle_do_all_rr": {
+        "mean": 0.9236,
+        "sd": 0.0527,
+        "p2_5": 0.8442,
+        "p97_5": 1.0016,
+        "share_gt_0_pct": 100.0
+      }
+    }
+  },
+  "torch_causal_multiseed_summary": {
+    "standard": {
+      "true_cohort_arr_pp": {
+        "mean": 7.7613,
+        "sd": 0.1886,
+        "p2_5": 7.4268,
+        "p97_5": 8.02,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_arr_pp": {
+        "mean": 2.1738,
+        "sd": 1.0563,
+        "p2_5": 0.3757,
+        "p97_5": 3.6754,
+        "share_gt_0_pct": 100.0
+      },
+      "true_cohort_rr": {
+        "mean": 0.7803,
+        "sd": 0.0046,
+        "p2_5": 0.7744,
+        "p97_5": 0.7892,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_rr": {
+        "mean": 0.8979,
+        "sd": 0.0489,
+        "p2_5": 0.8301,
+        "p97_5": 0.9815,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_seq_voluntary_rr": {
+        "mean": 0.9449,
+        "sd": 0.0096,
+        "p2_5": 0.9314,
+        "p97_5": 0.9644,
+        "share_gt_0_pct": 100.0
+      },
+      "msm_hr_all": {
+        "mean": 0.9846,
+        "sd": 0.0373,
+        "p2_5": 0.9261,
+        "p97_5": 1.0356,
+        "share_gt_0_pct": 100.0
+      },
+      "msm_hr_channels": {
+        "fachlich": {
+          "mean": 1.0168,
+          "sd": 0.0417,
+          "p2_5": 0.9444,
+          "p97_5": 1.0798,
+          "share_gt_0_pct": 100.0
+        },
+        "ueberfachlich": {
+          "mean": 0.9632,
+          "sd": 0.0444,
+          "p2_5": 0.881,
+          "p97_5": 1.0411,
+          "share_gt_0_pct": 100.0
+        },
+        "psychosozial": {
+          "mean": 0.9153,
+          "sd": 0.0589,
+          "p2_5": 0.8069,
+          "p97_5": 1.0232,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "dml_hr": {
+        "fachlich": {
+          "mean": 0.9508,
+          "sd": 0.0365,
+          "p2_5": 0.9047,
+          "p97_5": 1.0241,
+          "share_gt_0_pct": 100.0
+        },
+        "ueberfachlich": {
+          "mean": 0.8903,
+          "sd": 0.0686,
+          "p2_5": 0.7537,
+          "p97_5": 0.9911,
+          "share_gt_0_pct": 100.0
+        },
+        "psychosozial": {
+          "mean": 0.906,
+          "sd": 0.0477,
+          "p2_5": 0.8266,
+          "p97_5": 0.9848,
+          "share_gt_0_pct": 100.0
+        }
+      }
+    },
+    "oracle": {
+      "true_cohort_arr_pp": {
+        "mean": 7.7613,
+        "sd": 0.1886,
+        "p2_5": 7.4268,
+        "p97_5": 8.02,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_arr_pp": {
+        "mean": 4.6177,
+        "sd": 1.1476,
+        "p2_5": 3.0252,
+        "p97_5": 6.8658,
+        "share_gt_0_pct": 100.0
+      },
+      "true_cohort_rr": {
+        "mean": 0.7803,
+        "sd": 0.0046,
+        "p2_5": 0.7744,
+        "p97_5": 0.7892,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_rr": {
+        "mean": 0.7825,
+        "sd": 0.0517,
+        "p2_5": 0.6868,
+        "p97_5": 0.854,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_seq_voluntary_rr": {
+        "mean": 0.7694,
+        "sd": 0.0113,
+        "p2_5": 0.7536,
+        "p97_5": 0.7906,
+        "share_gt_0_pct": 100.0
+      },
+      "msm_hr_all": {
+        "mean": 0.9556,
+        "sd": 0.0369,
+        "p2_5": 0.8957,
+        "p97_5": 1.0143,
+        "share_gt_0_pct": 100.0
+      },
+      "msm_hr_channels": {
+        "fachlich": {
+          "mean": 1.0181,
+          "sd": 0.0432,
+          "p2_5": 0.9478,
+          "p97_5": 1.089,
+          "share_gt_0_pct": 100.0
+        },
+        "ueberfachlich": {
+          "mean": 0.9215,
+          "sd": 0.0506,
+          "p2_5": 0.8442,
+          "p97_5": 1.0134,
+          "share_gt_0_pct": 100.0
+        },
+        "psychosozial": {
+          "mean": 0.8744,
+          "sd": 0.0464,
+          "p2_5": 0.8031,
+          "p97_5": 0.9597,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "dml_hr": {
+        "fachlich": {
+          "mean": 0.948,
+          "sd": 0.0334,
+          "p2_5": 0.9068,
+          "p97_5": 1.017,
+          "share_gt_0_pct": 100.0
+        },
+        "ueberfachlich": {
+          "mean": 0.789,
+          "sd": 0.0624,
+          "p2_5": 0.6752,
+          "p97_5": 0.8839,
+          "share_gt_0_pct": 100.0
+        },
+        "psychosozial": {
+          "mean": 0.8479,
+          "sd": 0.0478,
+          "p2_5": 0.7663,
+          "p97_5": 0.9362,
+          "share_gt_0_pct": 100.0
+        }
+      }
+    }
+  }
+}

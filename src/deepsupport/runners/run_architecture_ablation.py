@@ -40,8 +40,8 @@ import tensorflow as tf
 from tensorflow.keras import layers, models, optimizers, losses
 
 # Projekt-Imports
+import pandas as pd
 import deepsupport.data_engine.feature_builder as fb
-from deepsupport.models.autoregressive_gru import prepare_next_exam_dataset
 from deepsupport.evaluation.metrics_logger import DualHeadEvaluator
 
 PADDING_VALUE = -99.0
@@ -59,15 +59,18 @@ class AblationConfig:
 
 
 EXPERIMENT_RUNS = [
-    AblationConfig("R0", "keras",   "diffusion", "post_ln", "sigmoid", "adam_fix",     "Keras Original Baseline"),
-    AblationConfig("R1", "keras",   "gather",    "post_ln", "sigmoid", "adam_fix",     "Keras + Index-Gathering (H1)"),
-    AblationConfig("R2", "keras",   "gather",    "pre_ln",  "sigmoid", "adam_fix",     "Keras + Pre-LN (H1+H2)"),
-    AblationConfig("R3", "keras",   "gather",    "pre_ln",  "logits",  "adam_fix",     "Keras + Logits Loss (H1+H2+H3)"),
-    AblationConfig("R4", "keras",   "gather",    "pre_ln",  "logits",  "adamw_cosine", "Keras Full-Parity (H1+H2+H3+H4)"),
-    AblationConfig("R5", "pytorch", "gather",    "pre_ln",  "logits",  "adamw_cosine", "PyTorch Original Baseline"),
-    AblationConfig("R6", "pytorch", "diffusion", "pre_ln",  "logits",  "adamw_cosine", "PyTorch Zero-Padding Decay (H1 Downgrade)"),
-    AblationConfig("R7", "pytorch", "gather",    "post_ln", "logits",  "adamw_cosine", "PyTorch Post-LN (H2 Downgrade)"),
-    AblationConfig("R8", "pytorch", "gather",    "pre_ln",  "logits",  "adam_fix",     "PyTorch Standard Adam (H4 Downgrade)"),
+    AblationConfig("R0",  "keras",   "diffusion", "post_ln", "sigmoid", "adam_fix",     "Keras Original Baseline"),
+    AblationConfig("R1",  "keras",   "gather",    "post_ln", "sigmoid", "adam_fix",     "Keras + Index-Gathering (H1)"),
+    AblationConfig("R2",  "keras",   "gather",    "pre_ln",  "sigmoid", "adam_fix",     "Keras + Pre-LN (H1+H2)"),
+    AblationConfig("R3",  "keras",   "gather",    "pre_ln",  "logits",  "adam_fix",     "Keras + Logits Loss (H1+H2+H3)"),
+    AblationConfig("R4",  "keras",   "gather",    "pre_ln",  "logits",  "adamw_cosine", "Keras Pre-LN Full-Parity Twin to R5"),
+    AblationConfig("R5",  "pytorch", "gather",    "pre_ln",  "logits",  "adamw_cosine", "PyTorch Pre-LN Original Baseline"),
+    AblationConfig("R6",  "pytorch", "diffusion", "pre_ln",  "logits",  "adamw_cosine", "PyTorch Zero-Padding Decay (H1 Downgrade)"),
+    AblationConfig("R7",  "pytorch", "gather",    "post_ln", "logits",  "adamw_cosine", "PyTorch Post-LN + AdamW/Cosine"),
+    AblationConfig("R8",  "pytorch", "gather",    "pre_ln",  "logits",  "adam_fix",     "PyTorch Pre-LN + Adam Twin to R3"),
+    AblationConfig("R9",  "keras",   "gather",    "post_ln", "logits",  "adamw_cosine", "Keras Post-LN Exact Ceteris-Paribus Twin to R7"),
+    AblationConfig("R10", "keras",   "gather",    "post_ln", "logits",  "adam_fix",     "Keras Post-LN + Logits + Adam"),
+    AblationConfig("R11", "pytorch", "gather",    "post_ln", "logits",  "adam_fix",     "PyTorch Post-LN Exact Ceteris-Paribus Twin to R10"),
 ]
 
 
@@ -560,7 +563,7 @@ def main(argv: Optional[list[str]] = None):
 
     # 1. Daten laden & vorbereiten
     print("\n[1/3] Lade Daten und erstelle Next-Exam Paare ...")
-    X_hist, X_ctx, y_grade, y_pass, student_ids = prepare_next_exam_dataset(data_dir, max_history_len=30)
+    X_hist, X_ctx, y_grade, y_pass, student_ids = fb.prepare_next_exam_dataset(data_dir, max_history_len=30)
     lengths = (X_hist[:, :, 0] != PADDING_VALUE).sum(axis=1, keepdims=True).astype(np.int32)
 
     if args.smoke_test:
@@ -578,9 +581,10 @@ def main(argv: Optional[list[str]] = None):
     print("\n[2/3] Erstelle kanonischen 70/15/15 Train/Val/Test Split ...")
     tr_stud, va_stud, te_stud = fb.get_canonical_student_splits(data_dir, seed=42)
 
-    tr_mask = np.isin(student_ids, tr_stud)
-    va_mask = np.isin(student_ids, va_stud)
-    te_mask = np.isin(student_ids, te_stud)
+    sid_idx = pd.Index(student_ids)
+    tr_mask = sid_idx.isin(tr_stud)
+    va_mask = sid_idx.isin(va_stud)
+    te_mask = sid_idx.isin(te_stud)
 
     # Standardisierung Sequenz (auf unpadded Train-Tokens)
     vm_tr = (X_hist[tr_mask, :, 0] != PADDING_VALUE)

@@ -151,12 +151,99 @@ def _compute_step_ground_truth_for_seed(
     return out_gt
 
 
+ESTIMAND_CARDS: Dict[str, Dict[str, Any]] = {
+    "naive_unadjusted_std": {
+        "population": "Beobachtete Personen-Semester R_t",
+        "intervention": "Beobachtete Teilnahme A_{it,k} > 0",
+        "comparison": "Beobachtete Nicht-Teilnahme A_{it,k} = 0 (unbereinigt)",
+        "horizon": "1 Semester (t-1 -> t]",
+        "effect_measure": "Rohes Schritt-Risikoverhältnis",
+        "weighting": "Ungewichtet (konfundiert durch Krisen-Selbstselektion)",
+        "exact_match_to_gt": False,
+    },
+    "extended_cox_std": {
+        "population": "Personen-Semester R_t (bedingte Risikomenge)",
+        "intervention": "Zeitveränderliches A_{it,k} > 0",
+        "comparison": "A_{it,k} = 0 bedingt auf beobachtbare Historie W_std",
+        "horizon": "Gesamter Studienverlauf t = 1..16 (stratifiziert nach t_stop)",
+        "effect_measure": "Bedingtes Cause-Specific Hazard Ratio exp(beta_k)",
+        "weighting": "Partielle Likelihood (nicht-kollabierbar, blockiert Noten-Mediation)",
+        "exact_match_to_gt": False,
+    },
+    "extended_cox_ora": {
+        "population": "Personen-Semester R_t (bedingte Risikomenge)",
+        "intervention": "Zeitveränderliches A_{it,k} > 0",
+        "comparison": "A_{it,k} = 0 bedingt auf volle latente Historie W_oracle",
+        "horizon": "Gesamter Studienverlauf t = 1..16 (stratifiziert nach t_stop)",
+        "effect_measure": "Bedingtes Cause-Specific Hazard Ratio exp(beta_k)",
+        "weighting": "Partielle Likelihood (nicht-kollabierbar, kein marginales Kohorten-ATT)",
+        "exact_match_to_gt": False,
+    },
+    "msm_cloglog_std": {
+        "population": "Gepooltes Personen-Semester-Risikoset R_t",
+        "intervention": "do(A_{it,k} = 1) im aktuellen Semester",
+        "comparison": "do(A_{it,k} = 0) unter beobachtbarer Historie W_std",
+        "horizon": "1 Semester (t-1 -> t]",
+        "effect_measure": "Marginales diskretes Hazard Ratio (cloglog-Link)",
+        "weighting": "Stabilisierte IPTW-Gewichte (Robins et al., 2000)",
+        "exact_match_to_gt": False,
+    },
+    "msm_cloglog_ora": {
+        "population": "Gepooltes Personen-Semester-Risikoset R_t",
+        "intervention": "do(A_{it,k} = 1) im aktuellen Semester",
+        "comparison": "do(A_{it,k} = 0) unter voller latenter Historie W_oracle",
+        "horizon": "1 Semester (t-1 -> t]",
+        "effect_measure": "Marginales diskretes Hazard Ratio (cloglog-Link)",
+        "weighting": "Stabilisierte IPTW-Gewichte (Robins et al., 2000)",
+        "exact_match_to_gt": False,
+    },
+    "dml_robinson_bin_std": {
+        "population": "Personen-Semester-Risikoset R_t (5-Fold GroupKFold)",
+        "intervention": "Binäre Teilnahme I(A_{it,k} > 0) = 1 (multivariat bereinigt für A_{-k})",
+        "comparison": "I(A_{it,k} > 0) = 0 unter W_std",
+        "horizon": "1 Semester (t-1 -> t]",
+        "effect_measure": "Kontrafaktisches Schritt-Risikoverhältnis 1 + theta_k / mu_0",
+        "weighting": "Propensity-Overlap-Gewichtung E[Var(A|W)] (ungleich Angebots-ITT in Sem. 2)",
+        "exact_match_to_gt": False,
+    },
+    "dml_robinson_bin_ora": {
+        "population": "Personen-Semester-Risikoset R_t (5-Fold GroupKFold)",
+        "intervention": "Binäre Teilnahme I(A_{it,k} > 0) = 1 (multivariat bereinigt für A_{-k})",
+        "comparison": "I(A_{it,k} > 0) = 0 unter W_oracle",
+        "horizon": "1 Semester (t-1 -> t]",
+        "effect_measure": "Kontrafaktisches Schritt-Risikoverhältnis 1 + theta_k / mu_0",
+        "weighting": "Propensity-Overlap-Gewichtung E[Var(A|W)] (ungleich Angebots-ITT in Sem. 2)",
+        "exact_match_to_gt": False,
+    },
+    "gcomp_step_std": {
+        "population": "Gesamtes Test-Risikoset R_t über t = 1..16",
+        "intervention": "Universelle Teilnahme do(A_{it,k} = 1, A_{it,-k} = 0) für 100 % von R_t",
+        "comparison": "do(A_{it} = 0) für 100 % von R_t (modelliert mit W_std)",
+        "horizon": "1 Semester (t-1 -> t]",
+        "effect_measure": "Standardisiertes 1-Semester-Risikoverhältnis E[h(1,W)] / E[h(0,W)]",
+        "weighting": "Gleichgewichtung über alle aktiven Personen-Semester (ungleich freiwilligem Sem.-2 Offer-ITT)",
+        "exact_match_to_gt": False,
+    },
+    "gcomp_step_ora": {
+        "population": "Gesamtes Test-Risikoset R_t über t = 1..16",
+        "intervention": "Universelle Teilnahme do(A_{it,k} = 1, A_{it,-k} = 0) für 100 % von R_t",
+        "comparison": "do(A_{it} = 0) für 100 % von R_t (modelliert mit W_oracle)",
+        "horizon": "1 Semester (t-1 -> t]",
+        "effect_measure": "Standardisiertes 1-Semester-Risikoverhältnis E[h(1,W)] / E[h(0,W)]",
+        "weighting": "Gleichgewichtung über alle aktiven Personen-Semester (ungleich freiwilligem Sem.-2 Offer-ITT)",
+        "exact_match_to_gt": False,
+    },
+}
+
+
 def _aggregate_ademp_records(seed_records: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Aggregiert alle bisher abgeschlossenen Seed-Records nach ADEMP-Standard."""
+    """
+    Aggregiert alle abgeschlossenen Seed-Records nach ADEMP-Standard unter striktem
+    Estimand-Vertrag (AP 8.1): `bias`, `rmse` und `coverage_95_pct` werden ausschließlich
+    bei `exact_estimand_match=True` vergeben; bei abweichender Simulator-Referenz wird
+    stattdessen `reference_gap` (`Abstand zur Vergleichsreferenz`) ausgewiesen.
+    """
     ademp_summary: Dict[str, Any] = {}
-    # Jede Zeile wird gegen ihre EXAKT passende Ground-Truth-Skala ausgewertet:
-    #   - Hazard-basierte Längsschnittschätzer (Naive Cox, Extended Cox, Robins-MSM) -> gt_att_hr
-    #   - 1-Semester-Schritt-Risikoschätzer (Cross-Fitted Robinson DML, Step G-Comp) -> gt_step_rr
     estimator_specs = [
         ("naive_unadjusted_std", "est_standard", "naive_unadjusted", None, "gt_att_hr"),
         ("extended_cox_std", "est_standard", "extended_cox_tvc", "ci95", "gt_att_hr"),
@@ -170,7 +257,13 @@ def _aggregate_ademp_records(seed_records: List[Dict[str, Any]]) -> Dict[str, An
     ]
 
     for est_label, mode_bucket, est_key, ci_subkey, gt_field in estimator_specs:
-        ademp_summary[est_label] = {"matched_ground_truth": gt_field}
+        card = dict(ESTIMAND_CARDS[est_label])
+        exact_match = bool(card.pop("exact_match_to_gt", False))
+        ademp_summary[est_label] = {
+            "comparison_reference": gt_field,
+            "exact_estimand_match": exact_match,
+            "estimand_card": card,
+        }
         for dim in DIMS:
             vals = np.array([rec[mode_bucket][est_key][dim] for rec in seed_records], dtype=float)
             trues = np.array([rec[gt_field][dim] for rec in seed_records], dtype=float)
@@ -186,18 +279,24 @@ def _aggregate_ademp_records(seed_records: List[Dict[str, Any]]) -> Dict[str, An
                     if ci_pair is not None and len(ci_pair) == 2:
                         covered.append(float(ci_pair[0] <= tr_v <= ci_pair[1]))
                         mod_ses.append(float((ci_pair[1] - ci_pair[0]) / 3.92))
-                if covered:
-                    cov_pct = round(100.0 * float(np.mean(covered)), 2)
+                if mod_ses:
                     mod_se_mean = round(float(np.mean(mod_ses)), 5)
+                if covered and exact_match:
+                    cov_pct = round(100.0 * float(np.mean(covered)), 2)
 
+            mean_gap = round(float(np.mean(errs)), 4)
+            rms_gap = round(float(np.sqrt(np.mean(errs ** 2))), 4)
             ademp_summary[est_label][dim] = {
+                "exact_estimand_match": exact_match,
                 "mean_est": round(float(np.mean(vals)), 4),
-                "mean_true": round(float(np.mean(trues)), 4),
-                "bias": round(float(np.mean(errs)), 4),
+                "mean_ref": round(float(np.mean(trues)), 4),
+                "bias": mean_gap if exact_match else None,
+                "reference_gap": mean_gap,
                 "emp_se": round(float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0, 4),
                 "mod_se": mod_se_mean,
-                "rmse": round(float(np.sqrt(np.mean(errs ** 2))), 4),
-                "coverage_95_pct": cov_pct,
+                "rmse": rms_gap if exact_match else None,
+                "rms_reference_gap": rms_gap,
+                "coverage_95_pct": cov_pct if exact_match else None,
                 "share_protective_lt_1_pct": round(100.0 * float(np.mean(vals < 1.0)), 1),
             }
 

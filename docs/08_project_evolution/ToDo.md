@@ -1,13 +1,17 @@
 ---
 created: 2026-09-02
-last_updated: 2026-10-18
-status: aktiv
-tags: [todo, roadmap, tasks, v5-roadmap, deep-transformer, pytorch, unit-tests]
+last_updated: 2026-12-07
+status: abgeschlossen
+tags: [todo, roadmap, tasks, v5-roadmap, deep-transformer, pytorch, unit-tests, provenance]
 ---
 
-# Aktuelle Baustellen (DeepSupport)
+# Aktuelle Baustellen & Forschungs-Backlog (DeepSupport V5.2)
 
-## 🔄 Laufende & Nächste Schritte (Akut)
+## Abgeschlossene Kern- & Erweiterungspakete (Stand Dezember 2026)
+- [x] **DGP V5.2 Komplett-Konsolidierung (`AP 0 – AP 8`):**
+  - Maschinenprüfbare Zahlen-Provenienz (`provenance_auditor.py --strict`), Wissenschaftsprosa-Prüfung (`prose_auditor.py --strict`) & semantische Vergleichsverträge (`tests/test_comparison_contracts.py`).
+  - `16 Szenarien × 10 Welten` (`Welt A–H` + `Welt I` + `Welt B_t2`), `R = 50` & `R = 20` Multi-Seed-ADEMP, `43/43` lokaler Master-Benchmark sowie `45/45` LXC-Kontrastszenarien-Suite (`S07, S08, S11, S02, S03`).
+  - Gezielte Falsifikationswelten (`S00_placebo_null`, `S17_harmful_overload`), 4-Regime-Policy-Stresstest, Encouragement-IV-Brücke (`Z -> A -> Y`, `iv_encouragement.py`), GitHub-Actions-CI ohne LFS (`.github/workflows/ci.yml`), `docs/EXECUTIVE_SUMMARY_EN.md` und Dokumentation der 3-Kanal-Rückkopplungsmechanik (`dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`).
 - [x] **Cluster Grid Run (V4.2 Master Sensitivity Grid):** Alle 15 Szenarien (S01–S15) × 15 Modelle = 225 DL-Modelle erfolgreich trainiert und evaluiert (N=50.000, Seed 99999).
 - [x] **Cross-Szenario-Synthese (S01–S15):** Vollständige metrische Synopse über alle 15 Szenarien und 225 Modelle generiert ([`master_synopse_v4_gesamt.md`](../03_evaluations_and_benchmarks/master_synopse_v4_gesamt.md)).
 - [x] **Heavy Deep Suite (S01, S07, S08):** Vollständige Ausführung (GRU, Deep Transformer, Fail PR-AUC, Landmark Representation Learning) und Synopse ([`synopse_heavy_suite_s01_s07_s08.md`](../03_evaluations_and_benchmarks/synopse_heavy_suite_s01_s07_s08.md)).

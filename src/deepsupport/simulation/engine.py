@@ -435,6 +435,7 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
     gew_supp_boost = cfg.get("gewicht_support_boost", CONFIG["gewicht_support_boost"])
     block_after_t0 = cfg.get("block_support_after_fachsem", None)
     step_int_cfg = cfg.get("step_intervention", None)
+    enc_cfg = cfg.get("encouragement_nudge", None)
     log_every_n = cfg.get("log_every_n_studis", 5000)
 
     # --- Tracker ---
@@ -454,6 +455,16 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
         rng_dropout = np.random.default_rng((base_seed + 3) & 0xFFFFFFFF)
         rng_anomalie = np.random.default_rng((base_seed + 4) & 0xFFFFFFFF)
         rng_workload = np.random.default_rng((base_seed + 5) & 0xFFFFFFFF)
+
+        # Exogene Beratungs-Einladung Z_i in {0, 1} (Encouragement-IV, AP 7.2; 0 Draws falls inaktiv)
+        z_encourage = 0
+        if isinstance(enc_cfg, dict) and enc_cfg.get("enabled", True):
+            if enc_cfg.get("force_z") is not None:
+                z_encourage = int(enc_cfg["force_z"])
+            else:
+                rng_iv = np.random.default_rng((base_seed + 7) & 0xFFFFFFFF)
+                z_encourage = int(rng_iv.random() < float(enc_cfg.get("p_assign", 0.50)))
+        studi.encouragement_z = z_encourage
 
         bisherige_fach_supports = set()
 
@@ -562,6 +573,22 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
 
                     if studi.erstakademiker and typ in ("fachlich", "psychosozial"):
                         p += p_erst_bonus
+
+                    if z_encourage == 1 and isinstance(enc_cfg, dict) and enc_cfg.get("enabled", True):
+                        enc_sem = enc_cfg.get("target_fachsem", None)
+                        enc_typ = enc_cfg.get("target_typ", "all")
+                        enc_ang = enc_cfg.get("target_angebot_id", None)
+                        sem_ok = (enc_sem is None) or (
+                            fachsem in enc_sem if isinstance(enc_sem, (list, tuple, set)) else fachsem == int(enc_sem)
+                        )
+                        typ_ok = (enc_typ == "all") or (typ == enc_typ)
+                        ang_ok = (enc_ang is None) or (
+                            ang_id in enc_ang if isinstance(enc_ang, (list, tuple, set)) else ang_id == str(enc_ang)
+                        )
+                        elig_ok = (typ != "fachlich") or (p > 0.0)
+                        if sem_ok and typ_ok and ang_ok and elig_ok:
+                            p += float(enc_cfg.get("uptake_boost_pp", 0.15))
+
                     p = _clip_float(p, 0.0, p_supp_max)
 
                 # Marginale Teilnahme-Rate für exakte RCT-Volumen-Kontrollwelt (Welt I) mitzählen
