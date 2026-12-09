@@ -126,6 +126,38 @@ class TestProvenanceAndProseAudit(unittest.TestCase):
             self.assertNotIn("Quantensprung", fixed_txt)
             self.assertIn("deutlicher Unterschied", fixed_txt)
 
+    def test_untagged_empirical_integers_and_n_test_are_flagged(self):
+        """Stellt sicher, dass unbelegte Fallzahlen wie `$N_{\\text{test}}=7721$` oder `3937` erkannt werden."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            j_p = root / "outputs" / "metrics" / "counts.json"
+            j_p.parent.mkdir(parents=True, exist_ok=True)
+            j_p.write_text(json.dumps({"n_test": 6918, "rescued_n": 3937}), encoding="utf-8")
+
+            # 1. Sauber ausgewiesene Integer bestehen
+            ok_md = root / "ok_int.md"
+            ok_md.write_text(
+                "# Integer-Prüfung (2026)\n\n"
+                f"Testkohorte $N_{{\\text{{test}}}} = $ {prov_val(j_p, 'n_test', decimals=0, thousand_sep=False, project_root=root)} "
+                f"mit {prov_val(j_p, 'rescued_n', decimals=0, thousand_sep=False, project_root=root)} Geretteten (100 % erfasst).\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(audit_markdown_file(ok_md, project_root=root), [])
+
+            # 2. Unbelegtes $N_{\text{test}}=7721$ und nacktes 3937 müssen als MISSING_PROVENANCE auffallen
+            bad_int_md = root / "bad_int.md"
+            bad_int_md.write_text(
+                "# Widersprüchliche Fallzahl\n\n"
+                "| Strategie | Referenz ($N_{\\text{test}}=7721$) |\n"
+                "| :--- | ---: |\n"
+                "| Gerettete Personen | 3937 |\n",
+                encoding="utf-8",
+            )
+            findings = audit_markdown_file(bad_int_md, project_root=root)
+            raw_nums = {f.text_value_raw for f in findings if f.finding_type == "MISSING_PROVENANCE"}
+            self.assertIn("7721", raw_nums)
+            self.assertIn("3937", raw_nums)
+
 
 if __name__ == "__main__":
     unittest.main()

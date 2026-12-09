@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sys
 import copy
@@ -7,9 +8,98 @@ from datetime import datetime, timezone
 from pathlib import Path
 import pandas as pd
 import numpy as np
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 from deepsupport.data_engine.config import CONFIG
 from deepsupport.simulation.models import Student
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_NON_DGP_CONFIG_KEYS = {
+    "log_every_n_studis",
+    "output_dir",
+    "csv_decimal",
+    "csv_encoding",
+    "csv_sep",
+    "block_support_after_fachsem",
+    "step_intervention",
+}
+
+
+def _sanitize_script_path(raw_path: Optional[str]) -> str:
+    if not raw_path:
+        return "unknown"
+    try:
+        p = Path(raw_path).resolve()
+        if p.is_relative_to(_REPO_ROOT.resolve()):
+            return p.relative_to(_REPO_ROOT.resolve()).as_posix()
+        return p.name
+    except Exception:
+        return Path(str(raw_path)).name
+
+
+def compute_effective_sim_config_sha256(cfg: Optional[Dict[str, Any]]) -> str:
+    """SHA-256 über alle simulationswirksamen DGP-Parameter (ohne reine Logging-/Pfad-Schalter)."""
+    src = cfg if cfg is not None else CONFIG
+    filtered = {
+        str(k): v
+        for k, v in src.items()
+        if str(k) not in _NON_DGP_CONFIG_KEYS
+    }
+    canonical = json.dumps(filtered, sort_keys=True, default=str, ensure_ascii=True)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def compute_cohort_sha256(source: Union[pd.DataFrame, List[Student], Path, str]) -> Optional[str]:
+    """
+    Berechnet einen deterministischen SHA-256-Fingerabdruck der Startkohorte über
+    `(studierenden_id, studiengang_id, hzb_note, erwerbstaetigkeit_std, motivation_initial)`.
+    """
+    if isinstance(source, (Path, str)):
+        p = Path(source)
+        csv_p = p / "studierende.csv" if p.is_dir() else p
+        if not csv_p.exists():
+            return None
+        df = pd.read_csv(
+            csv_p,
+            usecols=["studierenden_id", "studiengang_id", "hzb_note", "erwerbstaetigkeit_std", "motivation_initial"],
+        )
+    elif isinstance(source, list):
+        if not source:
+            return hashlib.sha256(b"empty").hexdigest()
+        df = pd.DataFrame([
+            {
+                "studierenden_id": s.studierenden_id,
+                "studiengang_id": s.studiengang_id,
+                "hzb_note": s.hzb_note,
+                "erwerbstaetigkeit_std": s.erwerbstaetigkeit_std,
+                "motivation_initial": s.motivation_initial,
+            }
+            for s in source
+        ])
+    elif isinstance(source, pd.DataFrame):
+        req = ["studierenden_id", "studiengang_id", "hzb_note", "erwerbstaetigkeit_std", "motivation_initial"]
+        if not all(c in source.columns for c in req):
+            return None
+        df = source[req].copy()
+    else:
+        return None
+
+    if df.empty:
+        return hashlib.sha256(b"empty").hexdigest()
+    df = df.sort_values("studierenden_id").reset_index(drop=True)
+    h = hashlib.sha256()
+    lines = (
+        df["studierenden_id"].astype(str).str.strip()
+        + "|"
+        + df["studiengang_id"].astype(str).str.strip()
+        + "|"
+        + pd.to_numeric(df["hzb_note"], errors="coerce").fillna(0.0).map(lambda x: f"{float(x):.4f}")
+        + "|"
+        + pd.to_numeric(df["erwerbstaetigkeit_std"], errors="coerce").fillna(0.0).map(lambda x: f"{float(x):.4f}")
+        + "|"
+        + pd.to_numeric(df["motivation_initial"], errors="coerce").fillna(0.0).map(lambda x: f"{float(x):.4f}")
+    )
+    h.update("\n".join(lines.tolist()).encode("utf-8"))
+    return h.hexdigest()
 
 def as_dataframe(studierende: List[Student], stammdaten: Dict[str, pd.DataFrame] = None) -> Dict[str, pd.DataFrame]:
     studierende_rows = []
@@ -132,7 +222,9 @@ def schreibe_generation_metadata(
     output_dir: Path, 
     cfg: Optional[Dict] = None, 
     generator_script: Optional[str] = None, 
-    extra_info: Optional[Dict] = None
+    extra_info: Optional[Dict] = None,
+    population_seed: Optional[int] = None,
+    cohort_sha256: Optional[str] = None,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     meta_path = output_dir / "generation_metadata.json"
@@ -144,21 +236,29 @@ def schreibe_generation_metadata(
             safe_config[k] = v
         else:
             safe_config[k] = str(v)
-            
+
+    eff_pop_seed = population_seed
+    if eff_pop_seed is None and isinstance(extra_info, dict) and extra_info.get("population_seed") is not None:
+        eff_pop_seed = int(extra_info["population_seed"])
+    eff_cohort_sha = cohort_sha256 or compute_cohort_sha256(output_dir)
+
     meta = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "population_seed": int(eff_pop_seed) if eff_pop_seed is not None else None,
+        "config_sha256": compute_effective_sim_config_sha256(safe_config),
+        "cohort_sha256": eff_cohort_sha,
         "git": _get_git_info(),
         "environment": {
             "python_version": sys.version,
             "platform": platform.platform(),
-            "executable": sys.executable
+            "executable": Path(sys.executable).name if sys.executable else "python",
         },
         "generator": {
-            "entry_script": sys.argv[0] if sys.argv else "unknown",
-            "generator_script": generator_script or (sys.argv[0] if sys.argv else "unknown")
+            "entry_script": _sanitize_script_path(sys.argv[0] if sys.argv else "unknown"),
+            "generator_script": _sanitize_script_path(generator_script or (sys.argv[0] if sys.argv else "unknown")),
         },
-        "config": safe_config
+        "config": safe_config,
     }
     if extra_info:
         meta["extra_info"] = extra_info
@@ -172,7 +272,8 @@ def exportiere_csv(
     output_dir: Path, 
     cfg: Optional[Dict] = None,
     generator_script: Optional[str] = None,
-    extra_info: Optional[Dict] = None
+    extra_info: Optional[Dict] = None,
+    population_seed: Optional[int] = None,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     for key, df in daten.items():
@@ -180,4 +281,12 @@ def exportiere_csv(
             pfad = output_dir / f"{key.replace('_df', '')}.csv"
             df.to_csv(pfad, index=False, sep=",", decimal=".")
             print(f"  [OK] {pfad.name:<25} {len(df):>8} Zeilen")
-    schreibe_generation_metadata(output_dir, cfg=cfg, generator_script=generator_script, extra_info=extra_info)
+    c_sha = compute_cohort_sha256(daten["studierende_df"]) if "studierende_df" in daten and daten["studierende_df"] is not None else None
+    schreibe_generation_metadata(
+        output_dir,
+        cfg=cfg,
+        generator_script=generator_script,
+        extra_info=extra_info,
+        population_seed=population_seed,
+        cohort_sha256=c_sha,
+    )

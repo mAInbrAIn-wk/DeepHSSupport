@@ -9,7 +9,7 @@ tags: [dokumentation, index, navigation, dgp-v5]
 
 Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (DGP V5.0 / V5.2), Kausal- und Simulator-Spezifikationen, Qualitäts-Audits sowie das historische Entwicklungsarchiv des Projekts.
 
-[**Zurück zur Projektübersicht (`README.md`)**](../README.md) · [**English Executive Summary (`EXECUTIVE_SUMMARY_EN.md`)**](EXECUTIVE_SUMMARY_EN.md)
+[**Zurück zur Projektübersicht (`README.md`)**](../README.md) · [**English Executive Summary (`EXECUTIVE_SUMMARY_EN.md`)**](EXECUTIVE_SUMMARY_EN.md) · [**Limitationen & Future Work (`LIMITATIONEN_FUTURE_WORK.md`)**](../LIMITATIONEN_FUTURE_WORK.md)
 
 ---
 
@@ -54,6 +54,7 @@ Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (DGP V5.0 / V5.2), K
 
 ### 4. [04_causal_and_simulation/](04_causal_and_simulation/) — Kausale Inferenz & Data-Generating Process
 - [`dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md): **Kausalarchitektur & Rückkopplungslogik der drei Förderkanäle in DGP V5.0** (Warum `fachlich`, `ueberfachlich` und `psychosozial` kausal unterschiedlich rückkoppeln und was das für Beobachtungsschätzer vs. Instrumentvariablen bedeutet).
+- [`uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md): **Systematische 7-Stufen-Übersicht zur Kontrolle des dynamischen Selektionsbias** (Von statischer `HZB + Erwerb`-Kontrolle über die Overadjustment-Falle gleichzeitiger Noten und verzögerte/kumulative Features `prev`/`cum` bis zu `oracle`-Modellen, 16-Sem.-Rollout und Encouragement-IV auf `S01_baseline` und `S00_placebo_null`).
 - [`datenarchitektur_und_eda_v4.md`](04_causal_and_simulation/datenarchitektur_und_eda_v4.md): **Datenarchitektur, Relationales Schema & EDA** (Vollständiges Mermaid-ERD aller 11 Tabellen, Curriculares Noten- & Support-Gefüge via Sunburst I & II, mathematische DGP-Dekonstruktion von Overload/Dropouts & biostatistische Auflösung des Immortal Time Bias).
 - [`grundlagen_survival_analyse_und_zensierung.md`](04_causal_and_simulation/grundlagen_survival_analyse_und_zensierung.md): **Methodische Grundlagen der Survival-Analyse & Zensierungsmathematik** (Formales Time-to-Event-Framework, Greenwood-Formel, Auflösung des Verweildauer-Missverständnisses, Competing Risks CIF vs. Absolventen-Zensierung, Cox & Dynamic DeepHit).
 - [`visuelle_datenexploration_v4.md`](04_causal_and_simulation/visuelle_datenexploration_v4.md): Visuelle Datenexploration & Kausale Evidenz (6 Publikationsgrafiken, Kohorten-Sunburst, Modul-Treemap, KDE-Varianzanalyse, Kausaler Forest Plot & Kaplan-Meier-Dynamik).

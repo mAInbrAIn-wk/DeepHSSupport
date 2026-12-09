@@ -3,6 +3,44 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.4.0 Peer-Review-Härtung #3 (`AP 9`): Kryptografische Branch-Cache-Validierung, Mehrsemester-Regime-Pilot, Exakte Hypergeometrische Lotterie & Budget-Crossover-SVG] - 2026-12-07
+### Added
+- **Kryptografische Kohorten- & Konfigurations-Validierung für `branched_landmark_t{t0}` (`export.py`, `sensitivity_grid.py`, `tests/test_review3_contracts.py`):**
+  - `generation_metadata.json` (Schema `1.1`) speichert nun deterministische SHA-256-Fingerabdrücke über die simulierte Startkohorte (`cohort_sha256` über `studierenden_id`, `studiengang_id`, `hzb_note`, `erwerbstaetigkeit_std`, `motivation_initial`), die wirksamen Simulationsparameter (`config_sha256`), `population_seed` sowie sanitisierte relative Skriptpfade.
+  - Jede Materialisierung oder Simulation von `branched_landmark_t{t0}.csv` erzeugt eine Sidecar-Datei `branched_landmark_t{t0}.meta.json`. `get_or_create_validated_branched_landmark` prüft `universe_A_cohort_sha256`, `config_sha256`, `population_seed` und `t0` live gegen `universe_A` und verwirft veraltete Caches deterministisch; korrupte `generation_metadata.json`-Dateien werfen `ValueError` statt still auf `CONFIG` zurückzufallen.
+- **Beobachtbarer `50/50`-Mehrsemester-Regime-Pilot (`pilot_regime_cate`) & expliziter 5-Spalten-Design-Steckbrief (`causal_ground_truth_benchmark.py`, `run_overnight_extensions_v5.py`, `render_v5_reports.py`):**
+  - Klare Trennung zwischen 1-Semester-Beobachtungsteilnahme (`treat_s3` in `Welt A` als beobachtbare Ranking-Heuristik) und dem evaluierten 14-semestrigen Angebotsregime (`Welt A` vs. `Welt B_t2`, Sem. 3–16), ergänzt um `pilot_regime_cate` (`standard`-Features $X_{\le 2}$ ohne `hidden_*`, trainiert auf einem randomisierten `50/50`-Mehrsemester-Zugangspiloten über `S01_baseline` und alle `R = 20` Multi-Seed-Läufe).
+- **Deterministische Startseiten-Vektorgrafik, Stratum-Gegenprobe & Realisierte Förderstunden (`docs/assets/policy_budget_crossover_v5.svg`, `world_I_realized_volume_audit.json`):**
+  - Automatisch aus `STAGE2_JSON` gerenderte SVG-Budgetkurve (`5 %..30 %` Kontingent, 0 Byte Git-LFS), arithmetische Stratum-Gegenprobe (`3937 − 111 = 3826` auf `N = 50000`) im `README.md`, exakte Stundenbilanz (`total_realized_hours` nach `kosten_h`) für `Welt A`, `Welt I` und `Welt I_vol` sowie `Config-SHA` in allen Manifest-Fußzeilen.
+
+### Fixed
+- **Analytischer hypergeometrischer Lotterie-Erwartungswert & präzise Obergrenzen-Semantik (`causal_ground_truth_benchmark.py`):**
+  - Vereinheitlichung von Lotterie-Punktwert, `lift_vs_random` und Bootstrap-Kontrast auf den exakten hypergeometrischen Erwartungswert $(k_{\text{budget}} / N_{\text{test}}) \cdot \text{ARR}_{\text{voll}}$ inkl. geschlossener Realisierungsstreuung `lottery_realization_sd_arr_pp`.
+  - Trennung von `full_access_vs_no_access_arr_pp` und `theoretical_max_positive_arr_pp` (erklärt Werte `> 100 %` von `share_of_full_access_effect_pct` bei Ausschluss Geschädigter $g_i = -1$), Einführung von `oracle_features_paired_learner` und expliziter Kennzeichnung `ci95_uncertainty_scope = "conditional_test_bootstrap_fixed_models"`.
+- **Token-genauer `@prov-const`-Scope & dynamische Quickstart-Selbstbeschreibung (`provenance_auditor.py`, `run_quickstart_demo.py`):**
+  - `<!-- @prov-const: ... -->` maskiert nur noch das unmittelbar davorstehende Zahl-/Code-Token statt der gesamten Zeile (`@prov-const-line` bleibt historischen Fehlerzitaten im Berichtsheft vorbehalten); `demo_note` in `run_quickstart_demo.py` übernimmt `n_students` und `pop_seed` dynamisch und schreibt `quickstart_summary.json`.
+
+## [V5.3.0 & V5.2.0 Peer-Review-Härtung #1 & #2, Ganzzahl-Provenienz, 10-Welten-Grid, Falsifikation & Encouragement-IV] - 2026-12-07
+### Added
+- **Erweiterung des Zahlen-Provenienz-Auditors auf empirische Ganzzahlen & Fallzahlen (`src/deepsupport/evaluation/provenance_auditor.py`, `tests/test_provenance_and_prose_audit.py`):**
+  - Prüft neben Dezimalzahlen nun auch 3- bis 7-stellige empirische Anzahlen sowie explizite Stichprobenzuweisungen (`N = ...`, `N_test = ...`, `n = ...`) gegen JSON-Artefakte und erkennt fehlerhafte Fallzahlen (wie den hartcodierten Alt-Header `$N_{\text{test}}=7721$` statt `6918`) deterministisch als `MISSING_PROVENANCE`.
+- **Echte Potential-Outcome-Obergrenze (`omniscient_outcome_bound`) & Volumenkalibrierte Kontrollwelt `Welt I_vol` (`causal_ground_truth_benchmark.py`, `scripts/run_v53_review2_fixes.py`):**
+  - Klare Trennung zwischen `oracle_feature_cate` (GBDT-Modell mit latenten `hidden_*`-Zuständen an $t_0 = 2$) und der theoretischen Potential-Outcome-Obergrenze `omniscient_outcome_bound` (kennt individuelle $Y_i(B_{>2}) - Y_i(A_{>2})$).
+  - Zusätzliche Zufalls-Kontrollwelt `Welt I_vol` (`world_I_realized_volume_audit.json`), die auf 100 % der realisierten Teilnahmen von `Welt A` nachkalibriert ist, sowie exakter Semester-2-Gegenfaktum-Test `do(I(A_{2,k}>0)=1)` (`exact_estimand_match = True` für `Oracle 1-Schritt G-Computation`).
+  - Endstatus-Zerlegung (`abgeschlossen`, `abgebrochen`, `exmatrikuliert`, `zeitueberschreitung`) und Sensitivitätslauf mit strenger administrativer Rechtszensierung an Semester 16 (`right_censor_timeout = True`).
+- **Zwei neue `@prov`-verifizierte Synthesedokumente & CI-Integration (`.github/workflows/ci.yml`, `render_v5_reports.py`):**
+  - Dedizierte Überarbeitung von `LIMITATIONEN_FUTURE_WORK.md` auf DGP V5.0/V5.3 (inkl. Rolle der Parallelwelten-Ground-Truth und `Realism-Mode`-Sozialnetzwerk-Roadmap).
+  - Neue 7-Stufen-Synthese `docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md` (`Naiv` -> `Statisch blind` -> `Zeitgleiche Mediator-Falle` -> `Dynamisch notenblind` -> `Verzögert prev` -> `Kumulativ cum` -> `Oracle` + 16-Sem.-Rollout & Encouragement-IV auf `S00_placebo_null` und `S01_baseline`).
+- **DGP V5.2 Komplett-Konsolidierung (`AP 0 – AP 8`):**
+  - `16 Szenarien × 10 Welten` (`8.000.000` Verläufe inkl. `Welt I` und Verzweigungswelt `Welt B_t2`), `R = 50` Multi-Seed-ADEMP (`multiseed_v5`), `45/45` LXC-Kontrastszenarien (`S07, S08, S11, S02, S03`), `R0–R11` Ceteris-Paribus-Teil-Ablation, Falsifikationswelten (`S00_placebo_null`, `S17_harmful_overload`), Encouragement-IV-Brücke (`iv_encouragement.py`) und englische Kurzfassung (`docs/EXECUTIVE_SUMMARY_EN.md`).
+  - Statistische Korrektheits-Unit-Tests für Kausalschätzer unter RCT-Zuweisung und scharfer Nullwelt in `tests/test_causal_estimators.py`.
+
+### Fixed
+- **Vereinheitlichung der 2-Variablen-Verwaltungsregel über Referenz- und Multi-Seed-Läufe (`causal_ground_truth_benchmark.py`, `run_overnight_extensions_v5.py`):**
+  - Behebt einen stillen Spaltennamen-Fallback (`"cum_gpa_bisher" in df_te.columns`), durch den die 2-Variablen-Regel im Multi-Seed-Lauf auf `hzb_note + 0,6 * erwerbstaetigkeit_std` zurückfiel (`6,5` statt `~12,7` pro `1.000`). Einführung von `compute_admin_rule_2var_t2` (`gpa_s1s2 + 0,5 * fails_s1s2`) ohne Fallback und vollständige Neuauswertung aller 20 Seeds in Stage 2 und Stage 3.
+- **Kleinere Code- & Pfad-Korrekturen aus externem Review #2:**
+  - `exclusion_noncomplier_max_abs_diff` in `iv_encouragement.py` von `np.mean` auf `np.max` korrigiert, literalen `2.5`-Fallback in `engine.py` entfernt und alle `data_dir`-/Manifest-Pfade auf relative POSIX-Pfade normiert.
+
 ## [V5.0.0 & V4.2.5 Post-Refactor Gesamt-Benchmark, Kausales Policy-Targeting & DGP Version 5] - 2026-10-17 / 2026-10-18
 ### Added
 - **Vollständige DGP-V5.0-Generierung ($N = 50{,}000$, 8 Universen A–H) & 34-Schritte-Modell-Benchmark (`docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md`):**

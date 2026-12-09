@@ -49,13 +49,16 @@ from sklearn.model_selection import GroupKFold, StratifiedKFold
 from sklearn.preprocessing import StandardScaler
 
 SRC_DIR = Path(__file__).resolve().parents[2]
-if str(SRC_DIR) not in sys.path:
+if __package__ in (None, "") and str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from deepsupport.data_engine.config import CONFIG
 import deepsupport.data_engine.feature_builder as fb
 from deepsupport.evaluation.table_renderer import prov_val, write_run_manifest
-from deepsupport.simulation.sensitivity_grid import simulate_branched_landmark_universes
+from deepsupport.simulation.sensitivity_grid import (
+    get_or_create_validated_branched_landmark,
+    simulate_branched_landmark_universes,
+)
 
 
 TREATMENT_COLS = ["fach_supp_count", "uebf_supp_count", "psych_supp_count"]
@@ -195,7 +198,7 @@ def compute_simulator_ground_truth(
     knockout_hr_macro = {
         "fachlich": _ratio("A", "C", haz),
         "ueberfachlich": _ratio("A", "D", haz),
-        "psychosozial": _ratio("E" if False else "A", "E", haz),
+        "psychosozial": _ratio("A", "E", haz),
         "total_A_vs_B": _ratio("A", "B", haz),
     }
     standalone_hr_macro = {
@@ -260,8 +263,22 @@ def compute_simulator_ground_truth(
             "pure_volume_rr_I_vs_B": _ratio("I", "B", rate),
         }
 
+    status_breakdown: Dict[str, Dict[str, Any]] = {}
+    for u_s in ("A", "B"):
+        if u_s in universes and "status" in universes[u_s].columns:
+            s_clean = universes[u_s]["status"].astype(str).str.strip().str.lower()
+            n_u = max(len(s_clean), 1)
+            status_breakdown[u_s] = {
+                st_k: {
+                    "n": int((s_clean == st_k).sum()),
+                    "pct": round(100.0 * float((s_clean == st_k).sum()) / n_u, 3),
+                }
+                for st_k in ("abgeschlossen", "abgebrochen", "exmatrikuliert", "zeitueberschreitung")
+            }
+
     return {
         "dropout_rates": rate,
+        "status_breakdown": status_breakdown,
         "mean_durations": mean_dur,
         "knockout_rr": knockout_rr,
         "knockout_arr_pp": knockout_arr_pp,
@@ -657,6 +674,21 @@ def _fit_crossfit_dr_aipw_and_tlearner(
     return t_learner_te, dr_aipw_te
 
 
+def compute_admin_rule_2var_t2(df_t2: pd.DataFrame) -> np.ndarray:
+    """
+    Kanonische 2-Variablen-Verwaltungsregel am Landmark Ende Semester 2 (t0 = 2):
+    Notenschnitt Sem. 1-2 (`gpa_s1s2`) + 0,5 * Fehlversuche Sem. 1-2 (`fails_s1s2`).
+    Wirft ValueError bei fehlenden Pflichtspalten (kein stiller Fallback!).
+    """
+    missing = [c for c in ("gpa_s1s2", "fails_s1s2") if c not in df_t2.columns]
+    if missing:
+        raise ValueError(f"Pflichtspalten für kanonische 2-Variablen-Regel (t0=2) fehlen: {missing}")
+    return (
+        df_t2["gpa_s1s2"].fillna(3.0).values.astype(float) * 1.0
+        + df_t2["fails_s1s2"].fillna(0.0).values.astype(float) * 0.5
+    )
+
+
 def _evaluate_policy_strategies_on_test(
     y_full_te: np.ndarray,
     y_no_te: np.ndarray,
@@ -674,8 +706,10 @@ def _evaluate_policy_strategies_on_test(
     n_test = len(y_full_te)
     base_no_rate = float(np.mean(y_no_te))
     base_full_rate = float(np.mean(y_full_te))
-    max_arr_pp = (base_no_rate - base_full_rate) * 100.0
+    full_access_arr_pp = (base_no_rate - base_full_rate) * 100.0
     individual_gain = y_no_te - y_full_te  # +1 falls gerettet, 0 falls indifferent, -1 falls geschädigt
+    theoretical_max_pos_arr_pp = float(np.mean(np.maximum(0.0, individual_gain)) * 100.0)
+    s2_g = float(np.var(individual_gain, ddof=1)) if n_test > 1 else 0.0
 
     rng_boot = np.random.default_rng(seed + 500)
     boot_indices = rng_boot.integers(0, n_test, size=(n_boot, n_test)) if n_boot > 0 else np.empty((0, n_test), dtype=int)
@@ -683,25 +717,29 @@ def _evaluate_policy_strategies_on_test(
     by_budget: Dict[str, Any] = {}
     for b_frac in budgets:
         k_budget = max(1, int(round(b_frac * n_test)))
+        actual_budget_frac = float(k_budget) / float(max(n_test, 1))
         b_key = f"budget_{int(round(b_frac * 100))}pct"
         by_budget[b_key] = {}
 
-        # 1. Zufalls-Lotterie (analytischer Erwartungswert + 200 MC-Ziehungen)
-        rng_mc = np.random.default_rng(seed)
-        mc_rates = []
-        for _ in range(200):
-            chosen = rng_mc.choice(n_test, size=k_budget, replace=False)
-            t_mask = np.zeros(n_test, dtype=bool)
-            t_mask[chosen] = True
-            mc_rates.append(float(np.mean(np.where(t_mask, y_full_te, y_no_te))))
-        rand_rate = float(np.mean(mc_rates))
-        rand_arr_pp = (base_no_rate - rand_rate) * 100.0
-        rand_att_pp = rand_arr_pp / b_frac
+        # 1. Zufalls-Lotterie: Exakter hypergeometrischer Erwartungswert bei Ziehung von k_budget aus n_test ohne Zurücklegen
+        rand_rate = base_no_rate - actual_budget_frac * (base_no_rate - base_full_rate)
+        rand_arr_pp = actual_budget_frac * full_access_arr_pp
+        rand_att_pp = float(np.mean(individual_gain) * 100.0) if n_test > 0 else 0.0
+        lot_sd_arr_pp = (
+            100.0 * float(np.sqrt(max(0.0, (k_budget * (n_test - k_budget)) / (float(n_test) ** 3) * s2_g)))
+            if n_test > 1
+            else 0.0
+        )
+        rand_share_full = round(100.0 * rand_arr_pp / full_access_arr_pp, 1) if abs(full_access_arr_pp) > 1e-6 else None
 
         by_budget[b_key]["random_lottery"] = {
+            "actual_budget_frac": round(actual_budget_frac, 6),
+            "n_allocated_slots": int(k_budget),
             "cohort_dropout_rate_pct": round(rand_rate * 100.0, 2),
             "cohort_arr_pp": round(rand_arr_pp, 2),
-            "share_of_full_support_effect_pct": round(100.0 * rand_arr_pp / max_arr_pp, 1) if abs(max_arr_pp) > 1e-6 else None,
+            "lottery_realization_sd_arr_pp": round(lot_sd_arr_pp, 3),
+            "share_of_full_access_effect_pct": rand_share_full,
+            "share_of_full_support_effect_pct": rand_share_full,
             "targeted_group_att_pp": round(rand_att_pp, 2),
             "effective_nnt": round(100.0 / rand_att_pp, 1) if rand_att_pp > 1e-6 else None,
             "effective_nnh": round(100.0 / abs(rand_att_pp), 1) if rand_att_pp < -1e-6 else None,
@@ -711,27 +749,44 @@ def _evaluate_policy_strategies_on_test(
         }
 
         # Vorberechnung der Auswahlmasken aller deterministischen Strategien für gepaarten Bootstrap
+        all_scores = dict(strategy_scores)
+        ora_alias_keys = ("oracle_features_paired_learner", "oracle_feature_cate", "oracle_true_cate")
+        present_ora = next((all_scores[k] for k in ora_alias_keys if k in all_scores), None)
+        if present_ora is not None:
+            for ok in ora_alias_keys:
+                if ok not in all_scores:
+                    all_scores[ok] = present_ora
+
         masks_by_pol: Dict[str, np.ndarray] = {}
-        for pol_name, scores in strategy_scores.items():
+        for pol_name, scores in all_scores.items():
             top_idx = np.argsort(-np.asarray(scores, dtype=float), kind="mergesort")[:k_budget]
             m = np.zeros(n_test, dtype=bool)
             m[top_idx] = True
             masks_by_pol[pol_name] = m
 
-        # Punkt- & gepaarte Bootstrap-Auswertung
+        # Echte theoretische Potential-Outcome-Obergrenze: kennt wahre g_i = Y_i(0) - Y_i(1) in {+1, 0, -1}
+        # und vergibt bis zu k_budget Plätze ausschließlich an positiv Rettungsfähige (g_i > 0), nie an Geschädigte (g_i < 0)!
+        if "omniscient_outcome_bound" not in masks_by_pol:
+            pos_idx = np.flatnonzero(individual_gain > 0.0)
+            chosen_omni = pos_idx[:k_budget]
+            m_omni = np.zeros(n_test, dtype=bool)
+            m_omni[chosen_omni] = True
+            masks_by_pol["omniscient_outcome_bound"] = m_omni
+
+        # Punkt- & gepaarte bedingte Test-Bootstrap-Auswertung (konsistent mit actual_budget_frac = k_budget / n_test)
         for pol_name, m_pol in masks_by_pol.items():
             y_pol = np.where(m_pol, y_full_te, y_no_te)
             c_rate = float(np.mean(y_pol))
             c_arr_pp = (base_no_rate - c_rate) * 100.0
-            t_att_pp = float(np.mean(individual_gain[m_pol]) * 100.0)
-            lift = (c_arr_pp / rand_arr_pp) if abs(rand_arr_pp) > 1e-6 else None
+            t_att_pp = float(np.mean(individual_gain[m_pol]) * 100.0) if np.any(m_pol) else 0.0
+            lift = (c_arr_pp / rand_arr_pp) if abs(rand_arr_pp) > 1e-9 else None
 
             eff_nnt = round(100.0 / t_att_pp, 1) if t_att_pp > 1e-6 else None
             eff_nnh = round(100.0 / abs(t_att_pp), 1) if t_att_pp < -1e-6 else None
 
-            # Gepaarter Bootstrap auf individuellen Allokationsgewinnen g_i * I(i in S_pol)
+            # Gepaarter bedingter Test-Bootstrap auf individuellen Allokationsgewinnen g_i * I(i in S_pol)
             pol_contrib = individual_gain * m_pol.astype(float) * 100.0
-            rand_contrib = individual_gain * b_frac * 100.0
+            rand_contrib = individual_gain * actual_budget_frac * 100.0
             admin_contrib = (
                 individual_gain * masks_by_pol["admin_rule_2var"].astype(float) * 100.0
                 if "admin_rule_2var" in masks_by_pol else rand_contrib
@@ -751,10 +806,14 @@ def _evaluate_policy_strategies_on_test(
             else:
                 ci_vs_rand, ci_vs_admin, ci_vs_risk = None, None, None
 
+            share_full = round(100.0 * c_arr_pp / full_access_arr_pp, 1) if abs(full_access_arr_pp) > 1e-6 else None
             by_budget[b_key][pol_name] = {
+                "actual_budget_frac": round(actual_budget_frac, 6),
+                "n_allocated_slots": int(np.sum(m_pol)),
                 "cohort_dropout_rate_pct": round(c_rate * 100.0, 2),
                 "cohort_arr_pp": round(c_arr_pp, 2),
-                "share_of_full_support_effect_pct": round(100.0 * c_arr_pp / max_arr_pp, 1) if abs(max_arr_pp) > 1e-6 else None,
+                "share_of_full_access_effect_pct": share_full,
+                "share_of_full_support_effect_pct": share_full,
                 "targeted_group_att_pp": round(t_att_pp, 2),
                 "effective_nnt": eff_nnt,
                 "effective_nnh": eff_nnh,
@@ -769,7 +828,10 @@ def _evaluate_policy_strategies_on_test(
         "n_test_students": int(n_test),
         "baseline_no_support_dropout_pct": round(base_no_rate * 100.0, 2),
         "full_support_100pct_dropout_pct": round(base_full_rate * 100.0, 2),
-        "max_possible_cohort_arr_pp": round(max_arr_pp, 2),
+        "full_access_vs_no_access_arr_pp": round(full_access_arr_pp, 2),
+        "theoretical_max_positive_arr_pp": round(theoretical_max_pos_arr_pp, 2),
+        "max_possible_cohort_arr_pp": round(full_access_arr_pp, 2),
+        "ci95_uncertainty_scope": "conditional_test_bootstrap_fixed_models",
         "policies_by_budget": by_budget,
     }
 
@@ -844,6 +906,10 @@ def run_policy_targeting_showcase(
     t_learn_t0, dr_aipw_t0 = _fit_crossfit_dr_aipw_and_tlearner(
         X0_tr_std, df_t0_tr["treat_s1"].values, df_t0_tr["y_full"].values, X0_te_std, seed=42
     )
+    rng_pil0 = np.random.default_rng(909)
+    z_pil0 = rng_pil0.integers(0, 2, size=len(df_t0_tr))
+    y_pil0 = np.where(z_pil0 == 1, df_t0_tr["y_full"].values, df_t0_tr["y_no"].values).astype(int)
+    _, pilot_regime_t0 = _fit_crossfit_dr_aipw_and_tlearner(X0_tr_std, z_pil0, y_pil0, X0_te_std, seed=59)
 
     clf_ora_r0 = HistGradientBoostingClassifier(max_iter=140, max_depth=4, random_state=42).fit(X0_tr_ora, df_t0_tr["y_full"].values)
     score_ora_risk_t0 = clf_ora_r0.predict_proba(X0_te_ora)[:, 1]
@@ -866,40 +932,33 @@ def run_policy_targeting_showcase(
             "ml_risk_score": score_risk_t0,
             "t_learner_cate": t_learn_t0,
             "dr_aipw_cate": dr_aipw_t0,
+            "pilot_regime_cate": pilot_regime_t0,
             "oracle_risk_score": score_ora_risk_t0,
-            "oracle_true_cate": score_ora_cate_t0,
+            "oracle_features_paired_learner": score_ora_cate_t0,
         },
         n_boot=n_boot,
         seed=42,
     )
     res_t0["decision_point"] = "t0 = 0 (Immatrikulation, vor Semester 1)"
     res_t0["counterfactual_worlds"] = "Universe A (Support Sem. 1..16) vs. Universe B (Kein Support Sem. 1..16)"
+    res_t0["design_card"] = {
+        "population": "Alle Studienanfänger zu Beginn von Semester 1",
+        "decision_time": "t0 = 0 (vor Semester 1)",
+        "training_treatment_obs_learners": "Beobachtete freiwillige Teilnahme in Semester 1 (treat_s1 in Welt A, konfundiert)",
+        "training_treatment_pilot_learner": "50/50-randomisierter Mehrsemester-Angebotszugang (Welt A vs. Welt B, 1 beobachtetes Outcome je Trainingsperson, nur Standard-Features)",
+        "evaluated_intervention": "Offener Förderzugang in Semester 1..16 (Welt A) vs. kein Förderzugang (Welt B)",
+        "primary_estimand": "Intention-to-Offer Kohorten-Risikoreduktion (ARR in Prozentpunkten)",
+        "ci95_uncertainty_scope": "Bedingter Test-Set-Bootstrap bei fixierten trainierten Modellen und festen Auswahlmasken",
+    }
 
     # -------------------------------------------------------------------------
     # Experiment 3B: Reaktive Verzweigungs-Vergabe am Landmark Ende Semester 2 (T_i > 2)
     # -------------------------------------------------------------------------
     res_t2: Optional[Dict[str, Any]] = None
     if run_branched_t2:
-        branch_cache = scenario_dir / "branched_landmark_t2.csv"
-        if branch_cache.exists():
-            df_branch = pd.read_csv(branch_cache)
-        else:
-            # Lese Szenario-Konfiguration aus generation_metadata.json falls vorhanden
-            meta_p = u_a_dir / "generation_metadata.json"
-            cfg_ov = None
-            pop_seed = population_seed
-            if meta_p.exists():
-                try:
-                    meta_j = json.loads(meta_p.read_text(encoding="utf-8"))
-                    cfg_ov = meta_j.get("config")
-                except Exception:
-                    cfg_ov = None
-            if cfg_ov is None:
-                cfg_ov = copy.deepcopy(CONFIG)
-                cfg_ov["n_studierende"] = int(len(universes["A"]))
-            df_branch = simulate_branched_landmark_universes(
-                t0=2, cfg_override=cfg_ov, population_seed=pop_seed, out_dir=scenario_dir, save_csv=True
-            )
+        df_branch = get_or_create_validated_branched_landmark(
+            scenario_dir, t0=2, population_seed=population_seed
+        )
 
         df_branch_alive = df_branch[df_branch["alive_after_t0"] == 1].copy()
         _, feat_t2_std, _, _ = fb.build_landmark_dataset(u_a_dir, t0=2, mode="standard", target="dropout", strict_after_t0=True)
@@ -938,6 +997,14 @@ def run_policy_targeting_showcase(
             X2_tr_std, df_t2_tr["treat_s3"].values, df_t2_tr["y_drop_A_branch"].values, X2_te_std, seed=42
         )
 
+        # AP 9.2b: Beobachtbarer Pilot-Regime-Lerner (50/50-Zufallszuweisung des wahren Mehrsemester-Regimes im Training, nur Standard-Features X_<=2)
+        rng_pil2 = np.random.default_rng(909)
+        z_pil2 = rng_pil2.integers(0, 2, size=len(df_t2_tr))
+        y_pil2 = np.where(z_pil2 == 1, df_t2_tr["y_drop_A_branch"].values, df_t2_tr["y_drop_B_branch"].values).astype(int)
+        _, pilot_regime_t2 = _fit_crossfit_dr_aipw_and_tlearner(
+            X2_tr_std, z_pil2, y_pil2, X2_te_std, seed=59
+        )
+
         clf_ora_r2 = HistGradientBoostingClassifier(max_iter=140, max_depth=4, random_state=42).fit(
             X2_tr_ora, df_t2_tr["y_drop_A_branch"].values
         )
@@ -948,11 +1015,8 @@ def run_policy_targeting_showcase(
         )
         score_ora_cate_t2 = reg_ora_cate2.predict(X2_te_ora)
 
-        # 2-Variablen-Praxis-Regel nach Semester 2: Notenschnitt S1/S2 + Fehlversuche S1/S2
-        score_admin_t2 = (
-            df_t2_te["gpa_s1s2"].fillna(3.0).values * 1.0
-            + df_t2_te["fails_s1s2"].fillna(0.0).values * 0.5
-        )
+        # Kanonische 2-Variablen-Praxis-Regel nach Semester 2: Notenschnitt S1/S2 + 0,5 * Fehlversuche S1/S2
+        score_admin_t2 = compute_admin_rule_2var_t2(df_t2_te)
 
         res_t2 = _evaluate_policy_strategies_on_test(
             y_full_te=df_t2_te["y_drop_A_branch"].values.astype(float),
@@ -962,14 +1026,24 @@ def run_policy_targeting_showcase(
                 "ml_risk_score": score_risk_t2,
                 "t_learner_cate": t_learn_t2,
                 "dr_aipw_cate": dr_aipw_t2,
+                "pilot_regime_cate": pilot_regime_t2,
                 "oracle_risk_score": score_ora_risk_t2,
-                "oracle_true_cate": score_ora_cate_t2,
+                "oracle_features_paired_learner": score_ora_cate_t2,
             },
             n_boot=n_boot,
             seed=42,
         )
         res_t2["decision_point"] = "t0 = 2 (Ende Semester 2, nur aktive Studierende T_i > 2)"
         res_t2["counterfactual_worlds"] = "Branched Universe A_{>2} (Support ab Sem. 3) vs. Branched Universe B_{>2} (Kein Support ab Sem. 3)"
+        res_t2["design_card"] = {
+            "population": "Aktive Studierende nach Ende Semester 2 (T_i > 2)",
+            "decision_time": "t0 = 2 (vor Beginn von Semester 3)",
+            "training_treatment_obs_learners": "Beobachtete freiwillige Teilnahme in Semester 3 (treat_s3 in Welt A, konfundiert; spätere Nutzung in Sem. 4..16 bleibt in Welt A offen)",
+            "training_treatment_pilot_learner": "50/50-randomisierter Mehrsemester-Angebotszugang (Welt A_>2 vs. Welt B_>2, je 1 beobachtetes Trainings-Outcome, nur Standard-Features X_<=2)",
+            "evaluated_intervention": "Offener Förderzugang in Semester 3..16 (Welt A_>2) vs. kein Förderzugang ab Semester 3 (Welt B_>2)",
+            "primary_estimand": "Intention-to-Offer Kohorten-Risikoreduktion (ARR in Prozentpunkten bzw. verhinderte Abbrüche pro 1.000 Berechtigte)",
+            "ci95_uncertainty_scope": "Bedingter Test-Set-Bootstrap (n_boot=500) bei fixierten trainierten Modellen und festen Auswahlmasken",
+        }
 
     # Abwärtskompatible Top-Level-Felder verweisen auf das verzweigte Landmark-Experiment (bzw. t0 falls deaktiviert)
     primary = res_t2 if res_t2 is not None else res_t0
@@ -978,7 +1052,11 @@ def run_policy_targeting_showcase(
         "n_test_students": primary["n_test_students"],
         "baseline_no_support_dropout_pct": primary["baseline_no_support_dropout_pct"],
         "full_support_100pct_dropout_pct": primary["full_support_100pct_dropout_pct"],
+        "full_access_vs_no_access_arr_pp": primary["full_access_vs_no_access_arr_pp"],
+        "theoretical_max_positive_arr_pp": primary["theoretical_max_positive_arr_pp"],
         "max_possible_cohort_arr_pp": primary["max_possible_cohort_arr_pp"],
+        "ci95_uncertainty_scope": primary["ci95_uncertainty_scope"],
+        "design_card": primary.get("design_card"),
         "policies_by_budget": primary["policies_by_budget"],
         "t0_enrollment": res_t0,
         "t2_branched_landmark": res_t2,
@@ -1180,6 +1258,11 @@ def main(
     panel_ora, feat_ora, *_ = fb.build_semester_panel_df(u_a_dir, mode="oracle", temporal="prev")
     est_ora = run_causal_estimators_on_panel(panel_ora, feat_ora, mode="oracle")
 
+    panel_std_rc, feat_std_rc, *_ = fb.build_semester_panel_df(
+        u_a_dir, mode="standard", temporal="prev", right_censor_timeout=True
+    )
+    est_std_rc = run_causal_estimators_on_panel(panel_std_rc, feat_std_rc, mode="standard")
+
     policy = run_policy_targeting_showcase(
         scenario_dir, universes, population_seed=population_seed, n_boot=n_boot, run_branched_t2=run_branched_t2
     )
@@ -1191,6 +1274,12 @@ def main(
         out_json = Path(out_json)
     out_json.parent.mkdir(parents=True, exist_ok=True)
 
+    def _rel(p: Path) -> str:
+        try:
+            return p.resolve().relative_to(root_dir.resolve()).as_posix()
+        except Exception:
+            return str(p).replace("\\", "/")
+
     manifest_path = write_run_manifest(
         out_json.parent.parent,
         run_id=f"causal_benchmark_{scenario_dir.name}",
@@ -1199,17 +1288,18 @@ def main(
         population_seed=population_seed,
         split_seed=42,
         n_students=int(len(universes["A"])) if "A" in universes else None,
-        data_dir=scenario_dir,
+        data_dir=_rel(scenario_dir),
         project_root=root_dir,
     )
 
     payload = {
         "scenario": scenario_dir.name,
-        "scenario_dir": str(scenario_dir).replace("\\", "/"),
-        "manifest_path": str(manifest_path).replace("\\", "/"),
+        "scenario_dir": _rel(scenario_dir),
+        "manifest_path": _rel(manifest_path),
         "elapsed_seconds": elapsed,
         "simulator_ground_truth": gt,
         "estimators_standard": est_std,
+        "estimators_standard_right_censored_sem16": est_std_rc,
         "estimators_oracle": est_ora,
         "policy_targeting_showcase": policy,
     }

@@ -1,0 +1,226 @@
+{
+  "n_students": 50000,
+  "population_seed": 99999,
+  "S01_baseline_active_effects": {
+    "rung_0_naive_unadjusted": {
+      "naive_rr": {
+        "fachlich": 1.5711,
+        "ueberfachlich": 1.5591,
+        "psychosozial": 0.894
+      }
+    },
+    "rung_1_static_blind_hzb_erwerb": {
+      "extended_cox_hr": {
+        "fachlich": 1.1439,
+        "ueberfachlich": 1.0215,
+        "psychosozial": 0.8887
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 1.1879,
+        "ueberfachlich": 1.0442,
+        "psychosozial": 0.876
+      },
+      "robinson_dml_rr": {
+        "fachlich": 1.149,
+        "ueberfachlich": 1.0311,
+        "psychosozial": 0.8929
+      }
+    },
+    "rung_2_contemporaneous_mediator_trap": {
+      "extended_cox_hr": {
+        "fachlich": 1.0636,
+        "ueberfachlich": 0.9729,
+        "psychosozial": 0.9254
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 1.0357,
+        "ueberfachlich": 0.967,
+        "psychosozial": 0.9194
+      },
+      "robinson_dml_rr": {
+        "fachlich": 1.0508,
+        "ueberfachlich": 0.9315,
+        "psychosozial": 0.9394
+      }
+    },
+    "rung_3_dynamic_gradeblind_prev": {
+      "extended_cox_hr": {
+        "fachlich": 0.9782,
+        "ueberfachlich": 0.9288,
+        "psychosozial": 0.8478
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 0.9771,
+        "ueberfachlich": 0.9379,
+        "psychosozial": 0.8578
+      },
+      "robinson_dml_rr": {
+        "fachlich": 0.9656,
+        "ueberfachlich": 0.8464,
+        "psychosozial": 0.8478
+      }
+    },
+    "rung_4_dynamic_standard_prev": {
+      "extended_cox_hr": {
+        "fachlich": 0.9752,
+        "ueberfachlich": 0.9179,
+        "psychosozial": 0.8434
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 0.9739,
+        "ueberfachlich": 0.9168,
+        "psychosozial": 0.8519
+      },
+      "robinson_dml_rr": {
+        "fachlich": 0.964,
+        "ueberfachlich": 0.8424,
+        "psychosozial": 0.8444
+      }
+    },
+    "rung_5_dynamic_standard_cum": {
+      "extended_cox_hr": {
+        "fachlich": 0.9754,
+        "ueberfachlich": 0.9072,
+        "psychosozial": 0.8465
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 0.973,
+        "ueberfachlich": 0.906,
+        "psychosozial": 0.849
+      },
+      "robinson_dml_rr": {
+        "fachlich": 0.9584,
+        "ueberfachlich": 0.8258,
+        "psychosozial": 0.8437
+      }
+    },
+    "rung_6_dynamic_oracle_latent": {
+      "extended_cox_hr": {
+        "fachlich": 0.9712,
+        "ueberfachlich": 0.877,
+        "psychosozial": 0.7992
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 0.969,
+        "ueberfachlich": 0.8738,
+        "psychosozial": 0.8366
+      },
+      "robinson_dml_rr": {
+        "fachlich": 0.9575,
+        "ueberfachlich": 0.7506,
+        "psychosozial": 0.7823
+      }
+    }
+  },
+  "S00_placebo_sharp_null": {
+    "rung_0_naive_unadjusted": {
+      "naive_rr": {
+        "fachlich": 1.7575,
+        "ueberfachlich": 1.5609,
+        "psychosozial": 1.1219
+      }
+    },
+    "rung_1_static_blind_hzb_erwerb": {
+      "extended_cox_hr": {
+        "fachlich": 1.1467,
+        "ueberfachlich": 1.1105,
+        "psychosozial": 1.0705
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 1.1714,
+        "ueberfachlich": 1.1106,
+        "psychosozial": 1.0825
+      },
+      "robinson_dml_rr": {
+        "fachlich": 1.1481,
+        "ueberfachlich": 1.1521,
+        "psychosozial": 1.0996
+      }
+    },
+    "rung_2_contemporaneous_mediator_trap": {
+      "extended_cox_hr": {
+        "fachlich": 0.9866,
+        "ueberfachlich": 1.0186,
+        "psychosozial": 0.9722
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 0.9974,
+        "ueberfachlich": 1.0092,
+        "psychosozial": 1.017
+      },
+      "robinson_dml_rr": {
+        "fachlich": 0.9952,
+        "ueberfachlich": 0.9988,
+        "psychosozial": 0.9925
+      }
+    },
+    "rung_3_dynamic_gradeblind_prev": {
+      "extended_cox_hr": {
+        "fachlich": 0.9873,
+        "ueberfachlich": 1.1018,
+        "psychosozial": 1.0238
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 1.0057,
+        "ueberfachlich": 1.1025,
+        "psychosozial": 1.0603
+      },
+      "robinson_dml_rr": {
+        "fachlich": 0.9978,
+        "ueberfachlich": 1.0672,
+        "psychosozial": 1.0424
+      }
+    },
+    "rung_4_dynamic_standard_prev": {
+      "extended_cox_hr": {
+        "fachlich": 0.9863,
+        "ueberfachlich": 1.0875,
+        "psychosozial": 1.0192
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 1.0038,
+        "ueberfachlich": 1.0974,
+        "psychosozial": 1.0543
+      },
+      "robinson_dml_rr": {
+        "fachlich": 0.9976,
+        "ueberfachlich": 1.0615,
+        "psychosozial": 1.0423
+      }
+    },
+    "rung_5_dynamic_standard_cum": {
+      "extended_cox_hr": {
+        "fachlich": 0.9824,
+        "ueberfachlich": 1.0717,
+        "psychosozial": 1.0162
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 0.9984,
+        "ueberfachlich": 1.0725,
+        "psychosozial": 1.0499
+      },
+      "robinson_dml_rr": {
+        "fachlich": 0.994,
+        "ueberfachlich": 1.0531,
+        "psychosozial": 1.0398
+      }
+    },
+    "rung_6_dynamic_oracle_latent": {
+      "extended_cox_hr": {
+        "fachlich": 0.9831,
+        "ueberfachlich": 1.0302,
+        "psychosozial": 0.9632
+      },
+      "msm_cloglog_hr": {
+        "fachlich": 0.9955,
+        "ueberfachlich": 1.0037,
+        "psychosozial": 0.9978
+      },
+      "robinson_dml_rr": {
+        "fachlich": 0.9946,
+        "ueberfachlich": 0.9908,
+        "psychosozial": 0.9721
+      }
+    }
+  }
+}

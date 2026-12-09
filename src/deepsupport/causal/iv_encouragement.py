@@ -154,7 +154,7 @@ def simulate_iv_potential_worlds(
     itt_y = float(np.mean(y1 - y0))
     first_stage_true = float(np.mean(a1 - a0))
     true_complier_late = float(np.mean(y1[compliers] - y0[compliers])) if np.any(compliers) else 0.0
-    noncomplier_spillover = float(np.mean(np.abs(y1[~compliers] - y0[~compliers]))) if np.any(~compliers) else 0.0
+    noncomplier_spillover = float(np.max(np.abs(y1[~compliers] - y0[~compliers]))) if np.any(~compliers) else 0.0
 
     ground_truth = {
         "n_students": int(n_students),

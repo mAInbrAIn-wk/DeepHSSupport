@@ -385,15 +385,32 @@ def render_manifest_footer(
     *,
     project_root: Optional[Union[str, Path]] = None,
 ) -> str:
-    """Erzeugt die standardisierte sichtbare Herkunftszeile unter Haupttabellen."""
+    """Erzeugt die standardisierte sichtbare Herkunftszeile unter Haupttabellen (mit @prov-geprüften Integer-Feldern)."""
     m = load_run_manifest(manifest_path)
     rel = _rel_posix(manifest_path, project_root)
+    p_seed = (
+        prov_val(manifest_path, "population_seed", decimals=0, thousand_sep=False, project_root=project_root)
+        if m.get("population_seed") is not None
+        else "?"
+    )
+    s_seed = (
+        prov_val(manifest_path, "split_seed", decimals=0, thousand_sep=False, project_root=project_root)
+        if m.get("split_seed") is not None
+        else "?"
+    )
+    n_stud = (
+        prov_val(manifest_path, "n_students", decimals=0, thousand_sep=False, project_root=project_root)
+        if m.get("n_students") is not None
+        else "?"
+    )
+    cfg_sha_short = str(m.get("config_sha256") or "unknown")[:12]
     return (
         f"*Quelle: `{rel}` "
         f"(DGP V{m.get('dgp_version', '?')}, "
-        f"Pop-Seed {m.get('population_seed', '?')}, "
-        f"Split-Seed {m.get('split_seed', '?')}, "
-        f"N = {m.get('n_students', '?')}, "
+        f"Pop-Seed {p_seed}, "
+        f"Split-Seed {s_seed}, "
+        f"N = {n_stud}, "
+        f"Config-SHA `{cfg_sha_short}`, "
         f"Commit `{m.get('git_commit', 'unknown')}`).*"
     )
 

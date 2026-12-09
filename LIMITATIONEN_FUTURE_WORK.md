@@ -1,63 +1,78 @@
 ---
 created: 2026-08-30
-last_updated: 2026-10-17
+last_updated: 2026-12-07
 status: abgeschlossen
-tags: [limitationen, future-work, dgp-v5, kausalinferenz, methodik]
+tags: [limitationen, future-work, dgp-v5, kausalinferenz, methodik, realism-mode, provenance]
 ---
 
-# Limitationen & Future Work
+# Limitationen & Future Work (DeepSupport DGP V5.0)
 
-Dieses Dokument fasst die methodischen, datentechnischen und konzeptionellen Einschränkungen des Projekts zusammen und skizziert Ansätze für zukünftige Arbeiten.
-
----
-
-## 1. Limitationen der Simulations-Engine (`engine.py`)
-
-### A. Studiengangs-Modellierung & Fachbereichsklima
-Der synthetische Generator unterscheidet Studiengänge derzeit primär über:
-- Die Abfolge, Anzahl und Credit-Points der Pflichtmodule
-- Die Modul-Schwierigkeitsgrade und Prüfungshürden
-- Die empirische Geschlechterverteilung pro Studiengang (seit **DGP V5.0** fachspezifisch nach Destatis Fachserie 11 kalibriert)
-
-**Einschränkung:** Es gibt derzeit **keine domänenspezifische Modellierung von Fachbereichskulturen**, sozialen Stereotype-Threats (z. B. MINT-spezifisches Hürdenklima für Frauen nach DZHW-Studien) oder psychologischen Gruppenprofilen. Alle Studierenden teilen dieselbe fundamentale Motivations- und Integrationsdynamik.
-
-*Future Work:* Erweiterung des Generators um fachbereichsspezifische Klimafaktoren und empirisch kalibrierte Motivationsverläufe nach DZHW-/CHE-Studierendensurveys.
-
-### B. Parametrische Sensitivität & Sensitivitäts-Grid (V4.1 / V4.2)
-Die heuristisch-plausibel gewählten Parameter wurden im **V4.1/V4.2 Sensitivity Grid** (15 Szenarien $\times$ 8 Universen, $N=50.000$) systematisch evaluiert (ARR-Spanne $7{,}3 - 8{,}5\,\text{pp}$). Die Sensitivitätsanalyse zeigte eine hohe strukturelle Stabilität des relativen Risikos, deckte jedoch eine signifikante Nichtlinearität auf: Lineare Cox-Modelle maskieren den Schutzeffekt des Supports ($HR=1{,}06$), während der Schutzeffekt in der tatsächlichen Risikogruppe ($\text{Motivation} < 0{,}40$) greift ($HR=0{,}9927$).
-
-### C. Historischer DGP-Varianzkollaps in V4.1 (in DGP V5.0 behoben)
-Bei der Umstellung von Gauß-Clipping auf Beta-Verteilungen in **V4.1** wurde die empirische Varianz von HZB-Note und Alter perfekt repliziert, die Standardabweichung der Motivation und sozialen Integration kollabierte jedoch um $50\,\%$ ($\sigma_{\text{V3}} \approx 0{,}24 \rightarrow \sigma_{\text{V4}} \approx 0{,}12$ bei $\kappa=20{,}0$).
-- **Status (in DGP V5.0 behoben):** In **Version 5.0** (`config.py`, `engine.py`) wurde die Konzentration auf $\kappa_{\text{Motivation}} = \kappa_{\text{Integration}} = 9{,}0$ ($\sigma_{\text{total}} = 0{,}1637$) rekalibriert, was den psychometrischen Normdaten (Academic Motivation Scale AMS, SELLMO) exakt entspricht. Zudem wurde die Erwerbstätigkeit auf ein *Zero-Inflated Beta*-Modell ($37{,}3\,\%$ bei $0\,\text{h}$, Median $15{,}0\,\text{h}$) nach der 22. DSW-Sozialerhebung umgestellt. Für historische Replikationsvergleiche steht `get_v41_legacy_config()` bereit; Details siehe [`docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md`](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md).
-
-### D. Konfigurations-Zombies & Hartcodierte Parameter (in DGP V5.0 behoben)
-Der systematische Config-Audit deckte in V4.1 verwaiste Parameter in `CONFIG` (`gewicht_erwerb`, `gewicht_motivation_rauschen`, `gewicht_integration_rauschen`), 5 ungesicherte `.get()`-Defaults in `engine.py` sowie über 25 hartcodierte *Magic Numbers* auf.
-- **Status (in DGP V5.0 behoben):** In **Version 5.0** sind alle Zombies entfernt, sämtliche Szenario-Schalter und *Magic Numbers* vollständig in `CONFIG` parametrisiert und durch automatisierte Unit-Tests ([`tests/test_simulation_v5.py`](tests/test_simulation_v5.py)) abgesichert.
-
-### E. Dynamische Trajektorien & Realism-Mode (Backlog / Nice-to-Have)
-- **Motivationsverläufe:** Erweiterung der linearen Feedback-Gleichungen um akkumulierte Desillusionsprozesse nach der Erwartungs-Wert-Theorie (Eccles & Wigfield; Heublein et al. 2017/2022).
-- **Peer-Gruppendynamik (Realism-Mode):** Modellierung sozialer Netzwerke und informeller Lerngruppen zur Pufferung von Workload und Isolationsrisiken (Tinto-Modell).
+> [!IMPORTANT]
+> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.0)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.0-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.
 
 ---
 
-## 2. Methodische Limitationen der Kausalinferenz
+## 1. Epistemische & Domänenspezifische Grenzen des Simulators (`engine.py`)
 
-### A. Reaktiver Confounding Bias & Extrapolation in Sequenzmodellen
-Im Datengenerator treten Studierende dann dem Support bei, wenn sie sich in einer **akuten Krise** befinden (z. B. verhauene Prüfung $\rightarrow +20\%$ Support-Chance). 
-
-**Einschränkung:** Rekurrierende Modelle (GRU, DeepHit) lernen über ihre temporale Historie, dass das Signal `support_active = 1` ein Indikator für ein tiefes Leistungs- und Motivationstief ist. Werden im kontrafaktischen Testset alle Support-Flags auf `1` gesetzt, extrapolieren Sequenzmodelle außerhalb ihrer Trainingsverteilung, da sie "Dauer-Support in Krisen" selten gesehen haben.
-
-*Future Work / Lösung:* Weiterentwicklung des implementierten **Double Machine Learning (DML)** Ansatzes (`dml_orthogonal_survival.py`) mit zweistufiger Residual-Orthogonalisierung (2SRI).
-
-### B. KPI-Operationalisierung im Dashboard
-Die in `kpi.md` definierten Metriken für Wirksamkeit und Zielgruppenerreichung wurden im Analyse-Backend berechnet und geloggt, aus Zeitgründen jedoch nicht vollständig in der Benutzeroberfläche des Dashboards visualisiert.
-
-### C. Feature Engineering Design-Entscheidungen
-- **`temporal='cum'`**: Die kummulative Zählweise verwendet einen inklusiven `cumsum` (die aktuelle Prüfung/Semester ist inkludiert). Dies ist eine bewusste Designentscheidung zur Abbildung des momentanen Wissensstands.
-- **One-Hot-Encoding (OHE)**: Es besteht eine bewusste Inkonsistenz zwischen den Formaten. Die Tensor-Formate verwenden 5 `stg_OHE`-Spalten, während die Panel-Formate 4 Spalten (Reference Encoding) verwenden. Dies sollte bei der Modellierung beachtet werden.
+1. **Synthetischer Methodensandkasten — keine empirische Wirkungsstudie:**  
+   Obwohl zentrale Randverteilungen in DGP V5.0 an veröffentlichte Hochschulstatistiken angelehnt sind (`kappa_motivation = 9.0` nach AMS/SELLMO, `erwerb_p_zero = 0.37` nach der 22. DSW-Sozialerhebung, fachbereichsspezifische Geschlechterquoten nach Destatis Fachserie 11; siehe [`config_audit_und_v5_roadmap.md`](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md)), sind sämtliche Übergangs-, Selbstselektions- und Wirkungsfunktionen **modellhaft gesetzt** und nicht an echten longitudinalen Prüfungsämterdaten geschätzt. Numerische Effektstärken (wie die Gesamtrisikoreduktion von +7,65 pp<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_arr_pp.total_A_vs_B --> auf `S01_baseline` bzw. die Spannweite von +4,13 pp<!-- @prov: outputs/S01_baseline_v5/metrics/full_sensitivity_grid_v5_results.json :: 10.arr_total_A_vs_B_pp --> bis +11,66 pp<!-- @prov: outputs/S01_baseline_v5/metrics/full_sensitivity_grid_v5_results.json :: 2.arr_total_A_vs_B_pp --> über die 16 Szenarien) dürfen nicht als reale Wirksamkeit bestehender Hochschulprogramme gelesen werden.
+2. **Fehlende Fachbereichskultur & fehlende soziale Netzwerkkopplung im Basismodus (strikte SUTVA):**  
+   Studiengänge unterscheiden sich über Modulkataloge, Schwierigkeitsprofile, Credit-Point-Taktung und Geschlechterverteilung, modellieren bislang aber weder fachspezifische Hürdenkulturen (*Stereotype Threat*, Kohortenklima) noch Interaktionen zwischen Studierenden. Jeder Verlauf wird unabhängig simuliert (*No Interference* / SUTVA); Lerngruppen-Spillover und soziale Ansteckungseffekte fehlen noch (siehe Abschnitt 3.A zum `Realism-Mode`).
+3. **Idealisierte Rauschkopplung über `(Person, Modul, Versuch)`:**  
+   Um individuelle Potential Outcomes wie die Verweildauer der 13800<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.n --> in beiden Welten Abbrechenden (`Always-Dropouts`, Verlängerung +0,2133 Sem.<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.mean_delta_A_minus_B -->) exakt berechnen zu können, koppelt der Simulator Prüfungsrauschen deterministisch an `(Person, Modul, Versuch)`. Dies blendet aus, dass eine spätere Prüfungswiederholung in der Realität unter anderer Kohortenzusammensetzung oder geänderter Klausurstellung stattfinden kann.
+4. **Parametrische Funktionsformen & diskrete Semestertaktung:**  
+   Noten-, Motivations- und Abbruchgleichungen folgen additiv-logistischen Schwellenregeln im Halb- bzw. Ganzsemestertakt (`max_simulations_semester = 16`). Innersemestrige Dynamiken (z. B. Abbruch der Vorlesungsteilnahme in Woche 4 vor der Prüfungsanmeldung) sowie seltene Sonderfälle (Beurlaubung, Hochschul- oder Fachwechsel, der in deutschen DZHW-Studien von echtem Studienabbruch getrennt wird) sind im aktuellen Zustandsraum nicht separat abgebildet.
 
 ---
 
-## 3. Dokumentations- & Artefakt-Transparenz
+## 2. Methodische Grenzen der Kausalinferenz, Ground-Truth-Rolle & Policy-Allokation
 
-Sämtliche Analyseberichte, Modellvergleiche und Audit-Protokolle im Ordner `Artifacts/` sowie in der System-Historie wurden in transparenter Paarprogrammierung und direkter Generierung durch KI-Agenten (Antigravity IDE, Claude Opus/Sonnet, Gemini Pro/Flash) erstellt.
+- **Rolle der globalen Parallelwelten-Ground-Truth vs. lokale Schätzer-Zielgrößen (`Estimands`):**  
+  Die 16-Semester-Knockout-Kontraste (`Welt A` vs. `Welt B/C/D/E`, z. B. `fachlich` Kohorten-RR = 0,9090<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_rr.fachlich -->, `ueberfachlich` = 0,9200<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_rr.ueberfachlich -->, `psychosozial` = 0,9424<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_rr.psychosozial -->) beantworten eine **makro-institutionelle Regimefrage** (*Was wäre, wenn ein Förderkanal über alle 16 Semester komplett fehlte?*). Einzeitige Beobachtungsschätzer (`Extended Cox`, `MSM/IPTW`, `Robinson-DML`, `1-Schritt G-Computation`) schätzen demgegenüber **lokale 1-Semester-Übergangseffekte** auf unterschiedlichen Subpopulationen (`exact_estimand_match = False`). Ein starrer numerischer Soll-Ist-Abgleich gegen das 16-Semester-Knockout-RR wäre daher irreführend: Die globale Ground Truth dient als **qualitative Mechanismus- und Kalibrationsgröße**, während die quantitative Unverzerrtheit der Schätzer an drei **estimand-identischen Prüfdesigns** (`exact_estimand_match = True`) gemessen wird: (1) dem **1-Schritt-Gegenfaktum `do(I(A_{2,k}>0)=1)` in Semester 2**, das auf dem zeitarmen Kanal `psychosozial` (`SUP10`: `5 h`) eine enge Übereinstimmung von `Oracle 1-Schritt G-Computation` zeigt (0,8401<!-- @prov: outputs/S01_baseline_v5/metrics/world_I_realized_volume_audit.json :: step2_do_all_exact_match.psychosozial.oracle_gcomp_sem2_do_all_rr --> vs. wahr 0,8170<!-- @prov: outputs/S01_baseline_v5/metrics/world_I_realized_volume_audit.json :: step2_do_all_exact_match.psychosozial.true_sem2_do_all_rr -->) und zugleich bei `30 h`-Tutorien (`fachlich`: 0,9960<!-- @prov: outputs/S01_baseline_v5/metrics/world_I_realized_volume_audit.json :: step2_do_all_exact_match.fachlich.oracle_gcomp_sem2_do_all_rr --> vs. unbeschränktes `do(A_2=1)` 0,8301<!-- @prov: outputs/S01_baseline_v5/metrics/world_I_realized_volume_audit.json :: step2_do_all_exact_match.fachlich.true_sem2_do_all_rr -->) die Positivitäts- und Zeitbudgetgrenze universeller `do(A=1)`-Extrapolation sichtbar macht, (2) der scharfen Nullwelt `S00_placebo_null` (wahres RR = 1,0000<!-- @prov: outputs/overnight_v5_extensions/stage3_falsification_and_policy_stress/stage3_falsification_stress_summary.json :: falsification_summary.S00_placebo_null.true_cohort_rr.mean -->) und (3) dem Encouragement-IV-Design (`Z -> A -> Y`, wahrer Complier-LATE = -13,61 pp<!-- @prov: outputs/iv_encouragement_v5/metrics/iv_encouragement_summary.json :: reference_run_N50k.ground_truth.true_late_pp -->, `2SLS` = -12,12 pp<!-- @prov: outputs/iv_encouragement_v5/metrics/iv_encouragement_summary.json :: reference_run_N50k.estimates.twosls_adjusted.effect_pp -->).
+- **Strukturelles Rest-Confounding auf `psychosozial` ohne Befragungsdaten oder Instrument:**  
+  Weil `soziale_integration` im DGP V5.0 als exogener Random Walk **keine Rückkopplung in Prüfungsnoten** besitzt, hinterlässt dieser Selektionspfad kaum Spuren in beobachtbaren Prüfungsakten (`standard`). Selbst in `S00_placebo_null` verbleibt für `Robinson-DML` (`standard`) auf `psychosozial` ein Rest-Scheinrisiko von 1,0859<!-- @prov: outputs/overnight_v5_extensions/stage3_falsification_and_policy_stress/stage3_falsification_stress_summary.json :: falsification_summary.S00_placebo_null.estimators.dml_robinson_bin_std.psychosozial.mean_est --> (gegenüber 1,0246<!-- @prov: outputs/overnight_v5_extensions/stage3_falsification_and_policy_stress/stage3_falsification_stress_summary.json :: falsification_summary.S00_placebo_null.estimators.dml_robinson_bin_ora.psychosozial.mean_est --> im `oracle`-Modus; vollständige 7-Stufen-Diagnose in [`uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md)).
+- **Angebotsraten (`Welt I`) vs. realisierte Teilnahmemengen (`Welt I_vol`):**  
+  In `Welt I` werden dieselben marginalen Angebotswahrscheinlichkeiten wie in `Welt A` zufällig vergeben, doch zeitintensive `30 h`-Tutorien (`fachlich`) scheitern bei zufällig ausgelosten Erwerbstätigen häufiger an der Zeitbudgetgrenze (realisiertes Gesamtverhältnis `Welt I / Welt A` = 0,6969<!-- @prov: outputs/S01_baseline_v5/metrics/world_I_realized_volume_audit.json :: total_participations.ratio_I_to_A -->). Deshalb ergänzt DGP V5.3 die nachkalibrierte Kontrollwelt **`Welt I_vol`**, die die realisierten Teilnahmen von `Welt A` trifft (Verhältnis `I_vol / A` = 1,0065<!-- @prov: outputs/S01_baseline_v5/metrics/world_I_realized_volume_audit.json :: world_I_vol_matched.ratio_I_vol_to_A -->, Abbruchquote 28,59 %<!-- @prov: outputs/S01_baseline_v5/metrics/world_I_realized_volume_audit.json :: world_I_vol_matched.dropout_rate_I_vol_pct -->) und dadurch den Mengeneffekt bei gleichem realisierten Volumen (`Welt I_vol` vs. `Welt B`: +6,88 pp<!-- @prov: outputs/S01_baseline_v5/metrics/world_I_realized_volume_audit.json :: world_I_vol_matched.arr_equal_realized_volume_I_vol_vs_B_pp -->) sauber vom Sortiervorteil bei gleichem Volumen (`Welt A` vs. `Welt I_vol`: +0,77 pp<!-- @prov: outputs/S01_baseline_v5/metrics/world_I_realized_volume_audit.json :: world_I_vol_matched.arr_pure_sorting_at_equal_volume_A_vs_I_vol_pp -->) trennt.
+- **Semester-16-Zeitüberschreitung vs. administrative Rechtszensierung:** Am Simulationshorizont (`max_simulations_semester = 16`) verbleibt ein kleiner Teil der Kohorte ohne Abschluss und ohne expliziten Abbruch im Status `zeitueberschreitung` (`Welt A`: $n = $ 39<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.status_breakdown.A.zeitueberschreitung.n --> bzw. 0,08 %<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.status_breakdown.A.zeitueberschreitung.pct -->; `Welt B`: 0,24 %<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.status_breakdown.B.zeitueberschreitung.pct -->). In den Kohorten-Endquoten zählt dieser Status als Nicht-Abschluss (`dropout = 1`). Behandelt man ihn im Personen-Semester-Panel streng als administrative Rechtszensierung (`right_censor_timeout = True`, `event = 0`), ändern sich die 1-Schritt-Schätzer nur minimal (`Robinson-DML standard` `fachlich`: 0,9638<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard_right_censored_sem16.dml_multivariate_robinson_rr_step_binary.fachlich --> statt 0,9640<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.dml_multivariate_robinson_rr_step_binary.fachlich -->; `ueberfachlich`: 0,8393<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard_right_censored_sem16.dml_multivariate_robinson_rr_step_binary.ueberfachlich --> statt 0,8424<!-- @prov: outputs/S01_baseline_v5/metrics/causal_ground_truth_benchmark.json :: estimators_standard.dml_multivariate_robinson_rr_step_binary.ueberfachlich -->).
+- **Diskrepanz zwischen 1-Semester-Trainings-Treatment (`treat_s3`), Mehrsemester-Evaluationsregime (`Welt A` vs. `Welt B_t2`) & Einsatzgrenzen von Uplift-Targeting:**  
+  Die Beobachtungs-Uplift-Modelle (`t_learner_cate`, `dr_aipw_cate`) werden auf konfundierter Ein-Semester-Teilnahme in Semester 3 (`treat_s3` in `Welt A`) trainiert, aber nach dem Nutzen des 14-semestrigen Angebotszugangs (`Sem. 3–16`) bewertet. Sie identifizieren daher keinen mehrsemestrigen Regimeeffekt, sondern fungieren als beobachtbare **Ranking-Heuristik** (der direkte Regime-Pilot `pilot_regime_cate` gewinnt auf denselben beobachtbaren Merkmalen $X_{\le 2}$ gegenüber `dr_aipw_cate` bei `10 %` Budget im Multi-Seed-Mittel weitere +3,2<!-- @prov: outputs/overnight_v5_extensions/stage2_multiseed_dl_and_policy/stage2_multiseed_summary.json :: policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.pilot_regime_minus_dr_aipw.mean --> pro `1.000`, falls ein `50/50`-Zufallspilot vorliegt; Einzel-Run-95%-KIs bilden zudem nur bedingte Test-Bootstrap-Unsicherheit bei fixierten Modellen ab). Gegenüber der vereinheitlichten akademischen 2-Variablen-Regel (`gpa_s1s2 + 0,5 * fails_s1s2`) fällt der Vorsprung von `dr_aipw_cate` moderat aus (`DR − 2-Var.` bei `10 %` im Multi-Seed-Mittel: +1,5<!-- @prov: outputs/overnight_v5_extensions/stage2_multiseed_dl_and_policy/stage2_multiseed_summary.json :: policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean --> pro `1.000`) und verschwindet ab `15–20 %` Kontingent, unter verdoppeltem Prüfungsrauschen sowie bei kleinen Stichproben (`N_train = 1.200`).
+- **Repräsentations- und Format-Konventionen (`feature_builder.py`):**  
+  In `temporal = 'cum'` und `temporal = 'prev'` sind sämtliche Leistungsmerkmale strikt prä-interventionell verzögert (`shift(1)` bis $t-1$), um Post-Treatment-Mediatorverzerrungen auszuschließen. Zwischen 3D-Tensoren (`5` One-Hot-Spalten `stg_*`) und tabellarischen Regressions-/Cox-Panels (`4` Referenz-kodierte Spalten zur Vermeidung kollinearer Designmatrizen) besteht eine bewusste Kodierungsdifferenz.
+
+---
+
+## 3. Forschungs-Backlog & Future Work (`Realism-Mode` & Praxis-Brücke)
+
+### A. Soziales Kohorten-Netzwerk & Peer-Gruppen-Dynamik (`Realism-Mode` nach Tinto)
+- **Idee:** Aufbau eines expliziten, zeitveränderlichen Kontakt- und Lerngruppen-Graphen $G_t = (V, E_t)$ innerhalb jeder Studienkohorte statt unabhängiger Random Walks für `soziale_integration`.
+- **Mechanistische & kausale Auswirkung:**  
+  1. *Geänderter Wirkungspfad für `psychosozial`:* Beratungs- und Peer-Support-Angebote (`SUP10–SUP12`) stabilisieren nicht mehr nur isoliert den eigenen Knotenwert, sondern fördern die Einbindung in Lerngruppen, puffern darüber indirekt Prüfungsvorbereitung und Workload ab und hinterlassen erstmals ein indirektes Signal in späteren Leistungsdaten.  
+  2. *Interferenz & Aufhebung von SUTVA:* Wenn geförderte Studierende im Netzwerk verbleiben, sinkt auch das Isolationsrisiko ihrer ungeförderten Lernpartner (*Peer-Spillover*), während der Abbruch zentraler Peers Kettenreaktionen auslösen kann. Dies eröffnet ein Testfeld für netzwerkkausale Schätzer (*Exposure Mappings*, Graph-DML).
+
+### B. Nicht-lineare Desillusions- & Entfremdungsverläufe (Erwartungs-Wert-Theorie)
+- Erweiterung der linearen Motivationsfortschreibung um kumulative Erwartungs-Enttäuschungs-Schwellen und Fachwechsel-Neigungen nach Eccles & Wigfield sowie den DZHW-Abbruchstudien (Heublein et al.), einschließlich getrennter Competing-Risks-Zustände für *Fachwechsel* vs. *endgültigen Hochschulabbruch*.
+
+### C. Minimale Befragungs-Proxys zur Schließung der `standard`–`oracle`-Lücke
+- Untersuchung im Simulator, wie stark bereits verrauschte, freiwillige 2- bis 3-Item-Kurzcheck-ins zu Semesterbeginn (mit realistischem Non-Response-Bias gerade bei niedrig motivierten Studierenden!) das unbeobachtete Confounding auf `ueberfachlich` und `psychosozial` reduzieren können.
+
+### D. Reale Encouragement-Designs & interaktives Beratungs-Cockpit
+- Übertragung der Instrumentvariablen-Pipeline ([`iv_encouragement.py`](src/deepsupport/causal/iv_encouragement.py)) auf datenschutzkonforme, randomisierte Einladungs-Interventionen (E-Mail-/Portal-Nudges zu freiwilligen Brücken- oder Coaching-Angeboten) sowie Anbindung der kalibrierten Risiko-, Uplift- und 2-Variablen-Scores an ein transparentes Entscheidungs-Cockpit für Studienberatungen.
+
+---
+
+## 4. Dokumentations- & KI-Transparenz
+
+Konzeption, Forschungsfragen, Simulator-Architektur und methodische Leitentscheidungen stammen von **Wilfried Keller**. Code-Implementierung, Test-Härtung, Großlauf-Orchestrierung und Berichts-Rendering entstanden in dokumentierter Paarprogrammierung mit KI-Agenten (Antigravity IDE, Claude, Gemini); alle Konversations- und Revisionsprotokolle liegen offen unter [`docs/07_conversation_logs/`](docs/07_conversation_logs/) und im [`audit_berichtsheft_zahlen_und_prosa.md`](docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md).
+
+---
+
+## Verwandte Dokumente
+
+| Dokument | Themenbereich | Bezug zu Limitationen & Future Work |
+| :--- | :--- | :--- |
+| [Projektübersicht (`README.md`)](README.md) | Einstieg & Fallstudie | Drei Leitfragen, Allokations-Fallstudie nach Sem. 2 und Reproduktionsmatrix |
+| [Master-Synopse DGP V5.0](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Benchmark | Alle 10 Parallelwelten, Multi-Seed-ADEMP, Stresstests und 16 Szenarien |
+| [Übersicht Selektionsbias-Kontrolle](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | Kausale Diagnose | 7-stufiger Vergleich aller erprobten Kontroll-Features auf `S00` und `S01` |
+| [3-Kanal-Kausalarchitektur DGP V5.0](docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Simulator-Theorie | Strukturelle Gleichungen und Rückkopplungspfade im aktuellen Basismodus |
+| [Config-Audit & V5-Roadmap](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md) | Parameter-Herkunft | Dokumentation der DGP-V5.0-Rekalibrierung und bereinigter V4.1-Altlasten |
+| [Revisions-Berichtsheft Zahlen & Prosa](docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Qualitätssicherung | Systematisches Protokoll aller behobenen Review- und Audit-Befunde |

@@ -34,20 +34,24 @@ jobs:
         run: |
           python -m pytest tests/ -v
 
-      - name: Run strict numerical provenance audit (AP 0)
+      - name: Run strict numerical provenance audit (including empirical integers, AP 0)
         run: |
           python src/deepsupport/evaluation/provenance_auditor.py --strict \
             README.md \
+            LIMITATIONEN_FUTURE_WORK.md \
             docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md \
             docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md \
             docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md \
+            docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md \
             docs/EXECUTIVE_SUMMARY_EN.md
 
       - name: Run strict scientific prose audit (AP 0)
         run: |
           python src/deepsupport/evaluation/prose_auditor.py --strict \
             README.md \
+            LIMITATIONEN_FUTURE_WORK.md \
             docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md \
             docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md \
             docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md \
+            docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md \
             docs/EXECUTIVE_SUMMARY_EN.md

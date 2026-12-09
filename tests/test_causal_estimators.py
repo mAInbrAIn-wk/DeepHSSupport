@@ -192,6 +192,81 @@ class TestCausalEstimatorsProduction(unittest.TestCase):
                 f"Student {sid} hat unerlaubtes Padding innerhalb aktiver Semester 1..{dur}!",
             )
 
+    def test_rct_world_naive_and_adjusted_recover_true_protective_effect(self):
+        """
+        Statistischer Korrektheitstest (kein reiner Smoke-Test!):
+        In einer selektionsfreien RCT-Welt (`rct_support_uptake=True`) mit starkem
+        Förderimpuls muss SOWOHL der naive Vergleich als auch Robinson-DML / MSM
+        ohne systematischen Vorzeichenfehler den wahren Schutzeffekt (< 1.0) treffen.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            cfg_rct = deepcopy(CONFIG)
+            cfg_rct["n_studierende"] = 1800
+            cfg_rct["rct_support_uptake"] = True
+            cfg_rct["rct_rates"] = {"fachlich": 0.0, "ueberfachlich": 0.45, "psychosozial": 0.0}
+            cfg_rct["support_boost_ueberfachlich_mot"] = 0.25
+            cfg_rct["support_kosten_faktor"] = 0.0
+            for u_k in ("A", "B"):
+                _simulate_single_universe_worker(("S_rct_test", u_k, UNIVERSES[u_k], cfg_rct, 77701, True, str(tmp_p)))
+            u_a = tmp_p / "S_rct_test" / "universe_A"
+            u_b = tmp_p / "S_rct_test" / "universe_B"
+            aggregiere_daten(u_a)
+            aggregiere_daten(u_b)
+
+            universes = load_universe_outcomes(tmp_p / "S_rct_test")
+            gt = compute_simulator_ground_truth(tmp_p / "S_rct_test", universes)
+            true_rr_cohort = gt["knockout_rr"]["total_A_vs_B"]
+            self.assertLess(true_rr_cohort, 0.85)
+
+            panel, feat_cols, _, _ = fb.build_semester_panel_df(u_a, mode="standard", temporal="prev")
+            est = run_causal_estimators_on_panel(panel, feat_cols, mode="standard", seed=42)
+
+            naive_uebf = est["naive_unadjusted"]["ueberfachlich"]
+            dml_uebf = est["dml_multivariate_robinson_rr_step_binary"]["ueberfachlich"]
+            msm_uebf = est["msm_iptw_cloglog_hr"]["ueberfachlich"]
+
+            # Alle drei Schätzer müssen den starken Schutzeffekt konsistent (< 0.85) erkennen
+            # und naiv vs. DML müssen in der unkonfundierten RCT-Welt eng übereinstimmen:
+            self.assertLess(naive_uebf, 0.85)
+            self.assertLess(dml_uebf, 0.85)
+            self.assertLess(msm_uebf, 0.85)
+            self.assertLess(abs(naive_uebf - dml_uebf), 0.12)
+
+    def test_sharp_null_placebo_world_removes_indication_bias(self):
+        """
+        Statistischer Korrektheitstest unter scharfer Nullwirkung (`S00_placebo_null`):
+        Bei `support_effect_multiplier=0` und `support_kosten_faktor=0` ist die wahre
+        Wirkung exakt `RR_true == 1.0000`, während Krisen-Selbstselektion den naiven
+        Vergleich massiv über `1.35` treibt. Adjustierte Schätzer müssen zur Eins zurückkehren.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            cfg_null = deepcopy(CONFIG)
+            cfg_null["n_studierende"] = 2000
+            cfg_null["support_effect_multiplier"] = 0.0
+            cfg_null["support_kosten_faktor"] = 0.0
+            cfg_null["overload_penalty_factor"] = 0.0
+            cfg_null["overload_penalty_cap"] = 0.0
+            for u_k in ("A", "B"):
+                _simulate_single_universe_worker(("S00_null_test", u_k, UNIVERSES[u_k], cfg_null, 88801, True, str(tmp_p)))
+            u_a = tmp_p / "S00_null_test" / "universe_A"
+            u_b = tmp_p / "S00_null_test" / "universe_B"
+            aggregiere_daten(u_a)
+            aggregiere_daten(u_b)
+
+            universes = load_universe_outcomes(tmp_p / "S00_null_test")
+            gt = compute_simulator_ground_truth(tmp_p / "S00_null_test", universes)
+            self.assertAlmostEqual(gt["knockout_rr"]["total_A_vs_B"], 1.0, places=6)
+
+            panel_ora, feat_ora, _, _ = fb.build_semester_panel_df(u_a, mode="oracle", temporal="prev")
+            est_ora = run_causal_estimators_on_panel(panel_ora, feat_ora, mode="oracle", seed=42)
+
+            # Naiver Schätzer zeigt massiven Scheinschaden (> 1.40), während Cox & DML nahe 1.00 liegen!
+            self.assertGreater(est_ora["naive_unadjusted"]["fachlich"], 1.40)
+            self.assertAlmostEqual(est_ora["extended_cox_tvc"]["fachlich"], 1.0, delta=0.14)
+            self.assertAlmostEqual(est_ora["dml_multivariate_robinson_rr_step_binary"]["fachlich"], 1.0, delta=0.14)
+
 
 if __name__ == "__main__":
     unittest.main()

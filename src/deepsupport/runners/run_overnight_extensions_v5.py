@@ -211,7 +211,8 @@ def _evaluate_branched_t2_custom(
     begrenzter Trainingsstichprobe `max_train_students` für den Finite-Sample-Stresstest).
     """
     u_a_dir = scenario_dir / "universe_A"
-    df_branch = pd.read_csv(scenario_dir / "branched_landmark_t2.csv")
+    from deepsupport.simulation.sensitivity_grid import get_or_create_validated_branched_landmark
+    df_branch = get_or_create_validated_branched_landmark(scenario_dir, t0=2)
     df_branch_alive = df_branch[df_branch["alive_after_t0"] == 1].copy()
 
     _, feat_t2_std, _, _ = fb.build_landmark_dataset(u_a_dir, t0=2, mode="standard", target="dropout", strict_after_t0=True)
@@ -253,17 +254,18 @@ def _evaluate_branched_t2_custom(
 
     t_learner_te, dr_aipw_te = _fit_crossfit_dr_aipw_and_tlearner(X_tr_std, a_tr_obs, y_tr_obs, X_te_std, seed=seed)
 
+    rng_pil = np.random.default_rng(seed + 909)
+    z_pil = rng_pil.integers(0, 2, size=len(df_tr))
+    y_pil = np.where(z_pil == 1, df_tr["y_drop_A_branch"].values, df_tr["y_drop_B_branch"].values).astype(int)
+    _, pilot_regime_te = _fit_crossfit_dr_aipw_and_tlearner(X_tr_std, z_pil, y_pil, X_te_std, seed=seed + 17)
+
     reg_ora_cate = HistGradientBoostingRegressor(max_iter=140, max_depth=4, random_state=seed).fit(
         X_tr_ora, (df_tr["y_drop_B_branch"].values - df_tr["y_drop_A_branch"].values).astype(float)
     )
     score_ora_cate = reg_ora_cate.predict(X_te_ora)
 
-    gpa_col = "cum_gpa_bisher" if "cum_gpa_bisher" in df_te.columns else "hzb_note"
-    fails_col = "cum_fails_bisher" if "cum_fails_bisher" in df_te.columns else "erwerbstaetigkeit_std"
-    score_admin_2var = (
-        df_te[gpa_col].fillna(2.7).values * 1.0
-        + df_te[fails_col].fillna(0.0).values * 0.6
-    )
+    from deepsupport.evaluation.causal_ground_truth_benchmark import compute_admin_rule_2var_t2
+    score_admin_2var = compute_admin_rule_2var_t2(df_te)
 
     eval_res = _evaluate_policy_strategies_on_test(
         y_full_te=df_te["y_drop_A_branch"].values.astype(float),
@@ -273,7 +275,8 @@ def _evaluate_branched_t2_custom(
             "ml_risk_score": score_risk,
             "t_learner_cate": t_learner_te,
             "dr_aipw_cate": dr_aipw_te,
-            "oracle_true_cate": score_ora_cate,
+            "pilot_regime_cate": pilot_regime_te,
+            "oracle_features_paired_learner": score_ora_cate,
         },
         budgets=budgets,
         n_boot=0,  # Wir aggregieren exakte empirische Verteilungen über echte unabhängige Seeds!
@@ -287,12 +290,15 @@ def _evaluate_branched_t2_custom(
         rsk_p1k = b_dict["ml_risk_score"]["prevented_per_1000_eligible"]
         tl_p1k = b_dict["t_learner_cate"]["prevented_per_1000_eligible"]
         dr_p1k = b_dict["dr_aipw_cate"]["prevented_per_1000_eligible"]
+        pil_p1k = b_dict["pilot_regime_cate"]["prevented_per_1000_eligible"]
         b_dict["_paired_deltas_per_1000"] = {
             "t_learner_minus_admin_2var": round(tl_p1k - adm_p1k, 2),
             "t_learner_minus_ml_risk": round(tl_p1k - rsk_p1k, 2),
             "dr_aipw_minus_admin_2var": round(dr_p1k - adm_p1k, 2),
             "dr_aipw_minus_ml_risk": round(dr_p1k - rsk_p1k, 2),
             "admin_2var_minus_ml_risk": round(adm_p1k - rsk_p1k, 2),
+            "pilot_regime_minus_dr_aipw": round(pil_p1k - dr_p1k, 2),
+            "pilot_regime_minus_admin_2var": round(pil_p1k - adm_p1k, 2),
         }
     return eval_res
 
@@ -631,7 +637,20 @@ def _aggregate_stage2(records: List[Dict[str, Any]]) -> Dict[str, Any]:
     sample_budgets = list(records[0]["policy_t2_multi_budget"]["policies_by_budget"].keys())
     for b_key in sample_budgets:
         policy_agg[b_key] = {"strategies_prevented_per_1000": {}, "paired_deltas_per_1000": {}}
-        for strat in ("random_lottery", "admin_rule_2var", "ml_risk_score", "t_learner_cate", "dr_aipw_cate", "oracle_true_cate"):
+        for strat in (
+            "random_lottery",
+            "admin_rule_2var",
+            "ml_risk_score",
+            "t_learner_cate",
+            "dr_aipw_cate",
+            "pilot_regime_cate",
+            "oracle_features_paired_learner",
+            "oracle_feature_cate",
+            "oracle_true_cate",
+            "omniscient_outcome_bound",
+        ):
+            if strat not in records[0]["policy_t2_multi_budget"]["policies_by_budget"][b_key]:
+                continue
             vals = [r["policy_t2_multi_budget"]["policies_by_budget"][b_key][strat]["prevented_per_1000_eligible"] for r in records]
             policy_agg[b_key]["strategies_prevented_per_1000"][strat] = _summarize_vec(vals)
         for d_key in (
@@ -640,7 +659,11 @@ def _aggregate_stage2(records: List[Dict[str, Any]]) -> Dict[str, Any]:
             "dr_aipw_minus_admin_2var",
             "dr_aipw_minus_ml_risk",
             "admin_2var_minus_ml_risk",
+            "pilot_regime_minus_dr_aipw",
+            "pilot_regime_minus_admin_2var",
         ):
+            if d_key not in records[0]["policy_t2_multi_budget"]["policies_by_budget"][b_key]["_paired_deltas_per_1000"]:
+                continue
             d_vals = [r["policy_t2_multi_budget"]["policies_by_budget"][b_key]["_paired_deltas_per_1000"][d_key] for r in records]
             policy_agg[b_key]["paired_deltas_per_1000"][d_key] = _summarize_vec(d_vals)
 
@@ -743,7 +766,8 @@ def _aggregate_stage3(records: List[Dict[str, Any]]) -> Dict[str, Any]:
     for p_id in ("P1_baseline", "P2_high_exam_noise", "P3_small_train_N1200", "P4_weak_homogeneous_rct"):
         stress_agg[p_id] = {}
         for b_key in ("budget_10pct", "budget_20pct"):
-            stress_agg[p_id][b_key] = {
+            b_sample = records[0]["policy_stress"][p_id]["policies_by_budget"][b_key]
+            entry_b: Dict[str, Any] = {
                 "admin_rule_2var_per_1000": _summarize_vec(
                     [r["policy_stress"][p_id]["policies_by_budget"][b_key]["admin_rule_2var"]["prevented_per_1000_eligible"] for r in records]
                 ),
@@ -762,7 +786,23 @@ def _aggregate_stage3(records: List[Dict[str, Any]]) -> Dict[str, Any]:
                 "delta_dr_aipw_minus_admin_2var_per_1000": _summarize_vec(
                     [r["policy_stress"][p_id]["policies_by_budget"][b_key]["_paired_deltas_per_1000"]["dr_aipw_minus_admin_2var"] for r in records]
                 ),
+                "delta_dr_aipw_minus_ml_risk_per_1000": _summarize_vec(
+                    [r["policy_stress"][p_id]["policies_by_budget"][b_key]["_paired_deltas_per_1000"]["dr_aipw_minus_ml_risk"] for r in records]
+                ),
             }
+            if "pilot_regime_cate" in b_sample:
+                entry_b["pilot_regime_cate_per_1000"] = _summarize_vec(
+                    [r["policy_stress"][p_id]["policies_by_budget"][b_key]["pilot_regime_cate"]["prevented_per_1000_eligible"] for r in records]
+                )
+            if "oracle_feature_cate" in b_sample:
+                entry_b["oracle_feature_cate_per_1000"] = _summarize_vec(
+                    [r["policy_stress"][p_id]["policies_by_budget"][b_key]["oracle_feature_cate"]["prevented_per_1000_eligible"] for r in records]
+                )
+            if "omniscient_outcome_bound" in b_sample:
+                entry_b["omniscient_outcome_bound_per_1000"] = _summarize_vec(
+                    [r["policy_stress"][p_id]["policies_by_budget"][b_key]["omniscient_outcome_bound"]["prevented_per_1000_eligible"] for r in records]
+                )
+            stress_agg[p_id][b_key] = entry_b
 
     return {
         "n_completed_seeds": len(records),

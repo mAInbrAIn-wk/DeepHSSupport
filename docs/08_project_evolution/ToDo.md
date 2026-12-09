@@ -8,6 +8,9 @@ tags: [todo, roadmap, tasks, v5-roadmap, deep-transformer, pytorch, unit-tests, 
 # Aktuelle Baustellen & Forschungs-Backlog (DeepSupport V5.2)
 
 ## Abgeschlossene Kern- & Erweiterungspakete (Stand Dezember 2026)
+- [x] **DGP V5.3 Peer-Review-Härtung #2, Ganzzahl-Provenienz & Selektionsbias-Synthese:**
+  - Kanonische 2-Variablen-Regel (`compute_admin_rule_2var_t2`: `gpa_s1s2 + 0,5 * fails_s1s2`) über alle 20 Multi-Seed-Läufe vereinheitlicht, `oracle_feature_cate` von `omniscient_outcome_bound` getrennt und `provenance_auditor.py` auf empirische Ganzzahlen/Fallzahlen erweitert.
+  - Volumenkalibrierte Zufallswelt `Welt I_vol`, exakter Sem.-2-`do(A=1)`-Abgleich, Sem.-16-Rechtszensierungs-Check, RCT-/Null-Korrektheitstests sowie deterministisches `@prov`-Rendering von [`LIMITATIONEN_FUTURE_WORK.md`](../../LIMITATIONEN_FUTURE_WORK.md) und [`uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](../04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md).
 - [x] **DGP V5.2 Komplett-Konsolidierung (`AP 0 – AP 8`):**
   - Maschinenprüfbare Zahlen-Provenienz (`provenance_auditor.py --strict`), Wissenschaftsprosa-Prüfung (`prose_auditor.py --strict`) & semantische Vergleichsverträge (`tests/test_comparison_contracts.py`).
   - `16 Szenarien × 10 Welten` (`Welt A–H` + `Welt I` + `Welt B_t2`), `R = 50` & `R = 20` Multi-Seed-ADEMP, `43/43` lokaler Master-Benchmark sowie `45/45` LXC-Kontrastszenarien-Suite (`S07, S08, S11, S02, S03`).

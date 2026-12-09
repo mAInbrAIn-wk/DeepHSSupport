@@ -58,8 +58,17 @@ PROV_TAG_RE = re.compile(
     r"\s*<!--\s*@(?P<kind>prov|prov-calc):\s*(?P<body>.*?)\s*-->"
 )
 
-# Kommentar zum expliziten Markieren reiner Methoden-/Designkonstanten
-PROV_CONST_LINE_RE = re.compile(r"<!--\s*@prov-const(?::.*?)?\s*-->")
+# Expliziter Zeilen-Kommentar NUR für historische Fehlerzitate im Revisions-Berichtsheft
+PROV_CONST_LINE_RE = re.compile(r"<!--\s*@prov-const-line(?::.*?)?\s*-->")
+
+# Token-genauer Konstanten-Ausweis: maskiert ausschließlich das unmittelbar davorstehende Zahl-/Code-Token,
+# niemals weitere Zahlen in derselben Zeile oder in Nachbarzellen einer Tabelle!
+PROV_CONST_TOKEN_RE = re.compile(
+    r"(?:\*\*)?"
+    r"(?:`[^`]+`|[+\-−]?\d[\d.,]*(?:\s*(?:%|pp|×|x|Sem\.|Semester))?)"
+    r"(?:\*\*)?"
+    r"\s*<!--\s*@prov-const(?::.*?)?\s*-->"
+)
 
 # Empirisch aussehende Dezimalzahlen (mind. eine Nachkommastelle, keine Versions-/Abschnittsnummer)
 BARE_EMPIRICAL_DECIMAL_RE = re.compile(
@@ -69,14 +78,27 @@ BARE_EMPIRICAL_DECIMAL_RE = re.compile(
     r"(?![A-Za-z0-9_.\-])"
 )
 
-# Typische Design-/Methodenkonstanten, die keine Ergebnis-Metriken sind
+# Empirisch aussehende Fallzahlen / Zähler (3- bis 7-stellige Integer sowie explizite N=... / n=... Zuweisungen)
+BARE_EMPIRICAL_INTEGER_RE = re.compile(
+    r"(?<![A-Za-z0-9_./\\vV#§\-\^])"
+    r"(?P<num>\d{1,3}(?:[.,]\d{3})+|\d{3,7})"
+    r"(?![A-Za-z0-9_.\-%])"
+)
+
+EMPIRICAL_SAMPLE_ASSIGN_RE = re.compile(
+    r"(?:N(?:_\{?\\text\{[A-Za-z]+\}\}?|_[A-Za-z0-9]+)?|\bn)\s*=\s*\$?\s*(?P<num>\d{2,7})\b"
+)
+
+# Typische Design-/Methodenkonstanten, Jahreszahlen und Prozentskalen, die keine Ergebnis-Metriken sind
 DESIGN_CONTEXT_PATTERNS = [
     re.compile(r"\b(?:DGP\s*)?V\d+[.,]\d+\b", re.IGNORECASE),
     re.compile(r"\b(?:Python|Keras|PyTorch|TensorFlow)\s+\d+[.,]\d+\b", re.IGNORECASE),
-    re.compile(r"\b(?:95[.,]0?|99[.,]0?|5[.,]0?)\s*%"),
+    re.compile(r"\b(?:100|95[.,]0?|99[.,]0?|5[.,]0?)\s*%(?:-|\s|[).,;:!?]|$)"),
+    re.compile(r"\b100%-"),
     re.compile(r"\b(?:0[.,]05|0[.,]01|0[.,]5|0[.,]50|1[.,]0|1[.,]00|0[.,]0|0[.,]00)\b"),
-    re.compile(r"\b(?:Seed|seed)\s*=?\s*\d+\b"),
+    re.compile(r"\b(?:Pop-Seed|Split-Seed|Seed|seed)\s*=?\s*\d+\b"),
     re.compile(r"\b\d{4}-\d{2}-\d{2}\b"),
+    re.compile(r"\b(?:199\d|20[0-3]\d)\b"),
     re.compile(r"\b(?:AP|Phase|Kapitel|Abschnitt|Schritt|Stufe|Tabelle|Abb\.)\s*\d+[.,]\d+\b", re.IGNORECASE),
 ]
 
@@ -132,9 +154,11 @@ def parse_localized_number(raw: str) -> Tuple[Optional[float], int]:
 
 
 def _strip_non_prose_segments(line: str) -> str:
-    """Entfernt Inline-Code, Markdown-URLs und bereits geprüfte @prov-Segmente aus einer Zeile."""
+    """Entfernt Inline-Code, Markdown-URLs, geprüfte @prov-Segmente und einzel-markierte @prov-const-Tokens."""
     # Entferne geprüfte Zahl+@prov-Paare vollständig
     cleaned = PROV_TAG_RE.sub(" ", line)
+    # Entferne explizit als Einzelkonstante markierte Zahl/Token+@prov-const-Paare (nur dieses eine Token!)
+    cleaned = PROV_CONST_TOKEN_RE.sub(" ", cleaned)
     # Entferne sonstige HTML-Kommentare
     cleaned = re.sub(r"<!--.*?-->", " ", cleaned)
     # Entferne Inline-Code `...`
@@ -293,8 +317,11 @@ def audit_markdown_file(
         for dm in DESIGN_CONTEXT_PATTERNS:
             residual = dm.sub(" ", residual)
 
+        flagged_spans: List[Tuple[int, int]] = []
+
         for bm in BARE_EMPIRICAL_DECIMAL_RE.finditer(residual):
             token = bm.group(0).strip()
+            flagged_spans.append(bm.span())
             findings.append(ProvenanceFinding(
                 file_path=rel_md,
                 line_no=idx,
@@ -303,6 +330,38 @@ def audit_markdown_file(
                 source_spec="(kein @prov-Ausweis)",
                 expected_json_value=None,
                 message=f"Empirisch wirkende Kennzahl {token!r} ohne `<!-- @prov: ... -->` oder `@prov-const`.",
+            ))
+
+        for im in EMPIRICAL_SAMPLE_ASSIGN_RE.finditer(residual):
+            s_i, e_i = im.span("num")
+            if any(not (e_i <= fs or s_i >= fe) for fs, fe in flagged_spans):
+                continue
+            token = im.group("num").strip()
+            flagged_spans.append((s_i, e_i))
+            findings.append(ProvenanceFinding(
+                file_path=rel_md,
+                line_no=idx,
+                finding_type="MISSING_PROVENANCE",
+                text_value_raw=token,
+                source_spec="(kein @prov-Ausweis)",
+                expected_json_value=None,
+                message=f"Unbelegte Stichproben-/Fallzahl {token!r} ohne `<!-- @prov: ... -->` oder `@prov-const`.",
+            ))
+
+        for im in BARE_EMPIRICAL_INTEGER_RE.finditer(residual):
+            s_i, e_i = im.span("num")
+            if any(not (e_i <= fs or s_i >= fe) for fs, fe in flagged_spans):
+                continue
+            token = im.group("num").strip()
+            flagged_spans.append((s_i, e_i))
+            findings.append(ProvenanceFinding(
+                file_path=rel_md,
+                line_no=idx,
+                finding_type="MISSING_PROVENANCE",
+                text_value_raw=token,
+                source_spec="(kein @prov-Ausweis)",
+                expected_json_value=None,
+                message=f"Unbelegte empirische Ganzzahl/Anzahl {token!r} ohne `<!-- @prov: ... -->` oder `@prov-const`.",
             ))
 
     return findings

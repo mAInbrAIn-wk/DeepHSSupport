@@ -482,10 +482,12 @@ def build_exam_sequence_tensor(
     oracle: bool = False,
     realistic: bool = False,
     inside_view: bool = False,
-    backend: str = 'duckdb'
+    backend: str = 'duckdb',
+    right_censor_timeout: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, List[str], Dict[str, Optional[int]]]:
     """
     Erstellt den 3D-Sequenztensor für Prüfungs-Modelle: (N, max_exams, n_features).
+    `right_censor_timeout=True` behandelt `zeitueberschreitung` als Rechtszensierung statt als Abbruch.
     """
     gradeblind, blind, oracle, realistic, inside_view = _resolve_modes(
         mode, gradeblind, blind, oracle, realistic, inside_view
@@ -679,7 +681,8 @@ def build_exam_sequence_tensor(
             X_seq[v_i, v_k, feature_names.index('hidden_zeit_puffer')] = df_abschluesse.loc[v_i, 'hidden_zeit_puffer'].fillna(60.0).values
 
     # 3. Targets zuweisen
-    df_abschluesse['is_dropout'] = df_abschluesse['status'].str.strip().str.lower().isin(['abgebrochen', 'exmatrikuliert', 'zeitueberschreitung']).astype(int)
+    drop_statuses = ['abgebrochen', 'exmatrikuliert'] if right_censor_timeout else ['abgebrochen', 'exmatrikuliert', 'zeitueberschreitung']
+    df_abschluesse['is_dropout'] = df_abschluesse['status'].str.strip().str.lower().isin(drop_statuses).astype(int)
     studi_events = df_abschluesse['is_dropout'].values
 
     if target_type == 'gpa':
@@ -707,7 +710,8 @@ def build_semester_panel_df(
     oracle: bool = False,
     realistic: bool = False,
     inside_view: bool = False,
-    backend: str = 'duckdb'
+    backend: str = 'duckdb',
+    right_censor_timeout: bool = False,
 ) -> Tuple[pd.DataFrame, List[str], str, Dict[str, Optional[str]]]:
     """
     Erstellt ein Person-Semester Längsschnitt-Panel im Counting Process Format
@@ -780,7 +784,8 @@ def build_semester_panel_df(
         pr_sem['hidden_erwartete_note_prev'] = pr_sem['hidden_erwartete_note'].fillna(3.0)
         pr_sem['hidden_overload_prev'] = pr_sem.groupby('studierenden_id')['hidden_overload'].shift(1).fillna(0.0)
 
-    df_abschluesse['is_dropout'] = df_abschluesse['status'].str.strip().str.lower().isin(['abgebrochen', 'exmatrikuliert', 'zeitueberschreitung']).astype(int)
+    drop_statuses = ['abgebrochen', 'exmatrikuliert'] if right_censor_timeout else ['abgebrochen', 'exmatrikuliert', 'zeitueberschreitung']
+    df_abschluesse['is_dropout'] = df_abschluesse['status'].str.strip().str.lower().isin(drop_statuses).astype(int)
     df_abschluesse['is_grad'] = (df_abschluesse['status'].str.strip().str.lower() == 'abgeschlossen').astype(int)
     df_abschluesse['hzb_typ_ord'] = df_abschluesse['hzb_typ'].map(HZB_ORDINAL_MAP).fillna(3.0)
     df_abschluesse['migrationshintergrund'] = df_abschluesse['migrationshintergrund'].fillna(False).astype(float)

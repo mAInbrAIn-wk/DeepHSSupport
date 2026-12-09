@@ -11,15 +11,21 @@ import copy
 import time
 import json
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path('src').absolute()))
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path("src").absolute()))
 from deepsupport.data_engine.config import CONFIG
-from deepsupport.simulation.export import as_dataframe, exportiere_csv
+from deepsupport.simulation.export import (
+    as_dataframe,
+    compute_cohort_sha256,
+    compute_effective_sim_config_sha256,
+    exportiere_csv,
+)
 from deepsupport.simulation.engine import generiere_stammdaten, generiere_studierende, simuliere_verlaeufe
 
 
@@ -325,7 +331,19 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
         df_dict.update(as_dataframe(studierende, stammdaten))
         uni_out = out_base / scenario_id / f"universe_{uni_key}"
         uni_out.mkdir(parents=True, exist_ok=True)
-        exportiere_csv(df_dict, uni_out, cfg=cfg_run, generator_script=__file__, extra_info={"scenario_id": scenario_id, "universe": uni_key, "universe_label": uni_cfg["label"]})
+        exportiere_csv(
+            df_dict,
+            uni_out,
+            cfg=cfg_run,
+            generator_script=__file__,
+            extra_info={
+                "scenario_id": scenario_id,
+                "universe": uni_key,
+                "universe_label": uni_cfg["label"],
+                "population_seed": int(population_seed),
+            },
+            population_seed=int(population_seed),
+        )
         
     duration = time.time() - t0
     
@@ -352,6 +370,52 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
     }
 
 
+def _branch_meta_path(out_dir: Path, t0: int) -> Path:
+    return Path(out_dir) / f"branched_landmark_t{t0}.meta.json"
+
+
+def _write_branch_cache_meta(
+    out_dir: Path,
+    *,
+    t0: int,
+    n_students: int,
+    dgp_version: str,
+    config_sha256: str,
+    cohort_sha256: Optional[str],
+    population_seed: Optional[int],
+    source: str,
+) -> Path:
+    meta_path = _branch_meta_path(out_dir, t0)
+    payload = {
+        "schema_version": "1.0",
+        "t0": int(t0),
+        "n_students": int(n_students),
+        "dgp_version": str(dgp_version),
+        "population_seed": int(population_seed) if population_seed is not None else None,
+        "config_sha256": str(config_sha256),
+        "cohort_sha256": cohort_sha256,
+        "source": str(source),
+    }
+    meta_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    return meta_path
+
+
+def _read_strict_universe_metadata(uni_dir: Path) -> Dict[str, Any]:
+    """Liest `generation_metadata.json` strikt ohne stillen Fallback auf Default-CONFIG."""
+    meta_p = Path(uni_dir) / "generation_metadata.json"
+    if not meta_p.exists():
+        raise FileNotFoundError(
+            f"Fehlende generation_metadata.json in {uni_dir}: Kein stiller Fallback auf Default-CONFIG erlaubt."
+        )
+    try:
+        meta_j = json.loads(meta_p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise ValueError(f"Unlesbare oder korrupte generation_metadata.json ({meta_p}): {exc}") from exc
+    if not isinstance(meta_j, dict) or not isinstance(meta_j.get("config"), dict):
+        raise ValueError(f"Ungültiges Format in generation_metadata.json ({meta_p}): Feld 'config' fehlt.")
+    return meta_j
+
+
 def simulate_branched_landmark_universes(
     t0: int = 2,
     cfg_override: Dict = None,
@@ -367,7 +431,7 @@ def simulate_branched_landmark_universes(
         * Welt A_{>t0}: Support bleibt in Semester t0+1..16 offen verfügbar.
         * Welt B_{>t0}: Jeglicher neuer Support ist ab Semester t0+1 blockiert.
     Gibt einen Studierenden-DataFrame mit `alive_after_t0`, `y_drop_A_branch`, `y_drop_B_branch`,
-    `dur_A_branch` und `dur_B_branch` zurück (und speichert optional `branched_landmark_t{t0}.csv`).
+    `dur_A_branch` und `dur_B_branch` zurück (und speichert optional `branched_landmark_t{t0}.csv` + `.meta.json`).
     """
     base_cfg = copy.deepcopy(CONFIG)
     if cfg_override:
@@ -375,6 +439,7 @@ def simulate_branched_landmark_universes(
 
     stammdaten_a = generiere_stammdaten()
     studis_init_a = generiere_studierende(stammdaten_a, np.random.default_rng(population_seed), cfg=base_cfg)
+    cohort_sha = compute_cohort_sha256(studis_init_a)
     studis_a = simuliere_verlaeufe(
         studis_init_a, stammdaten_a, np.random.default_rng(population_seed + 100),
         cfg=base_cfg, population_seed=population_seed,
@@ -411,18 +476,56 @@ def simulate_branched_landmark_universes(
         out_path = Path(out_dir) / f"branched_landmark_t{t0}.csv"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         df_branch.to_csv(out_path, index=False)
+        _write_branch_cache_meta(
+            Path(out_dir),
+            t0=t0,
+            n_students=len(df_branch),
+            dgp_version=str(base_cfg.get("dgp_version", CONFIG.get("dgp_version", "5.0"))),
+            config_sha256=compute_effective_sim_config_sha256(base_cfg),
+            cohort_sha256=cohort_sha,
+            population_seed=population_seed,
+            source="simulate_branched_landmark_universes",
+        )
+    df_branch.attrs["cohort_sha256"] = cohort_sha
     return df_branch
 
 
 def materialize_branched_landmark_from_exports(scenario_dir: Path, t0: int = 2) -> Optional[Path]:
     """
-    Erzeugt `branched_landmark_t{t0}.csv` direkt aus den bereits exportierten CSVs von
-    `universe_A` und `universe_B_t{t0}` (vermeidet doppelte Simulation von Welt A und Welt B_t2).
+    Erzeugt `branched_landmark_t{t0}.csv` + `.meta.json` direkt aus den bereits exportierten CSVs von
+    `universe_A` und `universe_B_t{t0}` nach Prüfung der Kohorten- und Konfigurationsidentität.
     """
-    ab_a_path = Path(scenario_dir) / "universe_A" / "abschluesse.csv"
-    ab_b_path = Path(scenario_dir) / f"universe_B_t{t0}" / "abschluesse.csv"
+    scen_p = Path(scenario_dir)
+    u_a_dir = scen_p / "universe_A"
+    u_b_dir = scen_p / f"universe_B_t{t0}"
+    ab_a_path = u_a_dir / "abschluesse.csv"
+    ab_b_path = u_b_dir / "abschluesse.csv"
     if not (ab_a_path.exists() and ab_b_path.exists()):
         return None
+
+    sha_a = compute_cohort_sha256(u_a_dir)
+    sha_b = compute_cohort_sha256(u_b_dir)
+    if sha_a is not None and sha_b is not None and sha_a != sha_b:
+        raise ValueError(
+            f"Kohorten-Mismatch zwischen {u_a_dir} ({sha_a[:12]}) und {u_b_dir} ({sha_b[:12]}): "
+            "Materialisierung abgebrochen!"
+        )
+
+    cfg_sha = compute_effective_sim_config_sha256(CONFIG)
+    dgp_ver = str(CONFIG.get("dgp_version", "5.0"))
+    pop_seed: Optional[int] = None
+    if (u_a_dir / "generation_metadata.json").exists():
+        meta_a = _read_strict_universe_metadata(u_a_dir)
+        cfg_sha = compute_effective_sim_config_sha256(meta_a["config"])
+        dgp_ver = str(meta_a["config"].get("dgp_version", dgp_ver))
+        pop_seed = meta_a.get("population_seed") or (meta_a.get("extra_info") or {}).get("population_seed")
+        if (u_b_dir / "generation_metadata.json").exists():
+            meta_b = _read_strict_universe_metadata(u_b_dir)
+            cfg_sha_b = compute_effective_sim_config_sha256(meta_b["config"])
+            if cfg_sha != cfg_sha_b:
+                raise ValueError(
+                    f"Konfigurations-Mismatch zwischen {u_a_dir} ({cfg_sha[:12]}) und {u_b_dir} ({cfg_sha_b[:12]})!"
+                )
 
     df_a = pd.read_csv(ab_a_path).drop_duplicates("studierenden_id").sort_values("studierenden_id")
     df_b = pd.read_csv(ab_b_path).drop_duplicates("studierenden_id").sort_values("studierenden_id")
@@ -432,6 +535,9 @@ def materialize_branched_landmark_from_exports(scenario_dir: Path, t0: int = 2) 
         on="studierenden_id",
         suffixes=("_A", "_B"),
     )
+    if len(m) != len(df_a):
+        raise ValueError(f"Unvollständiger Studierenden-Join zwischen universe_A ({len(df_a)}) und universe_B_t{t0} ({len(m)})!")
+
     drop_a = (m["status_A"].astype(str).str.strip().str.lower() != "abgeschlossen").astype(int)
     drop_b = (m["status_B"].astype(str).str.strip().str.lower() != "abgeschlossen").astype(int)
     dur_a = m["studiendauer_semester_A"].astype(int)
@@ -446,9 +552,107 @@ def materialize_branched_landmark_from_exports(scenario_dir: Path, t0: int = 2) 
         "dur_A_branch": dur_a,
         "dur_B_branch": dur_b,
     })
-    out_path = Path(scenario_dir) / f"branched_landmark_t{t0}.csv"
+    out_path = scen_p / f"branched_landmark_t{t0}.csv"
     out_df.to_csv(out_path, index=False)
+    _write_branch_cache_meta(
+        scen_p,
+        t0=t0,
+        n_students=len(out_df),
+        dgp_version=dgp_ver,
+        config_sha256=cfg_sha,
+        cohort_sha256=sha_a,
+        population_seed=int(pop_seed) if pop_seed is not None else None,
+        source="materialize_branched_landmark_from_exports",
+    )
     return out_path
+
+
+def get_or_create_validated_branched_landmark(
+    scenario_dir: Path,
+    *,
+    t0: int = 2,
+    population_seed: Optional[int] = None,
+) -> pd.DataFrame:
+    """
+    Lädt `branched_landmark_t{t0}.csv` ausschließlich dann aus dem Cache, wenn das zugehörige
+    `.meta.json`-Sidecar in `t0`, `dgp_version`, `config_sha256`, `cohort_sha256` (live gegen
+    `universe_A/studierende.csv`) und `population_seed` exakt mit `universe_A` übereinstimmt.
+    Bei fehlendem oder veraltetem Cache wird neu materialisiert bzw. neu simuliert; bei korrupter
+    `generation_metadata.json` wird ein expliziter Fehler ausgelöst (kein stiller Default-Fallback).
+    """
+    scen_p = Path(scenario_dir)
+    u_a_dir = scen_p / "universe_A"
+    meta_a = _read_strict_universe_metadata(u_a_dir)
+    cfg_a = meta_a["config"]
+    expected_cfg_sha = compute_effective_sim_config_sha256(cfg_a)
+    expected_dgp_ver = str(cfg_a.get("dgp_version", CONFIG.get("dgp_version", "5.0")))
+    live_cohort_sha = compute_cohort_sha256(u_a_dir)
+    meta_pop_seed = meta_a.get("population_seed") or (meta_a.get("extra_info") or {}).get("population_seed")
+
+    if meta_pop_seed is not None and population_seed is not None and int(meta_pop_seed) != int(population_seed):
+        raise ValueError(
+            f"Übergebener population_seed={population_seed} widerspricht universe_A generation_metadata.json "
+            f"(population_seed={meta_pop_seed})!"
+        )
+    eff_seed = int(meta_pop_seed) if meta_pop_seed is not None else (int(population_seed) if population_seed is not None else 99999)
+
+    branch_csv = scen_p / f"branched_landmark_t{t0}.csv"
+    branch_meta = _branch_meta_path(scen_p, t0)
+
+    if branch_csv.exists() and branch_meta.exists():
+        try:
+            c_meta = json.loads(branch_meta.read_text(encoding="utf-8"))
+        except Exception:
+            c_meta = None
+        if isinstance(c_meta, dict):
+            seed_ok = (
+                c_meta.get("population_seed") is None
+                or meta_pop_seed is None
+                or int(c_meta["population_seed"]) == int(eff_seed)
+            )
+            if (
+                int(c_meta.get("t0", -1)) == int(t0)
+                and str(c_meta.get("dgp_version", "")) == expected_dgp_ver
+                and c_meta.get("config_sha256") == expected_cfg_sha
+                and live_cohort_sha is not None
+                and c_meta.get("cohort_sha256") == live_cohort_sha
+                and seed_ok
+            ):
+                df_cached = pd.read_csv(branch_csv)
+                if len(df_cached) == int(c_meta.get("n_students", -1)):
+                    return df_cached
+
+    # Cache fehlt oder ist veraltet -> 1. Versuch: aus aktuellem universe_B_t{t0} materialisieren (nur wenn SHA passt!)
+    u_b_dir = scen_p / f"universe_B_t{t0}"
+    if (u_b_dir / "abschluesse.csv").exists():
+        sha_b = compute_cohort_sha256(u_b_dir)
+        cfg_b_ok = True
+        if (u_b_dir / "generation_metadata.json").exists():
+            meta_b = _read_strict_universe_metadata(u_b_dir)
+            cfg_b_ok = compute_effective_sim_config_sha256(meta_b["config"]) == expected_cfg_sha
+        if live_cohort_sha is not None and sha_b == live_cohort_sha and cfg_b_ok:
+            mat_path = materialize_branched_landmark_from_exports(scen_p, t0=t0)
+            if mat_path is not None and mat_path.exists():
+                return pd.read_csv(mat_path)
+
+    # 2. Versuch: Frische Verzweigungs-Simulation mit Kohorten-Identitätsbeweis gegen universe_A!
+    df_fresh = simulate_branched_landmark_universes(
+        t0=t0,
+        cfg_override=cfg_a,
+        population_seed=eff_seed,
+        out_dir=scen_p,
+        save_csv=True,
+    )
+    fresh_sha = df_fresh.attrs.get("cohort_sha256")
+    if live_cohort_sha is not None and fresh_sha is not None and fresh_sha != live_cohort_sha:
+        # Lösche nicht-passenden Cache sofort wieder, damit kein inkonsistenter Zustand auf der Platte bleibt
+        branch_csv.unlink(missing_ok=True)
+        branch_meta.unlink(missing_ok=True)
+        raise ValueError(
+            f"Kohorten-Fingerabdruck des neu simulierten Branch-Laufs ({fresh_sha[:12]}) stimmt nicht mit "
+            f"universe_A ({live_cohort_sha[:12]}) überein (population_seed={eff_seed} passt nicht zu universe_A)!"
+        )
+    return df_fresh
 
 
 def run_full_sensitivity_grid(

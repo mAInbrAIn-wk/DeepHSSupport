@@ -137,14 +137,21 @@ def run_demo(
         population_seed=pop_seed,
         split_seed=42,
         n_students=n_students,
-        data_dir=scen_dir,
+        data_dir=_rel_posix(scen_dir),
         project_root=REPO_ROOT,
     )
 
     bench_json = out_dir / "metrics" / "causal_ground_truth_benchmark.json"
+    bench_json.parent.mkdir(parents=True, exist_ok=True)
+    summary_json = out_dir / "quickstart_summary.json"
     payload = {
         "scenario": scen_id,
-        "demo_note": "Kleiner CPU-Demonstrationslauf (N=2.500, Seed=202605); der publizierte Hauptreferenzlauf liegt unter outputs/S01_baseline_v5/ (N=50.000, Seed=99999).",
+        "n_students": int(n_students),
+        "population_seed": int(pop_seed),
+        "demo_note": (
+            f"Kleiner CPU-Demonstrationslauf (N={int(n_students)}, Seed={int(pop_seed)}); "
+            "der publizierte Hauptreferenzlauf liegt unter outputs/S01_baseline_v5/ (N=50000, Seed=99999)."
+        ),
         "scenario_dir": _rel_posix(scen_dir),
         "manifest_path": _rel_posix(manifest_p),
         "elapsed_seconds": elapsed,
@@ -158,6 +165,8 @@ def run_demo(
         "policy_targeting_showcase": policy,
     }
     with open(bench_json, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+    with open(summary_json, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
 
     report_md = out_dir / "quickstart_demo_report.md"

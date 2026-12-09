@@ -275,7 +275,7 @@ def generiere_studierende(stammdaten: Dict[str, pd.DataFrame], rng: np.random.Ge
 
 def simuliere_pruefung(schwierigkeit: float, erwartete_note: float, motivation: float, soz_int: float, fachlicher_boost: float, versuch: int, overload_penalty: float, exam_noise: float, cfg: Dict = None) -> Tuple[float, bool, float]:
     if cfg is None: cfg = CONFIG
-    hzb_ref = cfg.get("hzb_referenz_note", CONFIG.get("hzb_referenz_note", 2.5))
+    hzb_ref = cfg.get("hzb_referenz_note", CONFIG["hzb_referenz_note"])
     # Berechne latente Leistung ohne Support
     leistung_base = (
         cfg["leistung_startwert"] +
@@ -530,6 +530,7 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
             # --- Reaktive Support-Nutzung simulieren (mit Pad-Draws für RNG-Synchronisation) ---
             teilgenommene_angebote = []
             support_zeit_kosten = 0
+            forced_typ_assigned = False
 
             for angebot in support_list_all:
                 ang_id = angebot["angebot_id"]
@@ -537,12 +538,22 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                 blocked = ang_id not in active_support_ids
                 if block_after_t0 is not None and fachsem > int(block_after_t0):
                     blocked = True
+                force_this_offer = False
+                ignore_time_cap_step = False
                 if isinstance(step_int_cfg, dict) and fachsem == int(step_int_cfg.get("fachsem", -1)):
                     allowed_typ = step_int_cfg.get("allow_only_typ", None)
                     if allowed_typ == "none":
                         blocked = True
                     elif allowed_typ is not None and typ != allowed_typ:
                         blocked = True
+                    elif allowed_typ is not None and bool(step_int_cfg.get("force_do_all", False)) and not blocked and not forced_typ_assigned:
+                        if typ == "fachlich":
+                            rel_m_f = ang_to_mod_sets.get(ang_id)
+                            if rel_m_f and any(m in rel_m_f for m in geplante_module):
+                                force_this_offer = True
+                        else:
+                            force_this_offer = True
+                        ignore_time_cap_step = bool(step_int_cfg.get("ignore_time_cap", False))
                 p = 0.0
 
                 if rct_mode:
@@ -602,15 +613,17 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                         sum_p_by_typ[typ] += p
                         cnt_elig_by_typ[typ] += 1
 
-                # IMMER ziehen (Pad-Draw), auch bei blockierten Angeboten
-                nutzt_support = rng_support.random() < p
+                # IMMER ziehen (Pad-Draw), auch bei blockierten oder deterministisch gesetzten Angeboten
+                nutzt_support = (rng_support.random() < p) or force_this_offer
 
                 if nutzt_support and not blocked:
                     kost = angebot.get("kosten_h", 30) * kosten_faktor
-                    if verfuegbare_zeit - support_zeit_kosten - kost >= 0 or rng_support.random() < p_zeit_ausnahme:
+                    if ignore_time_cap_step or verfuegbare_zeit - support_zeit_kosten - kost >= 0 or rng_support.random() < p_zeit_ausnahme:
                         teilgenommene_angebote.append(ang_id)
                         support_zeit_kosten += kost
                         studi.support_teilnahmen.append({"semester_id": akt_sem_id, "angebot_id": ang_id})
+                        if force_this_offer:
+                            forced_typ_assigned = True
                 elif nutzt_support and blocked:
                     kost_blocked = angebot.get("kosten_h", 30) * kosten_faktor
                     if verfuegbare_zeit - support_zeit_kosten - kost_blocked < 0:
