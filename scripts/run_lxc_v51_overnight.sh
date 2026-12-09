@@ -28,6 +28,9 @@ export PYTHONPATH="$REPO_ROOT/src"
 export PYTHONUNBUFFERED="1"
 export TF_CPP_MIN_LOG_LEVEL="2"
 export TF_ENABLE_ONEDNN_OPTS="0"
+# Verhindert auf GPU-losen LXC-Containern das Laden von libtriton.so (LLVM-Symbolkonflikt mit libtensorflow_framework.so)
+export CUDA_VISIBLE_DEVICES=""
+export DEEPSUPPORT_DISABLE_TRITON="1"
 
 N_CORES="$(nproc 2>/dev/null || echo 8)"
 PINNED_THREADS=$(( N_CORES > 1 ? N_CORES - 1 : 1 ))
@@ -50,12 +53,35 @@ echo "  Startzeit          : $(date '+%Y-%m-%d %H:%M:%S')"
 echo "=============================================================================="
 
 # ------------------------------------------------------------------------------
-# PHASE 0: Schneller Vorab-Vertragstest (pytest)
+# PHASE 0: Schneller Vorab-Vertragstest (pytest, Prozess-getrennt nach PyTorch vs. TF)
 # ------------------------------------------------------------------------------
 write_status "0_pytest_contracts" "RUNNING"
 echo ""
-echo ">>> [PHASE 0/4] Prüfe Unit- & Leckage-Verträge (pytest) ..."
-"$PY_BIN" -m pytest tests -q
+echo ">>> [PHASE 0/4] Prüfe Unit- & Leckage-Verträge (pytest, Prozess-isoliert ohne TF/Triton-Kollision) ..."
+"$PY_BIN" -c "
+import importlib.abc, sys, pytest
+sys.modules['triton'] = None
+BLOCKED = {'tensorflow', 'keras'}
+class BlockTFFinder(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path, target=None):
+        if fullname.split('.')[0] in BLOCKED:
+            raise ModuleNotFoundError(fullname)
+        return None
+sys.meta_path.insert(0, BlockTFFinder())
+sys.exit(pytest.main(['tests', '-q']))
+"
+"$PY_BIN" -c "
+import importlib.abc, sys, pytest
+sys.modules['triton'] = None
+BLOCKED = {'torch'}
+class BlockTorchFinder(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path, target=None):
+        if fullname.split('.')[0] in BLOCKED:
+            raise ModuleNotFoundError(fullname)
+        return None
+sys.meta_path.insert(0, BlockTorchFinder())
+sys.exit(pytest.main(['tests/test_data_splits_and_scaling.py', 'tests/test_survival_losses.py', '-q']))
+"
 
 # ------------------------------------------------------------------------------
 # PHASE 1: DGP V5.1 Referenz-Kohorte S01_baseline (N = 50.000, 10 Welten)
@@ -100,7 +126,8 @@ export OMP_NUM_THREADS="$PINNED_THREADS"
   --epochs 8 \
   --batch_size 256 \
   --n_threads "$PINNED_THREADS" \
-  --twin_multiseed 5
+  --twin_multiseed 5 \
+  --isolate_subprocesses
 
 # ------------------------------------------------------------------------------
 # PHASE 3: Encouragement-IV (inkl. Stresstests) & R = 50 Multi-Seed ADEMP (DGP V5.1)

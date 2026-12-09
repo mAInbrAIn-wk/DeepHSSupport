@@ -19,14 +19,25 @@ Run-Plan:
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
+from pathlib import Path
+
 os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 
-import sys
+if "triton" not in sys.modules and (
+    os.environ.get("DEEPSUPPORT_DISABLE_TRITON") == "1"
+    or os.environ.get("CUDA_VISIBLE_DEVICES") == ""
+    or (sys.platform.startswith("linux") and not Path("/dev/nvidiactl").exists())
+):
+    sys.modules["triton"] = None  # type: ignore[assignment]
+
+_FW_ONLY = os.environ.get("DEEPSUPPORT_FRAMEWORK_ONLY", "").strip().lower()
+
 import time
 import json
 import argparse
-from pathlib import Path
 from dataclasses import dataclass, asdict
 from typing import Dict, Any, Tuple, Optional, List
 
@@ -34,26 +45,34 @@ import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-try:
-    import torch
-    import torch.nn as nn
-    from torch.utils.data import TensorDataset, DataLoader
-    HAS_TORCH = True
-except ImportError:
-    torch = None  # type: ignore[assignment]
-    nn = None  # type: ignore[assignment]
-    TensorDataset = None  # type: ignore[assignment]
-    DataLoader = None  # type: ignore[assignment]
+if _FW_ONLY == "keras":
+    torch = nn = TensorDataset = DataLoader = None  # type: ignore[assignment]
     HAS_TORCH = False
+else:
+    try:
+        import torch
+        import torch.nn as nn
+        from torch.utils.data import TensorDataset, DataLoader
+        HAS_TORCH = True
+    except ImportError:
+        torch = None  # type: ignore[assignment]
+        nn = None  # type: ignore[assignment]
+        TensorDataset = None  # type: ignore[assignment]
+        DataLoader = None  # type: ignore[assignment]
+        HAS_TORCH = False
 
-try:
-    import tensorflow as tf
-    from tensorflow.keras import layers, models, optimizers, losses
-    HAS_TF = True
-except ImportError:
-    tf = None  # type: ignore[assignment]
-    layers = models = optimizers = losses = None  # type: ignore[assignment]
+if _FW_ONLY == "pytorch":
+    tf = layers = models = optimizers = losses = None  # type: ignore[assignment]
     HAS_TF = False
+else:
+    try:
+        import tensorflow as tf
+        from tensorflow.keras import layers, models, optimizers, losses
+        HAS_TF = True
+    except ImportError:
+        tf = None  # type: ignore[assignment]
+        layers = models = optimizers = losses = None  # type: ignore[assignment]
+        HAS_TF = False
 
 # Projekt-Imports
 import pandas as pd
@@ -711,34 +730,154 @@ def main(argv: Optional[list[str]] = None):
     parser.add_argument("--runs", nargs="+", default=None, help="Spezifische Runs ausführen (z.B. R0 R1)")
     parser.add_argument("--device", type=str, default="cpu", help="PyTorch Device")
     parser.add_argument("--n_threads", type=int, default=None, help="Fixierte CPU-Threadanzahl für Keras UND PyTorch")
+    parser.add_argument("--seed", type=int, default=42, help="Zufalls-Seed für Einzelrun / Subprozess-Worker")
+    parser.add_argument("--out_metrics_json", type=str, default=None, help="Optionaler Zielpfad für Einzelrun-JSON")
+    parser.add_argument("--isolate_subprocesses", action="store_true", help="Führt jeden Keras-/PyTorch-Run in eigenem OS-Prozess aus")
     parser.add_argument("--twin_multiseed", type=int, default=0, help="Anzahl Seeds für strengen R12-vs-R13-Zwillingsvergleich (z. B. 5)")
     parser.add_argument("--smoke_test", action="store_true", help="1-Epochen Testlauf auf 5% Subset")
     parser.add_argument("--overwrite", action="store_true", help="Bereits gerechnete Runs neu berechnen")
     args = parser.parse_args(argv)
 
-    if not HAS_TORCH or not HAS_TF:
-        raise ImportError("Für die Ausführung des Ablations-Runners wird `pip install -e \".[dl]\"` (torch + tensorflow) benötigt.")
-
-    # Symmetrische CPU-Thread-Fixierung für fairen Keras-vs-PyTorch-Vergleich
     cpu_cores = os.cpu_count() or 4
     pinned_threads = int(args.n_threads) if args.n_threads is not None else max(1, cpu_cores - 1)
-    torch.set_num_threads(pinned_threads)
-    try:
-        tf.config.threading.set_intra_op_parallelism_threads(pinned_threads)
-        tf.config.threading.set_inter_op_parallelism_threads(1)
-    except RuntimeError:
-        pass
-
-    print("\n" + "#" * 88)
-    print("   DEEPSUPPORT ARCHITECTURE ABLATION & STRICT TWIN RUNNER")
-    print(f"   CPU-Kerne: {cpu_cores} | Fixierte Threads (TF & PyTorch): {pinned_threads} | Device: {args.device}")
-    print(f"   Daten-Pfad: {args.data_dir}")
-    print("#" * 88)
-
     data_dir = Path(args.data_dir)
     out_dir = Path(args.output_dir)
     metrics_dir = out_dir / "metrics"
     metrics_dir.mkdir(parents=True, exist_ok=True)
+    runs_to_run = [c for c in EXPERIMENT_RUNS if (args.runs is None or c.run_id in args.runs)]
+
+    # Subprozess-Isolations-Modus (verhindert jegliche TF/PyTorch C++-Threadpool- & LLVM-Interferenz unter Linux!)
+    if args.isolate_subprocesses and _FW_ONLY == "":
+        print("\n" + "#" * 88)
+        print("   DEEPSUPPORT ABLATION & STRICT TWIN ORCHESTRATOR (SUBPROZESS-ISOLIERT)")
+        print(f"   CPU-Kerne: {cpu_cores} | Fixierte Threads: {pinned_threads} | Runs: {[c.run_id for c in runs_to_run]}")
+        print("#" * 88)
+
+        summary_json = out_dir / "ablation_benchmark_summary.json"
+        all_results: Dict[str, Any] = {}
+        if summary_json.exists():
+            try:
+                all_results = json.loads(summary_json.read_text(encoding="utf-8"))
+            except Exception:
+                all_results = {}
+
+        def _spawn_isolated(cfg_item: AblationConfig, run_seed: int, custom_json: Optional[Path] = None, force_ov: bool = False) -> Dict[str, Any]:
+            env_sub = os.environ.copy()
+            env_sub["DEEPSUPPORT_FRAMEWORK_ONLY"] = cfg_item.framework
+            env_sub["DEEPSUPPORT_DISABLE_TRITON"] = "1"
+            env_sub["OMP_NUM_THREADS"] = str(pinned_threads)
+            target_json = custom_json or (metrics_dir / f"ablation_{cfg_item.run_id}_metrics.json")
+            cmd = [
+                sys.executable, "-u", str(Path(__file__).resolve()),
+                "--data_dir", str(data_dir),
+                "--output_dir", str(out_dir),
+                "--epochs", str(args.epochs),
+                "--batch_size", str(args.batch_size),
+                "--device", str(args.device),
+                "--n_threads", str(pinned_threads),
+                "--runs", cfg_item.run_id,
+                "--seed", str(run_seed),
+                "--out_metrics_json", str(target_json),
+            ]
+            if args.smoke_test:
+                cmd.append("--smoke_test")
+            if args.overwrite or force_ov:
+                cmd.append("--overwrite")
+            rc = subprocess.run(cmd, env=env_sub, check=False).returncode
+            if rc != 0 or not target_json.exists():
+                raise RuntimeError(f"Isolierter Subprozess für {cfg_item.run_id} (seed={run_seed}) fehlgeschlagen (rc={rc}).")
+            return json.loads(target_json.read_text(encoding="utf-8"))
+
+        for cfg in runs_to_run:
+            if cfg.run_id in all_results and not args.overwrite:
+                print(f">>> [RESUME] Überspringe {cfg.run_id} (bereits in {summary_json} vorhanden).")
+                continue
+            m_res = _spawn_isolated(cfg, run_seed=int(args.seed))
+            all_results[cfg.run_id] = m_res
+            summary_json.write_text(json.dumps(all_results, indent=4, ensure_ascii=False), encoding="utf-8")
+
+        if args.twin_multiseed and int(args.twin_multiseed) > 0:
+            cfg_r12 = next(c for c in EXPERIMENT_RUNS if c.run_id == "R12")
+            cfg_r13 = next(c for c in EXPERIMENT_RUNS if c.run_id == "R13")
+            twin_dir = out_dir / "twin_seeds"
+            twin_dir.mkdir(parents=True, exist_ok=True)
+            twin_records: List[Dict[str, Any]] = []
+            for t_seed in [100 + i for i in range(int(args.twin_multiseed))]:
+                print(f"\n>>> [ISOLATED STRICT TWIN SEED {t_seed}] R12 (Keras) vs. R13 (PyTorch) ...")
+                mk_p = twin_dir / f"R12_seed{t_seed}.json"
+                mt_p = twin_dir / f"R13_seed{t_seed}.json"
+                m_k = json.loads(mk_p.read_text(encoding="utf-8")) if (mk_p.exists() and not args.overwrite) else _spawn_isolated(cfg_r12, t_seed, mk_p, force_ov=True)
+                m_t = json.loads(mt_p.read_text(encoding="utf-8")) if (mt_p.exists() and not args.overwrite) else _spawn_isolated(cfg_r13, t_seed, mt_p, force_ov=True)
+                if m_k["param_count"] != m_t["param_count"]:
+                    raise AssertionError(f"Parameter-Paritätsverletzung: R12={m_k['param_count']} vs R13={m_t['param_count']}")
+                twin_records.append({"seed": t_seed, "keras_R12": m_k, "pytorch_R13": m_t})
+
+            def _agg_iso(fw_key: str, metric_key: str) -> Dict[str, Optional[float]]:
+                arr = np.array([r[fw_key][metric_key] for r in twin_records if r[fw_key].get(metric_key) is not None], dtype=float)
+                return {
+                    "mean": round(float(np.mean(arr)), 4) if len(arr) > 0 else None,
+                    "sd": round(float(np.std(arr, ddof=1)), 4) if len(arr) > 1 else None,
+                }
+
+            twin_summary = {
+                "n_seeds": len(twin_records),
+                "pinned_threads": pinned_threads,
+                "subprocess_isolated": True,
+                "exact_param_count": twin_records[0]["keras_R12"]["param_count"],
+                "param_parity_verified": True,
+                "keras_R12": {
+                    k: _agg_iso("keras_R12", k)
+                    for k in ("grade_r2_score", "pass_roc_auc", "pass_brier_score", "training_time_s", "steady_state_epoch_time_s")
+                },
+                "pytorch_R13": {
+                    k: _agg_iso("pytorch_R13", k)
+                    for k in ("grade_r2_score", "pass_roc_auc", "pass_brier_score", "training_time_s", "steady_state_epoch_time_s")
+                },
+                "per_seed": twin_records,
+            }
+            (out_dir / "strict_twin_multiseed_summary.json").write_text(
+                json.dumps(twin_summary, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
+
+        write_run_manifest(
+            out_dir,
+            run_id="architecture_ablation_and_strict_twin",
+            dgp_version=str(CONFIG.get("dgp_version", "5.1")),
+            config=CONFIG,
+            split_seed=42,
+            data_dir=data_dir,
+            extra={
+                "pinned_threads": pinned_threads,
+                "subprocess_isolated": True,
+                "epochs": int(args.epochs),
+                "batch_size": int(args.batch_size),
+                "runs_completed": sorted(all_results.keys()),
+                "twin_multiseed": int(args.twin_multiseed),
+            },
+        )
+        generate_ablation_summary(all_results, out_dir)
+        return
+
+    need_keras = any(c.framework == "keras" for c in runs_to_run) or (args.twin_multiseed and _FW_ONLY != "pytorch")
+    need_torch = any(c.framework == "pytorch" for c in runs_to_run) or (args.twin_multiseed and _FW_ONLY != "keras")
+    if (need_keras and not HAS_TF) or (need_torch and not HAS_TORCH):
+        raise ImportError("Benötigte DL-Bibliothek (`torch` bzw. `tensorflow`) ist in diesem Prozess nicht verfügbar.")
+
+    # Symmetrische CPU-Thread-Fixierung für fairen Keras-vs-PyTorch-Vergleich
+    if HAS_TORCH:
+        torch.set_num_threads(pinned_threads)
+    if HAS_TF:
+        try:
+            tf.config.threading.set_intra_op_parallelism_threads(pinned_threads)
+            tf.config.threading.set_inter_op_parallelism_threads(1)
+        except RuntimeError:
+            pass
+
+    print("\n" + "#" * 88)
+    print("   DEEPSUPPORT ARCHITECTURE ABLATION & STRICT TWIN RUNNER")
+    print(f"   CPU-Kerne: {cpu_cores} | Fixierte Threads: {pinned_threads} | Mode: {_FW_ONLY or 'combined'} | Seed: {args.seed}")
+    print(f"   Daten-Pfad: {args.data_dir}")
+    print("#" * 88)
 
     # 1. Daten laden & vorbereiten
     print("\n[1/3] Lade Daten und erstelle Next-Exam Paare ...")
@@ -794,7 +933,6 @@ def main(argv: Optional[list[str]] = None):
     }
 
     # 3. Iteration über Ablations-Runs
-    runs_to_run = [c for c in EXPERIMENT_RUNS if (args.runs is None or c.run_id in args.runs)]
     print(f"\n[3/3] Starte {len(runs_to_run)} Ablations-Runs ...")
 
     all_results = {}
@@ -816,12 +954,15 @@ def main(argv: Optional[list[str]] = None):
         print(f"    State: {cfg.state_agg} | Norm: {cfg.norm_type} | Loss: {cfg.loss_type} | Opt: {cfg.optimizer_type}")
         print("=" * 80)
 
-        # Deterministischer Seed-Reset vor jedem Einzelrun (Reihenfolge-Invarianz R0..R8)
-        np.random.seed(42)
-        tf.random.set_seed(42)
-        torch.manual_seed(42)
-        if torch.cuda.is_available():
-            torch.cuda.manual_seed_all(42)
+        # Deterministischer Seed-Reset vor jedem Einzelrun
+        run_seed = int(args.seed)
+        np.random.seed(run_seed)
+        if HAS_TF:
+            tf.random.set_seed(run_seed)
+        if HAS_TORCH:
+            torch.manual_seed(run_seed)
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(run_seed)
 
         if cfg.framework == "keras":
             metrics = train_keras_run(cfg, data_splits, out_dir=out_dir, epochs=args.epochs, batch_size=args.batch_size)
@@ -829,6 +970,14 @@ def main(argv: Optional[list[str]] = None):
             metrics = train_pytorch_run(cfg, data_splits, out_dir=out_dir, epochs=args.epochs, batch_size=args.batch_size, device=args.device)
 
         metrics["config"] = asdict(cfg)
+        metrics["seed"] = run_seed
+        if args.out_metrics_json:
+            custom_p = Path(args.out_metrics_json)
+            custom_p.parent.mkdir(parents=True, exist_ok=True)
+            with open(custom_p, "w", encoding="utf-8") as f:
+                json.dump(metrics, f, indent=4, ensure_ascii=False)
+            return
+
         all_results[cfg.run_id] = metrics
 
         # Einzelmetrik speichern
