@@ -26,10 +26,11 @@ NON_FRAMEWORK_FACTORS = ("state_agg", "norm_type", "loss_type", "optimizer_type"
 
 # Alle vier offiziellen Ceteris-Paribus-Zwillingspaare auf (gather + logits):
 CONTROLLED_FRAMEWORK_PAIRS: Tuple[Tuple[str, str], ...] = (
-    ("R4", "R5"),    # pre_ln  + adamw_cosine
-    ("R3", "R8"),    # pre_ln  + adam_fix
-    ("R9", "R7"),    # post_ln + adamw_cosine
-    ("R10", "R11"),  # post_ln + adam_fix
+    ("R4", "R5"),    # pre_ln  + adamw_cosine (4-Faktor-Paar)
+    ("R3", "R8"),    # pre_ln  + adam_fix     (4-Faktor-Paar)
+    ("R9", "R7"),    # post_ln + adamw_cosine (4-Faktor-Paar)
+    ("R10", "R11"),  # post_ln + adam_fix     (4-Faktor-Paar)
+    ("R12", "R13"),  # post_ln + adam_fix     (parameter- und schichtidentischer Strict Twin)
 )
 
 

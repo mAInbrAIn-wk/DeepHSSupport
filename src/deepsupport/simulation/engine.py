@@ -7,21 +7,47 @@ from pathlib import Path
 from deepsupport.simulation.models import Student, ModulState, PruefungsErgebnis
 from deepsupport.data_engine.config import CONFIG, MODULE_CURRICULA, STUDIENGAENGE, SUPPORT_ANGEBOTE, SUPPORT_KEYWORDS, HZB_TYPEN, HZB_GEWICHTE
 
-# V4.1: Deterministisches, positionsunabhängiges Prüfungsrauschen (restauriert aus V3)
+# DGP V5.1: Deterministische, schlüsseladressierte Zufallssynchronisation (Keyed Common Random Numbers)
 #
-# DESIGNENTSCHEIDUNG: Das Prüfungsrauschen ist deterministisch per (Student, Modul, Versuch).
-# In allen 8 Universen erhält derselbe Student bei derselben Prüfung dasselbe Zufallsrauschen.
-# Die Rauschrichtung (positiv/negativ) bleibt identisch; nur die Amplitude ändert sich
-# (via gewicht_rauschen in S07/S08).
-#
-# Diese Synchronisation ist NICHT alternativlos: In der Realität gibt es einen
-# "Schmetterlingseffekt" im unbeobachteten Teil der Welt — z.B. könnte ein Student
-# in einer Welt mit Support besser schlafen und deshalb eine andere Tagesform haben.
-# Wir entscheiden uns bewusst für die synchronisierte Variante, da sie die kausale
-# Isolation der Support-Effekte maximiert und Statusdifferenzen zwischen Universen
-# ausschließlich durch den simulierten Mechanismus entstehen.
+# DESIGNENTSCHEIDUNG:
+# 1. Prüfungsrauschen ist deterministisch an (Student, Modul, Versuch) gekoppelt.
+# 2. Semester- und Angebotsentscheidungen (Support-Ziehung, Zeitausnahme, Modulabwurf pro Kandidatenmodul,
+#    soziale Drift, Abbruchentscheidung) sind in DGP V5.1 direkt an (Student, Fachsemester, Ereignis-Schlüssel)
+#    gekoppelt (64-Bit SplitMix64). Dadurch laufen alle 10+ Parallelwelten (A-H, I, I_vol, B_t2, Step-Do)
+#    selbst dann nicht auseinander, wenn eine Welt wegen Support-Zeitkosten zusätzliche Modulabwurf-Prüfungen
+#    auslöst.
 _EXAM_CRC_CACHE: Dict[Tuple[str, int], int] = {}
+_SLOT_CRC_CACHE: Dict[Tuple[int, str], int] = {}
+_MASK64 = 0xFFFFFFFFFFFFFFFF
+_INV_2_53 = 1.0 / float(1 << 53)
 _GUELTIGE_NOTEN = (1.0, 1.3, 1.7, 2.0, 2.3, 2.7, 3.0, 3.3, 3.7, 4.0, 5.0)
+
+
+def _splitmix64_uniform(seed64: int) -> float:
+    """Wandelt einen 64-Bit-Schlüssel via SplitMix64 deterministisch in U in [0.0, 1.0) (53-Bit-Mantisse) um."""
+    z = (seed64 + 0x9E3779B97F4A7C15) & _MASK64
+    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & _MASK64
+    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & _MASK64
+    z = (z ^ (z >> 31)) & _MASK64
+    return float(z >> 11) * _INV_2_53
+
+
+def _keyed_uniform(base_seed: int, fachsem: int, slot_key: str) -> float:
+    """Welt-invariante Zufallszahl U(0,1) für (Student, Fachsemester, Ereignis-Slot)."""
+    ck = (fachsem, slot_key)
+    crc = _SLOT_CRC_CACHE.get(ck)
+    if crc is None:
+        crc = zlib.crc32(f"{fachsem}:{slot_key}".encode("utf-8")) & 0xFFFFFFFF
+        _SLOT_CRC_CACHE[ck] = crc
+    seed64 = ((int(base_seed) & 0xFFFFFFFF) << 32) | int(crc)
+    return _splitmix64_uniform(seed64)
+
+
+def _keyed_std_normal(base_seed: int, fachsem: int, slot_key: str) -> float:
+    """Welt-invariante Standardnormal-Ziehung N(0,1) via Box-Muller auf zwei SplitMix64-Schlüsseln."""
+    u1 = max(1e-15, _keyed_uniform(base_seed, fachsem, f"{slot_key}:u1"))
+    u2 = _keyed_uniform(base_seed, fachsem, f"{slot_key}:u2")
+    return math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)
 
 
 def _clip_float(val: float, lo: float, hi: float) -> float:
@@ -66,8 +92,10 @@ def _erzeuge_semester_liste(start_jahr: int, end_jahr: int, puffer_semester: int
         nr += 1
     return semesters
 
-def generiere_stammdaten() -> Dict[str, pd.DataFrame]:
-    semester_df = pd.DataFrame(_erzeuge_semester_liste(CONFIG["start_jahr"], CONFIG["end_jahr"]))
+def generiere_stammdaten(cfg: Dict = None) -> Dict[str, pd.DataFrame]:
+    c = cfg if cfg is not None else CONFIG
+    puffer_sem = max(16, int(c.get("max_simulations_semester", CONFIG["max_simulations_semester"])) + 2)
+    semester_df = pd.DataFrame(_erzeuge_semester_liste(c["start_jahr"], c["end_jahr"], puffer_semester=puffer_sem))
     studiengaenge_df = pd.DataFrame(STUDIENGAENGE)
     
     module_rows, modul_sg_rows = [], []
@@ -186,7 +214,7 @@ def generiere_studierende(stammdaten: Dict[str, pd.DataFrame], rng: np.random.Ge
         sg_key: sg_module_df[sg_module_df["studiengang_id"] == sg_key]["modul_id"].tolist()
         for sg_key in sg_ids_arr
     }
-    hzb_ref_gen = cfg.get("hzb_referenz_note", CONFIG.get("hzb_referenz_note", 2.5))
+    hzb_ref_gen = cfg.get("hzb_referenz_note", CONFIG["hzb_referenz_note"])
     mot_start = cfg["motivation_startwert"]
     gew_mot_hzb = cfg["gewicht_motivation_hzb"]
     gew_mot_erw = cfg["gewicht_motivation_erwerb"]
@@ -391,6 +419,14 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
     anomalie_typen = cfg.get("anomalie_typen", CONFIG["anomalie_typen"])
     anomalie_gewichte = cfg.get("anomalie_gewichte", CONFIG["anomalie_gewichte"])
     max_sem = cfg.get("max_simulations_semester", CONFIG["max_simulations_semester"])
+    max_versuche = int(cfg.get("max_pruefungsversuche", CONFIG.get("max_pruefungsversuche", 3)))
+    plateau_max_pausen = int(cfg.get("plateau_max_pausen", CONFIG.get("plateau_max_pausen", 2)))
+    plateau_mot_pen = float(cfg.get("plateau_motivation_penalty", CONFIG.get("plateau_motivation_penalty", 0.08)))
+    sehr_lang_trim_p = float(cfg.get("sehr_lang_trim_p", CONFIG.get("sehr_lang_trim_p", 0.40)))
+    sehr_lang_drop_faktor = float(cfg.get("sehr_lang_dropout_faktor", CONFIG.get("sehr_lang_dropout_faktor", 0.30)))
+    frueh_drop_faktor = float(cfg.get("fruehabbruch_dropout_faktor", CONFIG.get("fruehabbruch_dropout_faktor", 1.75)))
+    fach_ref_note = float(cfg.get("support_referenz_note_fachlich", CONFIG.get("support_referenz_note_fachlich", 2.0)))
+    max_p_drop = float(cfg.get("dropout_max_p", CONFIG["dropout_max_p"]))
     zeitkonto_budget_h = cfg.get("zeitkonto_budget_h", CONFIG["zeitkonto_budget_h"])
     sem_wochen = cfg.get("semester_wochen_faktor", CONFIG["semester_wochen_faktor"])
     zeitkonto_min_h = cfg.get("zeitkonto_min_h", CONFIG["zeitkonto_min_h"])
@@ -448,13 +484,9 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
         studi.stat_modules_dropped = 0  # Dynamisches Attribut fuer spaetere Auswertung
         if (idx + 1) % log_every_n == 0: print(f"Simuliert: {idx+1}/{len(studierende)}")
 
-        # Per-Student-Seeds (synchronisiert über alle 8 Universen)
+        # Per-Student-Basis-Seed (synchronisiert über alle 10+ Parallelwelten)
         base_seed = (zlib.crc32(studi.studierenden_id.encode('utf-8')) ^ population_seed) & 0xFFFFFFFF
-        rng_support = np.random.default_rng((base_seed + 1) & 0xFFFFFFFF)
-        rng_social  = np.random.default_rng((base_seed + 2) & 0xFFFFFFFF)
-        rng_dropout = np.random.default_rng((base_seed + 3) & 0xFFFFFFFF)
         rng_anomalie = np.random.default_rng((base_seed + 4) & 0xFFFFFFFF)
-        rng_workload = np.random.default_rng((base_seed + 5) & 0xFFFFFFFF)
 
         # Exogene Beratungs-Einladung Z_i in {0, 1} (Encouragement-IV, AP 7.2; 0 Draws falls inaktiv)
         z_encourage = 0
@@ -487,9 +519,9 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
             akt_sem_typ = semester_typ_order[chron_sem_idx]
 
             # Anomalie Plateau (pausiert Fachsemester)
-            if studi.anomalie_typ == "plateau" and fachsem in (3, 4) and plateau_pausen < 2:
+            if studi.anomalie_typ == "plateau" and fachsem in (3, 4) and plateau_pausen < plateau_max_pausen:
                 plateau_pausen += 1
-                studi.motivation = max(0.05, studi.motivation - 0.08)
+                studi.motivation = max(0.05, studi.motivation - plateau_mot_pen)
                 chron_sem_idx += 1
                 continue
 
@@ -497,6 +529,7 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
 
             # --- Zeitkonto berechnen ---
             verfuegbare_zeit = max(zeitkonto_min_h, zeitkonto_budget_h - (studi.erwerbstaetigkeit_std * sem_wochen))
+            cp_bestanden_vor_sem = studi.cp_bestanden(modul_cp_map)
 
             # --- Module auswählen (Beachtung von Turnus und Voraussetzungen) ---
             geplante_module = []
@@ -512,22 +545,28 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                 # Offen und empfohlen <= fachsem ODER Wiederholung
                 if m_state.status == "offen" and (row["empfohlenes_fachsemester"] <= fachsem or m_state.versuche > 0):
                     if modul_is_ba[m_id]:
-                        cp_bestanden = studi.cp_bestanden(modul_cp_map)
-                        if cp_bestanden < sg_info["cp_gesamt"] - ba_rest_cp:
+                        if cp_bestanden_vor_sem < sg_info["cp_gesamt"] - ba_rest_cp:
                             continue
                     geplante_module.append(m_id)
 
             # Optional: Limit modules by Anomalie
             if studi.anomalie_typ == "super_schnell":
-                voraus = [r["modul_id"] for r in sg_module_list if r["empfohlenes_fachsemester"] == fachsem + 1 and studi.modul_states[r["modul_id"]].status == "offen"]
+                voraus = [
+                    r["modul_id"]
+                    for r in sg_module_list
+                    if r["empfohlenes_fachsemester"] == fachsem + 1
+                    and studi.modul_states[r["modul_id"]].status == "offen"
+                ]
                 for v_m in voraus:
+                    if modul_is_ba[v_m] and cp_bestanden_vor_sem < sg_info["cp_gesamt"] - ba_rest_cp:
+                        continue
                     if modul_data[v_m]["turnus"] in ("beides", akt_sem_typ):
                         geplante_module.append(v_m)
                         break
-            elif studi.anomalie_typ == "sehr_lang" and rng_anomalie.random() < 0.4:
-                geplante_module = geplante_module[:max(1, len(geplante_module)-1)]
+            elif studi.anomalie_typ == "sehr_lang" and _keyed_uniform(base_seed, fachsem, "sehr_lang_trim") < sehr_lang_trim_p:
+                geplante_module = geplante_module[:max(1, len(geplante_module) - 1)]
 
-            # --- Reaktive Support-Nutzung simulieren (mit Pad-Draws für RNG-Synchronisation) ---
+            # --- Reaktive Support-Nutzung simulieren (Keyed Common Random Numbers pro Angebot) ---
             teilgenommene_angebote = []
             support_zeit_kosten = 0
             forced_typ_assigned = False
@@ -535,6 +574,10 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
             for angebot in support_list_all:
                 ang_id = angebot["angebot_id"]
                 typ = angebot["typ"]
+                rel_mod_set = ang_to_mod_sets.get(ang_id) if typ == "fachlich" else None
+                geplante_relevante = [m for m in geplante_module if m in rel_mod_set] if rel_mod_set else []
+                is_fach_elig = (typ != "fachlich") or bool(geplante_relevante)
+
                 blocked = ang_id not in active_support_ids
                 if block_after_t0 is not None and fachsem > int(block_after_t0):
                     blocked = True
@@ -547,43 +590,36 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                     elif allowed_typ is not None and typ != allowed_typ:
                         blocked = True
                     elif allowed_typ is not None and bool(step_int_cfg.get("force_do_all", False)) and not blocked and not forced_typ_assigned:
-                        if typ == "fachlich":
-                            rel_m_f = ang_to_mod_sets.get(ang_id)
-                            if rel_m_f and any(m in rel_m_f for m in geplante_module):
-                                force_this_offer = True
-                        else:
+                        if is_fach_elig:
                             force_this_offer = True
-                        ignore_time_cap_step = bool(step_int_cfg.get("ignore_time_cap", False))
+                            ignore_time_cap_step = bool(step_int_cfg.get("ignore_time_cap", False))
                 p = 0.0
 
                 if rct_mode:
                     if typ == "fachlich":
-                        rel_mod_set = ang_to_mod_sets.get(ang_id)
-                        if rel_mod_set and any(m in rel_mod_set for m in geplante_module):
+                        if is_fach_elig:
                             p = rct_rates["fachlich"]
                     else:
                         p = rct_rates.get(typ, 0.02)
                 else:
                     if typ == "fachlich":
-                        rel_mod_set = ang_to_mod_sets.get(ang_id)
-                        if rel_mod_set:
-                            geplante_relevante = [m for m in geplante_module if m in rel_mod_set]
-                            if geplante_relevante:
-                                p = p_base_fach + (studi.erwartete_note - 2.0) * p_slope_fach
-                                for m in geplante_relevante:
-                                    if studi.modul_states[m].versuche > 0:
-                                        p += p_rep_fach
+                        if is_fach_elig:
+                            p = p_base_fach + (studi.erwartete_note - fach_ref_note) * p_slope_fach
+                            for m in geplante_relevante:
+                                if studi.modul_states[m].versuche > 0:
+                                    p += p_rep_fach
+                            if studi.erstakademiker:
+                                p += p_erst_bonus
                     elif typ == "ueberfachlich":
                         p = p_base_uebf + (0.5 - studi.motivation) * p_slope_uebf
                         if not disable_apathy and studi.motivation < apathy_thresh:
                             p *= (studi.motivation / apathy_thresh)
                     else:  # psychosozial
                         p = p_base_psych + (0.5 - studi.soziale_integration) * p_slope_psych
+                        if studi.erstakademiker:
+                            p += p_erst_bonus
                         if not disable_apathy and studi.soziale_integration < apathy_thresh:
                             p *= (studi.soziale_integration / apathy_thresh)
-
-                    if studi.erstakademiker and typ in ("fachlich", "psychosozial"):
-                        p += p_erst_bonus
 
                     if z_encourage == 1 and isinstance(enc_cfg, dict) and enc_cfg.get("enabled", True):
                         enc_sem = enc_cfg.get("target_fachsem", None)
@@ -596,38 +632,29 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                         ang_ok = (enc_ang is None) or (
                             ang_id in enc_ang if isinstance(enc_ang, (list, tuple, set)) else ang_id == str(enc_ang)
                         )
-                        elig_ok = (typ != "fachlich") or (p > 0.0)
-                        if sem_ok and typ_ok and ang_ok and elig_ok:
+                        if sem_ok and typ_ok and ang_ok and is_fach_elig:
                             p += float(enc_cfg.get("uptake_boost_pp", 0.15))
 
                     p = _clip_float(p, 0.0, p_supp_max)
 
-                # Marginale Teilnahme-Rate für exakte RCT-Volumen-Kontrollwelt (Welt I) mitzählen
-                if not blocked:
-                    if typ == "fachlich":
-                        rel_mod_chk = ang_to_mod_sets.get(ang_id)
-                        if rel_mod_chk and any(m in rel_mod_chk for m in geplante_module):
-                            sum_p_by_typ["fachlich"] += p
-                            cnt_elig_by_typ["fachlich"] += 1
-                    else:
-                        sum_p_by_typ[typ] += p
-                        cnt_elig_by_typ[typ] += 1
+                # Marginale Anfrageneigung auf zulässigen Slots für Welt-I-Kalibrierung mitzählen
+                if not blocked and is_fach_elig:
+                    sum_p_by_typ[typ] += p
+                    cnt_elig_by_typ[typ] += 1
 
-                # IMMER ziehen (Pad-Draw), auch bei blockierten oder deterministisch gesetzten Angeboten
-                nutzt_support = (rng_support.random() < p) or force_this_offer
+                # Welt-invariante Angebots- & Zeitausnahme-Ziehung pro (Student, Fachsemester, Angebot)
+                u_supp = _keyed_uniform(base_seed, fachsem, f"supp_use:{ang_id}")
+                u_exc = _keyed_uniform(base_seed, fachsem, f"supp_exc:{ang_id}")
+                nutzt_support = (u_supp < p) or force_this_offer
 
                 if nutzt_support and not blocked:
                     kost = angebot.get("kosten_h", 30) * kosten_faktor
-                    if ignore_time_cap_step or verfuegbare_zeit - support_zeit_kosten - kost >= 0 or rng_support.random() < p_zeit_ausnahme:
+                    if ignore_time_cap_step or verfuegbare_zeit - support_zeit_kosten - kost >= 0 or u_exc < p_zeit_ausnahme:
                         teilgenommene_angebote.append(ang_id)
                         support_zeit_kosten += kost
                         studi.support_teilnahmen.append({"semester_id": akt_sem_id, "angebot_id": ang_id})
                         if force_this_offer:
                             forced_typ_assigned = True
-                elif nutzt_support and blocked:
-                    kost_blocked = angebot.get("kosten_h", 30) * kosten_faktor
-                    if verfuegbare_zeit - support_zeit_kosten - kost_blocked < 0:
-                        _ = rng_support.random()
 
             # --- Motivation/Integration Boost durch Support ---
             for ang_id in teilgenommene_angebote:
@@ -639,15 +666,16 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                     studi.motivation = min(1.0, studi.motivation + boost_psych_mot * mult)
                     studi.soziale_integration = min(1.0, studi.soziale_integration + boost_psych_soz * mult)
 
-            # --- Probabilistischer Modulabwurf ---
+            # --- Probabilistischer Modulabwurf (Keyed Common Random Numbers pro Kandidatenmodul) ---
             geplanter_workload = sum(modul_data[m]["workload_h"] for m in geplante_module)
             ueberschuss = geplanter_workload + support_zeit_kosten - verfuegbare_zeit - studi.hidden_zeit_puffer
             if ueberschuss > 0 and len(geplante_module) > 1:
                 tracker_overload_hits += 1
+                geplante_module.sort(key=lambda m: (modul_data[m]["schwierigkeit"], m))
             while ueberschuss > 0 and len(geplante_module) > 1:
-                p_drop = _clip_float(ueberschuss / (ueberschuss + drop_sig_const), 0.0, 0.99)
-                if rng_workload.random() < p_drop:
-                    geplante_module.sort(key=lambda m: modul_data[m]["schwierigkeit"])
+                cand_mod = geplante_module[-1]
+                p_drop_mod = _clip_float(ueberschuss / (ueberschuss + drop_sig_const), 0.0, 0.99)
+                if _keyed_uniform(base_seed, fachsem, f"mod_drop:{cand_mod}") < p_drop_mod:
                     dropped = geplante_module.pop()
                     geplanter_workload -= modul_data[dropped]["workload_h"]
                     ueberschuss = geplanter_workload + support_zeit_kosten - verfuegbare_zeit - studi.hidden_zeit_puffer
@@ -664,14 +692,15 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
 
             # --- Prüfungen ablegen ---
             durchgefallen_dieses_sem = 0
+            sem_pruefungen = []
             teilgenommene_set = set(teilgenommene_angebote)
             for m_id in geplante_module:
                 m_state = studi.modul_states[m_id]
                 m_state.versuche += 1
 
-                # Fachlicher Support Boost MIT Carry-over
+                # Fachlicher Support Boost MIT deterministisch sortiertem Carry-over
                 current_boost_sum = sum(support_zuord_dict.get((m_id, ang_id), 0.0) for ang_id in teilgenommene_angebote)
-                carryover_ids = bisherige_fach_supports - teilgenommene_set
+                carryover_ids = sorted(bisherige_fach_supports - teilgenommene_set)
                 carryover_boost_sum = sum(support_zuord_dict.get((m_id, ang_id), 0.0) for ang_id in carryover_ids)
                 boost_sum = current_boost_sum + carryover_boost_sum * carryover_faktor
                 raw_boost = boost_sum * gew_supp_boost * mult if boost_sum > 0.0 else 0.0
@@ -692,7 +721,7 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                     cfg=cfg
                 )
 
-                studi.pruefungen.append(PruefungsErgebnis(
+                p_rec = PruefungsErgebnis(
                     semester_id=akt_sem_id, modul_id=m_id, versuch=m_state.versuche,
                     note=note, bestanden=bestanden, note_counterfactual=note_cf, support_genutzt=(boost > 0),
                     hidden_motivation=studi.motivation,
@@ -702,20 +731,21 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                     hidden_zeit_puffer=studi.hidden_zeit_puffer,
                     hidden_penalty_capped=(overload_cap is not None and overload_penalty_raw > overload_cap),
                     hidden_support_capped=(raw_boost > supp_deckel)
-                ))
+                )
+                studi.pruefungen.append(p_rec)
 
                 if bestanden:
                     m_state.status = "bestanden"
                     m_state.note = note
+                    sem_pruefungen.append(p_rec)
                 else:
                     durchgefallen_dieses_sem += 1
-                    if m_state.versuche >= 3:
+                    if m_state.versuche >= max_versuche:
                         m_state.status = "gescheitert"
-                        if not modul_is_ba[m_id]:
-                            studi.exmatrikuliert = True
+                        # DGP V5.1: Endgültiges Nichtbestehen (3. Fehlversuch) führt auch bei BA und Wahlpflicht zur Exmatrikulation
+                        studi.exmatrikuliert = True
 
             # --- Super-Klausur Motivationsboost & Dynamische Fähigkeiten ---
-            sem_pruefungen = [p for p in studi.pruefungen if p.semester_id == akt_sem_id and p.bestanden]
             for p_erg in sem_pruefungen:
                 grade_diff = studi.erwartete_note - p_erg.note
                 if grade_diff >= super_diff_thresh:
@@ -734,12 +764,20 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
             elif len(geplante_module) > 0:
                 studi.motivation = min(1.0, studi.motivation + mot_bon_pass)
 
-            # Soziale Integration Drift (rng_social)
-            studi.soziale_integration = _clip_float(studi.soziale_integration + rng_social.normal(0, soz_drift_std), 0.05, 1.0)
+            # Soziale Integration Drift (welt-invariant per Fachsemester)
+            studi.soziale_integration = _clip_float(
+                studi.soziale_integration + _keyed_std_normal(base_seed, fachsem, "social_drift") * soz_drift_std,
+                0.05,
+                1.0,
+            )
 
             # --- Abschluss / Dropout ---
             cp_bestanden = studi.cp_bestanden(modul_cp_map)
-            if not studi.exmatrikuliert and studi.alle_pflicht_bestanden(sg_pflicht_cache[studi.studiengang_id]):
+            if (
+                not studi.exmatrikuliert
+                and cp_bestanden >= sg_info["cp_gesamt"]
+                and studi.alle_pflicht_bestanden(sg_pflicht_cache[studi.studiengang_id])
+            ):
                 ba_module = sg_ba_cache[studi.studiengang_id]
                 if not ba_module or studi.modul_states[ba_module[0]].status == "bestanden":
                     studi.abschluss_erreicht = True
@@ -748,8 +786,18 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                 cp_soll = (fachsem / sg_info["regelstudienzeit"]) * sg_info["cp_gesamt"]
                 cp_rueckstand = max(0.0, cp_soll - cp_bestanden)
                 p_drop = berechne_dropout(studi.motivation, studi.soziale_integration, cp_rueckstand, durchgefallen_dieses_sem, fachsem, overload_penalty, cfg=cfg)
-                if studi.anomalie_typ == "sehr_lang": p_drop *= 0.3
-                if rng_dropout.random() < p_drop:
+                if studi.anomalie_typ == "sehr_lang":
+                    p_drop *= sehr_lang_drop_faktor
+                elif studi.anomalie_typ == "fruehabbruch" and fachsem <= 2:
+                    p_drop = _clip_float(p_drop * frueh_drop_faktor, 0.0, max_p_drop)
+                # Optionaler direkter Z-Effekt für IV-Stresstest "Verletzte Exklusionsrestriktion" (AP 10.5)
+                if z_encourage == 1 and isinstance(enc_cfg, dict) and enc_cfg.get("direct_dropout_delta_pp"):
+                    enc_sem_d = enc_cfg.get("target_fachsem", None)
+                    if enc_sem_d is None or (
+                        fachsem in enc_sem_d if isinstance(enc_sem_d, (list, tuple, set)) else fachsem == int(enc_sem_d)
+                    ):
+                        p_drop = _clip_float(p_drop + float(enc_cfg["direct_dropout_delta_pp"]), 0.0, max_p_drop)
+                if _keyed_uniform(base_seed, fachsem, "sem_dropout") < p_drop:
                     studi.abgebrochen = True
 
             # Carry-over fachlicher Supports für nächstes Semester merken

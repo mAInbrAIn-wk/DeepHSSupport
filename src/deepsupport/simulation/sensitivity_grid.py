@@ -1,8 +1,9 @@
 """
-V4 Simulation Sensitivity Grid Search Runner (Multiprocessing)
-==============================================================
-Führt eine systematische Sensitivitätsanalyse der V4-Simulations-Engine
-über 12 Szenarien (inkl. 8 Universen A-H pro Szenario) durch.
+DGP V5.1 Simulation Sensitivity Grid Search Runner (Multiprocessing)
+====================================================================
+Führt eine systematische Sensitivitätsanalyse der DGP-V5-Simulations-Engine
+über 16 Szenarien (S01–S16) und jeweils 10 synchronisierte Parallelwelten
+(A–H sowie Kontrollwelten I und B_t2) durch.
 """
 
 import os
@@ -209,6 +210,7 @@ def simulate_scenario_universes(
     cfg_override: Dict | None = None,
     aggregate: bool = True,
     save_csv: bool = True,
+    max_workers: int = 1,
 ) -> Dict[str, Dict]:
     """
     Öffentliche API zur synchronisierten Simulation ausgewählter Parallelwelten eines Szenarios.
@@ -224,6 +226,11 @@ def simulate_scenario_universes(
     if cfg_override:
         cfg_run.update(cfg_override)
 
+    all_universe_defs = {**UNIVERSES, **CONTROL_UNIVERSES_V5}
+    for uk in universe_keys:
+        if uk not in all_universe_defs:
+            raise KeyError(f"Unbekannter Universums-Schlüssel {uk!r} (erlaubt: {sorted(all_universe_defs.keys())}).")
+
     results_by_uni: Dict[str, Dict] = {}
     ordered_keys = list(universe_keys)
     # Falls Welt I angefordert ist, zuerst Welt A simulieren, um exakte Angebotsraten zu kalibrieren
@@ -231,19 +238,55 @@ def simulate_scenario_universes(
         ordered_keys.remove("A")
         ordered_keys.insert(0, "A")
 
-    calibrated_rates = None
-    for u_key in ordered_keys:
-        u_cfg = copy.deepcopy(UNIVERSES[u_key])
-        if u_key == "I" and calibrated_rates is not None:
+    calibrated_rates = (cfg_override or {}).get("rct_rates")
+    if "I" in ordered_keys and "A" not in ordered_keys and calibrated_rates is None:
+        # Simuliere Welt A speicherintern (ohne CSV-Export), damit Welt I nie unkalibriert läuft!
+        res_a_cal = _simulate_single_universe_worker(
+            (scenario_id, "A", copy.deepcopy(UNIVERSES["A"]), cfg_run, int(population_seed), False, str(out_base))
+        )
+        calibrated_rates = res_a_cal.get("empirical_marginal_attempt_rates")
+        if not calibrated_rates:
+            raise RuntimeError("Konnte Welt-I-Kalibrierungsraten nicht aus Welt A bestimmen.")
+
+    # Falls Welt A angefordert ist und Welt I Kalibrierung benötigt, zuerst Welt A ausführen
+    remaining_keys = list(ordered_keys)
+    if "I" in remaining_keys and "A" in remaining_keys and calibrated_rates is None:
+        remaining_keys.remove("A")
+        res_a = _simulate_single_universe_worker(
+            (scenario_id, "A", copy.deepcopy(all_universe_defs["A"]), cfg_run, int(population_seed), bool(save_csv), str(out_base))
+        )
+        results_by_uni["A"] = res_a
+        if res_a.get("empirical_marginal_attempt_rates"):
+            calibrated_rates = res_a["empirical_marginal_attempt_rates"]
+        if aggregate and save_csv:
+            aggregiere_daten(out_base / scenario_id / "universe_A")
+
+    worker_tasks = []
+    for u_key in remaining_keys:
+        u_cfg = copy.deepcopy(all_universe_defs[u_key])
+        if u_key == "I":
+            if calibrated_rates is None:
+                raise RuntimeError("Welt I erfordert kalibrierte Angebotsraten aus Welt A.")
             u_cfg["calibrated_rct_rates"] = calibrated_rates
-        res = _simulate_single_universe_worker(
+        worker_tasks.append(
             (scenario_id, u_key, u_cfg, cfg_run, int(population_seed), bool(save_csv), str(out_base))
         )
-        results_by_uni[u_key] = res
-        if u_key == "A" and res.get("empirical_marginal_attempt_rates"):
-            calibrated_rates = res["empirical_marginal_attempt_rates"]
-        if aggregate and save_csv:
-            aggregiere_daten(out_base / scenario_id / f"universe_{u_key}")
+
+    if int(max_workers) > 1 and len(worker_tasks) > 1:
+        with ProcessPoolExecutor(max_workers=int(max_workers), initializer=_init_worker_single_thread) as pool:
+            worker_results = list(pool.map(_simulate_single_universe_worker, worker_tasks))
+        for u_key, res in zip(remaining_keys, worker_results):
+            results_by_uni[u_key] = res
+            if aggregate and save_csv:
+                aggregiere_daten(out_base / scenario_id / f"universe_{u_key}")
+    else:
+        for u_key, task in zip(remaining_keys, worker_tasks):
+            res = _simulate_single_universe_worker(task)
+            results_by_uni[u_key] = res
+            if u_key == "A" and res.get("empirical_marginal_attempt_rates"):
+                calibrated_rates = res["empirical_marginal_attempt_rates"]
+            if aggregate and save_csv:
+                aggregiere_daten(out_base / scenario_id / f"universe_{u_key}")
     return results_by_uni
 
 
@@ -259,10 +302,7 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
     
     t0 = time.time()
     
-    # 1. Stammdaten
-    stammdaten = generiere_stammdaten()
-    
-    # 2. Blockierte Angebote & Spezial-Kontrollwelten (Welt I / B_t2) konfigurieren
+    # 1. Konfig & Stammdaten (unter Berücksichtigung der Szenario-Konfiguration)
     cfg_run = copy.deepcopy(cfg_scenario)
     if uni_cfg.get("rct_volume_matched"):
         cfg_run["rct_support_uptake"] = True
@@ -270,6 +310,7 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
             cfg_run["rct_rates"] = dict(uni_cfg["calibrated_rct_rates"])
     if uni_cfg.get("block_after_fachsem") is not None:
         cfg_run["block_support_after_fachsem"] = int(uni_cfg["block_after_fachsem"])
+    stammdaten = generiere_stammdaten(cfg_run)
 
     support_df = stammdaten["support_angebote_df"]
     drop_types = []
@@ -287,14 +328,15 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
     studierende = simuliere_verlaeufe(base_studierende, stammdaten, rng_sim, cfg=cfg_run, population_seed=population_seed)
     tracker_stats = stammdaten.pop("_last_tracker_stats", {})
     
-    # 5. Metriken berechnen (exklusives Status-Mapping analog zu export.py: grad + drop == N)
+    # 5. Metriken berechnen (exklusives Status-Mapping analog zu export.py)
+    max_sem_cfg = int(cfg_run.get("max_simulations_semester", CONFIG["max_simulations_semester"]))
     N = len(studierende)
     grad_studis = [s for s in studierende if s.abschluss_erreicht and not s.exmatrikuliert]
     grad_ids = {s.studierenden_id for s in grad_studis}
     dropout_studis = [
         s for s in studierende
         if s.studierenden_id not in grad_ids
-        and (s.abgebrochen or s.exmatrikuliert or len(s.einschreibungen) >= 16)
+        and (s.abgebrochen or s.exmatrikuliert or len(s.einschreibungen) >= max_sem_cfg)
     ]
     
     drop_rate = len(dropout_studis) / N
@@ -361,8 +403,8 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
         "migration_dropout": round(mig_drop, 5),
         "non_migration_dropout": round(nmig_drop, 5),
         "migration_gap": round(mig_drop - nmig_drop, 5),
-        "gpa_graduation": round(gpa_grad, 3),
-        "duration_graduation": round(dauer_grad, 2),
+        "gpa_graduation": round(float(gpa_grad), 3) if not np.isnan(gpa_grad) else None,
+        "duration_graduation": round(float(dauer_grad), 2) if not np.isnan(dauer_grad) else None,
         "total_modules_dropped": total_mod_drops,
         "total_support_participations": int(total_supp_participations),
         "empirical_marginal_attempt_rates": tracker_stats.get("empirical_marginal_attempt_rates"),
@@ -437,7 +479,7 @@ def simulate_branched_landmark_universes(
     if cfg_override:
         base_cfg.update(cfg_override)
 
-    stammdaten_a = generiere_stammdaten()
+    stammdaten_a = generiere_stammdaten(base_cfg)
     studis_init_a = generiere_studierende(stammdaten_a, np.random.default_rng(population_seed), cfg=base_cfg)
     cohort_sha = compute_cohort_sha256(studis_init_a)
     studis_a = simuliere_verlaeufe(
@@ -447,7 +489,7 @@ def simulate_branched_landmark_universes(
 
     cfg_b_branch = copy.deepcopy(base_cfg)
     cfg_b_branch["block_support_after_fachsem"] = int(t0)
-    stammdaten_b = generiere_stammdaten()
+    stammdaten_b = generiere_stammdaten(cfg_b_branch)
     studis_init_b = generiere_studierende(stammdaten_b, np.random.default_rng(population_seed), cfg=cfg_b_branch)
     studis_b = simuliere_verlaeufe(
         studis_init_b, stammdaten_b, np.random.default_rng(population_seed + 100),
@@ -505,30 +547,43 @@ def materialize_branched_landmark_from_exports(scenario_dir: Path, t0: int = 2) 
 
     sha_a = compute_cohort_sha256(u_a_dir)
     sha_b = compute_cohort_sha256(u_b_dir)
-    if sha_a is not None and sha_b is not None and sha_a != sha_b:
+    if sha_a is None or sha_b is None:
+        raise FileNotFoundError(f"studierende.csv fehlt in {u_a_dir} oder {u_b_dir}: Kohorten-Identität nicht prüfbar!")
+    if sha_a != sha_b:
         raise ValueError(
             f"Kohorten-Mismatch zwischen {u_a_dir} ({sha_a[:12]}) und {u_b_dir} ({sha_b[:12]}): "
             "Materialisierung abgebrochen!"
         )
 
-    cfg_sha = compute_effective_sim_config_sha256(CONFIG)
-    dgp_ver = str(CONFIG.get("dgp_version", "5.0"))
-    pop_seed: Optional[int] = None
-    if (u_a_dir / "generation_metadata.json").exists():
-        meta_a = _read_strict_universe_metadata(u_a_dir)
-        cfg_sha = compute_effective_sim_config_sha256(meta_a["config"])
-        dgp_ver = str(meta_a["config"].get("dgp_version", dgp_ver))
-        pop_seed = meta_a.get("population_seed") or (meta_a.get("extra_info") or {}).get("population_seed")
-        if (u_b_dir / "generation_metadata.json").exists():
-            meta_b = _read_strict_universe_metadata(u_b_dir)
-            cfg_sha_b = compute_effective_sim_config_sha256(meta_b["config"])
-            if cfg_sha != cfg_sha_b:
-                raise ValueError(
-                    f"Konfigurations-Mismatch zwischen {u_a_dir} ({cfg_sha[:12]}) und {u_b_dir} ({cfg_sha_b[:12]})!"
-                )
+    meta_a = _read_strict_universe_metadata(u_a_dir)
+    meta_b = _read_strict_universe_metadata(u_b_dir)
+    cfg_sha = compute_effective_sim_config_sha256(meta_a["config"])
+    cfg_sha_b = compute_effective_sim_config_sha256(meta_b["config"])
+    if cfg_sha != cfg_sha_b:
+        raise ValueError(
+            f"Konfigurations-Mismatch zwischen {u_a_dir} ({cfg_sha[:12]}) und {u_b_dir} ({cfg_sha_b[:12]})!"
+        )
+    # Welt-Identitätsprüfung für universe_B_t{t0} (block_support_after_fachsem == t0)
+    b_block_t0 = meta_b["config"].get("block_support_after_fachsem")
+    b_uni_tag = (meta_b.get("extra_info") or {}).get("universe")
+    if b_block_t0 is not None and int(b_block_t0) != int(t0):
+        raise ValueError(
+            f"Welt-Identitätsfehler in {u_b_dir}: block_support_after_fachsem={b_block_t0} != t0={t0}!"
+        )
+    if b_uni_tag is not None and str(b_uni_tag) != f"B_t{t0}":
+        raise ValueError(f"Welt-Identitätsfehler in {u_b_dir}: extra_info.universe={b_uni_tag!r} != 'B_t{t0}'!")
+
+    dgp_ver = str(meta_a["config"].get("dgp_version", CONFIG.get("dgp_version", "5.1")))
+    pop_seed = (
+        meta_a["population_seed"]
+        if meta_a.get("population_seed") is not None
+        else (meta_a.get("extra_info") or {}).get("population_seed")
+    )
 
     df_a = pd.read_csv(ab_a_path).drop_duplicates("studierenden_id").sort_values("studierenden_id")
     df_b = pd.read_csv(ab_b_path).drop_duplicates("studierenden_id").sort_values("studierenden_id")
+    if len(df_b) != len(df_a):
+        raise ValueError(f"Abweichende Kohortengröße zwischen universe_A ({len(df_a)}) und universe_B_t{t0} ({len(df_b)})!")
     m = pd.merge(
         df_a[["studierenden_id", "status", "studiendauer_semester"]],
         df_b[["studierenden_id", "status", "studiendauer_semester"]],
@@ -585,16 +640,42 @@ def get_or_create_validated_branched_landmark(
     meta_a = _read_strict_universe_metadata(u_a_dir)
     cfg_a = meta_a["config"]
     expected_cfg_sha = compute_effective_sim_config_sha256(cfg_a)
-    expected_dgp_ver = str(cfg_a.get("dgp_version", CONFIG.get("dgp_version", "5.0")))
+    expected_dgp_ver = str(cfg_a.get("dgp_version", CONFIG.get("dgp_version", "5.1")))
     live_cohort_sha = compute_cohort_sha256(u_a_dir)
-    meta_pop_seed = meta_a.get("population_seed") or (meta_a.get("extra_info") or {}).get("population_seed")
+    if live_cohort_sha is None:
+        raise FileNotFoundError(f"studierende.csv fehlt in {u_a_dir}: Kohorten-SHA-256 kann nicht berechnet werden.")
+    meta_pop_seed = (
+        meta_a["population_seed"]
+        if meta_a.get("population_seed") is not None
+        else (meta_a.get("extra_info") or {}).get("population_seed")
+    )
 
     if meta_pop_seed is not None and population_seed is not None and int(meta_pop_seed) != int(population_seed):
         raise ValueError(
             f"Übergebener population_seed={population_seed} widerspricht universe_A generation_metadata.json "
             f"(population_seed={meta_pop_seed})!"
         )
-    eff_seed = int(meta_pop_seed) if meta_pop_seed is not None else (int(population_seed) if population_seed is not None else 99999)
+    if meta_pop_seed is not None:
+        eff_seed = int(meta_pop_seed)
+    elif population_seed is not None:
+        eff_seed = int(population_seed)
+    else:
+        raise ValueError(f"Weder in {u_a_dir}/generation_metadata.json noch als Argument ist population_seed angegeben!")
+
+    def _matches_universe_a_outcomes(df_cand: pd.DataFrame) -> bool:
+        ab_a_p = u_a_dir / "abschluesse.csv"
+        if not ab_a_p.exists():
+            return True
+        ab_a = pd.read_csv(ab_a_p).drop_duplicates("studierenden_id").sort_values("studierenden_id").reset_index(drop=True)
+        cand = df_cand.sort_values("studierenden_id").reset_index(drop=True)
+        if len(ab_a) != len(cand) or not np.array_equal(ab_a["studierenden_id"].values, cand["studierenden_id"].values):
+            return False
+        exp_drop_a = (ab_a["status"].astype(str).str.strip().str.lower() != "abgeschlossen").astype(int).values
+        exp_dur_a = ab_a["studiendauer_semester"].astype(int).values
+        return bool(
+            np.array_equal(cand["y_drop_A_branch"].astype(int).values, exp_drop_a)
+            and np.array_equal(cand["dur_A_branch"].astype(int).values, exp_dur_a)
+        )
 
     branch_csv = scen_p / f"branched_landmark_t{t0}.csv"
     branch_meta = _branch_meta_path(scen_p, t0)
@@ -602,40 +683,41 @@ def get_or_create_validated_branched_landmark(
     if branch_csv.exists() and branch_meta.exists():
         try:
             c_meta = json.loads(branch_meta.read_text(encoding="utf-8"))
+            c_t0 = int(c_meta["t0"]) if isinstance(c_meta, dict) and c_meta.get("t0") is not None else -1
+            c_n = int(c_meta["n_students"]) if isinstance(c_meta, dict) and c_meta.get("n_students") is not None else -1
+            c_seed = int(c_meta["population_seed"]) if isinstance(c_meta, dict) and c_meta.get("population_seed") is not None else None
         except Exception:
-            c_meta = None
+            c_meta, c_t0, c_n, c_seed = None, -1, -1, None
         if isinstance(c_meta, dict):
-            seed_ok = (
-                c_meta.get("population_seed") is None
-                or meta_pop_seed is None
-                or int(c_meta["population_seed"]) == int(eff_seed)
-            )
+            seed_ok = (c_seed is not None) and (c_seed == eff_seed)
             if (
-                int(c_meta.get("t0", -1)) == int(t0)
+                c_t0 == int(t0)
                 and str(c_meta.get("dgp_version", "")) == expected_dgp_ver
                 and c_meta.get("config_sha256") == expected_cfg_sha
-                and live_cohort_sha is not None
                 and c_meta.get("cohort_sha256") == live_cohort_sha
                 and seed_ok
             ):
                 df_cached = pd.read_csv(branch_csv)
-                if len(df_cached) == int(c_meta.get("n_students", -1)):
+                if len(df_cached) == c_n and _matches_universe_a_outcomes(df_cached):
                     return df_cached
 
-    # Cache fehlt oder ist veraltet -> 1. Versuch: aus aktuellem universe_B_t{t0} materialisieren (nur wenn SHA passt!)
+    # Cache fehlt oder ist veraltet -> 1. Versuch: aus aktuellem universe_B_t{t0} materialisieren (mit strenger Welt-Prüfung!)
     u_b_dir = scen_p / f"universe_B_t{t0}"
-    if (u_b_dir / "abschluesse.csv").exists():
+    if (u_b_dir / "abschluesse.csv").exists() and (u_b_dir / "generation_metadata.json").exists():
         sha_b = compute_cohort_sha256(u_b_dir)
-        cfg_b_ok = True
-        if (u_b_dir / "generation_metadata.json").exists():
-            meta_b = _read_strict_universe_metadata(u_b_dir)
-            cfg_b_ok = compute_effective_sim_config_sha256(meta_b["config"]) == expected_cfg_sha
-        if live_cohort_sha is not None and sha_b == live_cohort_sha and cfg_b_ok:
+        meta_b = _read_strict_universe_metadata(u_b_dir)
+        cfg_b_ok = (
+            compute_effective_sim_config_sha256(meta_b["config"]) == expected_cfg_sha
+            and meta_b["config"].get("block_support_after_fachsem") == int(t0)
+        )
+        if sha_b == live_cohort_sha and cfg_b_ok:
             mat_path = materialize_branched_landmark_from_exports(scen_p, t0=t0)
             if mat_path is not None and mat_path.exists():
-                return pd.read_csv(mat_path)
+                df_mat = pd.read_csv(mat_path)
+                if _matches_universe_a_outcomes(df_mat):
+                    return df_mat
 
-    # 2. Versuch: Frische Verzweigungs-Simulation mit Kohorten-Identitätsbeweis gegen universe_A!
+    # 2. Versuch: Frische Verzweigungs-Simulation mit Kohorten- & Welt-A-Outcome-Identitätsbeweis!
     df_fresh = simulate_branched_landmark_universes(
         t0=t0,
         cfg_override=cfg_a,
@@ -644,13 +726,12 @@ def get_or_create_validated_branched_landmark(
         save_csv=True,
     )
     fresh_sha = df_fresh.attrs.get("cohort_sha256")
-    if live_cohort_sha is not None and fresh_sha is not None and fresh_sha != live_cohort_sha:
-        # Lösche nicht-passenden Cache sofort wieder, damit kein inkonsistenter Zustand auf der Platte bleibt
+    if (fresh_sha is not None and fresh_sha != live_cohort_sha) or not _matches_universe_a_outcomes(df_fresh):
         branch_csv.unlink(missing_ok=True)
         branch_meta.unlink(missing_ok=True)
         raise ValueError(
-            f"Kohorten-Fingerabdruck des neu simulierten Branch-Laufs ({fresh_sha[:12]}) stimmt nicht mit "
-            f"universe_A ({live_cohort_sha[:12]}) überein (population_seed={eff_seed} passt nicht zu universe_A)!"
+            f"Neu simulierter Branch-Lauf (population_seed={eff_seed}) stimmt nicht mit den exportierten Outcomes "
+            f"von universe_A in {u_a_dir} überein!"
         )
     return df_fresh
 
@@ -698,7 +779,15 @@ def run_full_sensitivity_grid(
             try:
                 with open(sc_sum_p, "r", encoding="utf-8") as f:
                     s_data = json.load(f)
-                if s_data.get("n_studierende") == n_studierende and s_data.get("population_seed") == population_seed:
+                expected_sc_cfg = copy.deepcopy(CONFIG)
+                expected_sc_cfg["n_studierende"] = n_studierende
+                expected_sc_cfg.update(sc["override"])
+                expected_sc_sha = compute_effective_sim_config_sha256(expected_sc_cfg)
+                if (
+                    s_data.get("n_studierende") == n_studierende
+                    and s_data.get("population_seed") == population_seed
+                    and s_data.get("config_sha256") == expected_sc_sha
+                ):
                     for uk, ures in (s_data.get("universes") or {}).items():
                         if (out_dir / sc["id"] / f"universe_{uk}" / "abschluesse.csv").exists():
                             results_raw[sc["id"]][uk] = ures
@@ -746,7 +835,9 @@ def run_full_sensitivity_grid(
                 continue
             tasks_stage2.append((sc_id, u_key, u_cfg, sc_cfg, population_seed, True, str(out_dir)))
         if include_control_worlds:
-            cal_rates = results_raw[sc_id]["A"].get("empirical_marginal_attempt_rates") or CONFIG["rct_rates"]
+            cal_rates = results_raw[sc_id]["A"].get("empirical_marginal_attempt_rates")
+            if not cal_rates:
+                raise RuntimeError(f"Welt-A-Ergebnis für {sc_id} enthält keine empirical_marginal_attempt_rates!")
             for c_key, c_cfg_raw in CONTROL_UNIVERSES_V5.items():
                 if c_key in results_raw[sc_id]:
                     continue
@@ -797,24 +888,28 @@ def run_full_sensitivity_grid(
         drop_I = unis["I"]["dropout_rate"] if "I" in unis else None
         drop_Bt2 = unis["B_t2"]["dropout_rate"] if "B_t2" in unis else None
 
-        # Relative Risiken vs Universum A (Full Support)
-        rr_B = drop_B / drop_A if drop_A > 0 else 1.0
-        rr_C = drop_C / drop_A if drop_A > 0 else 1.0
-        rr_D = drop_D / drop_A if drop_A > 0 else 1.0
-        rr_E = drop_E / drop_A if drop_A > 0 else 1.0
+        # Relative Risiken vs Universum A (Full Support — strikte Zero-Imputation: None statt 1.0 bei Nenner 0)
+        rr_B = drop_B / drop_A if drop_A > 0 else None
+        rr_C = drop_C / drop_A if drop_A > 0 else None
+        rr_D = drop_D / drop_A if drop_A > 0 else None
+        rr_E = drop_E / drop_A if drop_A > 0 else None
 
         # Relative Risiken vs Universum B (No Support - Isolierte Effekte)
-        rr_F_vs_B = drop_F / drop_B if drop_B > 0 else 1.0
-        rr_G_vs_B = drop_G / drop_B if drop_B > 0 else 1.0
-        rr_H_vs_B = drop_H / drop_B if drop_B > 0 else 1.0
+        rr_F_vs_B = drop_F / drop_B if drop_B > 0 else None
+        rr_G_vs_B = drop_G / drop_B if drop_B > 0 else None
+        rr_H_vs_B = drop_H / drop_B if drop_B > 0 else None
         rr_I_vs_B = (drop_I / drop_B) if (drop_I is not None and drop_B > 0) else None
 
         # Synergie / Superadditivitaet
-        red_F = (1.0 - rr_F_vs_B) * 100
-        red_G = (1.0 - rr_G_vs_B) * 100
-        red_H = (1.0 - rr_H_vs_B) * 100
-        red_all = (1.0 - (drop_A / drop_B)) * 100
-        synergy_gap = red_all - (red_F + red_G + red_H)
+        red_F = (1.0 - rr_F_vs_B) * 100 if rr_F_vs_B is not None else None
+        red_G = (1.0 - rr_G_vs_B) * 100 if rr_G_vs_B is not None else None
+        red_H = (1.0 - rr_H_vs_B) * 100 if rr_H_vs_B is not None else None
+        red_all = (1.0 - (drop_A / drop_B)) * 100 if drop_B > 0 else None
+        synergy_gap = (
+            red_all - (red_F + red_G + red_H)
+            if (red_all is not None and red_F is not None and red_G is not None and red_H is not None)
+            else None
+        )
 
         # Equalizer Effekt (First-Gen Schutz in A vs B)
         fg_gap_A = unis["A"]["first_gen_gap"]
@@ -825,6 +920,9 @@ def run_full_sensitivity_grid(
             "scenario_id": sc_id,
             "name": sc["name"],
             "dimension": sc["dim"],
+            "n_studierende": n_studierende,
+            "population_seed": population_seed,
+            "config_sha256": compute_effective_sim_config_sha256(sc_cfgs[sc_id]),
             "dropout_A": drop_A,
             "dropout_B": drop_B,
             "dropout_C": drop_C,
@@ -839,19 +937,19 @@ def run_full_sensitivity_grid(
             "arr_rct_volume_I_vs_B_pp": round((drop_B - drop_I) * 100.0, 3) if drop_I is not None else None,
             "arr_self_selection_allocation_A_vs_I_pp": round((drop_I - drop_A) * 100.0, 3) if drop_I is not None else None,
             "arr_post_t2_A_vs_Bt2_pp": round((drop_Bt2 - drop_A) * 100.0, 3) if drop_Bt2 is not None else None,
-            "RR_B_vs_A": round(rr_B, 4),
-            "RR_C_vs_A": round(rr_C, 4),
-            "RR_D_vs_A": round(rr_D, 4),
-            "RR_E_vs_A": round(rr_E, 4),
-            "RR_F_vs_B_isol_fach": round(rr_F_vs_B, 4),
-            "RR_G_vs_B_isol_uebf": round(rr_G_vs_B, 4),
-            "RR_H_vs_B_isol_psych": round(rr_H_vs_B, 4),
+            "RR_B_vs_A": round(rr_B, 4) if rr_B is not None else None,
+            "RR_C_vs_A": round(rr_C, 4) if rr_C is not None else None,
+            "RR_D_vs_A": round(rr_D, 4) if rr_D is not None else None,
+            "RR_E_vs_A": round(rr_E, 4) if rr_E is not None else None,
+            "RR_F_vs_B_isol_fach": round(rr_F_vs_B, 4) if rr_F_vs_B is not None else None,
+            "RR_G_vs_B_isol_uebf": round(rr_G_vs_B, 4) if rr_G_vs_B is not None else None,
+            "RR_H_vs_B_isol_psych": round(rr_H_vs_B, 4) if rr_H_vs_B is not None else None,
             "RR_I_vs_B_rct_volume": round(rr_I_vs_B, 4) if rr_I_vs_B is not None else None,
-            "protection_all_pct": round(red_all, 2),
-            "protection_fach_pct": round(red_F, 2),
-            "protection_uebf_pct": round(red_G, 2),
-            "protection_psych_pct": round(red_H, 2),
-            "synergy_gap_pct_pts": round(synergy_gap, 2),
+            "protection_all_pct": round(red_all, 2) if red_all is not None else None,
+            "protection_fach_pct": round(red_F, 2) if red_F is not None else None,
+            "protection_uebf_pct": round(red_G, 2) if red_G is not None else None,
+            "protection_psych_pct": round(red_H, 2) if red_H is not None else None,
+            "synergy_gap_pct_pts": round(synergy_gap, 2) if synergy_gap is not None else None,
             "first_gen_gap_A": fg_gap_A,
             "first_gen_gap_B": fg_gap_B,
             "equalizer_gain_pct_pts": round(equalizer_gain * 100, 2),

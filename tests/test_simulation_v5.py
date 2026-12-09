@@ -41,7 +41,7 @@ class TestSimulationV5(unittest.TestCase):
         Verify that V1-V3 zombie parameters are removed, all 5 scenario switches are
         explicitly defined in CONFIG, and STUDIENGAENGE contains valid gender weights.
         """
-        self.assertEqual(CONFIG.get("dgp_version"), "5.0")
+        self.assertEqual(CONFIG.get("dgp_version"), "5.1")
 
         # 1. Zombie parameters must NOT be in CONFIG
         zombie_keys = [
@@ -92,6 +92,13 @@ class TestSimulationV5(unittest.TestCase):
             "dropout_faktor_sem1",
             "dropout_faktor_ab_sem5",
             "dropout_max_p",
+            "max_pruefungsversuche",
+            "plateau_max_pausen",
+            "plateau_motivation_penalty",
+            "sehr_lang_trim_p",
+            "sehr_lang_dropout_faktor",
+            "fruehabbruch_dropout_faktor",
+            "support_referenz_note_fachlich",
         ]
         for req_key in required_v5_keys:
             self.assertIn(req_key, CONFIG, f"Missing V5 parameter '{req_key}' in CONFIG")

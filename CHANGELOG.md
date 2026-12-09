@@ -3,6 +3,23 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.5.0 Peer-Review-Härtung #4 & Internes Fresh-Eyes-Audit (`AP 10`): Simulator `DGP V5.1` (SplitMix64-CRN, N1-Fachbonus-Fix, Curriculum-Konsistenz), Zero-Leakage Feature-Builder, Strict Twin `R12/R13` & Core-Only CI] - 2026-12-09
+### Added
+- **Simulator-Upgrade auf `DGP V5.1` (`config.py`, `engine.py`, `export.py`, `sensitivity_grid.py`):**
+  - Welt-invariante 64-Bit-SplitMix64-*Common Random Numbers* (`_keyed_uniform`, `_keyed_std_normal`) pro `(student, fachsemester, slot_key)` für Angebotsannahme, Zeitausnahmen, Modulabwurf, sozialen Drift und Semester-Dropout -> verhindert jegliche Desynchronisation bei unterschiedlicher Prüfungslast zwischen Parallelwelten (`N2`).
+  - Parameter- und schichtidentischer Keras/PyTorch-Zwilling **`R12`/`R13`** (`36.930` Parameter, symmetrische CPU-Thread-Fixierung `--n_threads`, Trennung von Warm-up-Epoche 1 und Steady-State-Epochenzeit, `--twin_multiseed 5`) in `run_architecture_ablation.py` sowie automatische Hardware-/Paketversions-Telemetrie in `write_run_manifest` (`table_renderer.py`).
+  - Zwei IV-Identifikations-Stresstests (`weak_instrument` und `violated_exclusion_direct_effect`) inkl. exakter Clopper-Pearson-95%-Binomial-Konfidenzintervalle in `iv_encouragement.py` sowie `oracle_dr_aipw_uptake_cate` und `fixed_propensity=0.5` im Policy-Benchmark.
+  - Zweistufiger GitHub-Actions-CI-Workflow (`core-contracts` mit `pip install -e ".[dev]"` ohne DL-Abhängigkeiten + `dl-contracts` mit `pip install -e ".[dl,dev]"`) sowie zerstörungsfreie Über-Nacht-Skripte `scripts/run_lxc_v51_overnight.sh` (`PythonLXC`) und `scripts/run_local_v51_overnight.ps1`.
+
+### Fixed
+- **Beseitigung des fachlichen First-Gen-Phantom-Bonus (`N1`) & Curriculare Konsistenz (`N8`):**
+  - `p_erst_bonus` wird bei `fachlich` nur noch addiert, wenn mindestens ein zugeordnetes Modul geplant ist (`is_fach_elig`), wodurch ~39.500 wirkungslose 30-Stunden-Teilnahmen entfallen und `Welt I` ohne Nachkalibrierung das Fach-Volumen von `Welt A` trifft.
+  - Dritter Fehlversuch in `Bachelorarbeit` (wie `Wahlpflicht`) führt konsistent zu `exmatrikuliert = True`; Studienabschluss erfordert `cp_bestanden >= cp_gesamt`; `simulate_scenario_universes` unterstützt `"I"` und `"B_t2"` direkt.
+- **Elimination von drei Zeitfenster- und Risk-Set-Lecks (`N3`, `N4`, `N5` in `aggregate.py` & `feature_builder.py`):**
+  - Deterministische `pruefung_id`-Sortierung über alle drei Backends (`duckdb`, `pandas`, `numpy`); `strict_after_t0` standardmäßig `True` für `t0 > 0`; strikt prä-semesterliche (`< fachsemester`) Verzögerung aller Versuchs-, Schwierigkeits-, Prüfungs- und Latenzmerkmale in `build_semester_panel_df`, `build_semester_sequence_tensor`, `build_exam_panel_df` und `build_exam_sequence_tensor`.
+- **DML-Cross-Fitting, semesterweise MSM-Trunkierung & Zero-Imputation-Bereinigung (`torch_dml.py`, `torch_msm.py`, `causal_ground_truth_benchmark.py`):**
+  - Getrennter innerer `GroupShuffleSplit` für Nuisance-Early-Stopping in `torch_dml.py`, semesterweise `[1%, 99%]`-Trunkierung stabilisierter IPTW-Gewichte inkl. ESS-Diagnostik, zufälliges Tie-Breaking bei identischen Policy-Scores und konsequenter Ersatz degenerierter `0.0`-Fallbacks durch `None`.
+
 ## [V5.4.0 Peer-Review-Härtung #3 (`AP 9`): Kryptografische Branch-Cache-Validierung, Mehrsemester-Regime-Pilot, Exakte Hypergeometrische Lotterie & Budget-Crossover-SVG] - 2026-12-07
 ### Added
 - **Kryptografische Kohorten- & Konfigurations-Validierung für `branched_landmark_t{t0}` (`export.py`, `sensitivity_grid.py`, `tests/test_review3_contracts.py`):**

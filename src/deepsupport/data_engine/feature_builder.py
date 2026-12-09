@@ -54,7 +54,113 @@ except Exception:
         'Soziale Arbeit': 132.0 / 7.0,
     }
 
-_CANONICAL_SPLIT_CACHE: Dict[Tuple[str, int], Tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+_CANONICAL_SPLIT_CACHE: Dict[Tuple[str, int, int, int], Tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+
+
+def _sort_exam_records_deterministically(df_pr: pd.DataFrame) -> pd.DataFrame:
+    """Sortiert Prüfungsdatensätze deterministisch nach (studierenden_id, fachsemester, modul_id, versuch)."""
+    sort_cols = [
+        c for c in ('studierenden_id', 'fachsemester', 'modul_id', 'versuch', 'pruefung_id')
+        if c in df_pr.columns
+    ]
+    if not sort_cols:
+        return df_pr.reset_index(drop=True)
+    return df_pr.sort_values(sort_cols, kind='mergesort').reset_index(drop=True)
+
+
+def _compute_strict_prior_semester_exam_history(
+    data_dir: Union[str, Path],
+    df_abschluesse: pd.DataFrame,
+    df_pruefungen: pd.DataFrame,
+) -> pd.DataFrame:
+    """
+    Berechnet für jede (studierenden_id, fachsemester)-Kombination ausschließlich strikt
+    prä-semesterliche (< fachsemester) Prüfungs- und Latenzhistorien.
+    Verhindert Intra-Semester-Leckage (z. B. durch gleichzeitige Klausuren desselben Semesters
+    oder post-interventionelle Motivations-/Overload-Updates innerhalb von Semester t).
+    """
+    has_hid = 'hidden_motivation' in df_pruefungen.columns
+    agg_spec = {
+        '_sem_fails': ('is_fail', 'sum'),
+        '_sem_cp_earned': ('cp_earned', 'sum'),
+        '_sem_note_sum': ('note_clean', 'sum'),
+        '_sem_exam_cnt': ('note_clean', 'count'),
+    }
+    if has_hid:
+        agg_spec['_sem_hid_mot'] = ('hidden_motivation', 'mean')
+        agg_spec['_sem_hid_soz'] = ('hidden_soziale_integration', 'mean')
+        agg_spec['_sem_hid_ovl'] = ('hidden_overload', 'mean')
+
+    sem_h = (
+        df_pruefungen.groupby(['studierenden_id', 'fachsemester'], as_index=False)
+        .agg(**agg_spec)
+    )
+
+    ein_path = Path(data_dir) / 'einschreibungen.csv'
+    if ein_path.exists():
+        ein_df = pd.read_csv(ein_path, usecols=['studierenden_id', 'fachsemester'])
+        if pd.api.types.is_string_dtype(df_pruefungen['studierenden_id']) or df_pruefungen['studierenden_id'].dtype == object:
+            ein_df['studierenden_id'] = ein_df['studierenden_id'].astype(str).str.strip()
+        ein_df['fachsemester'] = pd.to_numeric(ein_df['fachsemester'], errors='coerce').fillna(1).astype(int)
+        ein_df = ein_df.drop_duplicates(subset=['studierenden_id', 'fachsemester'])
+        sem_h = ein_df.merge(sem_h, on=['studierenden_id', 'fachsemester'], how='outer')
+        for zc in ('_sem_fails', '_sem_cp_earned', '_sem_note_sum', '_sem_exam_cnt'):
+            sem_h[zc] = sem_h[zc].fillna(0.0)
+
+    sem_h = sem_h.sort_values(['studierenden_id', 'fachsemester'], kind='mergesort').reset_index(drop=True)
+    sem_h['_fails_cum_end'] = sem_h.groupby('studierenden_id')['_sem_fails'].cumsum()
+    sem_h['_cp_cum_end'] = sem_h.groupby('studierenden_id')['_sem_cp_earned'].cumsum()
+    sem_h['_note_sum_cum'] = sem_h.groupby('studierenden_id')['_sem_note_sum'].cumsum()
+    sem_h['_exam_cnt_cum'] = sem_h.groupby('studierenden_id')['_sem_exam_cnt'].cumsum()
+    sem_h['_gpa_cum_end'] = np.where(
+        sem_h['_exam_cnt_cum'] > 0,
+        sem_h['_note_sum_cum'] / np.maximum(sem_h['_exam_cnt_cum'], 1.0),
+        np.nan,
+    )
+    sem_h['_gpa_cum_end'] = sem_h.groupby('studierenden_id')['_gpa_cum_end'].ffill().fillna(3.0)
+    sem_h['_sem_gpa_end'] = np.where(
+        sem_h['_sem_exam_cnt'] > 0,
+        sem_h['_sem_note_sum'] / np.maximum(sem_h['_sem_exam_cnt'], 1.0),
+        np.nan,
+    )
+    sem_h['_sem_gpa_end'] = sem_h.groupby('studierenden_id')['_sem_gpa_end'].ffill().fillna(3.0)
+
+    out_cols = [
+        'studierenden_id', 'fachsemester',
+        'prior_sem_fails', 'prior_sem_cp_earned', 'prior_sem_gpa',
+        'prior_cum_fails', 'prior_cum_cp', 'prior_cum_gpa',
+    ]
+    sem_h['prior_sem_fails'] = sem_h.groupby('studierenden_id')['_sem_fails'].shift(1).fillna(0.0)
+    sem_h['prior_sem_cp_earned'] = sem_h.groupby('studierenden_id')['_sem_cp_earned'].shift(1).fillna(0.0)
+    sem_h['prior_sem_gpa'] = sem_h.groupby('studierenden_id')['_sem_gpa_end'].shift(1).fillna(3.0)
+    sem_h['prior_cum_fails'] = sem_h.groupby('studierenden_id')['_fails_cum_end'].shift(1).fillna(0.0)
+    sem_h['prior_cum_cp'] = sem_h.groupby('studierenden_id')['_cp_cum_end'].shift(1).fillna(0.0)
+    sem_h['prior_cum_gpa'] = sem_h.groupby('studierenden_id')['_gpa_cum_end'].shift(1).fillna(3.0)
+
+    if has_hid:
+        init_map = df_abschluesse.drop_duplicates(subset=['studierenden_id']).set_index('studierenden_id')
+        sem_h['_sem_hid_mot'] = sem_h.groupby('studierenden_id')['_sem_hid_mot'].ffill()
+        sem_h['_sem_hid_soz'] = sem_h.groupby('studierenden_id')['_sem_hid_soz'].ffill()
+        sem_h['_sem_hid_ovl'] = sem_h['_sem_hid_ovl'].fillna(0.0)
+
+        sem_h['prior_hid_mot'] = sem_h.groupby('studierenden_id')['_sem_hid_mot'].shift(1)
+        if 'motivation_initial' in init_map.columns:
+            sem_h['prior_hid_mot'] = sem_h['prior_hid_mot'].fillna(
+                sem_h['studierenden_id'].map(init_map['motivation_initial'])
+            )
+        sem_h['prior_hid_mot'] = sem_h['prior_hid_mot'].fillna(0.5)
+
+        sem_h['prior_hid_soz'] = sem_h.groupby('studierenden_id')['_sem_hid_soz'].shift(1)
+        if 'soziale_integration_initial' in init_map.columns:
+            sem_h['prior_hid_soz'] = sem_h['prior_hid_soz'].fillna(
+                sem_h['studierenden_id'].map(init_map['soziale_integration_initial'])
+            )
+        sem_h['prior_hid_soz'] = sem_h['prior_hid_soz'].fillna(0.5)
+
+        sem_h['prior_hid_ovl'] = sem_h.groupby('studierenden_id')['_sem_hid_ovl'].shift(1).fillna(0.0)
+        out_cols.extend(['prior_hid_mot', 'prior_hid_soz', 'prior_hid_ovl'])
+
+    return sem_h[out_cols]
 
 
 def _map_cp_per_semester(stg_series: pd.Series) -> np.ndarray:
@@ -196,12 +302,10 @@ def _load_raw_data(data_dir: Union[str, Path]) -> Tuple[pd.DataFrame, pd.DataFra
                 from aggregate import aggregiere_daten
             aggregiere_daten(data_dir)
         else:
-            candidates = [Path('output_dl'), Path('../output_dl'), Path('output_dl_v3')]
-            for c in candidates:
-                if (c / 'agg_abschluesse.csv').exists():
-                    agg_abschluesse_path = c / 'agg_abschluesse.csv'
-                    agg_pruefungen_path = c / 'agg_pruefungen.csv'
-                    break
+            raise FileNotFoundError(
+                f"Simulations- oder Aggregationsdaten fehlen in '{data_dir}' "
+                f"(erwartet agg_abschluesse.csv/agg_pruefungen.csv oder abschluesse.csv/pruefungen.csv)."
+            )
 
     df_abschluesse = pd.read_csv(agg_abschluesse_path)
     df_pruefungen = pd.read_csv(agg_pruefungen_path)
@@ -280,6 +384,8 @@ def build_semester_sequence_tensor(
     sem_agg['cum_fails_vorher'] = sem_agg.groupby('studierenden_id')['cum_fails'].shift(1).fillna(0.0)
     sem_agg['fails_prev'] = sem_agg.groupby('studierenden_id')['sem_fails'].shift(1).fillna(0.0)
     sem_agg['delta_cp_prev'] = sem_agg.groupby('studierenden_id')['sem_cp'].shift(1).fillna(0.0)
+    # Strikt prä-semesterlich (< t): verhindert Post-Treatment-Leckage über supportbedingten Modulabwurf in Semester t
+    sem_agg['sem_cp_attempted'] = sem_agg.groupby('studierenden_id')['sem_cp_attempted'].shift(1).fillna(0.0)
 
     sem_agg['gpa_clean'] = sem_agg.groupby('studierenden_id')['sem_gpa'].ffill().fillna(3.0)
     sem_agg['gpa_prev'] = sem_agg.groupby('studierenden_id')['gpa_clean'].shift(1).fillna(3.0)
@@ -494,40 +600,31 @@ def build_exam_sequence_tensor(
     )
     df_abschluesse, df_pruefungen = _load_raw_data(data_dir)
 
-    df_pruefungen = df_pruefungen.sort_values(['studierenden_id', 'pruefung_id']).reset_index(drop=True)
+    df_pruefungen = _sort_exam_records_deterministically(df_pruefungen)
     df_pruefungen['is_fail'] = (~df_pruefungen['bestanden']).astype(int)
     df_pruefungen['cp_earned'] = np.where(df_pruefungen['bestanden'], df_pruefungen['cp'], 0)
-    df_pruefungen['fails_cum'] = df_pruefungen.groupby('studierenden_id')['is_fail'].cumsum()
-    df_pruefungen['cp_cum'] = df_pruefungen.groupby('studierenden_id')['cp_earned'].cumsum()
     df_pruefungen['note_clean'] = df_pruefungen['note'].fillna(3.0)
-    df_pruefungen['gpa_cum'] = df_pruefungen.groupby('studierenden_id')['note_clean'].expanding().mean().reset_index(level=0, drop=True)
-
     df_pruefungen['k_idx'] = df_pruefungen.groupby('studierenden_id').cumcount()
-    df_pruefungen['fails_prev_exam'] = df_pruefungen.groupby('studierenden_id')['is_fail'].shift(1).fillna(0)
-    df_pruefungen['cp_earned_prev_exam'] = df_pruefungen.groupby('studierenden_id')['cp_earned'].shift(1).fillna(0.0)
-    df_pruefungen['note_prev_exam'] = df_pruefungen.groupby('studierenden_id')['note_clean'].shift(1).fillna(3.0)
-    df_pruefungen['fails_cum_prev'] = df_pruefungen.groupby('studierenden_id')['fails_cum'].shift(1).fillna(0.0)
-    df_pruefungen['cp_cum_prev'] = df_pruefungen.groupby('studierenden_id')['cp_cum'].shift(1).fillna(0.0)
-    df_pruefungen['gpa_cum_prev'] = df_pruefungen.groupby('studierenden_id')['gpa_cum'].shift(1).fillna(3.0)
+
+    prior_sem_hist = _compute_strict_prior_semester_exam_history(data_dir, df_abschluesse, df_pruefungen)
+    df_pruefungen = df_pruefungen.merge(prior_sem_hist, on=['studierenden_id', 'fachsemester'], how='left')
+    df_pruefungen['fails_prev_exam'] = df_pruefungen['prior_sem_fails'].fillna(0.0)
+    df_pruefungen['cp_earned_prev_exam'] = df_pruefungen['prior_sem_cp_earned'].fillna(0.0)
+    df_pruefungen['note_prev_exam'] = df_pruefungen['prior_sem_gpa'].fillna(3.0)
+    df_pruefungen['fails_cum_prev'] = df_pruefungen['prior_cum_fails'].fillna(0.0)
+    df_pruefungen['cp_cum_prev'] = df_pruefungen['prior_cum_cp'].fillna(0.0)
+    df_pruefungen['gpa_cum_prev'] = df_pruefungen['prior_cum_gpa'].fillna(3.0)
 
     stg_lookup_ex = df_abschluesse.set_index('studierenden_id')['stg_name']
     cp_soll_ex = _map_cp_per_semester(df_pruefungen['studierenden_id'].map(stg_lookup_ex))
     df_pruefungen['cp_rueckstand'] = np.maximum(0.0, (df_pruefungen['fachsemester'] - 1) * cp_soll_ex - df_pruefungen['cp_cum_prev'])
 
     if 'hidden_motivation' in df_pruefungen.columns:
-        init_map_ex = df_abschluesse.set_index('studierenden_id')
-        df_pruefungen['hidden_motivation_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_motivation'].shift(1)
-        if 'motivation_initial' in init_map_ex.columns:
-            df_pruefungen['hidden_motivation_prev'] = df_pruefungen['hidden_motivation_prev'].fillna(df_pruefungen['studierenden_id'].map(init_map_ex['motivation_initial']))
-        df_pruefungen['hidden_motivation_prev'] = df_pruefungen['hidden_motivation_prev'].fillna(0.5)
-
-        df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_soziale_integration'].shift(1)
-        if 'soziale_integration_initial' in init_map_ex.columns:
-            df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen['hidden_soziale_integration_prev'].fillna(df_pruefungen['studierenden_id'].map(init_map_ex['soziale_integration_initial']))
-        df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen['hidden_soziale_integration_prev'].fillna(0.5)
-
+        df_pruefungen['hidden_motivation_prev'] = df_pruefungen['prior_hid_mot'].fillna(0.5)
+        df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen['prior_hid_soz'].fillna(0.5)
+        # hidden_erwartete_note wird in engine.py strikt vor Prüfungs- und Fähigkeits-Updates geloggt
         df_pruefungen['hidden_erwartete_note_prev'] = df_pruefungen['hidden_erwartete_note'].fillna(3.0)
-        df_pruefungen['hidden_overload_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_overload'].shift(1).fillna(0.0)
+        df_pruefungen['hidden_overload_prev'] = df_pruefungen['prior_hid_ovl'].fillna(0.0)
 
     if inside_view:
         feature_names: List[str] = [
@@ -767,6 +864,10 @@ def build_semester_panel_df(
     pr_sem['fails_prev'] = pr_sem.groupby('studierenden_id')['is_fail'].shift(1).fillna(0)
     pr_sem['delta_cp_prev'] = pr_sem.groupby('studierenden_id')['cp_earned'].shift(1).fillna(0.0)
     pr_sem['gpa_prev'] = pr_sem.groupby('studierenden_id')['note_clean'].shift(1).fillna(3.0)
+    # Strikt prä-semesterliche (< t) Versuchs- und Schwierigkeitsmerkmale (verhindert Post-Treatment-Leckage in Semester t)
+    for lag_col in ('n_zweitversuche', 'n_drittversuche', 'max_versuch', 'mean_schwierigkeit'):
+        if lag_col in pr_sem.columns:
+            pr_sem[lag_col] = pr_sem.groupby('studierenden_id')[lag_col].shift(1).fillna(0.0)
     pr_sem['is_first_semester'] = (pr_sem['fachsemester'] == 1).astype(float)
     pr_sem['cp_rueckstand'] = np.maximum(0.0, (pr_sem['fachsemester'] - 1) * cp_soll_p - pr_sem['cum_cp_vorher'])
 
@@ -903,25 +1004,24 @@ def build_exam_panel_df(
     )
     df_abschluesse, df_pruefungen = _load_raw_data(data_dir)
 
-    df_pruefungen = df_pruefungen.sort_values(['studierenden_id', 'pruefung_id']).reset_index(drop=True)
+    df_pruefungen = _sort_exam_records_deterministically(df_pruefungen)
     df_pruefungen['is_fail'] = (~df_pruefungen['bestanden']).astype(int)
     df_pruefungen['cp_earned'] = np.where(df_pruefungen['bestanden'], df_pruefungen['cp'], 0)
-    df_pruefungen['fails_cum'] = df_pruefungen.groupby('studierenden_id')['is_fail'].cumsum()
-    df_pruefungen['cp_cum'] = df_pruefungen.groupby('studierenden_id')['cp_earned'].cumsum()
     df_pruefungen['note_clean'] = df_pruefungen['note'].fillna(3.0)
-    df_pruefungen['gpa_cum'] = df_pruefungen.groupby('studierenden_id')['note_clean'].expanding().mean().reset_index(level=0, drop=True)
 
     df_pruefungen['t_start'] = df_pruefungen.groupby('studierenden_id').cumcount()
     df_pruefungen['t_stop'] = df_pruefungen['t_start'] + 1
-    df_pruefungen['exam_count_total'] = df_pruefungen.groupby('studierenden_id')['pruefung_id'].transform('count')
+    df_pruefungen['exam_count_total'] = df_pruefungen.groupby('studierenden_id')['t_start'].transform('count')
     df_pruefungen['is_last_exam'] = df_pruefungen['t_stop'] == df_pruefungen['exam_count_total']
 
-    df_pruefungen['fails_prev'] = df_pruefungen.groupby('studierenden_id')['is_fail'].shift(1).fillna(0)
-    df_pruefungen['delta_cp_prev'] = df_pruefungen.groupby('studierenden_id')['cp_earned'].shift(1).fillna(0.0)
-    df_pruefungen['gpa_prev'] = df_pruefungen.groupby('studierenden_id')['note_clean'].shift(1).fillna(3.0)
-    df_pruefungen['fails_cum_prev'] = df_pruefungen.groupby('studierenden_id')['fails_cum'].shift(1).fillna(0.0)
-    df_pruefungen['cp_cum_prev'] = df_pruefungen.groupby('studierenden_id')['cp_cum'].shift(1).fillna(0.0)
-    df_pruefungen['gpa_cum_prev'] = df_pruefungen.groupby('studierenden_id')['gpa_cum'].shift(1).fillna(3.0)
+    prior_sem_ep = _compute_strict_prior_semester_exam_history(data_dir, df_abschluesse, df_pruefungen)
+    df_pruefungen = df_pruefungen.merge(prior_sem_ep, on=['studierenden_id', 'fachsemester'], how='left')
+    df_pruefungen['fails_prev'] = df_pruefungen['prior_sem_fails'].fillna(0.0)
+    df_pruefungen['delta_cp_prev'] = df_pruefungen['prior_sem_cp_earned'].fillna(0.0)
+    df_pruefungen['gpa_prev'] = df_pruefungen['prior_sem_gpa'].fillna(3.0)
+    df_pruefungen['fails_cum_prev'] = df_pruefungen['prior_cum_fails'].fillna(0.0)
+    df_pruefungen['cp_cum_prev'] = df_pruefungen['prior_cum_cp'].fillna(0.0)
+    df_pruefungen['gpa_cum_prev'] = df_pruefungen['prior_cum_gpa'].fillna(3.0)
 
     stg_lookup_ep = df_abschluesse.set_index('studierenden_id')['stg_name']
     cp_soll_ep = _map_cp_per_semester(df_pruefungen['studierenden_id'].map(stg_lookup_ep))
@@ -929,19 +1029,10 @@ def build_exam_panel_df(
     df_pruefungen['cp_value'] = df_pruefungen['cp']
 
     if 'hidden_motivation' in df_pruefungen.columns:
-        init_map_ep = df_abschluesse.set_index('studierenden_id')
-        df_pruefungen['hidden_motivation_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_motivation'].shift(1)
-        if 'motivation_initial' in init_map_ep.columns:
-            df_pruefungen['hidden_motivation_prev'] = df_pruefungen['hidden_motivation_prev'].fillna(df_pruefungen['studierenden_id'].map(init_map_ep['motivation_initial']))
-        df_pruefungen['hidden_motivation_prev'] = df_pruefungen['hidden_motivation_prev'].fillna(0.5)
-
-        df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_soziale_integration'].shift(1)
-        if 'soziale_integration_initial' in init_map_ep.columns:
-            df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen['hidden_soziale_integration_prev'].fillna(df_pruefungen['studierenden_id'].map(init_map_ep['soziale_integration_initial']))
-        df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen['hidden_soziale_integration_prev'].fillna(0.5)
-
+        df_pruefungen['hidden_motivation_prev'] = df_pruefungen['prior_hid_mot'].fillna(0.5)
+        df_pruefungen['hidden_soziale_integration_prev'] = df_pruefungen['prior_hid_soz'].fillna(0.5)
         df_pruefungen['hidden_erwartete_note_prev'] = df_pruefungen['hidden_erwartete_note'].fillna(3.0)
-        df_pruefungen['hidden_overload_prev'] = df_pruefungen.groupby('studierenden_id')['hidden_overload'].shift(1).fillna(0.0)
+        df_pruefungen['hidden_overload_prev'] = df_pruefungen['prior_hid_ovl'].fillna(0.0)
 
     df_abschluesse['is_dropout'] = df_abschluesse['status'].str.strip().str.lower().isin(
         ['abgebrochen', 'exmatrikuliert', 'zeitueberschreitung']
@@ -1026,7 +1117,7 @@ def build_landmark_dataset(
     target: str = 'dropout',
     target_type: str = 'binary',
     graduates_only: bool = False,
-    strict_after_t0: bool = False,
+    strict_after_t0: Optional[bool] = None,
     gradeblind: bool = False,
     blind: bool = False,
     oracle: bool = False,
@@ -1037,9 +1128,12 @@ def build_landmark_dataset(
     """
     Erstellt ein statisches Landmark-Dataset mit Aggregaten bis Semester T0 (Default: 2;
     für T0=0 reine Immatrikulations-Stammdaten vor Semester 1).
-    Wenn `strict_after_t0=True`, werden nur zu Beginn von Semester `t0 + 1` noch aktive
-    Studierende (`studiendauer_semester > t0`) eingeschlossen.
+    Für `t0 > 0` ist `strict_after_t0` standardmäßig `True`, sodass ausschließlich zu Beginn
+    von Semester `t0 + 1` noch aktive Studierende (`studiendauer_semester > t0`) im Risk-Set
+    enthalten sind (verhindert retrospektive Einschlüsse bereits in Semester `t0` Exmatrikulierter).
     """
+    if strict_after_t0 is None:
+        strict_after_t0 = bool(t0 > 0)
     gradeblind, blind, oracle, realistic, inside_view = _resolve_modes(
         mode, gradeblind, blind, oracle, realistic, inside_view
     )
@@ -1205,7 +1299,7 @@ def prepare_next_exam_dataset(
     )
     df_ab, df_pr = _load_raw_data(data_dir)
 
-    df_pr = df_pr.sort_values(['studierenden_id', 'pruefung_id']).reset_index(drop=True)
+    df_pr = _sort_exam_records_deterministically(df_pr)
     df_pr['bestanden_int'] = df_pr['bestanden'].astype(int)
     df_pr['note_clean'] = np.where(
         ~df_pr['bestanden'],
@@ -1358,12 +1452,19 @@ def get_canonical_student_splits(
     import json
 
     base_path = Path(data_dir).resolve()
-    cache_key = (str(base_path), int(seed))
+    abs_csv = base_path / 'abschluesse.csv'
+    agg_abs_csv = base_path / 'agg_abschluesse.csv'
+    stat_ref = abs_csv if abs_csv.exists() else (agg_abs_csv if agg_abs_csv.exists() else None)
+    st_info = stat_ref.stat() if stat_ref is not None else None
+    cache_key = (
+        str(base_path),
+        int(seed),
+        int(st_info.st_mtime_ns) if st_info is not None else 0,
+        int(st_info.st_size) if st_info is not None else 0,
+    )
     if cache_key in _CANONICAL_SPLIT_CACHE:
         return _CANONICAL_SPLIT_CACHE[cache_key]
 
-    abs_csv = base_path / 'abschluesse.csv'
-    agg_abs_csv = base_path / 'agg_abschluesse.csv'
     if abs_csv.exists():
         df_s = pd.read_csv(abs_csv, usecols=['studierenden_id', 'status'])
     elif agg_abs_csv.exists():

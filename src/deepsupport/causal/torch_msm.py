@@ -2,8 +2,8 @@
 PyTorch Marginal Structural Models (MSM) mit Inverser Propensity-Gewichtung (IPTW)
 ==================================================================================
 Implementiert die kausale Schätzung sequentieller Fördermaßnahmen nach Robins (2000)
-und Hernán et al. (2000) zur vollständigen Entflechtung zeitvariierender Confounder
-mit Feedback (Time-Varying Confounding with Feedback).
+und Hernán et al. (2000) zur IPTW-Gewichtung zeitvariierender Confounder mit Feedback
+unter sequenzieller Austauschbarkeit auf den beobachtbaren Kovariaten.
 
 Architektur:
 1. Stabilisierte Gewichte (SW):
@@ -34,11 +34,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import TensorDataset, DataLoader
-
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
 
 import deepsupport.data_engine.feature_builder as fb
 from deepsupport.evaluation.metrics_logger import CausalEvaluator, save_metrics
@@ -165,21 +160,39 @@ def compute_torch_stabilized_weights(
     df["_cum_log_w"] = df.groupby(id_col)["_log_w_t"].cumsum()
     sw_raw = np.exp(df["_cum_log_w"].values)
 
-    # Perzentil-Trimming
-    p_low = np.percentile(sw_raw, trunc_percentiles[0] * 100)
-    p_high = np.percentile(sw_raw, trunc_percentiles[1] * 100)
-    sw_trimmed = np.clip(sw_raw, p_low, p_high)
+    # Semesterweises Perzentil-Trimming (verhindert einseitiges Abschneiden später Semester mit längerem Produkt)
+    p_low_global = float(np.percentile(sw_raw, trunc_percentiles[0] * 100.0))
+    p_high_global = float(np.percentile(sw_raw, trunc_percentiles[1] * 100.0))
+    sw_trimmed = np.empty_like(sw_raw, dtype=np.float64)
+    t_vals = df[time_col].values
+    n_truncated = 0
+    for t_u in np.unique(t_vals):
+        m_t = t_vals == t_u
+        sub = sw_raw[m_t]
+        lo_t, hi_t = np.percentile(sub, [trunc_percentiles[0] * 100.0, trunc_percentiles[1] * 100.0])
+        n_truncated += int(np.sum((sub < lo_t) | (sub > hi_t)))
+        sw_trimmed[m_t] = np.clip(sub, lo_t, hi_t)
+
+    sw_mean = float(np.mean(sw_trimmed))
+    sw_std = float(np.std(sw_trimmed))
+    n_rows = max(1, len(sw_trimmed))
+    ess_ratio = float((np.sum(sw_trimmed) ** 2) / max(n_rows * float(np.sum(sw_trimmed ** 2)), 1e-12))
+    trunc_share_pct = round(100.0 * float(n_truncated) / float(n_rows), 3)
 
     diag = {
-        "mean": float(np.mean(sw_trimmed)),
-        "std": float(np.std(sw_trimmed)),
+        "mean": sw_mean,
+        "std": sw_std,
         "min": float(np.min(sw_trimmed)),
         "max": float(np.max(sw_trimmed)),
-        "p01": float(p_low),
-        "p99": float(p_high),
+        "p01": p_low_global,
+        "p99": p_high_global,
+        "truncation_mode": "per_semester",
+        "truncation_share_pct": trunc_share_pct,
+        "ess_ratio": round(ess_ratio, 4),
+        "weight_mean_warning": bool(abs(sw_mean - 1.0) > 0.10),
     }
 
-    return sw_trimmed, cum_a_prev_arr, diag
+    return sw_trimmed.astype(np.float32), cum_a_prev_arr, diag
 
 
 # =====================================================================
@@ -189,7 +202,7 @@ def compute_torch_stabilized_weights(
 class PyTorchMSM:
     """
     Marginal Structural Models Runner in reinem PyTorch.
-    Schätzt unkonfundierte kausale Hazard Ratios für Support-Maßnahmen.
+    Schätzt IPTW-gewichtete diskrete Hazard Ratios unter den im gewählten Modus verfügbaren Kovariaten.
     """
 
     def __init__(

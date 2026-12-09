@@ -14,11 +14,12 @@ from copy import deepcopy
 
 CONFIG = {
     # --- 1. Populations- & Simulationssteuerung ---
-    'dgp_version': '5.0',
+    'dgp_version': '5.1',
     'n_studierende': 50000,
     'start_jahr': 2015,
     'end_jahr': 2024,
     'max_simulations_semester': 16,
+    'max_pruefungsversuche': 3,
     'seed': 42,
     'log_every_n_studis': 1000,
 
@@ -83,6 +84,11 @@ CONFIG = {
     'anomalie_quote': 0.05,
     'anomalie_typen': ['super_schnell', 'sehr_lang', 'fruehabbruch', 'plateau'],
     'anomalie_gewichte': [0.20, 0.40, 0.25, 0.15],
+    'plateau_max_pausen': 2,
+    'plateau_motivation_penalty': 0.08,
+    'sehr_lang_trim_p': 0.40,
+    'sehr_lang_dropout_faktor': 0.30,
+    'fruehabbruch_dropout_faktor': 1.75,
     'zeitkonto_budget_h': 900,
     'semester_wochen_faktor': 20,
     'zeitkonto_min_h': 100,
@@ -90,7 +96,8 @@ CONFIG = {
     'ba_zulassung_rest_cp': 18,
 
     # --- 6. Subsystem Support-Teilnahme & Wirkung ---
-    'rct_rates': {'fachlich': 0.042, 'ueberfachlich': 0.025, 'psychosozial': 0.023},
+    'rct_rates': {'fachlich': 0.1015, 'ueberfachlich': 0.0765, 'psychosozial': 0.0694},
+    'support_referenz_note_fachlich': 2.0,
     'support_p_base_fachlich': 0.05,
     'support_p_slope_fachlich': 0.05,
     'support_p_repeat_bonus_fachlich': 0.20,
@@ -150,6 +157,14 @@ def get_v41_legacy_config() -> dict:
     cfg['kappa_integration'] = 20.0
     cfg['migrations_quote'] = 0.22
     cfg['erwerb_modell'] = 'discrete_v41'
+    return cfg
+
+
+def get_v50_legacy_config() -> dict:
+    """Liefert die Konfiguration des V5.0-Referenzstands vor den DGP-V5.1-Korrekturen (AP 10.1)."""
+    cfg = deepcopy(CONFIG)
+    cfg['dgp_version'] = '5.0'
+    cfg['rct_rates'] = {'fachlich': 0.042, 'ueberfachlich': 0.025, 'psychosozial': 0.023}
     return cfg
 
 

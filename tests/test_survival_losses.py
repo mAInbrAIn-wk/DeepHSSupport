@@ -12,29 +12,42 @@ Tests:
 
 import unittest
 import numpy as np
-import tensorflow as tf
-import torch
 
-from deepsupport.models.deep_survival import (
-    cox_counting_process_breslow_loss as keras_cp_loss_ds,
-)
-from deepsupport.models.extended_deepsurv import (
-    cox_counting_process_breslow_loss as keras_cp_loss_eds,
-    estimate_counting_process_baseline_hazard,
-)
-from deepsupport.models.dynamic_deephit import build_dynamic_deephit_network
-from deepsupport.models.torch.survival import (
-    PyTorchCoxPH,
-    PyTorchCoxTime,
-    PyTorchDeepHit,
-    PyTorchLogisticHazard,
-)
+try:
+    import tensorflow as tf
+    from deepsupport.models.deep_survival import (
+        cox_counting_process_breslow_loss as keras_cp_loss_ds,
+    )
+    from deepsupport.models.extended_deepsurv import (
+        cox_counting_process_breslow_loss as keras_cp_loss_eds,
+        estimate_counting_process_baseline_hazard,
+    )
+    from deepsupport.models.dynamic_deephit import build_dynamic_deephit_network
+    HAS_TF = True
+except ImportError:
+    tf = None  # type: ignore[assignment]
+    HAS_TF = False
+
+try:
+    import torch
+    from deepsupport.models.torch.survival import (
+        PyTorchCoxPH,
+        PyTorchCoxTime,
+        PyTorchDeepHit,
+        PyTorchLogisticHazard,
+    )
+    HAS_TORCH = True
+except ImportError:
+    torch = None  # type: ignore[assignment]
+    HAS_TORCH = False
 
 
 class TestSurvivalLosses(unittest.TestCase):
 
     def test_keras_cox_tie_order_invariance(self):
         """Shuffling rows with identical event times must produce the exact same Breslow loss."""
+        if not HAS_TF:
+            self.skipTest("Optionales Extra [dl] (tensorflow) nicht installiert.")
         rng = np.random.default_rng(42)
         n = 64
         t_stop = rng.choice([1.0, 2.0, 3.0, 4.0], size=n).astype(np.float32)
@@ -66,6 +79,8 @@ class TestSurvivalLosses(unittest.TestCase):
         Therefore, changing the risk score of the (3, 4) censored row must have ZERO effect
         on the partial likelihood when the only event occurs at t_stop=2.
         """
+        if not HAS_TF:
+            self.skipTest("Optionales Extra [dl] (tensorflow) nicht installiert.")
         y_true = tf.constant([
             [1.0, 2.0, 1.0],
             [1.0, 2.0, 0.0],
@@ -84,6 +99,8 @@ class TestSurvivalLosses(unittest.TestCase):
 
     def test_pytorch_cox_tie_invariance_and_counting_process(self):
         """Verify PyTorchCoxPH and PyTorchCoxTime tie invariance and counting-process risk set."""
+        if not HAS_TORCH:
+            self.skipTest("Optionales Extra [dl] (torch) nicht installiert.")
         torch.manual_seed(42)
         cox_ph = PyTorchCoxPH(in_features=4, hidden_dims=[8])
         cox_time = PyTorchCoxTime(in_features=4, hidden_dims=[8])
@@ -125,6 +142,8 @@ class TestSurvivalLosses(unittest.TestCase):
         Verify PyTorchLogisticHazard.compute_loss only evaluates NLL on [t_start, duration]
         and is completely invariant to logits at t < t_start or t > duration.
         """
+        if not HAS_TORCH:
+            self.skipTest("Optionales Extra [dl] (torch) nicht installiert.")
         torch.manual_seed(42)
         model = PyTorchLogisticHazard(in_features=4, num_durations=17, hidden_dims=[8])
         model.eval()
@@ -161,6 +180,8 @@ class TestSurvivalLosses(unittest.TestCase):
         Verify that Dynamic DeepHit's 3-state Softmax head guarantees
         pred_drop + pred_grad <= 1.0 everywhere across all students and semesters.
         """
+        if not HAS_TF:
+            self.skipTest("Optionales Extra [dl] (tensorflow) nicht installiert.")
         model = build_dynamic_deephit_network(16, 10)
         rng = np.random.default_rng(123)
         X = rng.normal(0.0, 5.0, size=(32, 16, 10)).astype(np.float32)
@@ -180,6 +201,8 @@ class TestSurvivalLosses(unittest.TestCase):
 
     def test_extended_deepsurv_calibrated_baseline_hazard(self):
         """Verify estimate_counting_process_baseline_hazard produces valid non-negative hazards."""
+        if not HAS_TF:
+            self.skipTest("Optionales Extra [dl] (tensorflow) nicht installiert.")
         rng = np.random.default_rng(7)
         n = 100
         t_stop = rng.integers(1, 9, size=n).astype(np.float64)
@@ -199,6 +222,8 @@ class TestSurvivalLosses(unittest.TestCase):
         2. PyTorchDeepHit.compute_loss conditions on S(t_start | x) for panel intervals (t-1, t].
         3. PyTorchCoxPH.predict_risk handles 0-based step indices without zeroing Semester-1 risk.
         """
+        if not HAS_TORCH:
+            self.skipTest("Optionales Extra [dl] (torch) nicht installiert.")
         torch.manual_seed(7)
         dh = PyTorchDeepHit(in_features=4, num_durations=16, hidden_dims=[8], alpha_ranking=0.0)
         dh.eval()

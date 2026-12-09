@@ -253,11 +253,14 @@ def _evaluate_branched_t2_custom(
     score_risk = clf_risk.predict_proba(X_te_std)[:, 1]
 
     t_learner_te, dr_aipw_te = _fit_crossfit_dr_aipw_and_tlearner(X_tr_std, a_tr_obs, y_tr_obs, X_te_std, seed=seed)
+    _, ora_dr_aipw_te = _fit_crossfit_dr_aipw_and_tlearner(X_tr_ora, a_tr_obs, y_tr_obs, X_te_ora, seed=seed)
 
     rng_pil = np.random.default_rng(seed + 909)
     z_pil = rng_pil.integers(0, 2, size=len(df_tr))
     y_pil = np.where(z_pil == 1, df_tr["y_drop_A_branch"].values, df_tr["y_drop_B_branch"].values).astype(int)
-    _, pilot_regime_te = _fit_crossfit_dr_aipw_and_tlearner(X_tr_std, z_pil, y_pil, X_te_std, seed=seed + 17)
+    _, pilot_regime_te = _fit_crossfit_dr_aipw_and_tlearner(
+        X_tr_std, z_pil, y_pil, X_te_std, seed=seed + 17, fixed_propensity=0.5
+    )
 
     reg_ora_cate = HistGradientBoostingRegressor(max_iter=140, max_depth=4, random_state=seed).fit(
         X_tr_ora, (df_tr["y_drop_B_branch"].values - df_tr["y_drop_A_branch"].values).astype(float)
@@ -275,6 +278,7 @@ def _evaluate_branched_t2_custom(
             "ml_risk_score": score_risk,
             "t_learner_cate": t_learner_te,
             "dr_aipw_cate": dr_aipw_te,
+            "oracle_dr_aipw_uptake_cate": ora_dr_aipw_te,
             "pilot_regime_cate": pilot_regime_te,
             "oracle_features_paired_learner": score_ora_cate,
         },
@@ -622,7 +626,7 @@ def _summarize_vec(arr: Sequence[float]) -> Dict[str, Optional[float]]:
         return {"mean": None, "sd": None, "p2_5": None, "p97_5": None, "share_gt_0_pct": None}
     return {
         "mean": round(float(np.mean(vals)), 4),
-        "sd": round(float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0, 4),
+        "sd": round(float(np.std(vals, ddof=1)), 4) if len(vals) > 1 else None,
         "p2_5": round(float(np.percentile(vals, 2.5)), 4),
         "p97_5": round(float(np.percentile(vals, 97.5)), 4),
         "share_gt_0_pct": round(100.0 * float(np.mean(vals > 0.0)), 1),
@@ -643,6 +647,7 @@ def _aggregate_stage2(records: List[Dict[str, Any]]) -> Dict[str, Any]:
             "ml_risk_score",
             "t_learner_cate",
             "dr_aipw_cate",
+            "oracle_dr_aipw_uptake_cate",
             "pilot_regime_cate",
             "oracle_features_paired_learner",
             "oracle_feature_cate",
@@ -738,23 +743,31 @@ def _aggregate_stage3(records: List[Dict[str, Any]]) -> Dict[str, Any]:
             for d in DIMS:
                 vals = np.array([r["falsification"][reg_id][bucket][e_key][d] for r in records], dtype=float)
                 cov_1: Optional[float] = None
-                fp_rate: Optional[float] = None
+                rej_rate: Optional[float] = None
+                cov_cp_ci: Optional[List[float]] = None
                 if ci_key is not None:
                     cov_flags = []
                     for r in records:
                         ci = (r["falsification"][reg_id][bucket][e_key].get(ci_key) or {}).get(d)
                         if ci is not None and len(ci) == 2:
-                            cov_flags.append(float(ci[0] <= 1.0 <= ci[1]))
+                            cov_flags.append(int(ci[0] <= 1.0 <= ci[1]))
                     if cov_flags:
-                        cov_1 = round(100.0 * float(np.mean(cov_flags)), 1)
-                        fp_rate = round(100.0 - cov_1, 1)
+                        from deepsupport.causal.iv_encouragement import clopper_pearson_ci95_pct
+                        k_c = int(sum(cov_flags))
+                        n_c = int(len(cov_flags))
+                        cov_1 = round(100.0 * float(k_c) / float(n_c), 1)
+                        rej_rate = round(100.0 - cov_1, 1)
+                        cov_cp_ci = clopper_pearson_ci95_pct(k_c, n_c)
+                is_null_regime = (reg_id == "S00_placebo_null")
                 est_summary[label][d] = {
                     "mean_est": round(float(np.mean(vals)), 4),
-                    "sd_est": round(float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0, 4),
+                    "sd_est": round(float(np.std(vals, ddof=1)), 4) if len(vals) > 1 else None,
                     "share_lt_1_protective_pct": round(100.0 * float(np.mean(vals < 1.0)), 1),
                     "share_gt_1_harmful_pct": round(100.0 * float(np.mean(vals > 1.0)), 1),
                     "ci95_covers_null_1_pct": cov_1,
-                    "type1_reject_null_1_pct": fp_rate,
+                    "ci95_covers_null_1_clopper_pearson_pct": cov_cp_ci,
+                    "type1_reject_null_1_pct": rej_rate if is_null_regime else None,
+                    "power_reject_null_1_pct": rej_rate if not is_null_regime else None,
                 }
         fals_agg[reg_id] = {
             "true_cohort_arr_pp": _summarize_vec(gt_arr),

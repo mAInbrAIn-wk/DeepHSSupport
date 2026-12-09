@@ -11,16 +11,22 @@ Tests:
 
 import unittest
 import numpy as np
-import tensorflow as tf
-from tensorflow.keras import layers
 
 import deepsupport.data_engine.feature_builder as fb
-from deepsupport.models.autoregressive_transformer import SinCosPositionalEncoding
-from deepsupport.models.exam_transformer import build_exam_transformer, PositionalEncoding
-from deepsupport.models.deep_transformer_regression import (
-    build_modern_transformer_backbone,
-    build_modern_causal_transformer_survival,
-)
+
+try:
+    import tensorflow as tf
+    from tensorflow.keras import layers
+    from deepsupport.models.autoregressive_transformer import SinCosPositionalEncoding
+    from deepsupport.models.exam_transformer import build_exam_transformer, PositionalEncoding
+    from deepsupport.models.deep_transformer_regression import (
+        build_modern_transformer_backbone,
+        build_modern_causal_transformer_survival,
+    )
+    HAS_TF = True
+except ImportError:
+    tf = None  # type: ignore[assignment]
+    HAS_TF = False
 
 
 class TestDataSplitsAndScaling(unittest.TestCase):
@@ -68,6 +74,8 @@ class TestDataSplitsAndScaling(unittest.TestCase):
 
     def test_sincos_positional_encoding_propagates_keras_mask(self):
         """Verify SinCosPositionalEncoding has supports_masking=True and preserves _keras_mask."""
+        if not HAS_TF:
+            self.skipTest("Optionales Extra [dl] (tensorflow) nicht installiert.")
         inp = layers.Input(shape=(12, 6))
         masked = layers.Masking(mask_value=fb.PADDING_VALUE)(inp)
         pos = SinCosPositionalEncoding()(masked)
@@ -84,6 +92,8 @@ class TestDataSplitsAndScaling(unittest.TestCase):
 
     def test_exam_transformer_contains_masking_and_positional_encoding(self):
         """Verify build_exam_transformer includes both Masking and PositionalEncoding layers."""
+        if not HAS_TF:
+            self.skipTest("Optionales Extra [dl] (tensorflow) nicht installiert.")
         model = build_exam_transformer(seq_len=20, n_features=8)
         layer_types = [type(layer) for layer in model.layers]
         self.assertIn(layers.Masking, layer_types, "Exam Transformer is missing Masking layer!")
@@ -94,6 +104,8 @@ class TestDataSplitsAndScaling(unittest.TestCase):
         Contract Test (AP 2.2 / AP 5): Changing the numeric filler in padded slots (-99.0 vs -77.0)
         must produce IDENTICAL predictions on all valid positions (0.0 leakage from padded tokens).
         """
+        if not HAS_TF:
+            self.skipTest("Optionales Extra [dl] (tensorflow) nicht installiert.")
         rng = np.random.default_rng(123)
         X_valid = rng.normal(0.0, 1.0, size=(6, 5, 8)).astype(np.float32)
 

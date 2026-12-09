@@ -132,40 +132,39 @@ def _summarize_3d_exam_history(
     chunk_size: int = 50000,
 ) -> np.ndarray:
     """
-    Komprimiert die gepaddete 3D-Prüfungshistorie (N, L, F) speicherschonend in float32-Chunks
-    in tabellarische Suffizienz-Statistiken für Familie 4:
-    [n_prev_exams, mean_all, std_all, min_all, max_all, last_exam].
-    Vermeidet mehrfache 3,6-GB-float64-Kopien auf 4-GB-LXC-Containern.
+    Komprimiert die gepaddete 3D-Prüfungshistorie (N, L, F) in Chunks mit voller
+    float64-Summen- und Varianzakkumulation in tabellarische Suffizienz-Statistiken
+    für Familie 4: [n_prev_exams, mean_all, std_all, min_all, max_all, last_exam].
+    Vermeidet unnötige Multi-GB-Gesamtkopien bei identischer numerischer Präzision.
     """
     n_total, seq_len, n_feat = X_hist.shape
     out_dim = 1 + 5 * n_feat
     out = np.empty((n_total, out_dim), dtype=np.float32)
-    zero_f32 = np.float32(0.0)
-    pos_inf_f32 = np.float32(np.inf)
-    neg_inf_f32 = np.float32(-np.inf)
+    pos_inf_f64 = np.float64(np.inf)
+    neg_inf_f64 = np.float64(-np.inf)
 
     for start in range(0, n_total, chunk_size):
         end = min(start + chunk_size, n_total)
-        xh = np.asarray(X_hist[start:end], dtype=np.float32)
+        xh = np.asarray(X_hist[start:end], dtype=np.float64)
         valid = xh[:, :, 0] != padding_value
-        lengths = np.maximum(valid.sum(axis=1, keepdims=True), 1).astype(np.float32)
+        lengths = np.maximum(valid.sum(axis=1, keepdims=True), 1).astype(np.float64)
         mask3 = valid[:, :, None]
 
-        safe = np.where(mask3, xh, zero_f32)
-        mean_v = safe.sum(axis=1, dtype=np.float32) / lengths
+        safe = np.where(mask3, xh, 0.0)
+        mean_v = safe.sum(axis=1, dtype=np.float64) / lengths
         diff = xh - mean_v[:, None, :]
-        diff_sq = np.where(mask3, diff * diff, zero_f32)
-        std_v = np.sqrt(diff_sq.sum(axis=1, dtype=np.float32) / lengths)
+        diff_sq = np.where(mask3, diff * diff, 0.0)
+        std_v = np.sqrt(diff_sq.sum(axis=1, dtype=np.float64) / lengths)
 
-        inf_pos = np.where(mask3, xh, pos_inf_f32).min(axis=1)
-        inf_neg = np.where(mask3, xh, neg_inf_f32).max(axis=1)
-        min_v = np.where(np.isinf(inf_pos), zero_f32, inf_pos)
-        max_v = np.where(np.isinf(inf_neg), zero_f32, inf_neg)
+        inf_pos = np.where(mask3, xh, pos_inf_f64).min(axis=1)
+        inf_neg = np.where(mask3, xh, neg_inf_f64).max(axis=1)
+        min_v = np.where(np.isinf(inf_pos), 0.0, inf_pos)
+        max_v = np.where(np.isinf(inf_neg), 0.0, inf_neg)
 
         last_idx = np.clip(valid.sum(axis=1) - 1, 0, seq_len - 1)
         last_v = safe[np.arange(end - start), last_idx, :]
 
-        out[start:end] = np.hstack([lengths, mean_v, std_v, min_v, max_v, last_v])
+        out[start:end] = np.hstack([lengths, mean_v, std_v, min_v, max_v, last_v]).astype(np.float32)
 
     return out
 

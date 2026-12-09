@@ -12,6 +12,7 @@ Mini-Parallelwelten-Simulation (DGP V5.0) statt isolierter Spielzeug-Arrays:
      ohne `hidden_erwartete_note`, verzögerte Kumulativ-Features in `temporal='cum'`).
 """
 
+import importlib.util
 from copy import deepcopy
 import shutil
 import tempfile
@@ -20,9 +21,6 @@ from pathlib import Path
 
 import numpy as np
 
-from deepsupport.causal.torch_dml import PyTorchDMLSurvival
-from deepsupport.causal.torch_gcomputation import PyTorchGComputation
-from deepsupport.causal.torch_msm import PyTorchMSM
 from deepsupport.data_engine.aggregate import aggregiere_daten
 from deepsupport.data_engine.config import CONFIG
 import deepsupport.data_engine.feature_builder as fb
@@ -133,6 +131,14 @@ class TestCausalEstimatorsProduction(unittest.TestCase):
 
     def test_pytorch_causal_classes_end_to_end(self):
         """Führt die echten Klassen `PyTorchMSM`, `PyTorchDMLSurvival` und `PyTorchGComputation` aus."""
+        try:
+            import torch  # noqa: F401
+        except ImportError:
+            self.skipTest("Optionales Extra [dl] (torch) ist in dieser Umgebung nicht installiert.")
+        from deepsupport.causal.torch_dml import PyTorchDMLSurvival
+        from deepsupport.causal.torch_gcomputation import PyTorchGComputation
+        from deepsupport.causal.torch_msm import PyTorchMSM
+
         u_a = self.scen_dir / "universe_A"
         with tempfile.TemporaryDirectory() as out_tmp:
             out_p = Path(out_tmp)
@@ -226,12 +232,12 @@ class TestCausalEstimatorsProduction(unittest.TestCase):
             dml_uebf = est["dml_multivariate_robinson_rr_step_binary"]["ueberfachlich"]
             msm_uebf = est["msm_iptw_cloglog_hr"]["ueberfachlich"]
 
-            # Alle drei Schätzer müssen den starken Schutzeffekt konsistent (< 0.85) erkennen
-            # und naiv vs. DML müssen in der unkonfundierten RCT-Welt eng übereinstimmen:
-            self.assertLess(naive_uebf, 0.85)
-            self.assertLess(dml_uebf, 0.85)
-            self.assertLess(msm_uebf, 0.85)
-            self.assertLess(abs(naive_uebf - dml_uebf), 0.12)
+            # Über ~7 Semester kumuliert sich ein 1-Schritt-RR von ~0.87 zu true_rr_cohort < 0.85 (0.87^5 ~ 0.50);
+            # ohne N4-Post-Treatment-Leckage stimmen Naiv und DML in der RCT-Welt auf wenige Hundertstel überein:
+            self.assertLess(naive_uebf, 0.92)
+            self.assertLess(dml_uebf, 0.92)
+            self.assertLess(msm_uebf, 0.92)
+            self.assertLess(abs(naive_uebf - dml_uebf), 0.08)
 
     def test_sharp_null_placebo_world_removes_indication_bias(self):
         """

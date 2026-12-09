@@ -211,7 +211,10 @@ def _aggregiere_daten_pandas(output_dir: Path) -> Tuple[pd.DataFrame, pd.DataFra
         support_modul_zuordnung_df, on='angebot_id', how='left'
     )
     
-    agg_pruefungen_df = pruefungen_df.reset_index(drop=True)
+    agg_pruefungen_df = pruefungen_df.sort_values(
+        ['studierenden_id', 'fachsemester', 'modul_id', 'versuch'],
+        kind='mergesort',
+    ).reset_index(drop=True)
     agg_pruefungen_df['pruefung_id'] = agg_pruefungen_df.index
     
     if not support_full.empty:
@@ -276,7 +279,19 @@ def _aggregiere_daten_duckdb(output_dir: Path) -> Tuple[pd.DataFrame, pd.DataFra
         con.execute(f"CREATE TABLE {f} AS SELECT * FROM read_csv_auto('{csv_path}')")
         
     pr_path = (output_dir / 'pruefungen.csv').as_posix()
-    con.execute(f"CREATE TABLE pruefungen AS SELECT (row_number() OVER () - 1) AS pruefung_id, * FROM read_csv_auto('{pr_path}')")
+    con.execute(
+        f"""
+        CREATE TABLE pruefungen AS
+        SELECT
+            (row_number() OVER (
+                ORDER BY p.studierenden_id, COALESCE(e.fachsemester, 0), p.modul_id, p.versuch
+            ) - 1) AS pruefung_id,
+            p.*
+        FROM read_csv_auto('{pr_path}') p
+        LEFT JOIN einschreibungen e
+            ON p.studierenden_id = e.studierenden_id AND p.semester_id = e.semester_id
+        """
+    )
     
     sql_pr = """
     WITH 
@@ -488,6 +503,11 @@ def _aggregiere_daten_numpy(output_dir: Path) -> Tuple[pd.DataFrame, pd.DataFram
     agg_pruefungen_df['cp'] = cp_arr
     agg_pruefungen_df['schwierigkeit'] = schwer_arr
     agg_pruefungen_df['cp_attempted'] = cp_arr
+    agg_pruefungen_df = agg_pruefungen_df.sort_values(
+        ['studierenden_id', 'fachsemester', 'modul_id', 'versuch'],
+        kind='mergesort',
+    ).reset_index(drop=True)
+    agg_pruefungen_df['pruefung_id'] = np.arange(N, dtype=np.int64)
     
     agg_abschluesse_df = _build_abschluesse_optimized(agg_pruefungen_df, output_dir)
     return agg_pruefungen_df, agg_abschluesse_df

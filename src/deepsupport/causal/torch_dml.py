@@ -2,7 +2,7 @@
 PyTorch Double / Debiased Machine Learning (DML) Survival Suite
 ================================================================
 Implementiert Chernozhukovs DML-Orthogonalisierung (Chernozhukov et al., 2018)
-zur vollständigen Beseitigung von Confounding-Bias in neuronalen Verlaufsdaten.
+zur Reduktion beobachtbaren Confoundings in longitudinalen Verlaufsdaten.
 
 Architektur:
 - Stufe 1: Nuisance-Schätzung über Pre-LayerNorm PyTorch MLPs mit 5-Fold Student-Cluster-Fitting:
@@ -25,7 +25,7 @@ from typing import Dict, List, Tuple, Optional, Any
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import GroupKFold, train_test_split
+from sklearn.model_selection import GroupKFold, GroupShuffleSplit, train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import roc_auc_score, brier_score_loss, average_precision_score
@@ -34,11 +34,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import TensorDataset, DataLoader
-
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
 
 import deepsupport.data_engine.feature_builder as fb
 from deepsupport.evaluation.metrics_logger import CausalEvaluator, save_metrics, get_output_dirs
@@ -184,8 +179,9 @@ def _predict_nuisance(model: nn.Module, X: np.ndarray, is_binary: bool, device: 
 class PyTorchDMLSurvival:
     """
     Kausaler Double Machine Learning (DML) Survival Estimator in reinem PyTorch.
-    Führt 5-Fold Cross-Fitting über Studierende durch, residualisiert Confounder
-    und berechnet unkonfundierte Treatment-Effekte (RR, ATE, HR).
+    Führt 5-Fold Cross-Fitting über Studierende mit strikt getrenntem inneren
+    Early-Stopping-Split durch und schätzt orthogonalisierte Treatment-Effekte
+    unter bedingter Austauschbarkeit auf den beobachteten Kovariaten W.
     """
 
     def __init__(
@@ -276,12 +272,23 @@ class PyTorchDMLSurvival:
         y_hat_test_folds = np.zeros(len(df_test), dtype=np.float32)
 
         for fold, (f_tr_idx, f_va_idx) in enumerate(gkf.split(df_train, groups=studis_tr)):
-            W_f_tr, W_f_va = W_train[f_tr_idx], W_train[f_va_idx]
-            y_f_tr, y_f_va = y_train[f_tr_idx], y_train[f_va_idx]
+            fold_groups = studis_tr[f_tr_idx]
+            if len(np.unique(fold_groups)) >= 4:
+                gss = GroupShuffleSplit(n_splits=1, test_size=0.15, random_state=self.seed + fold)
+                rel_in_tr, rel_in_es = next(gss.split(f_tr_idx, groups=fold_groups))
+                in_tr_idx = f_tr_idx[rel_in_tr]
+                in_es_idx = f_tr_idx[rel_in_es]
+            else:
+                in_tr_idx = f_tr_idx
+                in_es_idx = f_tr_idx
 
-            # 1. Outcome Model m(W) = E[Y | W]
+            W_in_tr, W_in_es = W_train[in_tr_idx], W_train[in_es_idx]
+            y_in_tr, y_in_es = y_train[in_tr_idx], y_train[in_es_idx]
+            W_f_va, y_f_va = W_train[f_va_idx], y_train[f_va_idx]
+
+            # 1. Outcome Model m(W) = E[Y | W] (Early Stopping strikt auf innerem Split in_es_idx, OOF auf unberührtem f_va_idx)
             out_model = _train_nuisance_model(
-                W_f_tr, y_f_tr, W_f_va, y_f_va,
+                W_in_tr, y_in_tr, W_in_es, y_in_es,
                 is_binary=True, epochs=self.epochs_nuisance, batch_size=self.batch_size, device=self.device
             )
             y_hat_oof = _predict_nuisance(out_model, W_f_va, is_binary=True, device=self.device)
@@ -290,12 +297,13 @@ class PyTorchDMLSurvival:
 
             # 2. Treatment Models e_k(W) = E[A_k | W]
             for k, treat_col in enumerate(treatment_cols):
-                A_f_tr = df_train.loc[f_tr_idx, treat_col].values.astype(np.float32)
+                A_in_tr = df_train.loc[in_tr_idx, treat_col].values.astype(np.float32)
+                A_in_es = df_train.loc[in_es_idx, treat_col].values.astype(np.float32)
                 A_f_va = df_train.loc[f_va_idx, treat_col].values.astype(np.float32)
-                is_bin = (len(np.unique(A_f_tr)) <= 2)
+                is_bin = (len(np.unique(df_train.loc[f_tr_idx, treat_col].values)) <= 2)
 
                 treat_model = _train_nuisance_model(
-                    W_f_tr, A_f_tr, W_f_va, A_f_va,
+                    W_in_tr, A_in_tr, W_in_es, A_in_es,
                     is_binary=is_bin, epochs=self.epochs_nuisance, batch_size=self.batch_size, device=self.device
                 )
                 a_hat_oof = _predict_nuisance(treat_model, W_f_va, is_binary=is_bin, device=self.device)

@@ -15,8 +15,9 @@ Architektur:
    - Kontrafaktische Überlebenskurven S_cf0(t) vs. S_cf1(t)
    - Absolute Risk Reduction (ARR) und Relative Risk (RR)
    - Number Needed to Treat (NNT = 1 / ARR)
-   - Direkte Validierung gegen den empirischen Ground Truth aus Universum B (ARR = 7.9 pp)
-   - 100-Fold Student-Cluster-Bootstrap für exakte Konfidenzintervalle
+   - Vergleich mit der kontrafaktischen Simulator-Referenz (Welt A vs. Welt B) über den
+     vollständigen 16-Semester Sequential-G-Formula-Rollout (`voluntary_offer`)
+   - 100-Fold Student-Cluster-Bootstrap für bedingte Test-Konfidenzintervalle bei fixierten Übergangsmodellen
 4. Logging über CausalEvaluator
 """
 
@@ -38,11 +39,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import TensorDataset, DataLoader
-
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
 
 import deepsupport.data_engine.feature_builder as fb
 from deepsupport.evaluation.metrics_logger import CausalEvaluator, save_metrics
@@ -386,9 +382,10 @@ class PyTorchGComputation:
         s_cf0_arr = studi_surv_step_cf0.values
         s_cf1_arr = studi_surv_step_cf1.values
         n_studi_test = len(s_cf0_arr)
+        rng_boot = np.random.default_rng(self.seed + 888)
 
         for b in range(n_boot):
-            idx = np.random.choice(n_studi_test, size=n_studi_test, replace=True)
+            idx = rng_boot.integers(0, n_studi_test, size=n_studi_test)
             r0_b = 1.0 - np.mean(s_cf0_arr[idx])
             r1_b = 1.0 - np.mean(s_cf1_arr[idx])
             boot_arr[b] = r0_b - r1_b
@@ -425,16 +422,22 @@ class PyTorchGComputation:
             "gcomputation_seq_rollout_rr_voluntary_offer": rr_seq_offer,
         }
         hr_se = {
-            "gcomputation_rr_full_support": float(np.std(boot_rr)),
-            "gcomputation_seq_rollout_rr_full_support": float(np.std(boot_seq_rr)),
-            "gcomputation_seq_rollout_rr_voluntary_offer": float(np.std(boot_seq_offer_rr)),
+            "gcomputation_rr_full_support": float(np.std(boot_rr, ddof=1)),
+            "gcomputation_seq_rollout_rr_full_support": float(np.std(boot_seq_rr, ddof=1)),
+            "gcomputation_seq_rollout_rr_voluntary_offer": float(np.std(boot_seq_offer_rr, ddof=1)),
         }
 
         extra_info = {
+            "estimand_distinction": {
+                "gcomputation_rr_full_support": "Beobachteter Horizont: Produkt kontrafaktischer Schritt-Überlebensraten auf faktisch beobachteten Personen-Semestern",
+                "gcomputation_seq_rollout_rr_full_support": "Sequenzieller 16-Semester-Rollout (Robins 1986) unter do(A_t = 1) vs. do(A_t = 0) mit Kovariaten-Transition",
+                "gcomputation_seq_rollout_rr_voluntary_offer": "Sequenzieller 16-Semester-Rollout unter modelliertem freiwilligem Angebotszugang (Welt-A-Analogon) vs. do(A_t = 0)",
+            },
+            "ci95_uncertainty_scope": "conditional_test_bootstrap_fixed_transition_models",
             "counterfactual_risk_cf0_no_support": risk_cf0,
             "counterfactual_risk_cf1_full_support": risk_cf1,
             "causal_arr": arr_hat,
-            "causal_arr_se": float(np.std(boot_arr)),
+            "causal_arr_se": float(np.std(boot_arr, ddof=1)),
             "causal_arr_pp": arr_hat * 100.0,
             "causal_nnt": nnt_hat,
             "causal_nnh": nnh_hat,

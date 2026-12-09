@@ -9,7 +9,15 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 from typing import Any, Dict, List, Optional, Union
-from deepsupport.data_engine.config import CONFIG
+from deepsupport.data_engine.config import (
+    CONFIG,
+    HZB_GEWICHTE,
+    HZB_TYPEN,
+    MODULE_CURRICULA,
+    STUDIENGAENGE,
+    SUPPORT_ANGEBOTE,
+    SUPPORT_KEYWORDS,
+)
 from deepsupport.simulation.models import Student
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -22,6 +30,21 @@ _NON_DGP_CONFIG_KEYS = {
     "block_support_after_fachsem",
     "step_intervention",
 }
+_STAMMDATEN_TABLES_SHA256 = hashlib.sha256(
+    json.dumps(
+        {
+            "studiengaenge": STUDIENGAENGE,
+            "module_curricula": MODULE_CURRICULA,
+            "support_angebote": SUPPORT_ANGEBOTE,
+            "support_keywords": SUPPORT_KEYWORDS,
+            "hzb_typen": HZB_TYPEN,
+            "hzb_gewichte": HZB_GEWICHTE,
+        },
+        sort_keys=True,
+        default=str,
+        ensure_ascii=True,
+    ).encode("utf-8")
+).hexdigest()
 
 
 def _sanitize_script_path(raw_path: Optional[str]) -> str:
@@ -37,13 +60,14 @@ def _sanitize_script_path(raw_path: Optional[str]) -> str:
 
 
 def compute_effective_sim_config_sha256(cfg: Optional[Dict[str, Any]]) -> str:
-    """SHA-256 über alle simulationswirksamen DGP-Parameter (ohne reine Logging-/Pfad-Schalter)."""
+    """SHA-256 über alle simulationswirksamen DGP-Parameter inkl. Curricula-/Support-Stammdaten."""
     src = cfg if cfg is not None else CONFIG
     filtered = {
         str(k): v
         for k, v in src.items()
         if str(k) not in _NON_DGP_CONFIG_KEYS
     }
+    filtered["__stammdaten_tables_sha256__"] = _STAMMDATEN_TABLES_SHA256
     canonical = json.dumps(filtered, sort_keys=True, default=str, ensure_ascii=True)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -136,12 +160,10 @@ def as_dataframe(studierende: List[Student], stammdaten: Dict[str, pd.DataFrame]
         })
         
         for e in s.einschreibungen:
-            e["studierenden_id"] = s.studierenden_id
-            einschreibungen_rows.append(e)
+            einschreibungen_rows.append({**e, "studierenden_id": s.studierenden_id})
             
         for st in s.support_teilnahmen:
-            st["studierenden_id"] = s.studierenden_id
-            support_teilnahmen_rows.append(st)
+            support_teilnahmen_rows.append({**st, "studierenden_id": s.studierenden_id})
             
         for p in s.pruefungen:
             pruefungen_rows.append({

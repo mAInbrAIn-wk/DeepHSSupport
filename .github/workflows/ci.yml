@@ -7,7 +7,56 @@ on:
     branches: [main]
 
 jobs:
-  test-and-audit:
+  core-contracts:
+    name: Core Simulator, Causal & Audit Suite (No DL Extra)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository without Git-LFS blobs
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install lightweight core + dev extras only (verifies pip install -e ".[dev]")
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run core simulator, causal, recovery, and contract tests without torch/tensorflow
+        run: |
+          python -m pytest tests/ -v
+
+      - name: Run strict numerical provenance audit (including empirical integers)
+        run: |
+          python src/deepsupport/evaluation/provenance_auditor.py --strict \
+            README.md \
+            LIMITATIONEN_FUTURE_WORK.md \
+            docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md \
+            docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md \
+            docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md \
+            docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md \
+            docs/EXECUTIVE_SUMMARY_EN.md
+
+      - name: Run strict scientific prose audit
+        run: |
+          python src/deepsupport/evaluation/prose_auditor.py --strict \
+            README.md \
+            LIMITATIONEN_FUTURE_WORK.md \
+            docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md \
+            docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md \
+            docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md \
+            docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md \
+            docs/EXECUTIVE_SUMMARY_EN.md
+
+  dl-contracts:
+    name: Full Deep Learning & Twin Parity Suite ([dl,dev])
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -23,35 +72,12 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install CPU PyTorch, TensorFlow-CPU, and DeepSupport editable package
+      - name: Install CPU PyTorch and DeepSupport [dl,dev] extras (single TensorFlow install)
         run: |
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
-          python -m pip install tensorflow-cpu
           python -m pip install -e ".[dl,dev]"
 
-      - name: Run full contract and simulator unit test suite
+      - name: Run full contract, DL loss, and Keras/PyTorch twin parity test suite
         run: |
-          python -m pytest tests/ -v
-
-      - name: Run strict numerical provenance audit (including empirical integers, AP 0)
-        run: |
-          python src/deepsupport/evaluation/provenance_auditor.py --strict \
-            README.md \
-            LIMITATIONEN_FUTURE_WORK.md \
-            docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md \
-            docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md \
-            docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md \
-            docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md \
-            docs/EXECUTIVE_SUMMARY_EN.md
-
-      - name: Run strict scientific prose audit (AP 0)
-        run: |
-          python src/deepsupport/evaluation/prose_auditor.py --strict \
-            README.md \
-            LIMITATIONEN_FUTURE_WORK.md \
-            docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md \
-            docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md \
-            docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md \
-            docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md \
-            docs/EXECUTIVE_SUMMARY_EN.md
+          python -m pytest tests/ -v -rs

@@ -1477,12 +1477,12 @@ def render_master_synopse_v5() -> Path:
         "",
         tbl_abl,
         "",
-        "- **Strikte Ceteris-Paribus-Paare (`tests/test_comparison_contracts.py`):** Die zwölf Läufe `R0–R11` bilden einen gezielten Pfad plus den vollständigen $2 \\times 2 \\times 2$-Teilwürfel (`Framework × LayerNorm × Optimierer`) auf `gather + logits`. Auf dem exakt abgeglichenen Paar `R10` (Keras `post_ln + logits + adam_fix`, Grade $R^2 = $ "
+        "- **Kontrollierte 4-Faktor-Paare & parameteridentischer Strict Twin (`tests/test_comparison_contracts.py`):** Die zwölf Läufe `R0–R11` bilden einen gezielten Pfad plus den $2 \\times 2 \\times 2$-Teilwürfel (`Framework × LayerNorm × Optimierer`) auf `gather + logits`. Auf dem 4-Faktor-Paar `R10` (Keras `post_ln + logits + adam_fix`, Grade $R^2 = $ "
         f"{_pv(ABL_V5_JSON, 'R10.grade_r2_score')}) vs. `R11` (PyTorch `post_ln + logits + adam_fix`, Grade $R^2 = $ "
-        f"{_pv(ABL_V5_JSON, 'R11.grade_r2_score')}) stimmen beide Frameworks bis auf "
+        f"{_pv(ABL_V5_JSON, 'R11.grade_r2_score')}) liegen beide Frameworks bis auf "
         f"$\\Delta R^2 = $ {_pc('r11 - r10', {'r11': (ABL_V5_JSON, 'R11.grade_r2_score'), 'r10': (ABL_V5_JSON, 'R10.grade_r2_score')}, decimals=4, signed=True)} "
-        "überein (`Pass ROC-AUC`: "
-        f"{_pv(ABL_V5_JSON, 'R10.pass_roc_auc')} vs. {_pv(ABL_V5_JSON, 'R11.pass_roc_auc')}). "
+        "beieinander (`Pass ROC-AUC`: "
+        f"{_pv(ABL_V5_JSON, 'R10.pass_roc_auc')} vs. {_pv(ABL_V5_JSON, 'R11.pass_roc_auc')}); da `R10` und `R11` sich noch in der Eingangsprojektion (`seq_proj`) und im internen GRU-Dropout unterschieden, stellt `run_architecture_ablation.py` ab V5.5 zusätzlich das schicht- und parameteridentische Zwillingspaar `R12`/`R13` (je `36.930`<!-- @prov-const: architektur-parameteranzahl --> Parameter, symmetrisch fixierte CPU-Threads) bereit. "
         "Ebenso zeigt sich innerhalb von PyTorch der deutliche lokale Effekt der Normalisierungsplatzierung zwischen `R7` (`post_ln`, "
         f"{_pv(ABL_V5_JSON, 'R7.grade_r2_score')}) und `R5` (`pre_ln`, "
         f"{_pv(ABL_V5_JSON, 'R5.grade_r2_score')}, $\\Delta R^2 = $ "
@@ -2041,27 +2041,27 @@ def render_readme() -> Path:
         [
             [
                 "**1. Verträge & Quickstart**",
-                "`python -m pytest tests -v`<br>`python -m deepsupport.runners.run_quickstart_demo`",
-                "`N = 2.500`, keine Rohdaten nötig (~`3` Min.)",
+                "`python -m pip install -e \".[dev]\"`<br>`python -m pytest tests -v`<br>`python -m deepsupport.runners.run_quickstart_demo`",
+                "`N = 2.500`, ohne `[dl]`-Extra lauffähig (~`2–3` Min.)",
                 "`outputs/quickstart_demo_v5/quickstart_summary.json`",
             ],
             [
                 "**2. Encouragement-IV (`Z -> A -> Y`)**",
                 "`python -m deepsupport.causal.iv_encouragement`",
-                "`N = 50.000` + `R = 20` Seeds (~`3` Min. auf 5 Kernen)",
+                "`N = 50.000` + `R = 20` Seeds + 2 Stresstests (~`3–4` Min.)",
                 "`outputs/iv_encouragement_v5/metrics/iv_encouragement_summary.json`",
             ],
             [
-                "**3. Referenzlauf `S01_baseline`**",
-                "`python -m deepsupport.runners.run_post_refactor_master_benchmark`",
-                "`N = 50.000 × 10` Welten, 43 Schritte (~`2–4` Std.)",
+                "**3. Referenzlauf `S01_baseline` (`[dl]`)**",
+                "`python -m pip install -e \".[dl,dev]\"`<br>`python -m deepsupport.runners.run_v5_generation_and_benchmark`",
+                "`N = 50.000 × 10` Welten + Modell-Suite (~`2–4` Std.)",
                 "`outputs/S01_baseline_v5/metrics/*.json`",
             ],
             [
-                "**4. Multi-Seed, Gitter & Stresstests**",
-                "`python -m deepsupport.runners.run_multiseed_causal_validation`<br>`python -m deepsupport.runners.run_overnight_extensions_v5`",
-                "`R = 50` ADEMP + `16 × 10` Gitter + `R = 20` Stresstests (~`8–14` Std.)",
-                "`outputs/multiseed_v5/` · `outputs/overnight_v5_extensions/`",
+                "**4. Multi-Seed, Strict-Twin & Gitter**",
+                "`bash scripts/run_lxc_v51_overnight.sh`<br>`python -m deepsupport.runners.run_multiseed_causal_validation`",
+                "`R12/R13` 5-Seed-Twin + `R = 50` ADEMP + Kontrastszenarien (~`6–10` Std.)",
+                "`outputs/ablation_twin_v51/` · `outputs/multiseed_v51/`",
             ],
         ],
         alignments=["left", "left", "left", "left"],
@@ -2081,9 +2081,7 @@ def render_readme() -> Path:
         "<p align=\"left\">",
         "  <a href=\"https://github.com/mAInbrAIn-wk/DeepHSSupport/actions/workflows/ci.yml\"><img src=\"https://github.com/mAInbrAIn-wk/DeepHSSupport/actions/workflows/ci.yml/badge.svg\" height=\"20\" alt=\"CI Contracts & Provenance Audit\"></a>",
         "  <a href=\"https://www.python.org/\"><img src=\"https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white\" height=\"20\" alt=\"Python 3.12\"></a>",
-        "  <a href=\"https://keras.io/\"><img src=\"https://img.shields.io/badge/Keras_3-TensorFlow_2.x-FF6F00?style=flat-square&logo=tensorflow&logoColor=white\" height=\"20\" alt=\"TensorFlow / Keras 3\"></a>",
-        "  <a href=\"docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md\"><img src=\"https://img.shields.io/badge/PyTorch_2.x-Survival_%26_Causal-EE4C2C?style=flat-square&logo=pytorch&logoColor=white\" height=\"20\" alt=\"PyTorch 2.x\"></a>",
-        "  <a href=\"docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md\"><img src=\"https://img.shields.io/badge/DGP_V5.0-10_Parallel_Worlds-10B981?style=flat-square\" height=\"20\" alt=\"10 Parallel Worlds\"></a>",
+        "  <a href=\"docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md\"><img src=\"https://img.shields.io/badge/Simulator-10_Parallel_Worlds-10B981?style=flat-square\" height=\"20\" alt=\"10 Parallel Worlds\"></a>",
         "  <a href=\"docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md\"><img src=\"https://img.shields.io/badge/Provenance-JSON_%26_Integer_Audited-6366F1?style=flat-square\" height=\"20\" alt=\"Provenance Verified\"></a>",
         "  <a href=\"docs/EXECUTIVE_SUMMARY_EN.md\"><img src=\"https://img.shields.io/badge/Summary-English_Brief-0EA5E9?style=flat-square\" height=\"20\" alt=\"English Executive Summary\"></a>",
         "</p>",
@@ -2234,9 +2232,14 @@ def render_readme() -> Path:
         "",
         "### A. Rolle der Parallelwelten-Ground-Truth vs. lokale Kausalschätzer",
         "",
+        "<details>",
+        "<summary><strong>Ausklappen: Einzelwerte der Kausalschätzer &amp; Simulator-Referenzen auf S01_baseline</strong></summary>",
+        "",
         tbl_readme_causal,
         "",
         render_manifest_footer(v5_manifest, project_root=PROJECT_ROOT),
+        "",
+        "</details>",
         "",
         "- **Globale Regime-Kalibration vs. lokaler Estimand-Vertrag:** Die 16-Semester-Knockout-Welten (`Welt A` vs. `C/D/E`) beantworten eine institutionelle Systemfrage (*Was geschieht ohne einen Förderkanal über das gesamte Studium?*) und dienen als **Größenordnungs- und Mechanismus-Orientierung**, nicht als exakter Zielwert einzeitiger 1-Semester-Schätzer. Insbesondere wirkt `fachlich` primär indirekt über Noten und Wissens-Carryover in Folge-Semestern (kleiner 1-Semester-Nettoeffekt, großer 16-Semester-Rollout: `PyTorch Sequenzielle G-Computation oracle` = "
         f"{_pv(V5_M / 'torch_gcomputation_simulation_oracle_prev_metrics.json', 'gcomputation_seq_rollout_rr_voluntary_offer')} vs. `Welt A/B` = "
@@ -2260,11 +2263,11 @@ def render_readme() -> Path:
         f"{_pv(V5_M / 'landmark_xgboost_regressor_gradeblind_flat_metrics.json', 'r2')}) oder verdoppeltes Prüfungsrauschen über lange Prüfungsfolgen geglättet werden muss (`S08_noise_double`: `PyTorch Exam-GRU` `ROC-AUC` "
         f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_gru_prev_standard.roc_auc')} vs. `Landmark XGBoost` "
         f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_standard.roc_auc')}).",
-        "- **Strikter Ceteris-Paribus-Frameworkvergleich:** In der gezielten faktoriellen Teil-Ablation (`R0–R11` auf DGP V5.0, geprüft durch `tests/test_comparison_contracts.py`) stimmen Keras 3 (`R10`: `gather + post_ln + logits + adam_fix`, Grade $R^2 = $ "
+        "- **Kontrollierter 4-Faktor-Frameworkvergleich & Strict Twin (`R12/R13`):** In der gezielten faktoriellen Teil-Ablation (`R0–R11` auf DGP V5.0, geprüft durch `tests/test_comparison_contracts.py`) liegen Keras 3 (`R10`: `gather + post_ln + logits + adam_fix`, Grade $R^2 = $ "
         f"{_pv(ABL_V5_JSON, 'R10.grade_r2_score')}, `Pass ROC-AUC` "
-        f"{_pv(ABL_V5_JSON, 'R10.pass_roc_auc')}) und PyTorch 2.x (`R11`: identische 4 Faktoren, Grade $R^2 = $ "
+        f"{_pv(ABL_V5_JSON, 'R10.pass_roc_auc')}) und PyTorch 2.x (`R11`: gleiche 4 Faktoren, Grade $R^2 = $ "
         f"{_pv(ABL_V5_JSON, 'R11.grade_r2_score')}, `Pass ROC-AUC` "
-        f"{_pv(ABL_V5_JSON, 'R11.pass_roc_auc')}) eng überein, während innerhalb von PyTorch die Normalisierungsplatzierung (`R7` `post_ln` "
+        f"{_pv(ABL_V5_JSON, 'R11.pass_roc_auc')}) eng beieinander (für den schicht- und parameteridentischen 5-Seed-Vergleich mit je `36.930`<!-- @prov-const: architektur-parameteranzahl --> Parametern siehe `R12`/`R13` in `run_architecture_ablation.py`), während innerhalb von PyTorch die Normalisierungsplatzierung (`R7` `post_ln` "
         f"{_pv(ABL_V5_JSON, 'R7.grade_r2_score')} vs. `R5` `pre_ln` "
         f"{_pv(ABL_V5_JSON, 'R5.grade_r2_score')}) den Hauptunterschied erklärt.",
         "",
@@ -2499,9 +2502,9 @@ def render_executive_summary_en() -> Path:
         f"{_pv_en(V5_M / 'torch_exam_transformer_regressor_gradeblind_prev_metrics.json', 'r2')} vs. `XGBoost` "
         f"{_pv_en(V5_M / 'landmark_xgboost_regressor_gradeblind_flat_metrics.json', 'r2')}) or under doubled exam noise (`S08_noise_double`: `PyTorch Exam-GRU` `ROC-AUC` "
         f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_gru_prev_standard.roc_auc')} vs. `Landmark XGBoost` "
-        f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_standard.roc_auc')}). Under strict 4-factor ceteris-paribus matching (`gather + post_ln + logits + adam_fix`), Keras 3 (`R10` Grade $R^2$ = "
+        f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_standard.roc_auc')}). Under 4-factor configuration matching (`gather + post_ln + logits + adam_fix`), Keras 3 (`R10` Grade $R^2$ = "
         f"{_pv_en(ABL_V5_JSON, 'R10.grade_r2_score')}) and PyTorch 2.x (`R11` Grade $R^2$ = "
-        f"{_pv_en(ABL_V5_JSON, 'R11.grade_r2_score')}) agree closely.",
+        f"{_pv_en(ABL_V5_JSON, 'R11.grade_r2_score')}) agree closely (`R12`/`R13` additionally provide an exact parameter-matched `36,930`<!-- @prov-const: architecture-param-count -->-parameter strict twin).",
         "",
         "---",
         "",
@@ -2849,18 +2852,19 @@ def render_selection_bias_overview_md() -> Path:
 
 
 def main() -> None:
-    write_run_manifest(
-        V5_OUT,
-        run_id="master_benchmark_S01_baseline_v5_and_grid16",
-        dgp_version=str(CONFIG.get("dgp_version", "5.0")),
-        config=CONFIG,
-        population_seed=99999,
-        split_seed=42,
-        n_students=50000,
-        data_dir="data_v5_grid/S01_baseline",
-        project_root=PROJECT_ROOT,
-        extra={"master_benchmark_steps_passed": 43, "grid_scenarios": 16, "worlds_per_scenario": 10},
-    )
+    if not (V5_OUT / "run_manifest.json").exists():
+        write_run_manifest(
+            V5_OUT,
+            run_id="master_benchmark_S01_baseline_v5_and_grid16",
+            dgp_version="5.0",
+            config=CONFIG,
+            population_seed=99999,
+            split_seed=42,
+            n_students=50000,
+            data_dir="data_v5_grid/S01_baseline",
+            project_root=PROJECT_ROOT,
+            extra={"master_benchmark_steps_passed": 43, "grid_scenarios": 16, "worlds_per_scenario": 10},
+        )
     p_svg = render_policy_budget_crossover_svg()
     p1 = render_master_synopse_v5()
     p2 = render_v41_vs_v50_comparison()

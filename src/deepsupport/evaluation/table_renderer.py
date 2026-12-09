@@ -11,9 +11,13 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import importlib.metadata
 import json
 import operator
+import os
+import platform
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
@@ -63,6 +67,66 @@ def compute_config_sha256(cfg: Dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def collect_runtime_environment_telemetry() -> Dict[str, Any]:
+    """Erfasst Hardware-, Thread- und Paketversionen leichtgewichtig über `importlib.metadata` (ohne DL-Import)."""
+    tracked_pkgs = (
+        "numpy", "pandas", "scipy", "scikit-learn", "statsmodels",
+        "xgboost", "lifelines", "scikit-survival", "duckdb",
+        "torch", "tensorflow", "keras",
+    )
+    versions: Dict[str, Optional[str]] = {}
+    for pkg in tracked_pkgs:
+        try:
+            versions[pkg] = importlib.metadata.version(pkg)
+        except importlib.metadata.PackageNotFoundError:
+            versions[pkg] = None
+
+    ram_gb: Optional[float] = None
+    try:
+        import psutil
+        ram_gb = round(float(psutil.virtual_memory().total) / (1024.0 ** 3), 2)
+    except Exception:
+        ram_gb = None
+
+    return {
+        "python_version": sys.version.split()[0],
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "cpu_count_logical": os.cpu_count(),
+        "ram_total_gb": ram_gb,
+        "omp_num_threads": os.environ.get("OMP_NUM_THREADS"),
+        "package_versions": versions,
+    }
+
+
+def validate_estimand_evaluation_record(rec: Dict[str, Any], label: str = "") -> List[str]:
+    """
+    Prüft den Estimand-Vertrag eines ADEMP-/IV-Evaluations-Eintrags:
+      - Bei `exact_estimand_match == False` MÜSSEN `bias`, `rmse` und `coverage_95_pct` `None` sein;
+        `reference_gap` muss vorhanden sein.
+      - Bei `exact_estimand_match == True` muss `bias` numerisch ausgewiesen sein.
+    """
+    errors: List[str] = []
+    exact = rec.get("exact_estimand_match")
+    if not isinstance(exact, bool):
+        errors.append(f"{label}: 'exact_estimand_match' fehlt oder ist kein bool ({exact!r}).")
+        return errors
+
+    if not exact:
+        for forbidden_key in ("bias", "rmse", "coverage_95_pct"):
+            if rec.get(forbidden_key) is not None:
+                errors.append(
+                    f"{label}: '{forbidden_key}' darf bei exact_estimand_match=False nicht gesetzt sein "
+                    f"(gefunden: {rec.get(forbidden_key)!r})."
+                )
+        if "reference_gap" not in rec:
+            errors.append(f"{label}: 'reference_gap' muss bei exact_estimand_match=False ausgewiesen werden.")
+    else:
+        if rec.get("bias") is None:
+            errors.append(f"{label}: 'bias' darf bei exact_estimand_match=True nicht None sein.")
+    return errors
+
+
 def write_run_manifest(
     output_dir: Union[str, Path],
     *,
@@ -91,7 +155,8 @@ def write_run_manifest(
         "population_seed": int(population_seed) if population_seed is not None else None,
         "split_seed": int(split_seed) if split_seed is not None else None,
         "n_students": int(n_students) if n_students is not None else None,
-        "data_dir": str(data_dir).replace("\\", "/") if data_dir is not None else None,
+        "data_dir": _rel_posix(data_dir, root) if data_dir is not None else None,
+        "environment": collect_runtime_environment_telemetry(),
     }
     if extra:
         manifest["extra"] = extra

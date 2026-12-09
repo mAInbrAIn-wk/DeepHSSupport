@@ -16,6 +16,8 @@ Run-Plan:
 ==============================================================================
 """
 
+from __future__ import annotations
+
 import os
 os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
@@ -26,23 +28,39 @@ import json
 import argparse
 from pathlib import Path
 from dataclasses import dataclass, asdict
-from typing import Dict, Any, Tuple, Optional
+from typing import Dict, Any, Tuple, Optional, List
 
 import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-import torch
-import torch.nn as nn
-from torch.utils.data import TensorDataset, DataLoader
+try:
+    import torch
+    import torch.nn as nn
+    from torch.utils.data import TensorDataset, DataLoader
+    HAS_TORCH = True
+except ImportError:
+    torch = None  # type: ignore[assignment]
+    nn = None  # type: ignore[assignment]
+    TensorDataset = None  # type: ignore[assignment]
+    DataLoader = None  # type: ignore[assignment]
+    HAS_TORCH = False
 
-import tensorflow as tf
-from tensorflow.keras import layers, models, optimizers, losses
+try:
+    import tensorflow as tf
+    from tensorflow.keras import layers, models, optimizers, losses
+    HAS_TF = True
+except ImportError:
+    tf = None  # type: ignore[assignment]
+    layers = models = optimizers = losses = None  # type: ignore[assignment]
+    HAS_TF = False
 
 # Projekt-Imports
 import pandas as pd
+from deepsupport.data_engine.config import CONFIG
 import deepsupport.data_engine.feature_builder as fb
 from deepsupport.evaluation.metrics_logger import DualHeadEvaluator
+from deepsupport.evaluation.table_renderer import write_run_manifest
 
 PADDING_VALUE = -99.0
 
@@ -52,10 +70,11 @@ class AblationConfig:
     run_id: str
     framework: str        # 'keras' oder 'pytorch'
     state_agg: str        # 'gather' oder 'diffusion'
-    norm_type: str        # 'pre_ln' oder 'post_ln'
+    norm_type: str        # 'pre_ln', 'post_ln' oder 'strict_twin_post_ln'
     loss_type: str        # 'logits' oder 'sigmoid'
-    optimizer_type: str   # 'adamw_cosine' oder 'adam_fix'
+    optimizer_type: str   # 'adamw_cosine', 'adam_fix' oder 'adam_twin_eps1e7'
     description: str
+    strict_twin: bool = False
 
 
 EXPERIMENT_RUNS = [
@@ -63,14 +82,16 @@ EXPERIMENT_RUNS = [
     AblationConfig("R1",  "keras",   "gather",    "post_ln", "sigmoid", "adam_fix",     "Keras + Index-Gathering (H1)"),
     AblationConfig("R2",  "keras",   "gather",    "pre_ln",  "sigmoid", "adam_fix",     "Keras + Pre-LN (H1+H2)"),
     AblationConfig("R3",  "keras",   "gather",    "pre_ln",  "logits",  "adam_fix",     "Keras + Logits Loss (H1+H2+H3)"),
-    AblationConfig("R4",  "keras",   "gather",    "pre_ln",  "logits",  "adamw_cosine", "Keras Pre-LN Full-Parity Twin to R5"),
+    AblationConfig("R4",  "keras",   "gather",    "pre_ln",  "logits",  "adamw_cosine", "Keras Pre-LN 4-Faktor-Paar zu R5"),
     AblationConfig("R5",  "pytorch", "gather",    "pre_ln",  "logits",  "adamw_cosine", "PyTorch Pre-LN Original Baseline"),
     AblationConfig("R6",  "pytorch", "diffusion", "pre_ln",  "logits",  "adamw_cosine", "PyTorch Zero-Padding Decay (H1 Downgrade)"),
     AblationConfig("R7",  "pytorch", "gather",    "post_ln", "logits",  "adamw_cosine", "PyTorch Post-LN + AdamW/Cosine"),
-    AblationConfig("R8",  "pytorch", "gather",    "pre_ln",  "logits",  "adam_fix",     "PyTorch Pre-LN + Adam Twin to R3"),
-    AblationConfig("R9",  "keras",   "gather",    "post_ln", "logits",  "adamw_cosine", "Keras Post-LN Exact Ceteris-Paribus Twin to R7"),
-    AblationConfig("R10", "keras",   "gather",    "post_ln", "logits",  "adam_fix",     "Keras Post-LN + Logits + Adam"),
-    AblationConfig("R11", "pytorch", "gather",    "post_ln", "logits",  "adam_fix",     "PyTorch Post-LN Exact Ceteris-Paribus Twin to R10"),
+    AblationConfig("R8",  "pytorch", "gather",    "pre_ln",  "logits",  "adam_fix",     "PyTorch Pre-LN + Adam 4-Faktor-Paar zu R3"),
+    AblationConfig("R9",  "keras",   "gather",    "post_ln", "logits",  "adamw_cosine", "Keras Post-LN 4-Faktor-Paar zu R7"),
+    AblationConfig("R10", "keras",   "gather",    "post_ln", "logits",  "adam_fix",     "Keras Post-LN + Logits + Adam (ohne seq_proj)"),
+    AblationConfig("R11", "pytorch", "gather",    "post_ln", "logits",  "adam_fix",     "PyTorch Post-LN 4-Faktor-Paar zu R10 (mit seq_proj)"),
+    AblationConfig("R12", "keras",   "gather",    "post_ln", "logits",  "adam_fix",     "Keras Parameter-Identischer Strict Twin zu R13", strict_twin=True),
+    AblationConfig("R13", "pytorch", "gather",    "post_ln", "logits",  "adam_fix",     "PyTorch Parameter-Identischer Strict Twin zu R12", strict_twin=True),
 ]
 
 
@@ -78,7 +99,11 @@ EXPERIMENT_RUNS = [
 # KERAS ABLATION MODEL BUILDER
 # ==============================================================================
 
-class IndexGatherLayer(layers.Layer):
+_BaseKerasLayer = layers.Layer if HAS_TF else object
+_BaseTorchModule = nn.Module if HAS_TORCH else object
+
+
+class IndexGatherLayer(_BaseKerasLayer):
     """Greift den verborgenen Zustand am realen Sequenzende (len_input - 1) ab."""
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -153,11 +178,67 @@ def build_keras_ablation_model(
     return model
 
 
+def build_strict_keras_twin_model(
+    seq_timesteps: int,
+    seq_features: int,
+    context_features: int,
+    run_id: str = "R12",
+):
+    """
+    Parameter- und schichtidentischer Keras-Zwilling zu `PyTorchStrictTwinGRU` (R12 vs. R13):
+      - `Dense(seq_features -> 64, bias=True)` -> `GRU(64, dropout=0.0, reset_after=True)` -> `IndexGather(lengths - 1)` -> `LayerNorm(eps=1e-5)`
+      - Kontextpfad: `Dense(ctx_features -> 32)` -> `LayerNorm(eps=1e-5)` -> `ReLU` -> `Dropout(0.2)`
+      - Fusion: `Concat(96)` -> `Dense(96 -> 64)` -> `LayerNorm(eps=1e-5)` -> `ReLU` -> `Dropout(0.2)`
+      - Köpfe: je `Dense(64 -> 32, relu)` -> `Dense(32 -> 1, linear)` (Grade + Pass-Logits).
+    """
+    if not HAS_TF:
+        raise ImportError("TensorFlow/Keras ist für build_strict_keras_twin_model erforderlich.")
+    seq_input = layers.Input(shape=(seq_timesteps, seq_features), name="seq_input")
+    ctx_input = layers.Input(shape=(context_features,), name="ctx_input")
+    len_input = layers.Input(shape=(1,), dtype=tf.int32, name="len_input")
+
+    h_seq = layers.Dense(64, use_bias=True, name="seq_proj")(seq_input)
+    gru_seq = layers.GRU(
+        64,
+        return_sequences=True,
+        dropout=0.0,
+        recurrent_dropout=0.0,
+        reset_after=True,
+        use_bias=True,
+        name="twin_gru",
+    )(h_seq)
+    gru_out = IndexGatherLayer(name="index_gather")([gru_seq, len_input])
+    gru_feat = layers.LayerNormalization(epsilon=1e-5, name="gru_norm")(gru_out)
+
+    ctx_lin = layers.Dense(32, use_bias=True, name="ctx_linear")(ctx_input)
+    ctx_ln = layers.LayerNormalization(epsilon=1e-5, name="ctx_norm")(ctx_lin)
+    ctx_act = layers.ReLU(name="ctx_relu")(ctx_ln)
+    ctx_rep = layers.Dropout(0.2, name="ctx_drop")(ctx_act)
+
+    merged = layers.Concatenate(name="fusion_concat")([gru_feat, ctx_rep])
+    fus_lin = layers.Dense(64, use_bias=True, name="fusion_linear")(merged)
+    fus_ln = layers.LayerNormalization(epsilon=1e-5, name="fusion_norm")(fus_lin)
+    fus_act = layers.ReLU(name="fusion_relu")(fus_ln)
+    shared = layers.Dropout(0.2, name="fusion_drop")(fus_act)
+
+    h_grade = layers.Dense(32, activation="relu", use_bias=True, name="head_grade_hidden")(shared)
+    out_grade = layers.Dense(1, activation="linear", use_bias=True, name="out_grade")(h_grade)
+
+    h_pass = layers.Dense(32, activation="relu", use_bias=True, name="head_pass_hidden")(shared)
+    out_pass = layers.Dense(1, activation="linear", use_bias=True, name="out_pass")(h_pass)
+
+    return tf.keras.Model(
+        inputs=[seq_input, ctx_input, len_input],
+        outputs=[out_grade, out_pass],
+        name=f"keras_strict_twin_{run_id}",
+    )
+
+
 # ==============================================================================
 # PYTORCH ABLATION MODEL
 # ==============================================================================
 
-class PyTorchAblationGRU(nn.Module):
+class PyTorchAblationGRU(_BaseTorchModule):
     def __init__(self, seq_features: int, context_features: int, config: AblationConfig):
         super().__init__()
         self.config = config
@@ -230,6 +311,65 @@ class PyTorchAblationGRU(nn.Module):
         return pred_grade, pred_pass
 
 
+class PyTorchStrictTwinGRU(_BaseTorchModule):
+    """
+    Parameter- und schichtidentischer PyTorch-Zwilling zu `build_strict_keras_twin_model` (R13 vs. R12)
+    mit Glorot/Xavier-Inputgewichten, orthogonaler Rekurrenzmatrix und Null-Biases.
+    """
+    def __init__(self, seq_features: int, context_features: int):
+        if not HAS_TORCH:
+            raise ImportError("PyTorch ist für PyTorchStrictTwinGRU erforderlich.")
+        super().__init__()
+        self.seq_proj = nn.Linear(seq_features, 64, bias=True)
+        self.gru = nn.GRU(64, 64, batch_first=True, bias=True)
+        self.gru_norm = nn.LayerNorm(64, eps=1e-5)
+
+        self.ctx_proj = nn.Sequential(
+            nn.Linear(context_features, 32, bias=True),
+            nn.LayerNorm(32, eps=1e-5),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+        )
+        self.fusion = nn.Sequential(
+            nn.Linear(64 + 32, 64, bias=True),
+            nn.LayerNorm(64, eps=1e-5),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+        )
+        self.head_grade = nn.Sequential(
+            nn.Linear(64, 32, bias=True),
+            nn.ReLU(),
+            nn.Linear(32, 1, bias=True),
+        )
+        self.head_pass = nn.Sequential(
+            nn.Linear(64, 32, bias=True),
+            nn.ReLU(),
+            nn.Linear(32, 1, bias=True),
+        )
+        self._init_matching_keras_weights()
+
+    def _init_matching_keras_weights(self) -> None:
+        for m in self.modules():
+            if isinstance(m, nn.Linear):
+                nn.init.xavier_uniform_(m.weight)
+                if m.bias is not None:
+                    nn.init.zeros_(m.bias)
+            elif isinstance(m, nn.GRU):
+                nn.init.xavier_uniform_(m.weight_ih_l0)
+                nn.init.orthogonal_(m.weight_hh_l0)
+                nn.init.zeros_(m.bias_ih_l0)
+                nn.init.zeros_(m.bias_hh_l0)
+
+    def forward(self, sequence: torch.Tensor, context: torch.Tensor, lengths: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        h_seq = self.seq_proj(sequence)
+        out_gru, _ = self.gru(h_seq)
+        idx = (lengths.view(-1) - 1).clamp(min=0).view(-1, 1, 1).expand(-1, 1, out_gru.size(-1))
+        seq_rep = self.gru_norm(out_gru.gather(1, idx).squeeze(1))
+        ctx_rep = self.ctx_proj(context)
+        shared = self.fusion(torch.cat([seq_rep, ctx_rep], dim=-1))
+        return self.head_grade(shared).squeeze(-1), self.head_pass(shared).squeeze(-1)
+
+
 # ==============================================================================
 # TRAININGS-ROUTINEN PRO FRAMEWORK
 # ==============================================================================
@@ -248,10 +388,14 @@ def train_keras_run(
     seq_steps, seq_feats = X_hist_tr.shape[1], X_hist_tr.shape[2]
     ctx_feats = X_ctx_tr.shape[1]
 
-    model = build_keras_ablation_model(seq_steps, seq_feats, ctx_feats, config)
+    if config.strict_twin:
+        model = build_strict_keras_twin_model(seq_steps, seq_feats, ctx_feats, run_id=config.run_id)
+    else:
+        model = build_keras_ablation_model(seq_steps, seq_feats, ctx_feats, config)
+    param_count = int(model.count_params())
 
     # Optimizer-Konfiguration
-    steps_per_epoch = len(X_hist_tr) // batch_size
+    steps_per_epoch = max(1, len(X_hist_tr) // batch_size)
     total_steps = steps_per_epoch * epochs
 
     if config.optimizer_type == "adamw_cosine":
@@ -262,7 +406,7 @@ def train_keras_run(
         )
         opt = optimizers.AdamW(learning_rate=lr_schedule, weight_decay=0.01)
     else:
-        opt = optimizers.Adam(learning_rate=0.001)
+        opt = optimizers.Adam(learning_rate=0.001, epsilon=1e-7)
 
     # Loss-Konfiguration
     loss_pass = losses.BinaryCrossentropy(from_logits=True) if config.loss_type == "logits" else "binary_crossentropy"
@@ -277,16 +421,20 @@ def train_keras_run(
     in_va = [X_hist_va, X_ctx_va, len_va] if config.state_agg == "gather" else [X_hist_va, X_ctx_va]
     in_te = [X_hist_te, X_ctx_te, len_te] if config.state_agg == "gather" else [X_hist_te, X_ctx_te]
 
-    t0 = time.time()
-    model.fit(
-        in_tr,
-        {"out_grade": y_grade_tr, "out_pass": y_pass_tr},
-        validation_data=(in_va, {"out_grade": y_grade_va, "out_pass": y_pass_va}),
-        epochs=epochs,
-        batch_size=batch_size,
-        verbose=1,
-    )
-    duration_s = time.time() - t0
+    epoch_times: List[float] = []
+    t0 = time.perf_counter()
+    for ep in range(epochs):
+        t_ep = time.perf_counter()
+        model.fit(
+            in_tr,
+            {"out_grade": y_grade_tr, "out_pass": y_pass_tr},
+            validation_data=(in_va, {"out_grade": y_grade_va, "out_pass": y_pass_va}),
+            epochs=1,
+            batch_size=batch_size,
+            verbose=1,
+        )
+        epoch_times.append(time.perf_counter() - t_ep)
+    duration_s = time.perf_counter() - t0
 
     preds = model.predict(in_te, batch_size=batch_size, verbose=0)
     pred_grade = preds[0].flatten()
@@ -302,9 +450,16 @@ def train_keras_run(
         mode="standard",
         temporal_type="prev",
     )
-    metrics["training_time_s"] = duration_s
+    metrics["training_time_s"] = round(float(duration_s), 3)
+    metrics["warmup_epoch1_time_s"] = round(float(epoch_times[0]), 3) if epoch_times else None
+    metrics["steady_state_epoch_time_s"] = (
+        round(float(np.mean(epoch_times[1:])), 3) if len(epoch_times) > 1 else (round(float(epoch_times[0]), 3) if epoch_times else None)
+    )
+    metrics["param_count"] = param_count
+    metrics["strict_twin"] = bool(config.strict_twin)
     metrics["run_id"] = config.run_id
     metrics["framework"] = config.framework
+    metrics["tensorflow_version"] = getattr(tf, "__version__", None)
     return metrics
 
 
@@ -338,21 +493,27 @@ def train_pytorch_run(
     va_loader = to_loader(X_hist_va, X_ctx_va, len_va, y_grade_va, y_pass_va, shuffle=False)
     te_loader = to_loader(X_hist_te, X_ctx_te, len_te, y_grade_te, y_pass_te, shuffle=False)
 
-    model = PyTorchAblationGRU(seq_feats, ctx_feats, config).to(device)
+    if config.strict_twin:
+        model = PyTorchStrictTwinGRU(seq_feats, ctx_feats).to(device)
+    else:
+        model = PyTorchAblationGRU(seq_feats, ctx_feats, config).to(device)
+    param_count = int(sum(p.numel() for p in model.parameters()))
 
     # Optimizer
     if config.optimizer_type == "adamw_cosine":
         opt = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.01)
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=5e-5)
     else:
-        opt = torch.optim.Adam(model.parameters(), lr=0.001)
+        opt = torch.optim.Adam(model.parameters(), lr=0.001, eps=1e-7 if config.strict_twin else 1e-8)
         scheduler = None
 
     loss_mse = nn.MSELoss()
     loss_bce = nn.BCEWithLogitsLoss()
 
-    t0 = time.time()
+    epoch_times: List[float] = []
+    t0 = time.perf_counter()
     for ep in range(epochs):
+        t_ep = time.perf_counter()
         model.train()
         total_loss = 0.0
         for bx_h, bx_c, b_l, by_g, by_p in tr_loader:
@@ -381,9 +542,10 @@ def train_pytorch_run(
                 pred_g, pred_p = model(bx_h, bx_c, b_l)
                 val_loss += (loss_mse(pred_g, by_g) + 0.8 * loss_bce(pred_p, by_p)).item()
 
-        print(f"  [Epoch {ep+1}/{epochs}] Train-Loss: {total_loss/len(tr_loader):.4f} | Val-Loss: {val_loss/len(va_loader):.4f}")
+        epoch_times.append(time.perf_counter() - t_ep)
+        print(f"  [Epoch {ep+1}/{epochs}] Train-Loss: {total_loss/len(tr_loader):.4f} | Val-Loss: {val_loss/len(va_loader):.4f} | {epoch_times[-1]:.2f}s")
 
-    duration_s = time.time() - t0
+    duration_s = time.perf_counter() - t0
 
     # Test-Evaluation
     model.eval()
@@ -404,9 +566,16 @@ def train_pytorch_run(
         mode="standard",
         temporal_type="prev",
     )
-    metrics["training_time_s"] = duration_s
+    metrics["training_time_s"] = round(float(duration_s), 3)
+    metrics["warmup_epoch1_time_s"] = round(float(epoch_times[0]), 3) if epoch_times else None
+    metrics["steady_state_epoch_time_s"] = (
+        round(float(np.mean(epoch_times[1:])), 3) if len(epoch_times) > 1 else (round(float(epoch_times[0]), 3) if epoch_times else None)
+    )
+    metrics["param_count"] = param_count
+    metrics["strict_twin"] = bool(config.strict_twin)
     metrics["run_id"] = config.run_id
     metrics["framework"] = config.framework
+    metrics["torch_version"] = getattr(torch, "__version__", None)
     return metrics
 
 
@@ -541,18 +710,28 @@ def main(argv: Optional[list[str]] = None):
     parser.add_argument("--batch_size", type=int, default=256, help="Batch Size (Standard: 256)")
     parser.add_argument("--runs", nargs="+", default=None, help="Spezifische Runs ausführen (z.B. R0 R1)")
     parser.add_argument("--device", type=str, default="cpu", help="PyTorch Device")
+    parser.add_argument("--n_threads", type=int, default=None, help="Fixierte CPU-Threadanzahl für Keras UND PyTorch")
+    parser.add_argument("--twin_multiseed", type=int, default=0, help="Anzahl Seeds für strengen R12-vs-R13-Zwillingsvergleich (z. B. 5)")
     parser.add_argument("--smoke_test", action="store_true", help="1-Epochen Testlauf auf 5% Subset")
     parser.add_argument("--overwrite", action="store_true", help="Bereits gerechnete Runs neu berechnen")
     args = parser.parse_args(argv)
 
-    # CPU-Optimierung für Host
+    if not HAS_TORCH or not HAS_TF:
+        raise ImportError("Für die Ausführung des Ablations-Runners wird `pip install -e \".[dl]\"` (torch + tensorflow) benötigt.")
+
+    # Symmetrische CPU-Thread-Fixierung für fairen Keras-vs-PyTorch-Vergleich
     cpu_cores = os.cpu_count() or 4
-    torch_threads = max(1, cpu_cores - 1)
-    torch.set_num_threads(torch_threads)
+    pinned_threads = int(args.n_threads) if args.n_threads is not None else max(1, cpu_cores - 1)
+    torch.set_num_threads(pinned_threads)
+    try:
+        tf.config.threading.set_intra_op_parallelism_threads(pinned_threads)
+        tf.config.threading.set_inter_op_parallelism_threads(1)
+    except RuntimeError:
+        pass
 
     print("\n" + "#" * 88)
-    print("   DEEPSUPPORT ARCHITECTURE ABLATION RUNNER (2^4 FACTORIAL)")
-    print(f"   CPU-Kerne: {cpu_cores} | PyTorch-Threads: {torch_threads} | Device: {args.device}")
+    print("   DEEPSUPPORT ARCHITECTURE ABLATION & STRICT TWIN RUNNER")
+    print(f"   CPU-Kerne: {cpu_cores} | Fixierte Threads (TF & PyTorch): {pinned_threads} | Device: {args.device}")
     print(f"   Daten-Pfad: {args.data_dir}")
     print("#" * 88)
 
@@ -666,7 +845,76 @@ def main(argv: Optional[list[str]] = None):
         roc = metrics.get("pass_roc_auc", 0.0)
         print(f"\n>>> [ERGEBNIS {cfg.run_id}] Noten-R2: {r2:.4f} | RMSE: {rmse:.4f} | Bestehen ROC-AUC: {roc:.4f} | Zeit: {metrics.get('training_time_s', 0.0):.1f}s")
 
-    # Gesamtreport erzeugen
+    # Gesamtreport + Manifest erzeugen
+    write_run_manifest(
+        out_dir,
+        run_id="architecture_ablation_and_strict_twin",
+        dgp_version=str(CONFIG.get("dgp_version", "5.1")),
+        config=CONFIG,
+        split_seed=42,
+        data_dir=data_dir,
+        extra={
+            "pinned_threads": pinned_threads,
+            "epochs": int(args.epochs),
+            "batch_size": int(args.batch_size),
+            "runs_completed": sorted(all_results.keys()),
+        },
+    )
+
+    if args.twin_multiseed and int(args.twin_multiseed) > 0:
+        cfg_r12 = next(c for c in EXPERIMENT_RUNS if c.run_id == "R12")
+        cfg_r13 = next(c for c in EXPERIMENT_RUNS if c.run_id == "R13")
+        twin_seeds = [100 + i for i in range(int(args.twin_multiseed))]
+        twin_records: List[Dict[str, Any]] = []
+        for t_seed in twin_seeds:
+            print(f"\n>>> [STRICT TWIN SEED {t_seed}] Trainiere R12 (Keras) & R13 (PyTorch) ...")
+            np.random.seed(t_seed)
+            tf.random.set_seed(t_seed)
+            torch.manual_seed(t_seed)
+            m_k = train_keras_run(cfg_r12, data_splits, out_dir=out_dir, epochs=args.epochs, batch_size=args.batch_size)
+
+            np.random.seed(t_seed)
+            tf.random.set_seed(t_seed)
+            torch.manual_seed(t_seed)
+            m_t = train_pytorch_run(cfg_r13, data_splits, out_dir=out_dir, epochs=args.epochs, batch_size=args.batch_size, device=args.device)
+
+            if m_k["param_count"] != m_t["param_count"]:
+                raise AssertionError(
+                    f"Parameter-Paritätsverletzung zwischen R12 ({m_k['param_count']}) und R13 ({m_t['param_count']})!"
+                )
+            twin_records.append({"seed": t_seed, "keras_R12": m_k, "pytorch_R13": m_t})
+
+        def _agg_twin(fw_key: str, metric_key: str) -> Dict[str, Optional[float]]:
+            arr = np.array([r[fw_key][metric_key] for r in twin_records if r[fw_key].get(metric_key) is not None], dtype=float)
+            return {
+                "mean": round(float(np.mean(arr)), 4) if len(arr) > 0 else None,
+                "sd": round(float(np.std(arr, ddof=1)), 4) if len(arr) > 1 else None,
+            }
+
+        twin_summary = {
+            "n_seeds": len(twin_records),
+            "pinned_threads": pinned_threads,
+            "exact_param_count": twin_records[0]["keras_R12"]["param_count"],
+            "param_parity_verified": True,
+            "keras_R12": {
+                "grade_r2_score": _agg_twin("keras_R12", "grade_r2_score"),
+                "pass_roc_auc": _agg_twin("keras_R12", "pass_roc_auc"),
+                "pass_brier_score": _agg_twin("keras_R12", "pass_brier_score"),
+                "training_time_s": _agg_twin("keras_R12", "training_time_s"),
+                "steady_state_epoch_time_s": _agg_twin("keras_R12", "steady_state_epoch_time_s"),
+            },
+            "pytorch_R13": {
+                "grade_r2_score": _agg_twin("pytorch_R13", "grade_r2_score"),
+                "pass_roc_auc": _agg_twin("pytorch_R13", "pass_roc_auc"),
+                "pass_brier_score": _agg_twin("pytorch_R13", "pass_brier_score"),
+                "training_time_s": _agg_twin("pytorch_R13", "training_time_s"),
+                "steady_state_epoch_time_s": _agg_twin("pytorch_R13", "steady_state_epoch_time_s"),
+            },
+            "per_seed": twin_records,
+        }
+        with open(out_dir / "strict_twin_multiseed_summary.json", "w", encoding="utf-8") as f:
+            json.dump(twin_summary, f, indent=2, ensure_ascii=False)
+
     generate_ablation_summary(all_results, out_dir)
     print("\n" + "#" * 88)
     print("   ABLATIONSSTUDIE ERFOLGREICH BEENDET")

@@ -40,6 +40,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 from scipy.special import expit
+from scipy.stats import beta as scipy_beta
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
@@ -54,10 +55,20 @@ from deepsupport.simulation.engine import (
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
+def clopper_pearson_ci95_pct(k: int, n: int, alpha: float = 0.05) -> Optional[List[float]]:
+    """Exaktes Clopper-Pearson-95-%-Binomial-Konfidenzintervall in Prozent für k Treffer aus n Seeds."""
+    if n <= 0 or k < 0 or k > n:
+        return None
+    lo = 0.0 if k == 0 else float(scipy_beta.ppf(alpha / 2.0, k, n - k + 1))
+    hi = 1.0 if k == n else float(scipy_beta.ppf(1.0 - alpha / 2.0, k + 1, n - k))
+    return [round(100.0 * lo, 2), round(100.0 * hi, 2)]
+
+
 def _extract_student_iv_table(
     studierende: List[Any],
     target_angebot_id: str = "SUP10",
     target_fachsem: int = 1,
+    max_sem: int = 16,
 ) -> pd.DataFrame:
     """Extrahiert $(Z_i, A_i, Y_i, X_i^{\\text{std}})$ auf Studierendenebene (Prä-Treatment $t_0 = 0$)."""
     rows = []
@@ -71,7 +82,7 @@ def _extract_student_iv_table(
             )
         )
         grad = bool(s.abschluss_erreicht and not s.exmatrikuliert)
-        drop = int(not grad and (s.abgebrochen or s.exmatrikuliert or len(s.einschreibungen) >= 16))
+        drop = int(not grad and (s.abgebrochen or s.exmatrikuliert or len(s.einschreibungen) >= max_sem))
         rows.append({
             "studierenden_id": s.studierenden_id,
             "z_assigned": int(getattr(s, "encouragement_z", 0)),
@@ -89,8 +100,16 @@ def _extract_student_iv_table(
 
 
 def _simulate_single_iv_world_worker(args: tuple) -> pd.DataFrame:
-    n_students, population_seed, uptake_boost_pp, p_assign, target_angebot_id, boost_override, force_z = args
-    stamm = generiere_stammdaten()
+    (
+        n_students,
+        population_seed,
+        uptake_boost_pp,
+        p_assign,
+        target_angebot_id,
+        boost_override,
+        direct_dropout_delta_pp,
+        force_z,
+    ) = args
     cfg_w = copy.deepcopy(CONFIG)
     cfg_w["n_studierende"] = int(n_students)
     cfg_w["log_every_n_studis"] = max(100000, int(n_students) + 1)
@@ -101,15 +120,18 @@ def _simulate_single_iv_world_worker(args: tuple) -> pd.DataFrame:
         "force_z": force_z,
         "p_assign": float(p_assign),
         "uptake_boost_pp": float(uptake_boost_pp),
+        "direct_dropout_delta_pp": float(direct_dropout_delta_pp),
         "target_fachsem": 1,
         "target_typ": "psychosozial",
         "target_angebot_id": target_angebot_id,
     }
+    stamm = generiere_stammdaten(cfg_w)
     init_s = generiere_studierende(stamm, np.random.default_rng(population_seed), cfg=cfg_w)
     res_s = simuliere_verlaeufe(
         init_s, stamm, np.random.default_rng(population_seed + 100), cfg=cfg_w, population_seed=population_seed
     )
-    return _extract_student_iv_table(res_s, target_angebot_id=target_angebot_id, target_fachsem=1)
+    max_sem = int(cfg_w.get("max_simulations_semester", 16))
+    return _extract_student_iv_table(res_s, target_angebot_id=target_angebot_id, target_fachsem=1, max_sem=max_sem)
 
 
 def simulate_iv_potential_worlds(
@@ -119,6 +141,7 @@ def simulate_iv_potential_worlds(
     p_assign: float = 0.50,
     target_angebot_id: str = "SUP10",
     effect_Channel_boost_override: Optional[Dict[str, Any]] = None,
+    direct_dropout_delta_pp: float = 0.0,
     parallel_worlds: bool = False,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     """
@@ -132,7 +155,16 @@ def simulate_iv_potential_worlds(
     und den wahren **Simulator-LATE** auf den Compliers.
     """
     w_tasks = [
-        (n_students, population_seed, uptake_boost_pp, p_assign, target_angebot_id, effect_Channel_boost_override, fz)
+        (
+            n_students,
+            population_seed,
+            uptake_boost_pp,
+            p_assign,
+            target_angebot_id,
+            effect_Channel_boost_override,
+            direct_dropout_delta_pp,
+            fz,
+        )
         for fz in (0, 1, None)
     ]
     if parallel_worlds:
@@ -153,13 +185,18 @@ def simulate_iv_potential_worlds(
 
     itt_y = float(np.mean(y1 - y0))
     first_stage_true = float(np.mean(a1 - a0))
-    true_complier_late = float(np.mean(y1[compliers] - y0[compliers])) if np.any(compliers) else 0.0
-    noncomplier_spillover = float(np.max(np.abs(y1[~compliers] - y0[~compliers]))) if np.any(~compliers) else 0.0
+    has_compliers = bool(np.any(compliers))
+    has_noncompliers = bool(np.any(~compliers))
+    true_complier_late: Optional[float] = float(np.mean(y1[compliers] - y0[compliers])) if has_compliers else None
+    noncomplier_max_abs = float(np.max(np.abs(y1[~compliers] - y0[~compliers]))) if has_noncompliers else None
+    noncomplier_mean_diff = float(np.mean(y1[~compliers] - y0[~compliers])) if has_noncompliers else None
 
     ground_truth = {
         "n_students": int(n_students),
         "population_seed": int(population_seed),
         "target_angebot_id": target_angebot_id,
+        "uptake_boost_pp_config": round(100.0 * float(uptake_boost_pp), 3),
+        "direct_dropout_delta_pp_config": round(100.0 * float(direct_dropout_delta_pp), 3),
         "uptake_rate_z0_pct": round(100.0 * float(np.mean(a0)), 3),
         "uptake_rate_z1_pct": round(100.0 * float(np.mean(a1)), 3),
         "true_first_stage_pp": round(100.0 * first_stage_true, 3),
@@ -169,14 +206,15 @@ def simulate_iv_potential_worlds(
             "never_takers": round(100.0 * float(np.mean(never_takers)), 3),
             "defiers": round(100.0 * float(np.mean(defiers)), 5),
         },
-        "exclusion_noncomplier_max_abs_diff": round(noncomplier_spillover, 8),
+        "exclusion_noncomplier_max_abs_diff": round(noncomplier_max_abs, 8) if noncomplier_max_abs is not None else None,
+        "exclusion_noncomplier_mean_diff_pp": round(100.0 * noncomplier_mean_diff, 4) if noncomplier_mean_diff is not None else None,
         "dropout_rate_z0_pct": round(100.0 * float(np.mean(y0)), 3),
         "dropout_rate_z1_pct": round(100.0 * float(np.mean(y1)), 3),
         "true_itt_pp": round(100.0 * itt_y, 4),
-        "true_late_pp": round(100.0 * true_complier_late, 4),
+        "true_late_pp": round(100.0 * true_complier_late, 4) if true_complier_late is not None else None,
         "wald_identity_ratio_pp": round(100.0 * (itt_y / first_stage_true), 4) if abs(first_stage_true) > 1e-9 else None,
-        "complier_baseline_dropout_y0_pct": round(100.0 * float(np.mean(y0[compliers])), 3) if np.any(compliers) else None,
-        "complier_treated_dropout_y1_pct": round(100.0 * float(np.mean(y1[compliers])), 3) if np.any(compliers) else None,
+        "complier_baseline_dropout_y0_pct": round(100.0 * float(np.mean(y0[compliers])), 3) if has_compliers else None,
+        "complier_treated_dropout_y1_pct": round(100.0 * float(np.mean(y1[compliers])), 3) if has_compliers else None,
         "always_taker_dropout_pct": round(100.0 * float(np.mean(y0[always_takers])), 3) if np.any(always_takers) else None,
         "never_taker_dropout_pct": round(100.0 * float(np.mean(y0[never_takers])), 3) if np.any(never_takers) else None,
     }
@@ -247,7 +285,7 @@ def estimate_iv_models(
         fs_Features = np.column_stack([z_v, x_m])
         clf_fs = LogisticRegression(C=5.0, max_iter=300, solver="lbfgs").fit(fs_Features, a_v.astype(int))
         a_hat = clf_fs.predict_proba(fs_Features)[:, 1]
-        r_hat = a_v - a_hat  # Control-Function-Residuum fängt unbeobachtetes Confounding U_i auf!
+        r_hat = a_v - a_hat  # Control-Function-Residuum zur Adjustierung endogener Teilnahmevariation
 
         ss_Features = np.column_stack([a_v, r_hat, x_m])
         clf_ss = LogisticRegression(C=5.0, max_iter=300, solver="lbfgs").fit(ss_Features, y_v.astype(int))
@@ -310,6 +348,60 @@ def estimate_iv_models(
     }
 
 
+def run_iv_stress_regimes(
+    n_students: int = 20000,
+    population_seed: int = 99999,
+    boost_override: Optional[Dict[str, Any]] = None,
+    n_boot_2sri: int = 40,
+) -> Dict[str, Any]:
+    """
+    Zwei gezielte IV-Stresstests zur Prüfung der Identifikationsgrenzen:
+      1. `weak_instrument`: Schwacher Teilnahme-Impuls (`+2.5 pp`), demonstriert Einbruch der
+         First-Stage-F-Statistik und starke Aufweitung der 2SLS-Unsicherheit.
+      2. `violated_exclusion_direct_effect`: Direkter Pfad `Z_i -> Y_i` (`-1.5 pp` direkte
+         Abbruchdämpfung unabhängig von `A_i`), demonstriert Ausschlussverletzung auf
+         Nicht-Compliern und systematische Verzerrung von Wald-IV / 2SLS gegenüber `true_late_pp`.
+    """
+    ov = boost_override or {"support_boost_psychosozial_soz": 0.35, "support_boost_psychosozial_mot": 0.15}
+
+    df_weak, gt_weak = simulate_iv_potential_worlds(
+        n_students=n_students,
+        population_seed=population_seed,
+        uptake_boost_pp=0.025,
+        effect_Channel_boost_override=ov,
+        direct_dropout_delta_pp=0.0,
+    )
+    est_weak = estimate_iv_models(df_weak, n_boot_2sri=n_boot_2sri, seed=42)
+
+    df_excl, gt_excl = simulate_iv_potential_worlds(
+        n_students=n_students,
+        population_seed=population_seed,
+        uptake_boost_pp=0.25,
+        effect_Channel_boost_override=ov,
+        direct_dropout_delta_pp=-0.015,
+    )
+    est_excl = estimate_iv_models(df_excl, n_boot_2sri=n_boot_2sri, seed=43)
+    # Unter verletzter Ausschlussrestriktion identifiziert Wald/2SLS NICHT mehr den Complier-LATE!
+    for iv_k in ("wald_iv", "twosls_adjusted"):
+        est_excl[iv_k]["exact_estimand_match_to_complier_late"] = False
+        est_excl[iv_k]["estimand"] = (
+            f"{est_excl[iv_k]['estimand']} (Ausschlussrestriktion verletzt: Z wirkt direkt auf Y)"
+        )
+
+    return {
+        "weak_instrument": {
+            "regime_note": "Schwaches Instrument (uptake_boost_pp=+2.5 pp, Ausschlussrestriktion erfüllt)",
+            "ground_truth": gt_weak,
+            "estimates": est_weak,
+        },
+        "violated_exclusion_direct_effect": {
+            "regime_note": "Verletzte Ausschlussrestriktion (direkter Effekt Z -> Y von -1.5 pp auf Semester-1-Hazard)",
+            "ground_truth": gt_excl,
+            "estimates": est_excl,
+        },
+    }
+
+
 def _run_iv_mc_seed_worker(args: tuple) -> Dict[str, Any]:
     p_seed, n_students_mc, uptake_boost_pp, boost_override, s_idx = args
     df_s, gt_s = simulate_iv_potential_worlds(
@@ -365,41 +457,60 @@ def run_iv_encouragement_benchmark(
 
     # 3. ADEMP-Zusammenfassung unter striktem Estimand-Vertrag (`bias` nur bei `exact_estimand_match=True`)
     mc_summary: Dict[str, Any] = {}
-    true_lates = np.array([r["ground_truth"]["true_late_pp"] for r in seed_records], dtype=float)
+    valid_records = [r for r in seed_records if r["ground_truth"]["true_late_pp"] is not None]
+    true_lates = np.array([r["ground_truth"]["true_late_pp"] for r in valid_records], dtype=float)
 
     for m_key in ("naive_unadjusted_diff", "observational_ols_standard", "wald_iv", "twosls_adjusted", "twosri_control_function"):
-        vals = np.array([r["estimates"][m_key]["effect_pp"] for r in seed_records], dtype=float)
-        exact = bool(seed_records[0]["estimates"][m_key]["exact_estimand_match_to_complier_late"])
+        vals = np.array([r["estimates"][m_key]["effect_pp"] for r in valid_records], dtype=float)
+        exact = bool(valid_records[0]["estimates"][m_key]["exact_estimand_match_to_complier_late"]) if valid_records else False
         diffs = vals - true_lates
 
         cov_pct: Optional[float] = None
+        k_cov: Optional[int] = None
+        n_cov: Optional[int] = None
+        cov_cp_ci: Optional[List[float]] = None
         if exact:
             cov_flags = []
-            for r, tr_v in zip(seed_records, true_lates):
+            for r, tr_v in zip(valid_records, true_lates):
                 ci = r["estimates"][m_key]["ci95_pp"]
                 if ci is not None:
-                    cov_flags.append(float(ci[0] <= tr_v <= ci[1]))
+                    cov_flags.append(int(ci[0] <= tr_v <= ci[1]))
             if cov_flags:
-                cov_pct = round(100.0 * float(np.mean(cov_flags)), 1)
+                k_cov = int(sum(cov_flags))
+                n_cov = int(len(cov_flags))
+                cov_pct = round(100.0 * float(k_cov) / float(n_cov), 1)
+                cov_cp_ci = clopper_pearson_ci95_pct(k_cov, n_cov)
 
         entry: Dict[str, Any] = {
             "exact_estimand_match": exact,
             "estimand": seed_records[0]["estimates"][m_key]["estimand"],
-            "mean_est_pp": round(float(np.mean(vals)), 4),
-            "mean_true_complier_late_pp": round(float(np.mean(true_lates)), 4),
-            "emp_se_pp": round(float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0, 4),
-            "share_protective_lt_0_pct": round(100.0 * float(np.mean(vals < 0.0)), 1),
+            "mean_est_pp": round(float(np.mean(vals)), 4) if len(vals) > 0 else None,
+            "mean_true_complier_late_pp": round(float(np.mean(true_lates)), 4) if len(true_lates) > 0 else None,
+            "emp_se_pp": round(float(np.std(vals, ddof=1)), 4) if len(vals) > 1 else None,
+            "share_protective_lt_0_pct": round(100.0 * float(np.mean(vals < 0.0)), 1) if len(vals) > 0 else None,
         }
         if exact:
-            entry["bias"] = round(float(np.mean(diffs)), 4)
-            entry["rmse"] = round(float(np.sqrt(np.mean(diffs ** 2))), 4)
+            entry["bias"] = round(float(np.mean(diffs)), 4) if len(diffs) > 0 else None
+            entry["rmse"] = round(float(np.sqrt(np.mean(diffs ** 2))), 4) if len(diffs) > 0 else None
             entry["coverage_95_pct"] = cov_pct
+            entry["k_covered"] = k_cov
+            entry["n_valid_seeds"] = n_cov
+            entry["coverage_95_ci_clopper_pearson_pct"] = cov_cp_ci
         else:
             entry["bias"] = None
             entry["rmse"] = None
             entry["coverage_95_pct"] = None
-            entry["reference_gap"] = round(float(np.mean(diffs)), 4)
+            entry["k_covered"] = None
+            entry["n_valid_seeds"] = None
+            entry["coverage_95_ci_clopper_pearson_pct"] = None
+            entry["reference_gap"] = round(float(np.mean(diffs)), 4) if len(diffs) > 0 else None
         mc_summary[m_key] = entry
+
+    stress_regimes = run_iv_stress_regimes(
+        n_students=min(int(n_students_ref), 20000),
+        population_seed=99999,
+        boost_override=boost_override,
+    )
 
     cfg_manifest = copy.deepcopy(CONFIG)
     cfg_manifest.update(boost_override)
@@ -430,6 +541,7 @@ def run_iv_encouragement_benchmark(
             "max_defier_share_pct": round(float(np.max([r["ground_truth"]["strata_shares_pct"]["defiers"] for r in seed_records])), 5),
             "estimators": mc_summary,
         },
+        "stress_regimes": stress_regimes,
     }
     out_json = metrics_dir / "iv_encouragement_summary.json"
     with open(out_json, "w", encoding="utf-8") as f:

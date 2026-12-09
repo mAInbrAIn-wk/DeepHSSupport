@@ -109,7 +109,7 @@ def _run_single_step_world_worker(args: tuple) -> tuple:
     cfg_w["log_every_n_studis"] = max(100000, int(n_students) + 1)
     cfg_w["step_intervention"] = {"fachsem": int(target_fachsem), "allow_only_typ": allow_typ}
 
-    stamm = generiere_stammdaten()
+    stamm = generiere_stammdaten(cfg_w)
     init_s = generiere_studierende(stamm, np.random.default_rng(pop_seed), cfg=cfg_w)
     res_s = simuliere_verlaeufe(
         init_s, stamm, np.random.default_rng(pop_seed + 100), cfg=cfg_w, population_seed=pop_seed
@@ -119,7 +119,7 @@ def _run_single_step_world_worker(args: tuple) -> tuple:
         int((s.abgebrochen or s.exmatrikuliert) and not s.abschluss_erreicht and len(s.einschreibungen) == target_fachsem)
         for s in alive
     ]
-    return allow_typ, float(np.mean(drops_at_t)) if drops_at_t else 0.0
+    return allow_typ, (float(np.mean(drops_at_t)) if drops_at_t else None)
 
 
 def _compute_step_ground_truth_for_seed(
@@ -142,12 +142,16 @@ def _compute_step_ground_truth_for_seed(
             k, val = _run_single_step_world_worker(t)
             rates[k] = val
 
-    r0 = max(rates["none"], 1e-6)
-    out_gt: Dict[str, Dict[str, float]] = {"ate_step_pp": {}, "rr_step": {}, "r0_step": r0}
+    r0_raw = rates.get("none")
+    out_gt: Dict[str, Any] = {"ate_step_pp": {}, "rr_step": {}, "r0_step": r0_raw}
     for dim in DIMS:
-        rk = rates[dim]
-        out_gt["ate_step_pp"][dim] = float((rk - r0) * 100.0)
-        out_gt["rr_step"][dim] = float(rk / r0)
+        rk = rates.get(dim)
+        if rk is None or r0_raw is None:
+            out_gt["ate_step_pp"][dim] = None
+            out_gt["rr_step"][dim] = None
+        else:
+            out_gt["ate_step_pp"][dim] = float((rk - r0_raw) * 100.0)
+            out_gt["rr_step"][dim] = float(rk / r0_raw) if r0_raw > 1e-9 else None
     return out_gt
 
 
@@ -163,19 +167,19 @@ ESTIMAND_CARDS: Dict[str, Dict[str, Any]] = {
     },
     "extended_cox_std": {
         "population": "Personen-Semester R_t (bedingte Risikomenge)",
-        "intervention": "Zeitveränderliches A_{it,k} > 0",
-        "comparison": "A_{it,k} = 0 bedingt auf beobachtbare Historie W_std",
-        "horizon": "Gesamter Studienverlauf t = 1..16 (stratifiziert nach t_stop)",
-        "effect_measure": "Bedingtes Cause-Specific Hazard Ratio exp(beta_k)",
-        "weighting": "Partielle Likelihood (nicht-kollabierbar, blockiert Noten-Mediation)",
+        "intervention": "+1 Angebot A_{it,k} im aktuellen Semester t (Zähldosis)",
+        "comparison": "A_{it,k} ohne Zusatzangebot bedingt auf beobachtbare Historie W_std",
+        "horizon": "1 Semester (t-1 -> t] (stratifiziert nach t_stop über t = 1..16)",
+        "effect_measure": "Bedingtes Cause-Specific Hazard Ratio exp(beta_k) je Angebotszählung",
+        "weighting": "Partielle Likelihood (nicht-kollabierbar, Dosis- statt Binärkontrast)",
         "exact_match_to_gt": False,
     },
     "extended_cox_ora": {
         "population": "Personen-Semester R_t (bedingte Risikomenge)",
-        "intervention": "Zeitveränderliches A_{it,k} > 0",
-        "comparison": "A_{it,k} = 0 bedingt auf volle latente Historie W_oracle",
-        "horizon": "Gesamter Studienverlauf t = 1..16 (stratifiziert nach t_stop)",
-        "effect_measure": "Bedingtes Cause-Specific Hazard Ratio exp(beta_k)",
+        "intervention": "+1 Angebot A_{it,k} im aktuellen Semester t (Zähldosis)",
+        "comparison": "A_{it,k} ohne Zusatzangebot bedingt auf volle latente Historie W_oracle",
+        "horizon": "1 Semester (t-1 -> t] (stratifiziert nach t_stop über t = 1..16)",
+        "effect_measure": "Bedingtes Cause-Specific Hazard Ratio exp(beta_k) je Angebotszählung",
         "weighting": "Partielle Likelihood (nicht-kollabierbar, kein marginales Kohorten-ATT)",
         "exact_match_to_gt": False,
     },
@@ -292,7 +296,7 @@ def _aggregate_ademp_records(seed_records: List[Dict[str, Any]]) -> Dict[str, An
                 "mean_ref": round(float(np.mean(trues)), 4),
                 "bias": mean_gap if exact_match else None,
                 "reference_gap": mean_gap,
-                "emp_se": round(float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0, 4),
+                "emp_se": round(float(np.std(vals, ddof=1)), 4) if len(vals) > 1 else None,
                 "mod_se": mod_se_mean,
                 "rmse": rms_gap if exact_match else None,
                 "rms_reference_gap": rms_gap,
