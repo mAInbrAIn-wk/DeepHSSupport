@@ -53,35 +53,30 @@ echo "  Startzeit          : $(date '+%Y-%m-%d %H:%M:%S')"
 echo "=============================================================================="
 
 # ------------------------------------------------------------------------------
-# PHASE 0: Schneller Vorab-Vertragstest (pytest, Prozess-getrennt nach PyTorch vs. TF)
+# PHASE 0: Schneller Vorab-Vertragstest (pytest ohne MetaPathFinder, damit
+#          torch._dynamo.trace_rules find_spec('tensorflow') fehlerfrei aufrufen kann!)
 # ------------------------------------------------------------------------------
 write_status "0_pytest_contracts" "RUNNING"
 echo ""
-echo ">>> [PHASE 0/4] Prüfe Unit- & Leckage-Verträge (pytest, Prozess-isoliert ohne TF/Triton-Kollision) ..."
-"$PY_BIN" -c "
-import importlib.abc, sys, pytest
-sys.modules['triton'] = None
-BLOCKED = {'tensorflow', 'keras'}
-class BlockTFFinder(importlib.abc.MetaPathFinder):
-    def find_spec(self, fullname, path, target=None):
-        if fullname.split('.')[0] in BLOCKED:
-            raise ModuleNotFoundError(fullname)
-        return None
-sys.meta_path.insert(0, BlockTFFinder())
-sys.exit(pytest.main(['tests', '-q']))
-"
-"$PY_BIN" -c "
-import importlib.abc, sys, pytest
-sys.modules['triton'] = None
-BLOCKED = {'torch'}
-class BlockTorchFinder(importlib.abc.MetaPathFinder):
-    def find_spec(self, fullname, path, target=None):
-        if fullname.split('.')[0] in BLOCKED:
-            raise ModuleNotFoundError(fullname)
-        return None
-sys.meta_path.insert(0, BlockTorchFinder())
-sys.exit(pytest.main(['tests/test_data_splits_and_scaling.py', 'tests/test_survival_losses.py', '-q']))
-"
+echo ">>> [PHASE 0/4] Prüfe Unit- & Leckage-Verträge (pytest, sauber nach Framework getrennt) ..."
+DEEPSUPPORT_FRAMEWORK_ONLY=pytorch "$PY_BIN" -m pytest \
+  tests/test_simulation_v5.py \
+  tests/test_comparison_contracts.py \
+  tests/test_iv_encouragement.py \
+  tests/test_metrics_logger.py \
+  tests/test_provenance_and_prose_audit.py \
+  tests/test_causal_estimators.py \
+  -q
+DEEPSUPPORT_FRAMEWORK_ONLY=pytorch "$PY_BIN" -m pytest \
+  tests/test_survival_losses.py -k "pytorch" -q
+DEEPSUPPORT_FRAMEWORK_ONLY=pytorch "$PY_BIN" -m pytest \
+  tests/test_v51_dgp_and_leakage_contracts.py -k "not strict_keras" -q
+DEEPSUPPORT_FRAMEWORK_ONLY=keras "$PY_BIN" -m pytest \
+  tests/test_data_splits_and_scaling.py \
+  tests/test_review3_contracts.py \
+  -q
+DEEPSUPPORT_FRAMEWORK_ONLY=keras "$PY_BIN" -m pytest \
+  tests/test_survival_losses.py -k "not pytorch" -q
 
 # ------------------------------------------------------------------------------
 # PHASE 1: DGP V5.1 Referenz-Kohorte S01_baseline (N = 50.000, 10 Welten)
