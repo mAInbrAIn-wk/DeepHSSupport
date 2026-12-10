@@ -51,9 +51,15 @@ from deepsupport.simulation.sensitivity_grid import (
 
 
 def _init_sim_worker_single_thread() -> None:
-    """Verhindert OpenBLAS/MKL/OMP-Thread-Überbuchung innerhalb von Multiprocessing-Workern."""
+    """Verhindert OpenBLAS/MKL/OMP/PyTorch-Thread-Überbuchung innerhalb von Multiprocessing-Workern."""
     for env_var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
         os.environ[env_var] = "1"
+    try:
+        import torch
+
+        torch.set_num_threads(1)
+    except Exception:
+        pass
 
 
 class TeeFileLogger:
@@ -153,6 +159,69 @@ def _compute_step_ground_truth_for_seed(
             out_gt["ate_step_pp"][dim] = float((rk - r0_raw) * 100.0)
             out_gt["rr_step"][dim] = float(rk / r0_raw) if r0_raw > 1e-9 else None
     return out_gt
+
+
+def _eval_single_ademp_seed_worker(args: tuple) -> Dict[str, Any]:
+    """Führt einen vollständigen ADEMP-Seed (Welten A–E, I, 1-Schritt-GT, DuckDB, Standard- & Oracle-Schätzer) autark aus."""
+    r_idx, pop_seed, n_students, work_dir_str, keep_raw_csvs = args
+    seed_dir = Path(work_dir_str) / f"seed_{pop_seed}"
+    if seed_dir.exists():
+        shutil.rmtree(seed_dir, ignore_errors=True)
+    scen_id = "S01_baseline"
+    scen_dir = seed_dir / scen_id
+    t0_s = time.time()
+
+    cfg_s = copy.deepcopy(CONFIG)
+    cfg_s["n_studierende"] = int(n_students)
+    cfg_s["log_every_n_studis"] = max(100000, int(n_students) + 1)
+
+    res_a = _simulate_single_universe_worker((scen_id, "A", UNIVERSES["A"], cfg_s, pop_seed, True, str(seed_dir)))
+    cal_rates = res_a.get("empirical_marginal_attempt_rates") or CONFIG["rct_rates"]
+
+    c_uni_i = copy.deepcopy(CONTROL_UNIVERSES_V5["I"])
+    c_uni_i["calibrated_rct_rates"] = cal_rates
+    for u_k in ("B", "C", "D", "E"):
+        _simulate_single_universe_worker((scen_id, u_k, UNIVERSES[u_k], cfg_s, pop_seed, True, str(seed_dir)))
+    _simulate_single_universe_worker((scen_id, "I", c_uni_i, cfg_s, pop_seed, True, str(seed_dir)))
+
+    gt_step = _compute_step_ground_truth_for_seed(
+        n_students=n_students, pop_seed=pop_seed, target_fachsem=2, executor=None
+    )
+
+    aggregiere_daten(scen_dir / "universe_A")
+    universes = load_universe_outcomes(scen_dir)
+    gt_macro = compute_simulator_ground_truth(scen_dir, universes)
+
+    panel_std, feat_std, *_ = fb.build_semester_panel_df(scen_dir / "universe_A", mode="standard", temporal="prev")
+    est_std = run_causal_estimators_on_panel(panel_std, feat_std, mode="standard", seed=42)
+
+    panel_ora, feat_ora, *_ = fb.build_semester_panel_df(scen_dir / "universe_A", mode="oracle", temporal="prev")
+    est_ora = run_causal_estimators_on_panel(panel_ora, feat_ora, mode="oracle", seed=42)
+
+    ps = gt_macro.get("principal_stratification_A_vs_B") or {}
+    always_drop_s = (ps.get("strata") or {}).get("always_dropouts") or {}
+
+    elapsed_s = round(time.time() - t0_s, 2)
+    rec = {
+        "seed": int(pop_seed),
+        "seed_index": int(r_idx + 1),
+        "elapsed_s": elapsed_s,
+        "gt_knockout_rr": gt_macro["knockout_rr"],
+        "gt_att_hr": gt_macro["att_knockout_hr"],
+        "gt_step_rr": gt_step["rr_step"],
+        "principal_strata_summary": {
+            "always_dropouts_delta_sem": always_drop_s.get("mean_delta_A_minus_B"),
+            "naive_unstratified_delta_sem": ps.get("naive_unstratified_diff_A_minus_B"),
+            "rescued_compliers_share_pct": ((ps.get("strata") or {}).get("rescued_compliers") or {}).get("share_pct"),
+            "harmed_defiers_share_pct": ((ps.get("strata") or {}).get("harmed_defiers") or {}).get("share_pct"),
+        },
+        "rct_volume_decomposition": gt_macro.get("rct_volume_control_I_decomposition"),
+        "est_standard": est_std,
+        "est_oracle": est_ora,
+    }
+    if not keep_raw_csvs and seed_dir.exists():
+        shutil.rmtree(seed_dir, ignore_errors=True)
+    return rec
 
 
 ESTIMAND_CARDS: Dict[str, Dict[str, Any]] = {
@@ -400,137 +469,70 @@ def run_multiseed_study(
             except Exception as exc:
                 print(f"[WARN] Checkpoint konnte nicht geladen werden ({exc}) — starte frisch.")
 
-        counterfactual_keys = ["B", "C", "D", "E"]
+        pending_tasks = []
+        for r_idx in range(n_seeds):
+            pop_seed = int(base_seed + r_idx * 137)
+            if pop_seed in done_seeds:
+                print(f"[SKIP] Seed {r_idx + 1}/{n_seeds} (Pop-Seed={pop_seed}) bereits im Checkpoint.")
+                continue
+            pending_tasks.append((r_idx, pop_seed, int(n_students), str(work_dir), bool(keep_raw_csvs)))
 
-        with ProcessPoolExecutor(max_workers=max_workers, initializer=_init_sim_worker_single_thread) as executor:
-            for r_idx in range(n_seeds):
-                pop_seed = int(base_seed + r_idx * 137)
-                if pop_seed in done_seeds:
-                    print(f"[SKIP] Seed {r_idx + 1}/{n_seeds} (Pop-Seed={pop_seed}) bereits im Checkpoint.")
-                    continue
+        if pending_tasks:
+            t0_batch = time.time()
+            done_in_batch = 0
+            with ProcessPoolExecutor(max_workers=max_workers, initializer=_init_sim_worker_single_thread) as executor:
+                fut_map = {executor.submit(_eval_single_ademp_seed_worker, t): t for t in pending_tasks}
+                for fut in as_completed(fut_map):
+                    rec = fut.result()
+                    pop_seed = int(rec["seed"])
+                    elapsed_s = float(rec["elapsed_s"])
+                    seed_records.append(rec)
+                    seed_records.sort(key=lambda r: int(r["seed_index"]))
+                    done_seeds.add(pop_seed)
+                    done_in_batch += 1
 
-                seed_dir = work_dir / f"seed_{pop_seed}"
-                scen_id = "S01_baseline"
-                scen_dir = seed_dir / scen_id
-                t0_s = time.time()
-                print(f"\n>>> [Seed {r_idx + 1:02d}/{n_seeds:02d} | {time.strftime('%H:%M:%S')}] Pop-Seed={pop_seed}, N={n_students:,} ...")
-
-                cfg_s = copy.deepcopy(CONFIG)
-                cfg_s["n_studierende"] = int(n_students)
-                cfg_s["log_every_n_studis"] = max(100000, int(n_students) + 1)
-
-                # 1. Welt A zuerst für exakte Volumenkalibrierung von Welt I
-                fut_a = executor.submit(
-                    _simulate_single_universe_worker,
-                    (scen_id, "A", UNIVERSES["A"], cfg_s, pop_seed, True, str(seed_dir)),
-                )
-                res_a = fut_a.result()
-                cal_rates = res_a.get("empirical_marginal_attempt_rates") or CONFIG["rct_rates"]
-
-                # 2. Gegenwelten B, C, D, E + Kontrollwelt I + 1-Schritt-GT parallel im Worker-Pool!
-                c_uni_i = copy.deepcopy(CONTROL_UNIVERSES_V5["I"])
-                c_uni_i["calibrated_rct_rates"] = cal_rates
-
-                par_futs = [
-                    executor.submit(
-                        _simulate_single_universe_worker,
-                        (scen_id, u_k, UNIVERSES[u_k], cfg_s, pop_seed, True, str(seed_dir)),
-                    )
-                    for u_k in counterfactual_keys
-                ]
-                par_futs.append(
-                    executor.submit(
-                        _simulate_single_universe_worker,
-                        (scen_id, "I", c_uni_i, cfg_s, pop_seed, True, str(seed_dir)),
-                    )
-                )
-                gt_step = _compute_step_ground_truth_for_seed(
-                    n_students=n_students, pop_seed=pop_seed, target_fachsem=2, executor=executor
-                )
-                for pf in as_completed(par_futs):
-                    _ = pf.result()
-
-                aggregiere_daten(scen_dir / "universe_A")
-
-                universes = load_universe_outcomes(scen_dir)
-                gt_macro = compute_simulator_ground_truth(scen_dir, universes)
-
-                panel_std, feat_std, *_ = fb.build_semester_panel_df(scen_dir / "universe_A", mode="standard", temporal="prev")
-                est_std = run_causal_estimators_on_panel(panel_std, feat_std, mode="standard", seed=42)
-
-                panel_ora, feat_ora, *_ = fb.build_semester_panel_df(scen_dir / "universe_A", mode="oracle", temporal="prev")
-                est_ora = run_causal_estimators_on_panel(panel_ora, feat_ora, mode="oracle", seed=42)
-
-                ps = gt_macro.get("principal_stratification_A_vs_B") or {}
-                always_drop_s = (ps.get("strata") or {}).get("always_dropouts") or {}
-
-                elapsed_s = round(time.time() - t0_s, 2)
-                rec = {
-                    "seed": pop_seed,
-                    "seed_index": r_idx + 1,
-                    "elapsed_s": elapsed_s,
-                    "gt_knockout_rr": gt_macro["knockout_rr"],
-                    "gt_att_hr": gt_macro["att_knockout_hr"],
-                    "gt_step_rr": gt_step["rr_step"],
-                    "principal_strata_summary": {
-                        "always_dropouts_delta_sem": always_drop_s.get("mean_delta_A_minus_B"),
-                        "naive_unstratified_delta_sem": ps.get("naive_unstratified_diff_A_minus_B"),
-                        "rescued_compliers_share_pct": ((ps.get("strata") or {}).get("rescued_compliers") or {}).get("share_pct"),
-                        "harmed_defiers_share_pct": ((ps.get("strata") or {}).get("harmed_defiers") or {}).get("share_pct"),
-                    },
-                    "rct_volume_decomposition": gt_macro.get("rct_volume_control_I_decomposition"),
-                    "est_standard": est_std,
-                    "est_oracle": est_ora,
-                }
-                seed_records.append(rec)
-                done_seeds.add(pop_seed)
-
-                if not keep_raw_csvs and seed_dir.exists():
-                    shutil.rmtree(seed_dir, ignore_errors=True)
-
-                # Inkrementelles Checkpoint + Live-ADEMP-Zwischenstand + Heartbeat sofort flushen
-                live_ademp = _aggregate_ademp_records(seed_records)
-                _atomic_write_json(
-                    ckpt_path,
-                    {
-                        "n_seeds_target": int(n_seeds),
-                        "n_seeds_completed": len(seed_records),
-                        "n_students_per_seed": int(n_students),
-                        "base_seed": int(base_seed),
-                        "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                        "seed_records": seed_records,
-                    },
-                )
-
-                recent_times = [r["elapsed_s"] for r in seed_records[-10:]]
-                avg_sec = float(np.mean(recent_times)) if recent_times else elapsed_s
-                rem_seeds = max(0, n_seeds - len(seed_records))
-                eta_min = round((rem_seeds * avg_sec) / 60.0, 1)
-                ram_mb = round(proc.memory_info().rss / (1024 * 1024), 1)
-
-                _atomic_write_json(
-                    heartbeat_path,
-                    {
-                        "status": "RUNNING" if len(seed_records) < n_seeds else "COMPLETED",
-                        "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                        "completed_seeds": len(seed_records),
-                        "target_seeds": int(n_seeds),
-                        "progress_pct": round(100.0 * len(seed_records) / max(1, n_seeds), 1),
-                        "last_seed": pop_seed,
-                        "last_seed_elapsed_s": elapsed_s,
-                        "avg_seed_elapsed_s": round(avg_sec, 2),
-                        "eta_minutes": eta_min,
-                        "ram_rss_mb": ram_mb,
-                        "live_preview_fachlich": {
-                            "msm_std": live_ademp["msm_cloglog_std"]["fachlich"],
-                            "dml_std": live_ademp["dml_robinson_bin_std"]["fachlich"],
+                    # Inkrementelles Checkpoint + Live-ADEMP-Zwischenstand + Heartbeat sofort flushen
+                    live_ademp = _aggregate_ademp_records(seed_records)
+                    _atomic_write_json(
+                        ckpt_path,
+                        {
+                            "n_seeds_target": int(n_seeds),
+                            "n_seeds_completed": len(seed_records),
+                            "n_students_per_seed": int(n_students),
+                            "base_seed": int(base_seed),
+                            "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                            "seed_records": seed_records,
                         },
-                    },
-                )
-                print(
-                    f"    [OK] Seed {len(seed_records):02d}/{n_seeds:02d} fertig in {elapsed_s:.1f}s | "
-                    f"Ø {avg_sec:.1f}s/Seed | ETA: {eta_min:.1f} Min. | RAM: {ram_mb:.0f} MB"
-                )
+                    )
+
+                    wall_per_seed = (time.time() - t0_batch) / max(1, done_in_batch)
+                    rem_seeds = max(0, n_seeds - len(seed_records))
+                    eta_min = round((rem_seeds * wall_per_seed) / 60.0, 1)
+                    ram_mb = round(proc.memory_info().rss / (1024 * 1024), 1)
+
+                    _atomic_write_json(
+                        heartbeat_path,
+                        {
+                            "status": "RUNNING" if len(seed_records) < n_seeds else "COMPLETED",
+                            "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                            "completed_seeds": len(seed_records),
+                            "target_seeds": int(n_seeds),
+                            "progress_pct": round(100.0 * len(seed_records) / max(1, n_seeds), 1),
+                            "last_seed": pop_seed,
+                            "last_seed_elapsed_s": elapsed_s,
+                            "avg_seed_elapsed_s": round(wall_per_seed, 2),
+                            "eta_minutes": eta_min,
+                            "ram_rss_mb": ram_mb,
+                            "live_preview_fachlich": {
+                                "msm_std": live_ademp["msm_cloglog_std"]["fachlich"],
+                                "dml_std": live_ademp["dml_robinson_bin_std"]["fachlich"],
+                            },
+                        },
+                    )
+                    print(
+                        f"    [OK] Seed {len(seed_records):02d}/{n_seeds:02d} (Pop-Seed={pop_seed}) fertig "
+                        f"| Durchsatz Ø {wall_per_seed:.1f}s/Seed | ETA: {eta_min:.1f} Min. | RAM: {ram_mb:.0f} MB"
+                    )
 
         if not keep_raw_csvs and work_dir.exists():
             try:

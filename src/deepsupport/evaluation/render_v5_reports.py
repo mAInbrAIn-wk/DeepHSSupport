@@ -452,8 +452,9 @@ def render_policy_budget_crossover_svg() -> Optional[Path]:
         ly2 = y2_high + 13.0 + idx * 16.0
         dash2_attr = f' stroke-dasharray="{ddash}"' if ddash else ""
         svg.append(f'  <line x1="{lx2:.1f}" y1="{ly2 - 4:.1f}" x2="{lx2 + 22:.1f}" y2="{ly2 - 4:.1f}" stroke="{dcol}" stroke-width="2.3"{dash2_attr}/>')
+        esc_dlab = dlab.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         svg.append(
-            f'  <text x="{lx2 + 28:.1f}" y="{ly2:.1f}" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10.4" fill="#0f172a">{dlab}</text>'
+            f'  <text x="{lx2 + 28:.1f}" y="{ly2:.1f}" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10.4" fill="#0f172a">{esc_dlab}</text>'
         )
 
     for b in budgets:
@@ -747,13 +748,14 @@ def render_master_synopse_v5() -> Path:
         if "hour_budget_greedy_comparison_at_10pct_hours" in gt_pol_d:
             gk_base = "policy_targeting_showcase.t2_branched_landmark.hour_budget_greedy_comparison_at_10pct_hours"
             greedy_line = (
-                "\n- **Kopfzahl-Kontingent vs. Stunden-Budget-Optimierung (`AP 11.5`):** Ein „Förderplatz“ im Hauptexperiment ist ein **Zugangsangebot** (`n_offered_access`), keine feste Stundenzahl. Hält man statt der Kopfzahl das von `dr_aipw_cate` bei `10 %` real verbrauchte Stundenbudget fest ("
-                f"{_pv(gt_json, f'{gk_base}.matched_hour_budget_h', decimals=0, thousand_sep=False, suffix=' h')}) und vergibt Zugänge greedy nach geschätztem Nutzen pro erwarteter Förderstunde (`benefit_per_hour_greedy_dr_aipw`), können "
+                "\n- **Kopfzahl-Kontingent vs. Ex-ante-Stunden-Budget-Optimierung (`AP 11.5`):** Ein „Förderplatz“ im Hauptexperiment ist ein **Zugangsangebot** (`n_offered_access`), keine feste Stundenzahl. Plant man ex ante mit demselben erwarteten Stundenbudget ("
+                f"{_pv(gt_json, f'{gk_base}.matched_hour_budget_h', decimals=0, thousand_sep=False, suffix=' h')}, ohne Zugriff auf realisierte Test-Stunden) und vergibt Zugänge greedy nach erwartetem Angebotsnutzen pro erwarteter Förderstunde (`benefit_per_hour_greedy_dr_aipw`), erhalten "
                 f"{_pv(gt_json, f'{gk_base}.benefit_per_hour_greedy_dr_aipw.n_offered_access', decimals=0, thousand_sep=False)} statt "
-                f"{_pv(gt_json, f'{gk_base}.headcount_10pct_dr_aipw.n_offered_access', decimals=0, thousand_sep=False)} Studierende ein Angebot erhalten, was die Effizienz von "
+                f"{_pv(gt_json, f'{gk_base}.headcount_10pct_dr_aipw.n_offered_access', decimals=0, thousand_sep=False)} Studierende ein Angebot (realisierter Verbrauch: "
+                f"{_pv(gt_json, f'{gk_base}.benefit_per_hour_greedy_dr_aipw.realized_support_hours', decimals=0, thousand_sep=False, suffix=' h')}), was die Stunden-Effizienz von "
                 f"{_pv(gt_json, f'{gk_base}.headcount_10pct_dr_aipw.prevented_per_1000_hours', decimals=2)} auf "
                 f"{_pv(gt_json, f'{gk_base}.benefit_per_hour_greedy_dr_aipw.prevented_per_1000_hours', decimals=2, bold=True)} verhinderte Nicht-Abschlüsse pro `1.000 h` (Kohorten-ARR "
-                f"{_pv(gt_json, f'{gk_base}.benefit_per_hour_greedy_dr_aipw.cohort_arr_pp', decimals=2, signed=True, suffix=' pp')}) verändert."
+                f"{_pv(gt_json, f'{gk_base}.benefit_per_hour_greedy_dr_aipw.cohort_arr_pp', decimals=2, signed=True, suffix=' pp')}) verschiebt."
             )
         exante_line = ""
         if "exante_vs_expost_variance_decomposition" in gt_pol_d:
@@ -973,7 +975,7 @@ def render_master_synopse_v5() -> Path:
                 [
                     "Prüfungs-Panel Survival (`standard`, Exam-Panel `XGBoost` vs. `PyTorch Exam-GRU` Step ROC-AUC)",
                     _pv(STAGE2_JSON, f"{pk_base}.exam_panel_survival.exam_xgboost_roc_auc.mean", bold=True),
-                    _pv(STAGE2_JSON, f"{pk_base}.exam_panel_survival.exam_gru_roc_auc.mean", bold=True),
+                    _pv(STAGE2_JSON, f"{pk_base}.exam_panel_survival.exam_gru_roc_auc.mean"),
                     _pv(STAGE2_JSON, f"{pk_base}.exam_panel_survival.delta_gru_minus_xgb_auc.mean", signed=True),
                     _ci_pair(STAGE2_JSON, f"{pk_base}.exam_panel_survival.delta_gru_minus_xgb_auc.p2_5", f"{pk_base}.exam_panel_survival.delta_gru_minus_xgb_auc.p97_5", decimals=4, signed=True),
                 ],
@@ -1671,7 +1673,8 @@ def render_master_synopse_v5() -> Path:
             "stress_regimes" in iv_d
             and "direct_effect_compliers_pp" in iv_d["stress_regimes"].get("violated_exclusion_direct_effect", {}).get("ground_truth", {})
         ):
-            wk_k = "stress_regimes.weak_instrument_5pp_boost"
+            wk_sub = "weak_instrument" if "weak_instrument" in iv_d["stress_regimes"] else "weak_instrument_5pp_boost"
+            wk_k = f"stress_regimes.{wk_sub}"
             ex_k = "stress_regimes.violated_exclusion_direct_effect"
             iv_obs_clause = ""
             if "estimates_observed_dropout_only" in iv_d[iv_rk]:
@@ -1760,7 +1763,7 @@ def render_master_synopse_v5() -> Path:
     single_dl_is_v50_fallback = (_dl_single_metric("landmark_xgboost_standard_flat_metrics.json").parent == V50_M)
     single_dl_note = (
         "> [!NOTE]\n"
-        "> **Herkunft der 43-Modell-Einzellauf-Tabellen (Abschnitte 3.1–3.3 & 4.1):** Abschnitt 3.0 zeigt den primären **$R = 20$ Multi-Seed-Vergleich auf DGP V5.1** (`stage2_multiseed_summary.json`). Die detaillierten 43-Modell-Einzelläufe in den Abschnitten 3.1–3.3 und 4.1 entstammen dem vollständigen Referenzkatalog `outputs/S01_baseline_v5/metrics/` (mit `@prov`-Ausweisen direkt auf diese JSON-Artefakte)."
+        "> **Herkunft der 43-Modell-Einzellauf-Tabellen (Abschnitte `3.1–3.3` & `4.1`):** Abschnitt `3.0` zeigt den primären **$R = 20$ Multi-Seed-Vergleich auf DGP V5.1** (`stage2_multiseed_summary.json`). Die detaillierten 43-Modell-Einzelläufe in den Abschnitten `3.1–3.3` und `4.1` entstammen dem vollständigen Referenzkatalog `outputs/S01_baseline_v5/metrics/` (mit `@prov`-Ausweisen direkt auf diese JSON-Artefakte)."
         if single_dl_is_v50_fallback
         else ""
     )
@@ -2694,7 +2697,7 @@ def render_readme() -> Path:
         "",
         tbl_policy_case,
         "",
-        "- **Warum Risiko $\\neq$ Behandelbarkeit ist & was das Ein-Semester-Training belegt:** Bei `5 %` und `10 %` Kontingent vergibt ein reines Risikomodell (`ml_risk_score`) die vordersten Plätze vorrangig an stark erwerbstätige, zeitlich überlastete Dauer-Abbrecher; schon die akademische 2-Variablen-Regel (`gpa_s1s2 + 0,5 * fails_s1s2`) schneidet deshalb bei `5–10 %` besser ab als `ml_risk_score`. Die auf `treat_s3` trainierten Beobachtungs-Uplift-Lerner (`t_learner_cate` und `dr_aipw_cate`, mit überlappenden Seed-Intervallen gleichauf) schätzen **nicht** den Kausaleffekt des 14-Semester-Angebotsregimes, liefern bei `10 %` Kontingent aber eine nützliche beobachtbare Rangfolge und gewinnen gegenüber `ml_risk_score` im Mittel über $R = 20$ Seeds "
+        "- **Warum Risiko $\\neq$ Behandelbarkeit ist & was das Ein-Semester-Training belegt:** Bei `5 %` und `10 %` Kontingent vergibt ein reines Risikomodell (`ml_risk_score`) die vordersten Plätze vorrangig an stark erwerbstätige, zeitlich überlastete Dauer-Abbrecher; schon die akademische 2-Variablen-Regel (`gpa_s1s2 + 0,5 * fails_s1s2`) liegt deshalb bei `5 %` vor und bei `10 %` gleichauf mit `ml_risk_score` (und bei `20 %` wieder vorn). Die auf `treat_s3` trainierten Beobachtungs-Uplift-Lerner (`t_learner_cate` und `dr_aipw_cate`, mit überlappenden Seed-Intervallen gleichauf) schätzen **nicht** den Kausaleffekt des 14-Semester-Angebotsregimes, liefern bei `10 %` Kontingent aber eine nützliche beobachtbare Rangfolge und gewinnen gegenüber `ml_risk_score` im Mittel über $R = 20$ Seeds "
         f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_ml_risk.mean', decimals=1, signed=True)} verhinderte Nicht-Abschlüsse pro `1.000` {pol_lead_txt}`DR − 2-Var.` = "
         f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} pro `1.000`)."
         + (
@@ -2824,13 +2827,13 @@ def render_readme() -> Path:
         "",
         "### B. Tabular GBDT/XGBoost vs. 3D-Sequenzmodelle & kontrollierte Framework-Parität",
         "",
-        f"- **Tabellarische Konkurrenzfähigkeit vs. spezifischer Mehrwert von 3D-Sequenzen ($R = $ {r_s2_cnt} Populationen auf DGP V5.1):** Auf vollständigen Prüfungs- und Semestermerkmalen liegen `XGBoost` und 3D-Sequenzmodelle **auf Augenhöhe** (`Next-Exam XGBoost` Ø `Pass ROC-AUC` "
+        f"- **Tabellarische Stärke vs. gezielter Mehrwert von 3D-Sequenzen ($R = $ {r_s2_cnt} Populationen auf DGP V5.1):** Auf vollständigen Prüfungsmerkmalen liegt `XGBoost` bei der Einzelklausur-Prognose mit 3D-Sequenzmodellen **auf Augenhöhe** (`Next-Exam XGBoost` Ø `Pass ROC-AUC` "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.xgboost_pass_roc_auc.mean')}, `Grade R²` "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.xgboost_grade_r2.mean')} vs. `PyTorch Dual-Head GRU` Ø `Pass ROC-AUC` "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.gru_pass_roc_auc.mean')}, `Grade R²` "
-        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.gru_grade_r2.mean')}; Prüfungs-Panel `XGBoost` `Step ROC-AUC` "
-        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_xgboost_roc_auc.mean')} vs. `PyTorch Exam-GRU` "
-        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_gru_roc_auc.mean')}). Einen klaren Vorsprung erzielen 3D-Sequenzmodelle dort, wo Einzelnoten fehlen (`gradeblind` Abschlussnoten-Regression: `PyTorch Exam Transformer` Ø $R^2 = $ "
+        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.gru_grade_r2.mean')}) und führt auf dem strikt leckfreien Prüfungs-Survival-Panel sogar deutlich (`Exam-Panel XGBoost` `Step ROC-AUC` "
+        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_xgboost_roc_auc.mean', bold=True)} vs. `PyTorch Exam-GRU` "
+        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_gru_roc_auc.mean')}). Einen klaren Vorsprung erzielen 3D-Sequenzmodelle hingegen dort, wo Einzelnoten fehlen (`gradeblind` Abschlussnoten-Regression: `PyTorch Exam Transformer` Ø $R^2 = $ "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.exam_transformer_r2.mean', bold=True)} vs. statisches `XGBoost` "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.xgboost_r2.mean')}, gepaarter Gewinn "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.delta_transformer_minus_xgb_r2.mean', signed=True)}) oder verdoppeltes Prüfungsrauschen geglättet werden muss (`PyTorch Exam-GRU` `ROC-AUC` "
@@ -2857,7 +2860,7 @@ def render_readme() -> Path:
         "",
         "| Bereich | Pfad | Inhalt |",
         "| :--- | :--- | :--- |",
-        "| **Master-Synopse V5.6 (DGP V5.1)** | [`docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Referenzbericht (10 Welten, 3-Zustands-Endpunkte, Ex-ante/Ex-post-Grenzen, Ressourcenbilanz, $R=50$ ADEMP, $R=100$ IV, `AP 11.8`, 16 Szenarien) |",
+        "| **Master-Synopse V5.6 (DGP V5.1)** | [`docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Referenzbericht (10 Welten, 3-Zustands-Endpunkte, Ex-ante/Ex-post-Grenzen, Ressourcenbilanz, `R = 50` ADEMP, `R = 100` IV, `AP 11.8`, 16 Szenarien) |",
         "| **Limitationen & Future Work** | [`LIMITATIONEN_FUTURE_WORK.md`](LIMITATIONEN_FUTURE_WORK.md) | Methodische Grenzen, Rolle der Ground Truth, `Welt I_vol`, Sem.-16-Zensierung und `Realism-Mode` (soziales Peer-Netzwerk) |",
         "| **Selektionsbias-Kontrolle** | [`docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | 7-stufige Konditionierungsleiter (statisch, zeitgleich, verzögert, kumulativ, `oracle`, Rollout & IV) auf `S00` und `S01` |",
         "| **3-Kanal-Kausalarchitektur** | [`docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Mathematische Spezifikation, DAG und Rückkopplungslogik von `fachlich`, `ueberfachlich` und `psychosozial` |",
@@ -2904,7 +2907,7 @@ def render_executive_summary_en() -> Path:
             _pv_en(STAGE2_JSON, "policy_t2_multi_budget_summary.budget_5pct.strategies_prevented_per_1000.admin_rule_2var.mean", decimals=1),
             _pv_en(STAGE2_JSON, "policy_t2_multi_budget_summary.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean", decimals=1),
             _pv_en(STAGE2_JSON, "policy_t2_multi_budget_summary.budget_20pct.strategies_prevented_per_1000.admin_rule_2var.mean", decimals=1, bold=(b20_en["admin_rule_2var"]["mean"] >= obs_best_20_en - 1e-6)),
-            "Strong academic heuristic (`gpa_s1s2 + 0.5 * fails_s1s2`); beats pure ML risk at `5–10%`",
+            "Strong academic heuristic (`gpa_s1s2 + 0.5 * fails_s1s2`); beats or ties pure ML risk across `5–20%`",
         ],
         [
             "Pure ML dropout risk (`ml_risk_score`)",
@@ -3107,7 +3110,7 @@ def render_executive_summary_en() -> Path:
         "| Project Overview & Quickstart (DE) | Decision case study, resource accounting, 3-channel logic, reproduction | [`../README.md`](../README.md) |",
         "| Limitations & Future Work (DE) | Methodological boundaries, 3-state endpoints, Ex-ante bound, `World I_vol`, `Realism-Mode` | [`../LIMITATIONEN_FUTURE_WORK.md`](../LIMITATIONEN_FUTURE_WORK.md) |",
         "| Selection-Bias Control Ladder (DE) | 7-rung conditioning & feature synthesis across `S00` and `S01` | [`04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) |",
-        "| Master Synopsis DGP V5.1 (DE) | Full empirical tables across 10 worlds, $R=50$ ADEMP, $R=100$ IV, stress tests | [`03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) |",
+        "| Master Synopsis DGP V5.1 (DE) | Full empirical tables across 10 worlds, `R = 50` ADEMP, `R = 100` IV, stress tests | [`03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) |",
         "| DGP V5.1 Causal & Feedback Architecture (DE) | Structural equations and feedback loops of the three support channels | [`04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) |",
         "| Provenance & Prose Audit Ledger (DE) | Machine-verified audit history (`0` open findings) | [`03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md`](03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) |",
         "",
@@ -3274,7 +3277,7 @@ def render_limitations_md() -> Path:
         "| Dokument | Themenbereich | Bezug zu Limitationen & Future Work |",
         "| :--- | :--- | :--- |",
         "| [Projektübersicht (`README.md`)](README.md) | Einstieg & Fallstudie | Drei Leitfragen, Allokations-Fallstudie nach Sem. 2 und Reproduktionsmatrix |",
-        "| [Master-Synopse DGP V5.1](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Benchmark | Alle 10 Parallelwelten, Multi-Seed-ADEMP, $R=100$ IV, Stresstests und 16 Szenarien |",
+        "| [Master-Synopse DGP V5.1](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Benchmark | Alle 10 Parallelwelten, Multi-Seed-ADEMP, `R = 100` IV, Stresstests und 16 Szenarien |",
         "| [Übersicht Selektionsbias-Kontrolle](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | Kausale Diagnose | 7-stufiger Vergleich aller erprobten Kontroll-Features auf `S00` und `S01` |",
         "| [3-Kanal-Kausalarchitektur DGP V5.1](docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Simulator-Theorie | Strukturelle Gleichungen und Rückkopplungspfade im aktuellen Basismodus |",
         "| [Config-Audit & V5-Roadmap](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md) | Parameter-Herkunft | Dokumentation der DGP-V5.0-Rekalibrierung und bereinigter V4.1-Altlasten |",
@@ -3295,6 +3298,18 @@ def render_selection_bias_overview_md() -> Path:
     gt_json = V5_M / "causal_ground_truth_benchmark.json"
     gcomp_std_j = _dl_single_metric("torch_gcomputation_simulation_standard_prev_metrics.json")
     gcomp_ora_j = _dl_single_metric("torch_gcomputation_simulation_oracle_prev_metrics.json")
+    s2_sel_d = _load_json_dict(STAGE2_JSON) if STAGE2_JSON.exists() else {}
+    gcomp_seq_std_sel = (
+        _pv(STAGE2_JSON, "torch_causal_multiseed_summary.standard.gcomp_seq_voluntary_rr.mean")
+        if "torch_causal_multiseed_summary" in s2_sel_d
+        else _pv(gcomp_std_j, "gcomputation_seq_rollout_rr_voluntary_offer")
+    )
+    gcomp_seq_ora_sel = (
+        _pv(STAGE2_JSON, "torch_causal_multiseed_summary.oracle.gcomp_seq_voluntary_rr.mean", bold=True)
+        if "torch_causal_multiseed_summary" in s2_sel_d
+        else _pv(gcomp_ora_j, "gcomputation_seq_rollout_rr_voluntary_offer", bold=True)
+    )
+
     iv_rk_s, _iv_mk_s, iv_lk_s = _iv_keys(IV_JSON)
 
     rungs_meta = [
@@ -3429,8 +3444,8 @@ def render_selection_bias_overview_md() -> Path:
         f"{_pv(STAGE2_JSON, 'gcomp_estimand_resolution_summary.fachlich.true_step2_treated_att_rr.mean')}) eng um die 1-Schritt-`oracle`-Schätzer, während ein unbeschränktes `do(A_2=1)` über die Zeitbudgetgrenze hinweg (`ignore_time_cap = True`: "
         f"{_pv(VOL_AUDIT_JSON, 'step2_do_all_exact_match.fachlich.true_sem2_do_all_rr')} vs. `Oracle G-Comp` "
         f"{_pv(VOL_AUDIT_JSON, 'step2_do_all_exact_match.fachlich.oracle_gcomp_sem2_do_all_rr')}) zusätzlich Workload-Modulaufschub außerhalb des Beobachtungsträgers auslöst. Seine eigentliche Hauptwirkung entfaltet `fachlich` erst **kumulativ über die Folge-Semester $t+1 \\dots 16$** über Wissens-Carryover (`carryover_wissen`), dauerhaft niedrigere `erwartete_note`, geringeren CP-Rückstand und vermiedene Drittversuche. Sobald man statt eines 1-Schritt-Modells die **16-Semester-Sequenz-G-Computation (`voluntary_offer`)** ausrollt, erfasst das Modell diese Mehrsemester-Kette (`standard`: "
-        f"{_pv(gcomp_std_j, 'gcomputation_seq_rollout_rr_voluntary_offer')}, `oracle`: "
-        f"{_pv(gcomp_ora_j, 'gcomputation_seq_rollout_rr_voluntary_offer', bold=True)} gegenüber dem wahren 16-Semester-Gesamteffekt `Welt A/B` = "
+        f"{gcomp_seq_std_sel}, `oracle`: "
+        f"{gcomp_seq_ora_sel} gegenüber dem wahren 16-Semester-Gesamteffekt `Welt A/B` = "
         f"{_pv(gt_json, 'simulator_ground_truth.knockout_rr.total_A_vs_B', bold=True)}).",
         "",
         "---",
@@ -3459,7 +3474,7 @@ def render_selection_bias_overview_md() -> Path:
         "| Dokument | Themenbereich | Bezug zu dieser Übersicht |",
         "| :--- | :--- | :--- |",
         "| [Kausalarchitektur & Rückkopplungslogik DGP V5.1](dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Simulator-Gleichungen | Mathematische Herleitung der 3-Kanal-Selektions- und Wirkungspfade |",
-        "| [Master-Synopse DGP V5.1](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Gesamt-Benchmark | Alle 10 Parallelwelten, $R=50$ Multi-Seed-ADEMP, $R=100$ IV und Policy-Targeting |",
+        "| [Master-Synopse DGP V5.1](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Gesamt-Benchmark | Alle 10 Parallelwelten, `R = 50` Multi-Seed-ADEMP, `R = 100` IV und Policy-Targeting |",
         "| [Limitationen & Future Work](../../LIMITATIONEN_FUTURE_WORK.md) | Methodische Grenzen & Ausblick | Rolle der Ground Truth und wie ein soziales Peer-Netzwerk (`Realism-Mode`) den `psychosozial`-Pfad verändert |",
         "| [Grundlagen Survival-Analyse & Zensierung](grundlagen_survival_analyse_und_zensierung.md) | Methodik | Counting-Process-Risikosets, Links-Trunkierung und Zensierungsregeln |",
         "| [Projektübersicht (`README.md`)](../../README.md) | Einstieg | Kompakte Darstellung der drei Leitfragen und 3-Kanal-Logik |",

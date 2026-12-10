@@ -1353,35 +1353,60 @@ def run_policy_targeting_showcase(
         if exante_var_decomp is not None:
             res_t2["exante_vs_expost_variance_decomposition"] = exante_var_decomp
 
-        # AP 11.5 (Optional): Stunden-Budget-Allokation (greedy nach erwartetem Nutzen pro erwarteter Förderstunde)
+        # AP 11.5 (Optional): Leckagefreie Ex-ante-Stunden-Budget-Allokation
+        # Erwarteter ITO-Nutzen je Angebot = P_hat(H > 0 | X) * max(0, tau_DR(X));
+        # Erwartete Stundenkosten je Angebot = P_hat(H > 0 | X) * E_hat[H | H > 0, X].
+        # Die Auswahl stoppt strikt ex-ante auf Basis vorhergesagter Stunden (kein Zugriff auf real_h_te!).
         res_vec_tr2 = _extract_post_t0_resource_vectors(
             u_a_dir, df_t2_tr["studierenden_id"].values, after_fachsem=2
         )
         if res_vec_t2 is not None and res_vec_tr2 is not None and len(df_t2_tr) >= 30 and len(df_t2_te) >= 10:
-            reg_hrs = HistGradientBoostingRegressor(max_iter=100, max_depth=4, random_state=42).fit(
-                X2_tr_std, res_vec_tr2["hours"].astype(float)
-            )
-            pred_hrs_te = np.maximum(5.0, reg_hrs.predict(X2_te_std))
+            h_tr = res_vec_tr2["hours"].astype(float)
+            pos_tr = h_tr > 0.0
+            if int(np.sum(pos_tr)) >= 10 and int(np.sum(~pos_tr)) >= 5:
+                clf_use = HistGradientBoostingClassifier(max_iter=100, max_depth=4, random_state=42).fit(
+                    X2_tr_std, pos_tr.astype(int)
+                )
+                p_use_tr = clf_use.predict_proba(X2_tr_std)[:, 1]
+                p_use_te = clf_use.predict_proba(X2_te_std)[:, 1]
+                reg_cond_h = HistGradientBoostingRegressor(max_iter=100, max_depth=4, random_state=42).fit(
+                    X2_tr_std[pos_tr], h_tr[pos_tr]
+                )
+                cond_h_tr = np.maximum(5.0, reg_cond_h.predict(X2_tr_std))
+                cond_h_te = np.maximum(5.0, reg_cond_h.predict(X2_te_std))
+                raw_exp_h_tr = p_use_tr * cond_h_tr
+                cal_scale = float(np.mean(h_tr)) / max(float(np.mean(raw_exp_h_tr)), 1e-6)
+                exp_h_te = np.maximum(1.0, (p_use_te * cond_h_te) * cal_scale)
+            else:
+                p_use_te = np.ones(len(df_t2_te), dtype=float)
+                reg_hrs = HistGradientBoostingRegressor(max_iter=100, max_depth=4, random_state=42).fit(
+                    X2_tr_std, h_tr
+                )
+                exp_h_te = np.maximum(5.0, reg_hrs.predict(X2_te_std))
+
             dr_b10 = res_t2["policies_by_budget"]["budget_10pct"]["dr_aipw_cate"]
             target_hour_budget = float(dr_b10.get("realized_support_hours") or 0.0)
             if target_hour_budget > 0.0:
-                eff_per_hr = np.maximum(0.0, dr_aipw_t2) / pred_hrs_te
+                exp_ito_gain_te = p_use_te * np.maximum(0.0, dr_aipw_t2)
+                eff_per_hr = exp_ito_gain_te / np.maximum(10.0, exp_h_te)
                 order_hr = np.argsort(-eff_per_hr, kind="mergesort")
                 m_greedy = np.zeros(len(df_t2_te), dtype=bool)
-                cum_h = 0.0
-                real_h_te = res_vec_t2["hours"]
+                cum_exp_h = 0.0
                 for ix in order_hr:
                     if eff_per_hr[ix] <= 0.0:
                         break
-                    h_i = float(real_h_te[ix])
-                    if cum_h + h_i <= target_hour_budget or not np.any(m_greedy):
+                    eh_i = float(exp_h_te[ix])
+                    if cum_exp_h + eh_i <= target_hour_budget or not np.any(m_greedy):
                         m_greedy[ix] = True
-                        cum_h += h_i
+                        cum_exp_h += eh_i
+                real_h_te = res_vec_t2["hours"]
+                real_cum_h = float(np.sum(real_h_te[m_greedy]))
                 g_te = df_t2_te["y_drop_B_branch"].values.astype(float) - df_t2_te["y_drop_A_branch"].values.astype(float)
                 prev_greedy = float(np.sum(g_te[m_greedy]))
                 arr_greedy_pp = 100.0 * prev_greedy / float(len(df_t2_te))
                 res_t2["hour_budget_greedy_comparison_at_10pct_hours"] = {
                     "matched_hour_budget_h": round(target_hour_budget, 2),
+                    "Allocation_budget_mode": "ex_ante_predicted_expected_hours_no_test_leakage",
                     "headcount_10pct_dr_aipw": {
                         "n_offered_access": dr_b10.get("n_offered_access"),
                         "realized_support_hours": dr_b10.get("realized_support_hours"),
@@ -1391,10 +1416,11 @@ def run_policy_targeting_showcase(
                     },
                     "benefit_per_hour_greedy_dr_aipw": {
                         "n_offered_access": int(np.sum(m_greedy)),
-                        "realized_support_hours": round(cum_h, 2),
+                        "expected_support_hours_exante": round(cum_exp_h, 2),
+                        "realized_support_hours": round(real_cum_h, 2),
                         "cohort_arr_pp": round(arr_greedy_pp, 2),
                         "prevented_per_1000_eligible": round(arr_greedy_pp * 10.0, 2),
-                        "prevented_per_1000_hours": round(1000.0 * prev_greedy / max(cum_h, 1e-6), 2),
+                        "prevented_per_1000_hours": round(1000.0 * prev_greedy / max(real_cum_h, 1e-6), 2),
                     },
                 }
 

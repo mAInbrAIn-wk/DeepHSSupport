@@ -4,7 +4,7 @@
   "endpoint": "y_noncompletion_h16",
   "scenario_dir": "data_v51_grid/S01_baseline",
   "manifest_path": "outputs/S01_baseline_v51/run_manifest.json",
-  "elapsed_seconds": 1074.91,
+  "elapsed_seconds": 489.09,
   "simulator_ground_truth": {
     "endpoint": "y_noncompletion_h16",
     "dropout_rates": {
@@ -4938,6 +4938,7 @@
       },
       "hour_budget_greedy_comparison_at_10pct_hours": {
         "matched_hour_budget_h": 37350.0,
+        "Allocation_budget_mode": "ex_ante_predicted_expected_hours_no_test_leakage",
         "headcount_10pct_dr_aipw": {
           "n_offered_access": 693,
           "realized_support_hours": 37350.0,
@@ -4946,11 +4947,12 @@
           "prevented_per_1000_hours": 2.92
         },
         "benefit_per_hour_greedy_dr_aipw": {
-          "n_offered_access": 3153,
-          "realized_support_hours": 37350.0,
-          "cohort_arr_pp": 1.0,
-          "prevented_per_1000_eligible": 9.96,
-          "prevented_per_1000_hours": 1.85
+          "n_offered_access": 1003,
+          "expected_support_hours_exante": 37349.98,
+          "realized_support_hours": 37950.0,
+          "cohort_arr_pp": 1.33,
+          "prevented_per_1000_eligible": 13.28,
+          "prevented_per_1000_hours": 2.42
         }
       },
       "observed_dropout_only_policy": {
