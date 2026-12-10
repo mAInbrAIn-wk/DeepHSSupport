@@ -3,114 +3,99 @@ nohup: ignoring input
   DEEPSUPPORT V5.5 (DGP V5.1) — PYTHONLXC OVERNIGHT BENCHMARK SUITE
   Python-Interpreter : /home/mluser/.pyenv/shims/python3
   Logische vCPUs     : 8 | Fixierte DL-Threads: 7 | MP-Worker: 5
-  Startzeit          : 2026-12-09 22:41:14
+  Startzeit          : 2026-12-09 22:49:21
 ==============================================================================
 
->>> [PHASE 0/4] Prüfe Unit- & Leckage-Verträge (pytest) ...
-....Fatal Python error: Segmentation fault
+>>> [PHASE 0/4] Prüfe Unit- & Leckage-Verträge (pytest, Prozess-isoliert ohne TF/Triton-Kollision) ...
+....F......ss.s......................ssss........s                       [100%]
+=================================== FAILURES ===================================
+____ TestCausalEstimatorsProduction.test_pytorch_causal_classes_end_to_end _____
 
-Current thread 0x00007d41956fd380 (most recent call first):
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap_external>", line 1289 in create_module
-  File "<frozen importlib._bootstrap>", line 813 in module_from_spec
-  File "<frozen importlib._bootstrap>", line 921 in _load_unlocked
-  File "<frozen importlib._bootstrap>", line 1331 in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 1360 in _find_and_load
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/triton/knobs.py", line 15 in <module>
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap_external>", line 995 in exec_module
-  File "<frozen importlib._bootstrap>", line 935 in _load_unlocked
-  File "<frozen importlib._bootstrap>", line 1331 in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 1360 in _find_and_load
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap>", line 1415 in _handle_fromlist
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/triton/runtime/autotuner.py", line 11 in <module>
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap_external>", line 995 in exec_module
-  File "<frozen importlib._bootstrap>", line 935 in _load_unlocked
-  File "<frozen importlib._bootstrap>", line 1331 in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 1360 in _find_and_load
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/triton/runtime/__init__.py", line 1 in <module>
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap_external>", line 995 in exec_module
-  File "<frozen importlib._bootstrap>", line 935 in _load_unlocked
-  File "<frozen importlib._bootstrap>", line 1331 in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 1360 in _find_and_load
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/triton/__init__.py", line 8 in <module>
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap_external>", line 995 in exec_module
-  File "<frozen importlib._bootstrap>", line 935 in _load_unlocked
-  File "<frozen importlib._bootstrap>", line 1331 in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 1360 in _find_and_load
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/utils/_triton.py", line 39 in has_triton_package
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/utils.py", line 2874 in <module>
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap_external>", line 995 in exec_module
-  File "<frozen importlib._bootstrap>", line 935 in _load_unlocked
-  File "<frozen importlib._bootstrap>", line 1331 in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 1360 in _find_and_load
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/exc.py", line 46 in <module>
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap_external>", line 995 in exec_module
-  File "<frozen importlib._bootstrap>", line 935 in _load_unlocked
-  File "<frozen importlib._bootstrap>", line 1331 in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 1360 in _find_and_load
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py", line 56 in <module>
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap_external>", line 995 in exec_module
-  File "<frozen importlib._bootstrap>", line 935 in _load_unlocked
-  File "<frozen importlib._bootstrap>", line 1331 in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 1360 in _find_and_load
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py", line 62 in <module>
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap_external>", line 995 in exec_module
-  File "<frozen importlib._bootstrap>", line 935 in _load_unlocked
-  File "<frozen importlib._bootstrap>", line 1331 in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 1360 in _find_and_load
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/aot_compile.py", line 17 in <module>
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap_external>", line 995 in exec_module
-  File "<frozen importlib._bootstrap>", line 935 in _load_unlocked
-  File "<frozen importlib._bootstrap>", line 1331 in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 1360 in _find_and_load
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap>", line 1415 in _handle_fromlist
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/__init__.py", line 13 in <module>
-  File "<frozen importlib._bootstrap>", line 488 in _call_with_frames_removed
-  File "<frozen importlib._bootstrap_external>", line 995 in exec_module
-  File "<frozen importlib._bootstrap>", line 935 in _load_unlocked
-  File "<frozen importlib._bootstrap>", line 1331 in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 1360 in _find_and_load
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_compile.py", line 47 in inner
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/optim/optimizer.py", line 405 in __init__
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/optim/adam.py", line 102 in __init__
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/optim/adamw.py", line 36 in __init__
-  File "/home/mluser/projects/DeepHSSurvial/src/deepsupport/causal/torch_msm.py", line 73 in _train_weight_classifier
-  File "/home/mluser/projects/DeepHSSurvial/src/deepsupport/causal/torch_msm.py", line 150 in compute_torch_stabilized_weights
-  File "/home/mluser/projects/DeepHSSurvial/src/deepsupport/causal/torch_msm.py", line 313 in fit_and_evaluate
-  File "/home/mluser/projects/DeepHSSurvial/tests/test_causal_estimators.py", line 147 in test_pytorch_causal_classes_end_to_end
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/unittest/case.py", line 589 in _callTestMethod
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/unittest/case.py", line 634 in run
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/unittest/case.py", line 690 in __call__
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/_pytest/unittest.py", line 408 in runtest
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/_pytest/runner.py", line 184 in pytest_runtest_call
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/pluggy/_execution.py", line 147 in _multicall
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/pluggy/_manager.py", line 183 in _hookexec
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/pluggy/_caller.py", line 197 in __call__
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/_pytest/runner.py", line 250 in <lambda>
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/_pytest/runner.py", line 361 in from_call
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/_pytest/runner.py", line 249 in call_and_report
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/_pytest/runner.py", line 139 in runtestprotocol
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/_pytest/runner.py", line 118 in pytest_runtest_protocol
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/pluggy/_execution.py", line 147 in _multicall
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/pluggy/_manager.py", line 183 in _hookexec
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/pluggy/_caller.py", line 197 in __call__
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/_pytest/main.py", line 411 in pytest_runtestloop
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/pluggy/_execution.py", line 147 in _multicall
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/pluggy/_manager.py", line 183 in _hookexec
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/pluggy/_caller.py", line 197 in __call__
-  File "/home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/_pytest/main.py", line 387 in _main
-  ...
+self = <test_causal_estimators.TestCausalEstimatorsProduction testMethod=test_pytorch_causal_classes_end_to_end>
 
-Extension modules: markupsafe._speedups, _brotli, backports.zstd._zstd, charset_normalizer.md, charset_normalizer.cd, requests.packages.charset_normalizer.md, requests.packages.chardet.md, requests.packages.charset_normalizer.cd, requests.packages.chardet.cd, psutil._psutil_linux, numpy._core._multiarray_umath, numpy.linalg._umath_linalg, pyarrow.lib, numpy.random._common, numpy.random.bit_generator, numpy.random._bounded_integers, numpy.random._pcg64, numpy.random._generator, numpy.random._mt19937, numpy.random._philox, numpy.random._sfc64, numpy.random.mtrand, pandas._libs.tslibs.ccalendar, pandas._libs.tslibs.np_datetime, pandas._libs.tslibs.dtypes, pandas._libs.tslibs.base, pandas._libs.tslibs.nattype, pandas._libs.tslibs.timezones, pandas._libs.tslibs.fields, pandas._libs.tslibs.timedeltas, pandas._libs.tslibs.tzconversion, pandas._libs.tslibs.timestamps, pandas._libs.properties, pandas._libs.tslibs.offsets, pandas._libs.tslibs.strptime, pandas._libs.tslibs.parsing, pandas._libs.tslibs.conversion, pandas._libs.tslibs.period, pandas._libs.tslibs.vectorized, pandas._libs.ops_dispatch, pandas._libs.missing, pandas._libs.hashtable, pandas._libs.algos, pandas._libs.interval, pandas._libs.lib, pyarrow._compute, pandas._libs.ops, numexpr.interpreter, pandas._libs.hashing, pandas._libs.arrays, pandas._libs.tslib, pandas._libs.sparse, pandas._libs.internals, pandas._libs.indexing, pandas._libs.index, pandas._libs.writers, pandas._libs.join, pandas._libs.window.aggregations, pandas._libs.window.indexers, pandas._libs.reshape, pandas._libs.groupby, pandas._libs.json, pandas._libs.parsers, pandas._libs.testing, _cyutility, scipy._cyutility, scipy._lib._ccallback_c, scipy.linalg._fblas, scipy.linalg._flapack, scipy.linalg._batched_linalg, scipy.linalg._cythonized_array_utils, scipy.linalg._solve_toeplitz, scipy.linalg._internal_matfuncs, scipy.linalg._linalg_pythran, scipy.linalg.cython_blas, scipy.linalg.cython_lapack, scipy.linalg._decomp_update, scipy.special._ufuncs_cxx, scipy.special._ellip_harm_2, scipy.special._special_ufuncs, scipy.special._gufuncs, scipy.special._ufuncs, scipy.special._specfun, scipy.special._comb, scipy.interpolate._fitpack, scipy.sparse._sparsetools, _csparsetools, scipy.sparse._csparsetools, scipy.sparse.linalg._dsolve._superlu, scipy.sparse.linalg._eigen.arpack._arpacklib, scipy.sparse.linalg._propack, scipy.optimize._group_columns, scipy._lib.messagestream, scipy.optimize._trlib._trlib, scipy.optimize._lbfgsb, _moduleTNC, scipy.optimize._moduleTNC, scipy.optimize._slsqplib, scipy.optimize._minpack, scipy.optimize._lsq.givens_elimination, scipy.optimize._zeros, scipy._lib._uarray._uarray, scipy.linalg._decomp_interpolative, scipy.optimize._bglu_dense, scipy.optimize._lsap, scipy.spatial._ckdtree, scipy.spatial._hausdorff, scipy.spatial._distance_wrap, scipy.spatial._qhull, scipy.spatial._voronoi, scipy.spatial.transform._rotation_cy, scipy.spatial.transform._rigid_transform_cy, scipy.optimize._direct, scipy.interpolate._dierckx, scipy.interpolate._ppoly, scipy.interpolate._interpnd, scipy.interpolate._rbfinterp_pythran, scipy.interpolate._rgi_cython, scipy.integrate._odepack, scipy.integrate._quadpack, scipy.integrate._vode, scipy.integrate._dop, scipy.special.cython_special, scipy.stats._stats, scipy.stats._biasedurn, scipy.stats._levy_stable.levyst, scipy.stats._stats_pythran, scipy.stats._ansari_swilk_statistics, scipy.sparse.csgraph._tools, scipy.sparse.csgraph._shortest_path, scipy.sparse.csgraph._traversal, scipy.sparse.csgraph._min_spanning_tree, scipy.sparse.csgraph._flow, scipy.sparse.csgraph._matching, scipy.sparse.csgraph._reordering, scipy.stats._sobol, scipy.stats._qmc_cy, scipy.stats._rcont.rcont, scipy.stats._qmvnt_cy, scipy.ndimage._nd_image, scipy.ndimage._rank_filter_1d, _ni_label, scipy.ndimage._ni_label, statsmodels.robust._qn, scipy.signal._sigtools, scipy.signal._max_len_seq_inner, scipy.signal._upfirdn_apply, scipy.signal._spline, scipy.signal._sosfilt, scipy.signal._peak_finding_utils, statsmodels.tsa._innovations, statsmodels.nonparametric._smoothers_lowess, statsmodels.nonparametric.linbin, statsmodels.tsa.statespace._smoothers._conventional, statsmodels.tsa.statespace._smoothers._univariate, statsmodels.tsa.statespace._smoothers._univariate_diffuse, statsmodels.tsa.statespace._smoothers._classical, statsmodels.tsa.statespace._smoothers._alternative, statsmodels.tsa.statespace._kalman_smoother, statsmodels.tsa.statespace._filters._conventional, statsmodels.tsa.statespace._filters._univariate, statsmodels.tsa.statespace._filters._univariate_diffuse, statsmodels.tsa.statespace._filters._inversions, statsmodels.tsa.statespace._kalman_filter, statsmodels.tsa.statespace._tools, statsmodels.tsa.statespace._representation, statsmodels.tsa.statespace._initialization, statsmodels.tsa.statespace._simulation_smoother, statsmodels.tsa.statespace._cfa_simulation_smoother, statsmodels.tsa.innovations._arma_innovations, statsmodels.tsa.exponential_smoothing._ets_smooth, scipy.fftpack.convolve, statsmodels.tsa.stl._stl, statsmodels.tsa.holtwinters._exponential_smoothers, statsmodels.tsa.regime_switching._hamilton_filter, statsmodels.tsa.regime_switching._kim_smoother, sklearn.__check_build._check_build, sklearn._cyutility, sklearn.utils._isfinite, sklearn.utils.sparsefuncs_fast, sklearn.utils.murmurhash, sklearn.utils._openmp_helpers, sklearn.metrics.cluster._expected_mutual_info_fast, sklearn.metrics._dist_metrics, sklearn.metrics._pairwise_distances_reduction._datasets_pair, sklearn.utils._cython_blas, sklearn.metrics._pairwise_distances_reduction._base, sklearn.metrics._pairwise_distances_reduction._middle_term_computer, sklearn.utils._heap, sklearn.utils._sorting, sklearn.metrics._pairwise_distances_reduction._argkmin, sklearn.metrics._pairwise_distances_reduction._argkmin_classmode, sklearn.utils._vector_sentinel, sklearn.metrics._pairwise_distances_reduction._radius_neighbors, sklearn.metrics._pairwise_distances_reduction._radius_neighbors_classmode, sklearn.metrics._pairwise_fast, sklearn.preprocessing._csr_polynomial_expansion, sklearn.preprocessing._target_encoder_fast, sklearn.neighbors._partition_nodes, sklearn.neighbors._ball_tree, sklearn.neighbors._kd_tree, sklearn.utils.arrayfuncs, sklearn.utils._random, sklearn.utils._seq_dataset, sklearn.linear_model._cd_fast, _loss, sklearn._loss._loss, sklearn.linear_model._sag_fast, sklearn.svm._liblinear, sklearn.svm._libsvm, sklearn.svm._libsvm_sparse, sklearn.utils._weight_vector, sklearn.linear_model._sgd_fast, sklearn.decomposition._online_lda_fast, sklearn.decomposition._cdnmf_fast, sklearn.tree._utils, sklearn.neighbors._quad_tree, sklearn.tree._tree, sklearn.tree._partitioner, sklearn.tree._splitter, sklearn.tree._criterion, sklearn.ensemble._gradient_boosting, sklearn.ensemble._hist_gradient_boosting.common, sklearn.ensemble._hist_gradient_boosting._gradient_boosting, sklearn.ensemble._hist_gradient_boosting._binning, sklearn.ensemble._hist_gradient_boosting._bitset, sklearn.ensemble._hist_gradient_boosting.histogram, sklearn.ensemble._hist_gradient_boosting._predictor, sklearn.ensemble._hist_gradient_boosting.splitting, torch._C, torch._C._dynamo.autograd_compiler, torch._C._dynamo.eval_frame, torch._C._dynamo.guards, torch._C._dynamo.utils, torch._C._fft, torch._C._linalg, torch._C._nested, torch._C._nn, torch._C._sparse, torch._C._special, cuda.bindings._bindings.cydriver, cuda.bindings.cydriver, cuda.bindings.driver, cuda.bindings._bindings.cyruntime_ptds, cuda.bindings._bindings.cyruntime, cuda.bindings.cyruntime, cuda.bindings.runtime, google._upb._message, h5py._errors, h5py.defs, h5py._objects, h5py.h5, h5py.utils, h5py.h5t, h5py.h5s, h5py.h5ac, h5py.h5p, h5py.h5r, h5py._npystrings, h5py._proxy, h5py._conv, h5py.h5z, h5py.h5a, h5py.h5d, h5py.h5ds, h5py.h5g, h5py.h5i, h5py.h5o, h5py.h5f, h5py.h5fd, h5py.h5pl, h5py.h5l, h5py._selector, PIL._imaging, kiwisolver._cext (total: 275)
-scripts/run_lxc_v51_overnight.sh: line 58:   926 Segmentation fault      "$PY_BIN" -m pytest tests -q
+    def test_pytorch_causal_classes_end_to_end(self):
+        """Führt die echten Klassen `PyTorchMSM`, `PyTorchDMLSurvival` und `PyTorchGComputation` aus."""
+        try:
+            import torch  # noqa: F401
+        except ImportError:
+            self.skipTest("Optionales Extra [dl] (torch) ist in dieser Umgebung nicht installiert.")
+        from deepsupport.causal.torch_dml import PyTorchDMLSurvival
+        from deepsupport.causal.torch_gcomputation import PyTorchGComputation
+        from deepsupport.causal.torch_msm import PyTorchMSM
+    
+        u_a = self.scen_dir / "universe_A"
+        with tempfile.TemporaryDirectory() as out_tmp:
+            out_p = Path(out_tmp)
+    
+            msm = PyTorchMSM(data_dir=u_a, output_dir=out_p, mode="standard", temporal="prev", device="cpu", seed=42)
+>           m_msm = msm.fit_and_evaluate()
+                    ^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_causal_estimators.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/deepsupport/causal/torch_msm.py:313: in fit_and_evaluate
+    sw, cum_a_prev, diag = compute_torch_stabilized_weights(
+src/deepsupport/causal/torch_msm.py:150: in compute_torch_stabilized_weights
+    p_num = _train_weight_classifier(X_num, A_bin, epochs=12, device=device)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/deepsupport/causal/torch_msm.py:73: in _train_weight_classifier
+    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/optim/adamw.py:36: in __init__
+    super().__init__(
+../../.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/optim/adam.py:102: in __init__
+    super().__init__(params, defaults)
+../../.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/optim/optimizer.py:405: in __init__
+    self.add_param_group(cast(dict, param_group))
+../../.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_compile.py:47: in inner
+    import torch._dynamo
+../../.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/__init__.py:13: in <module>
+    from . import (
+../../.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/aot_compile.py:17: in <module>
+    from torch._dynamo.convert_frame import GraphRuntimeEnv
+../../.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/convert_frame.py:62: in <module>
+    from torch._dynamo.symbolic_convert import TensorifyState
+../../.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/symbolic_convert.py:62: in <module>
+    from . import (
+../../.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/trace_rules.py:4019: in <module>
+    add(_name)
+../../.pyenv/versions/3.12.3/lib/python3.12/site-packages/torch/_dynamo/trace_rules.py:3761: in add
+    module_spec = find_spec(import_name)
+                  ^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib.util>:101: in find_spec
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <__main__.BlockTFFinder object at 0x7e9a8ef287a0>
+fullname = 'tensorflow', path = None, target = None
+
+>   ???
+E   ModuleNotFoundError: tensorflow
+
+<string>:8: ModuleNotFoundError
+----------------------------- Captured stdout call -----------------------------
+
+==============================================================================
+   PYTORCH MARGINAL STRUCTURAL MODELS (MSM / IPTW)
+   Modus: standard | Temporal: prev | Device: cpu
+==============================================================================
+MSM Baseline-Kovariaten (9): ['hzb_note', 'hzb_typ_ord', 'stg_BWL', 'stg_Maschinenbau', 'stg_Psychologie', 'stg_Soziale_Arbeit', 'migrationshintergrund', 'erstakademiker', 'erwerbstaetigkeit_std']
+MSM Time-Varying-Kovariaten (8): ['fails_prev', 'delta_cp_prev', 'cp_rueckstand', 'gpa_prev', 'n_zweitversuche', 'n_drittversuche', 'max_versuch', 'mean_schwierigkeit']
+
+--- Berechne MSM für Maßnahme: FACHLICH (support_glz_fachlich) ---
+=============================== warnings summary ===============================
+../../.pyenv/versions/3.12.3/lib/python3.12/site-packages/dash/testing/plugin.py:104
+  /home/mluser/.pyenv/versions/3.12.3/lib/python3.12/site-packages/dash/testing/plugin.py:104: PytestRemovedIn10Warning: The hookimpl pytest_addhooks uses old-style configuration options (marks or attributes).
+  Please use the pytest.hookimpl(tryfirst=True) decorator instead
+   to configure the hooks.
+   See https://docs.pytest.org/en/latest/deprecations.html#configuring-hook-specs-impls-using-markers
+    @pytest.mark.tryfirst
+
+tests/test_metrics_logger.py::TestMetricsLogger::test_causal_evaluator_se_scales_and_estimand_types
+tests/test_metrics_logger.py::TestMetricsLogger::test_causal_evaluator_se_scales_and_estimand_types
+  /home/mluser/projects/DeepHSSurvial/src/deepsupport/evaluation/metrics_logger.py:965: UserWarning: Tight layout not applied. The bottom and top margins cannot be made large enough to accommodate all Axes decorations.
+    plt.tight_layout()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_causal_estimators.py::TestCausalEstimatorsProduction::test_pytorch_causal_classes_end_to_end
