@@ -53,7 +53,7 @@ class ProvenanceFinding:
 PROV_TAG_RE = re.compile(
     r"(?P<prefix>\*\*)?"
     r"(?P<num>(?:null|—|[+\-−]?\d[\d.,]*))"
-    r"(?P<unit>(?:\s*(?:%|pp|×|x|Sem\.|Semester))?)"
+    r"(?P<unit>(?:\s*(?:%|pp|×|x|Sem\.|Semester|h|s))?)"
     r"(?P<suffix>\*\*)?"
     r"\s*<!--\s*@(?P<kind>prov|prov-calc):\s*(?P<body>.*?)\s*-->"
 )
@@ -65,7 +65,7 @@ PROV_CONST_LINE_RE = re.compile(r"<!--\s*@prov-const-line(?::.*?)?\s*-->")
 # niemals weitere Zahlen in derselben Zeile oder in Nachbarzellen einer Tabelle!
 PROV_CONST_TOKEN_RE = re.compile(
     r"(?:\*\*)?"
-    r"(?:`[^`]+`|[+\-−]?\d[\d.,]*(?:\s*(?:%|pp|×|x|Sem\.|Semester))?)"
+    r"(?:`[^`]+`|[+\-−]?\d[\d.,]*(?:\s*(?:%|pp|×|x|Sem\.|Semester|h|s))?)"
     r"(?:\*\*)?"
     r"\s*<!--\s*@prov-const(?::.*?)?\s*-->"
 )

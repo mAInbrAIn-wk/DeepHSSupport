@@ -3,6 +3,28 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.6.0 Peer-Review-Härtung #5 & Wissenschaftliche Erweiterungen (`AP 11`): Drei-Zustands-Endpunktvertrag, Exakte IV-Zerlegung (`world_direct_only`, `R = 100`), Ex-ante- vs. Ex-post-Obergrenze, Ressourcenbilanz & Psychosoziale Rückkopplung] - 2026-12-10
+### Added
+- **Drei-Zustands-Endpunktvertrag & Dual-Endpunkt-Sensitivität (`AP 11.1` in `export.py`, `causal_ground_truth_benchmark.py`, `iv_encouragement.py`):**
+  - Einheitliche disjunkte Zerlegung `derive_three_state_endpoints` in `abschluss`, `beobachteter_abbruch` (`abgebrochen | exmatrikuliert`) und `aktiv_am_horizont` (`zeitueberschreitung` an Semester 16) über alle Parallelwelten (`A, B, I, B_t2, C..H`) mit hartem Summenvertrag (`n_abschluss + n_beobachteter_abbruch + n_aktiv_am_horizont == N`).
+  - Explizite Endpunkt-Felder (`endpoint: "y_noncompletion_h16"` vs. `"y_observed_dropout"`) sowie parallele Gegenüberstellung von Kohorten-ARR, Principal Strata und Policy-ARR auf beiden Endpunkten.
+- **Ex-ante- vs. Ex-post-Obergrenze im Policy-Targeting (`AP 11.4` in `engine.py`, `sensitivity_grid.py`, `causal_ground_truth_benchmark.py`):**
+  - Neuer Engine-Parameter `post_t0_replicate_salt` (`_salted_sem_seed`), der Zufallsziehungen ausschließlich **ab Fachsemester `t0 + 1`** variiert und die Vorgeschichte bis `t0` bit-identisch hält.
+  - `compute_exante_conditional_oracle_t2` simuliert `K = 20` unabhängige Zukunftsreplikate (`rep_salt = 1..K`, ohne Leckage des Testlaufs `rep_salt = 0`) zur Schätzung des wahren bedingten Erwartungseffekts `exante_conditional_oracle_bound` bei bekanntem Gesamtzustand an `t0 = 2`, getrennt von der Ex-post-Voraussicht `omniscient_outcome_bound`, inklusive unverzerrter ANOVA-Varianzzerlegung des irreduziblen Post-`t0`-Rauschanteils.
+- **Ressourcenbilanz je Allokationsstrategie (`AP 11.5` in `causal_ground_truth_benchmark.py`, `run_v56_ap11_benchmarks_and_verify.py`):**
+  - Ausweis von vergebenen Zugangsangeboten (`k`), realisierten Teilnahmen ab Semester 3, verbrauchten Beratungs-/Tutoriumsstunden (`kosten_h`), verhinderten Abbrüchen je `100` Angebote und je `1.000` Förderstunden sowie Stunden-Budget-Greedy-Allokation (`hour_budget_greedy_comparison_at_10pct_hours`).
+- **Kontrolliertes Mechanismus-Experiment zur psychosozialen Noten-Rückkopplung (`AP 11.8` in `config.py`, `engine.py`, `run_v56_ap11_benchmarks_and_verify.py`):**
+  - Optionale Schalter `soz_int_grade_feedback_fail` und `soz_int_grade_feedback_pass` (Default `0.0`, Hash-kompatibel mit DGP V5.1) sowie Multi-Seed-Prüfung (`R = 20` Seeds auf `S00_placebo_null` + aktiver Kontrast `S19_psych_grade_feedback`), wie Noten-Rückkopplung und reduzierte exogene Random-Walk-Drift die `standard`–`oracle`-Lücke auf `psychosozial` verringern.
+- **Umstellung der Referenzberichte & Startseiten-SVG auf `DGP V5.1` (`AP 11.6` & `AP 11.7` in `render_v5_reports.py`):**
+  - Umstellung aller aktiven Referenzberichte auf die `*_v51`-Artefakte, Startseiten-SVG mit Multi-Seed-Unsicherheitsbändern (`p2,5–p97,5`) und gepaartem Differenz-Panel gegenüber der 2-Variablen-Regel sowie Entflechtung von Multi-Seed-Mitteln und Einzellauf-Tabellen.
+
+### Fixed
+- **Exakte IV-Estimand-Trennung unter Ausschlussverletzung, Rangprüfung & `R = 100` (`AP 11.2` in `iv_encouragement.py`):**
+  - Umbenennung des Einladungskontrasts auf Compliers in `complier_assignment_effect_pp`; Simulation einer vierten synchronisierten Gegenwelt **`world_direct_only`** (`Z = 1` direkter Effekt ohne Teilnahme-Impuls, Teilnahme identisch zu `Z = 0`) zur exakten Zerlegung `complier_assignment_effect_pp = direct_effect_compliers_pp + true_treatment_late_pp`.
+  - Explizite Rang-, Varianz- und Konditionsprüfung in `_hc1_2sls_checked` und `estimate_iv_models` (`identification_status in {"ok", "weak_instrument", "not_identified"}`, `null` bei Nicht-Identifikation gemäß Zero-Imputation-Policy), parameterneutrale JSON-Schlüssel `reference_run` / `multiseed`, externe Pfadauflösung `_rel_posix_or_abs` und Ausbau auf `R = 100` Multi-Seed-Replikationen.
+- **Fehlerzustands-Trennung im Quickstart & Entfernung veralteter Orakel-Aliase (`AP 11.3` & `AP 11.4` in `run_quickstart_demo.py`, `causal_ground_truth_benchmark.py`, `tests/test_review5_contracts.py`):**
+  - Trennung der optionalen `[dl]`-Abhängigkeitsprüfung vom GRU-Trainingsaufruf (`gru_status in {"ok", "skipped_missing_dependency", "failed"}` + `gru_error` in `quickstart_summary.json` und nicht-null Exit bei Trainingsfehlern), Entfernung von `oracle_true_cate` / `oracle_feature_cate` aus neuen Policy-Ausgaben und fünf neue Vertragstests in `tests/test_review5_contracts.py`.
+
 ## [V5.5.0 Peer-Review-Härtung #4 & Internes Fresh-Eyes-Audit (`AP 10`): Simulator `DGP V5.1` (SplitMix64-CRN, N1-Fachbonus-Fix, Curriculum-Konsistenz), Zero-Leakage Feature-Builder, Strict Twin `R12/R13` & Core-Only CI] - 2026-12-09
 ### Added
 - **Simulator-Upgrade auf `DGP V5.1` (`config.py`, `engine.py`, `export.py`, `sensitivity_grid.py`):**

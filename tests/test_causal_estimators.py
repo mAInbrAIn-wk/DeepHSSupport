@@ -108,10 +108,14 @@ class TestCausalEstimatorsProduction(unittest.TestCase):
             b20 = pol[horizon_key]["policies_by_budget"]["budget_20pct"]
             for strat in (
                 "random_lottery", "admin_rule_2var", "ml_risk_score",
-                "t_learner_cate", "dr_aipw_cate", "oracle_risk_score", "oracle_true_cate"
+                "t_learner_cate", "dr_aipw_cate", "oracle_risk_score",
+                "oracle_features_paired_learner", "omniscient_outcome_bound",
             ):
                 self.assertIn(strat, b20)
                 self.assertIn("delta_arr_vs_random_ci95_pp", b20[strat])
+            self.assertNotIn("oracle_true_cate", b20)
+            self.assertNotIn("oracle_feature_cate", b20)
+        self.assertIn("exante_conditional_oracle_bound", pol["t2_branched_landmark"]["policies_by_budget"]["budget_20pct"])
 
         # Expliziter Randwert-Test: Null-Effekt & Schadens-Effekt -> effective_nnt MUSS None sein!
         y_base = np.array([0, 1, 0, 1, 0, 1, 0, 1, 0, 1], dtype=float)

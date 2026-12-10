@@ -18,11 +18,12 @@ from __future__ import annotations
 
 import argparse
 from copy import deepcopy
+import importlib.util
 import json
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Callable, Dict, Optional
 
 import numpy as np
 
@@ -49,11 +50,23 @@ def _rel_posix(p: Path) -> str:
         return Path(p).as_posix()
 
 
+def _has_optional_dl_dependencies() -> bool:
+    """Prüft, ob die optionalen `[dl]`-Abhängigkeiten (`tensorflow` & `keras`) installiert sind."""
+    for pkg in ("tensorflow", "keras"):
+        try:
+            if importlib.util.find_spec(pkg) is None:
+                return False
+        except ModuleNotFoundError:
+            return False
+    return True
+
+
 def run_demo(
     n_students: int = 2500,
     pop_seed: int = 202605,
     out_dir: Path = Path("outputs/quickstart_demo_v5"),
     epochs_gru: int = 8,
+    _gru_trainer_override: Optional[Callable[..., Any]] = None,
 ) -> Dict[str, Any]:
     t0 = time.time()
     out_dir = Path(out_dir)
@@ -61,13 +74,14 @@ def run_demo(
     scen_id = "S01_quickstart"
     scen_dir = sim_root / scen_id
     out_dir.mkdir(parents=True, exist_ok=True)
+    dgp_ver = str(CONFIG.get("dgp_version", "5.1"))
 
     print("=" * 80)
-    print(f"  DEEPSUPPORT V5 — CPU QUICKSTART DEMO (N = {n_students:,}, OHNE GIT-LFS)")
+    print(f"  DEEPSUPPORT V5.6 (DGP V{dgp_ver}) — CPU QUICKSTART DEMO (N = {n_students:,}, OHNE GIT-LFS)")
     print("=" * 80)
 
     # 1. Synchronisierte Parallelwelten A (Support verfügbar) & B (Kein Support) simulieren
-    print("\n[1/5] Simuliere synchronisierte Parallelwelten A & B unter DGP V5.0 ...")
+    print(f"\n[1/5] Simuliere synchronisierte Parallelwelten A & B unter DGP V{dgp_ver} ...")
     cfg_demo = deepcopy(CONFIG)
     cfg_demo["n_studierende"] = int(n_students)
     simulate_scenario_universes(
@@ -113,19 +127,58 @@ def run_demo(
     gbdt_res = run_panel_gbdt_baselines(u_a_dir, output_dir=out_dir, panel_type="semester", mode="standard", temporal="prev")
     gbdt_auc = gbdt_res["semester_panel_hist_gbdt"]["roc_auc"]
     gru_auc = None
-    try:
-        from deepsupport.models.semester_gru import train_recurrent_survival_model
-        train_recurrent_survival_model(u_a_dir, temporal="prev", mode="standard", epochs=epochs_gru, batch_size=128, output_dir=out_dir)
-        gru_json = json.loads((out_dir / "metrics" / "recurrent_survival_gru_standard_prev_metrics.json").read_text(encoding="utf-8"))
-        gru_auc = gru_json["roc_auc"]
-        print(f"  -> Semester-Hazard ROC-AUC: HistGBDT = {gbdt_auc:.4f} | Keras GRU = {gru_auc:.4f}")
-    except ImportError:
-        print(f"  -> Semester-Hazard ROC-AUC: HistGBDT = {gbdt_auc:.4f} (Optionale `[dl]`-Extras nicht installiert -> GRU übersprungen)")
+    gru_status = "skipped_missing_dependency"
+    gru_error: Optional[str] = None
+    summary_json = out_dir / "quickstart_summary.json"
+
+    has_dl = (_gru_trainer_override is not None) or _has_optional_dl_dependencies()
+    if not has_dl:
+        print(
+            f"  -> Semester-Hazard ROC-AUC: HistGBDT = {gbdt_auc:.4f} "
+            "(Optionale `[dl]`-Extras nicht installiert -> GRU übersprungen)"
+        )
+    else:
+        try:
+            if _gru_trainer_override is not None:
+                trainer_fn = _gru_trainer_override
+            else:
+                from deepsupport.models.semester_gru import train_recurrent_survival_model as trainer_fn
+            trainer_fn(u_a_dir, temporal="prev", mode="standard", epochs=epochs_gru, batch_size=128, output_dir=out_dir)
+            gru_json = json.loads(
+                (out_dir / "metrics" / "recurrent_survival_gru_standard_prev_metrics.json").read_text(encoding="utf-8")
+            )
+            gru_auc = gru_json["roc_auc"]
+            gru_status = "ok"
+            print(f"  -> Semester-Hazard ROC-AUC: HistGBDT = {gbdt_auc:.4f} | Keras GRU = {gru_auc:.4f}")
+        except Exception as exc:
+            gru_status = "failed"
+            gru_error = f"{type(exc).__name__}: {exc}"
+            fail_payload = {
+                "status": "failed",
+                "scenario": scen_id,
+                "n_students": int(n_students),
+                "population_seed": int(pop_seed),
+                "predictive_comparison": {
+                    "semester_hist_gbdt_roc_auc": gbdt_auc,
+                    "semester_gru_roc_auc": None,
+                    "gru_status": gru_status,
+                    "gru_error": gru_error,
+                },
+            }
+            with open(summary_json, "w", encoding="utf-8") as f:
+                json.dump(fail_payload, f, indent=2, ensure_ascii=False)
+            raise
 
     # 5. Beide Policy-Targeting-Horizonte (t0=0 & Verzweigungs-Landmark t0=2)
     print("\n[5/5] Evaluiere Allokations-Strategien bei 10–30 % Budget (t0=0 & verzweigtes t0=2) ...")
     policy = run_policy_targeting_showcase(
-        scen_dir, universes, population_seed=pop_seed, n_boot=200, run_branched_t2=True
+        scen_dir,
+        universes,
+        population_seed=pop_seed,
+        n_boot=200,
+        run_branched_t2=True,
+        n_exante_replicates=8,
+        exante_max_workers=1,
     )
 
     elapsed = round(time.time() - t0, 2)
@@ -143,14 +196,16 @@ def run_demo(
 
     bench_json = out_dir / "metrics" / "causal_ground_truth_benchmark.json"
     bench_json.parent.mkdir(parents=True, exist_ok=True)
-    summary_json = out_dir / "quickstart_summary.json"
     payload = {
+        "status": "ok",
         "scenario": scen_id,
+        "dgp_version": dgp_ver,
+        "endpoint": "y_noncompletion_h16",
         "n_students": int(n_students),
         "population_seed": int(pop_seed),
         "demo_note": (
             f"Kleiner CPU-Demonstrationslauf (N={int(n_students)}, Seed={int(pop_seed)}); "
-            "der publizierte Hauptreferenzlauf liegt unter outputs/S01_baseline_v5/ (N=50000, Seed=99999)."
+            "der publizierte Hauptreferenzlauf liegt unter outputs/S01_baseline_v51/ (N=50000, Seed=99999)."
         ),
         "scenario_dir": _rel_posix(scen_dir),
         "manifest_path": _rel_posix(manifest_p),
@@ -161,6 +216,8 @@ def run_demo(
         "predictive_comparison": {
             "semester_hist_gbdt_roc_auc": gbdt_auc,
             "semester_gru_roc_auc": gru_auc,
+            "gru_status": gru_status,
+            "gru_error": gru_error,
         },
         "policy_targeting_showcase": policy,
     }

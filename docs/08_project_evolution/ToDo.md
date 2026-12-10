@@ -1,13 +1,17 @@
 ---
 created: 2026-09-02
-last_updated: 2026-12-07
+last_updated: 2026-12-10
 status: abgeschlossen
-tags: [todo, roadmap, tasks, v5-roadmap, deep-transformer, pytorch, unit-tests, provenance]
+tags: [todo, roadmap, tasks, v5-roadmap, dgp-v5.1, v5.6, unit-tests, provenance]
 ---
 
-# Aktuelle Baustellen & Forschungs-Backlog (DeepSupport V5.2)
+# Aktuelle Baustellen & Forschungs-Backlog (DeepSupport V5.6 / DGP V5.1)
 
 ## Abgeschlossene Kern- & Erweiterungspakete (Stand Dezember 2026)
+- [x] **DeepSupport V5.6 (`AP 11` — Peer-Review-Härtung #5 & Mechanismus-Erweiterungen auf `DGP V5.1`):**
+  - Drei-Zustands-Endpunktvertrag (`abschluss`, `beobachteter_abbruch`, `aktiv_am_horizont`), vierte IV-Gegenwelt `world_direct_only` + Identifikations-/Rangprüfung (`R = 100` Seeds), Ex-ante- vs. Ex-post-Policy-Obergrenze (`K = 20` Post-$t_0$-Replikate), Ressourcen-/Stundenbilanz je Strategie, psychosoziales Rückkopplungsexperiment (`AP 11.8`) und Berichts-/SVG-Freeze auf `*_v51` ([`2026_12_10_V56_AP11_Review5_Endpoints_ExAnte_Resources_and_Mechanism.md`](../07_conversation_logs/2026_12_10_V56_AP11_Review5_Endpoints_ExAnte_Resources_and_Mechanism.md)).
+- [x] **DeepSupport V5.5 (`AP 10` — Simulator `DGP V5.1`, Zero-Leakage Feature-Builder & Strict Twin `R12/R13`):**
+  - 64-Bit-`SplitMix64`-CRN, `N1`-First-Gen-Fachbonus-Fix, strikt prä-semesterliche Feature-Verzögerung (`N3–N5`), parameteridentischer Keras/PyTorch-Zwilling `R12/R13` (`36.930` Parameter) und zweistufige GitHub-Actions-CI (`core-contracts` ohne `[dl]` + `dl-contracts`).
 - [x] **DGP V5.3 Peer-Review-Härtung #2, Ganzzahl-Provenienz & Selektionsbias-Synthese:**
   - Kanonische 2-Variablen-Regel (`compute_admin_rule_2var_t2`: `gpa_s1s2 + 0,5 * fails_s1s2`) über alle 20 Multi-Seed-Läufe vereinheitlicht, `oracle_feature_cate` von `omniscient_outcome_bound` getrennt und `provenance_auditor.py` auf empirische Ganzzahlen/Fallzahlen erweitert.
   - Volumenkalibrierte Zufallswelt `Welt I_vol`, exakter Sem.-2-`do(A=1)`-Abgleich, Sem.-16-Rechtszensierungs-Check, RCT-/Null-Korrektheitstests sowie deterministisches `@prov`-Rendering von [`LIMITATIONEN_FUTURE_WORK.md`](../../LIMITATIONEN_FUTURE_WORK.md) und [`uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](../04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md).

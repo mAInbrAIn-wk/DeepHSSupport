@@ -50,6 +50,16 @@ def _keyed_std_normal(base_seed: int, fachsem: int, slot_key: str) -> float:
     return math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)
 
 
+def _salted_sem_seed(base_seed: int, rep_salt: int) -> int:
+    """Mischt ein Replikat-Salt deterministisch in `base_seed` (für Ex-ante-Zukunftsreplikate nach t0, AP 11.4)."""
+    z = (((int(base_seed) & 0xFFFFFFFF) << 32) | (int(rep_salt) & 0xFFFFFFFF)) & _MASK64
+    z = (z + 0x9E3779B97F4A7C15) & _MASK64
+    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & _MASK64
+    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & _MASK64
+    z = (z ^ (z >> 31)) & _MASK64
+    return int(z & 0xFFFFFFFF)
+
+
 def _clip_float(val: float, lo: float, hi: float) -> float:
     if val < lo:
         return float(lo)
@@ -464,6 +474,10 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
     mot_pen_fail = cfg.get("motivation_penalty_fehlversuch", CONFIG["motivation_penalty_fehlversuch"])
     mot_bon_pass = cfg.get("motivation_bonus_alle_bestanden", CONFIG["motivation_bonus_alle_bestanden"])
     soz_drift_std = cfg.get("soziale_integration_drift_std", CONFIG["soziale_integration_drift_std"])
+    soz_pen_fail = float(cfg.get("soz_int_grade_feedback_fail", CONFIG.get("soz_int_grade_feedback_fail", 0.0)))
+    soz_bon_pass = float(cfg.get("soz_int_grade_feedback_pass", CONFIG.get("soz_int_grade_feedback_pass", 0.0)))
+    rep_salt = int(cfg.get("post_t0_replicate_salt", 0) or 0)
+    rep_after_t0 = int(cfg.get("post_t0_replicate_after_fachsem", 0) or 0)
     mult = cfg.get("support_effect_multiplier", CONFIG["support_effect_multiplier"])
     overload_penalty_factor = cfg.get("overload_penalty_factor", CONFIG["overload_penalty_factor"])
     overload_cap = cfg.get("overload_penalty_cap", CONFIG["overload_penalty_cap"])
@@ -526,6 +540,7 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                 continue
 
             studi.einschreibungen.append({"semester_id": akt_sem_id, "fachsemester": fachsem, "status": "aktiv"})
+            sem_seed = _salted_sem_seed(base_seed, rep_salt) if (rep_salt != 0 and fachsem > rep_after_t0) else base_seed
 
             # --- Zeitkonto berechnen ---
             verfuegbare_zeit = max(zeitkonto_min_h, zeitkonto_budget_h - (studi.erwerbstaetigkeit_std * sem_wochen))
@@ -563,7 +578,7 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                     if modul_data[v_m]["turnus"] in ("beides", akt_sem_typ):
                         geplante_module.append(v_m)
                         break
-            elif studi.anomalie_typ == "sehr_lang" and _keyed_uniform(base_seed, fachsem, "sehr_lang_trim") < sehr_lang_trim_p:
+            elif studi.anomalie_typ == "sehr_lang" and _keyed_uniform(sem_seed, fachsem, "sehr_lang_trim") < sehr_lang_trim_p:
                 geplante_module = geplante_module[:max(1, len(geplante_module) - 1)]
 
             # --- Reaktive Support-Nutzung simulieren (Keyed Common Random Numbers pro Angebot) ---
@@ -643,8 +658,8 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                     cnt_elig_by_typ[typ] += 1
 
                 # Welt-invariante Angebots- & Zeitausnahme-Ziehung pro (Student, Fachsemester, Angebot)
-                u_supp = _keyed_uniform(base_seed, fachsem, f"supp_use:{ang_id}")
-                u_exc = _keyed_uniform(base_seed, fachsem, f"supp_exc:{ang_id}")
+                u_supp = _keyed_uniform(sem_seed, fachsem, f"supp_use:{ang_id}")
+                u_exc = _keyed_uniform(sem_seed, fachsem, f"supp_exc:{ang_id}")
                 nutzt_support = (u_supp < p) or force_this_offer
 
                 if nutzt_support and not blocked:
@@ -675,7 +690,7 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
             while ueberschuss > 0 and len(geplante_module) > 1:
                 cand_mod = geplante_module[-1]
                 p_drop_mod = _clip_float(ueberschuss / (ueberschuss + drop_sig_const), 0.0, 0.99)
-                if _keyed_uniform(base_seed, fachsem, f"mod_drop:{cand_mod}") < p_drop_mod:
+                if _keyed_uniform(sem_seed, fachsem, f"mod_drop:{cand_mod}") < p_drop_mod:
                     dropped = geplante_module.pop()
                     geplanter_workload -= modul_data[dropped]["workload_h"]
                     ueberschuss = geplanter_workload + support_zeit_kosten - verfuegbare_zeit - studi.hidden_zeit_puffer
@@ -707,7 +722,7 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                 boost = _clip_float(raw_boost, 0.0, supp_deckel)
 
                 # Deterministisches Prüfungsrauschen
-                e_noise = get_exam_noise(base_seed, m_id, m_state.versuche, cfg)
+                e_noise = get_exam_noise(sem_seed, m_id, m_state.versuche, cfg)
 
                 note, bestanden, note_cf = simuliere_pruefung(
                     schwierigkeit=modul_data[m_id]["schwierigkeit"],
@@ -764,9 +779,24 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
             elif len(geplante_module) > 0:
                 studi.motivation = min(1.0, studi.motivation + mot_bon_pass)
 
+            # AP 11.8: Optionale schwache Noten-Rückkopplung auf soziale Integration (Default 0.0 = inaktiv)
+            if soz_pen_fail != 0.0 or soz_bon_pass != 0.0:
+                if durchgefallen_dieses_sem > 0:
+                    studi.soziale_integration = _clip_float(
+                        studi.soziale_integration - soz_pen_fail * durchgefallen_dieses_sem,
+                        0.05,
+                        1.0,
+                    )
+                elif len(geplante_module) > 0:
+                    studi.soziale_integration = _clip_float(
+                        studi.soziale_integration + soz_bon_pass,
+                        0.05,
+                        1.0,
+                    )
+
             # Soziale Integration Drift (welt-invariant per Fachsemester)
             studi.soziale_integration = _clip_float(
-                studi.soziale_integration + _keyed_std_normal(base_seed, fachsem, "social_drift") * soz_drift_std,
+                studi.soziale_integration + _keyed_std_normal(sem_seed, fachsem, "social_drift") * soz_drift_std,
                 0.05,
                 1.0,
             )
@@ -797,7 +827,7 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                         fachsem in enc_sem_d if isinstance(enc_sem_d, (list, tuple, set)) else fachsem == int(enc_sem_d)
                     ):
                         p_drop = _clip_float(p_drop + float(enc_cfg["direct_dropout_delta_pp"]), 0.0, max_p_drop)
-                if _keyed_uniform(base_seed, fachsem, "sem_dropout") < p_drop:
+                if _keyed_uniform(sem_seed, fachsem, "sem_dropout") < p_drop:
                     studi.abgebrochen = True
 
             # Carry-over fachlicher Supports für nächstes Semester merken

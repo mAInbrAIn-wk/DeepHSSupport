@@ -267,8 +267,12 @@ def _evaluate_branched_t2_custom(
     )
     score_ora_cate = reg_ora_cate.predict(X_te_ora)
 
-    from deepsupport.evaluation.causal_ground_truth_benchmark import compute_admin_rule_2var_t2
+    from deepsupport.evaluation.causal_ground_truth_benchmark import (
+        _extract_post_t0_resource_vectors,
+        compute_admin_rule_2var_t2,
+    )
     score_admin_2var = compute_admin_rule_2var_t2(df_te)
+    res_vec_te = _extract_post_t0_resource_vectors(u_a_dir, df_te["studierenden_id"].values, after_fachsem=2)
 
     eval_res = _evaluate_policy_strategies_on_test(
         y_full_te=df_te["y_drop_A_branch"].values.astype(float),
@@ -285,6 +289,8 @@ def _evaluate_branched_t2_custom(
         budgets=budgets,
         n_boot=0,  # Wir aggregieren exakte empirische Verteilungen über echte unabhängige Seeds!
         seed=seed,
+        resource_vectors=res_vec_te,
+        emit_legacy_oracle_aliases=False,
     )
     # Ergänze verhinderte Abbrüche pro 1.000 Berechtigter + gepaarte Differenzen pro Budget
     for b_key, b_dict in eval_res["policies_by_budget"].items():
@@ -650,11 +656,10 @@ def _aggregate_stage2(records: List[Dict[str, Any]]) -> Dict[str, Any]:
             "oracle_dr_aipw_uptake_cate",
             "pilot_regime_cate",
             "oracle_features_paired_learner",
-            "oracle_feature_cate",
-            "oracle_true_cate",
+            "exante_conditional_oracle_bound",
             "omniscient_outcome_bound",
         ):
-            if strat not in records[0]["policy_t2_multi_budget"]["policies_by_budget"][b_key]:
+            if not all(strat in r["policy_t2_multi_budget"]["policies_by_budget"][b_key] for r in records):
                 continue
             vals = [r["policy_t2_multi_budget"]["policies_by_budget"][b_key][strat]["prevented_per_1000_eligible"] for r in records]
             policy_agg[b_key]["strategies_prevented_per_1000"][strat] = _summarize_vec(vals)

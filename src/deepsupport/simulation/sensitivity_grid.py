@@ -500,8 +500,12 @@ def simulate_branched_landmark_universes(
     for sa, sb in zip(studis_a, studis_b):
         dur_a = len(sa.einschreibungen)
         dur_b = len(sb.einschreibungen)
-        drop_a = int(not (sa.abschluss_erreicht and not sa.exmatrikuliert))
-        drop_b = int(not (sb.abschluss_erreicht and not sb.exmatrikuliert))
+        grad_a = bool(sa.abschluss_erreicht and not sa.exmatrikuliert)
+        grad_b = bool(sb.abschluss_erreicht and not sb.exmatrikuliert)
+        drop_a = int(not grad_a)
+        drop_b = int(not grad_b)
+        obs_drop_a = int((not grad_a) and (sa.abgebrochen or sa.exmatrikuliert))
+        obs_drop_b = int((not grad_b) and (sb.abgebrochen or sb.exmatrikuliert))
         # Bis einschließlich t0 ist die Historie identisch -> wer > t0 eingeschrieben war, lebte zu Beginn von t0+1
         alive_after_t0 = int(dur_a > t0 and dur_b > t0)
         rows.append({
@@ -509,6 +513,8 @@ def simulate_branched_landmark_universes(
             "alive_after_t0": alive_after_t0,
             "y_drop_A_branch": drop_a,
             "y_drop_B_branch": drop_b,
+            "y_obs_drop_A_branch": obs_drop_a,
+            "y_obs_drop_B_branch": obs_drop_b,
             "dur_A_branch": dur_a,
             "dur_B_branch": dur_b,
         })
@@ -593,8 +599,12 @@ def materialize_branched_landmark_from_exports(scenario_dir: Path, t0: int = 2) 
     if len(m) != len(df_a):
         raise ValueError(f"Unvollständiger Studierenden-Join zwischen universe_A ({len(df_a)}) und universe_B_t{t0} ({len(m)})!")
 
-    drop_a = (m["status_A"].astype(str).str.strip().str.lower() != "abgeschlossen").astype(int)
-    drop_b = (m["status_B"].astype(str).str.strip().str.lower() != "abgeschlossen").astype(int)
+    s_a_clean = m["status_A"].astype(str).str.strip().str.lower()
+    s_b_clean = m["status_B"].astype(str).str.strip().str.lower()
+    drop_a = (s_a_clean != "abgeschlossen").astype(int)
+    drop_b = (s_b_clean != "abgeschlossen").astype(int)
+    obs_drop_a = s_a_clean.isin(["abgebrochen", "exmatrikuliert"]).astype(int)
+    obs_drop_b = s_b_clean.isin(["abgebrochen", "exmatrikuliert"]).astype(int)
     dur_a = m["studiendauer_semester_A"].astype(int)
     dur_b = m["studiendauer_semester_B"].astype(int)
     alive_after = ((dur_a > t0) & (dur_b > t0)).astype(int)
@@ -604,6 +614,8 @@ def materialize_branched_landmark_from_exports(scenario_dir: Path, t0: int = 2) 
         "alive_after_t0": alive_after,
         "y_drop_A_branch": drop_a,
         "y_drop_B_branch": drop_b,
+        "y_obs_drop_A_branch": obs_drop_a,
+        "y_obs_drop_B_branch": obs_drop_b,
         "dur_A_branch": dur_a,
         "dur_B_branch": dur_b,
     })
@@ -698,7 +710,8 @@ def get_or_create_validated_branched_landmark(
                 and seed_ok
             ):
                 df_cached = pd.read_csv(branch_csv)
-                if len(df_cached) == c_n and _matches_universe_a_outcomes(df_cached):
+                has_obs_cols = {"y_obs_drop_A_branch", "y_obs_drop_B_branch"}.issubset(df_cached.columns)
+                if len(df_cached) == c_n and has_obs_cols and _matches_universe_a_outcomes(df_cached):
                     return df_cached
 
     # Cache fehlt oder ist veraltet -> 1. Versuch: aus aktuellem universe_B_t{t0} materialisieren (mit strenger Welt-Prüfung!)
@@ -734,6 +747,155 @@ def get_or_create_validated_branched_landmark(
             f"von universe_A in {u_a_dir} überein!"
         )
     return df_fresh
+
+
+def _exante_replicate_worker(args: Tuple) -> Tuple[int, np.ndarray, np.ndarray, np.ndarray]:
+    """Simuliert ein unabhängiges Zukunftsreplikat `k >= 1` ab Fachsemester `t0 + 1` für `A_{>t0}` und `B_{>t0}`."""
+    rep_k, t0, cfg_base, pop_seed = args
+    cfg_a = copy.deepcopy(cfg_base)
+    cfg_a["log_every_n_studis"] = max(200000, int(cfg_a.get("n_studierende", 50000)) + 1)
+    cfg_a["post_t0_replicate_salt"] = int(rep_k)
+    cfg_a["post_t0_replicate_after_fachsem"] = int(t0)
+
+    stamm_a = generiere_stammdaten(cfg_a)
+    init_a = generiere_studierende(stamm_a, np.random.default_rng(pop_seed), cfg=cfg_a)
+    studis_a = simuliere_verlaeufe(
+        init_a, stamm_a, np.random.default_rng(pop_seed + 100), cfg=cfg_a, population_seed=pop_seed
+    )
+
+    cfg_b = copy.deepcopy(cfg_a)
+    cfg_b["block_support_after_fachsem"] = int(t0)
+    stamm_b = generiere_stammdaten(cfg_b)
+    init_b = generiere_studierende(stamm_b, np.random.default_rng(pop_seed), cfg=cfg_b)
+    studis_b = simuliere_verlaeufe(
+        init_b, stamm_b, np.random.default_rng(pop_seed + 100), cfg=cfg_b, population_seed=pop_seed
+    )
+
+    pairs = sorted(zip(studis_a, studis_b), key=lambda p: p[0].studierenden_id)
+    n = len(pairs)
+    alive = np.empty(n, dtype=np.int8)
+    g_noncomp = np.empty(n, dtype=np.int8)
+    g_obsdrop = np.empty(n, dtype=np.int8)
+    for idx, (sa, sb) in enumerate(pairs):
+        alive[idx] = 1 if (len(sa.einschreibungen) > t0 and len(sb.einschreibungen) > t0) else 0
+        grad_a = bool(sa.abschluss_erreicht and not sa.exmatrikuliert)
+        grad_b = bool(sb.abschluss_erreicht and not sb.exmatrikuliert)
+        ya = 0 if grad_a else 1
+        yb = 0 if grad_b else 1
+        obs_a = 1 if ((not grad_a) and (sa.abgebrochen or sa.exmatrikuliert)) else 0
+        obs_b = 1 if ((not grad_b) and (sb.abgebrochen or sb.exmatrikuliert)) else 0
+        g_noncomp[idx] = yb - ya
+        g_obsdrop[idx] = obs_b - obs_a
+    return int(rep_k), alive, g_noncomp, g_obsdrop
+
+
+def compute_exante_conditional_oracle_t2(
+    scenario_dir: Path,
+    *,
+    t0: int = 2,
+    population_seed: Optional[int] = None,
+    n_replicates: int = 20,
+    max_workers: int = 4,
+) -> pd.DataFrame:
+    """
+    Berechnet die wahre **Ex-ante-Obergrenze** an `t0` (`AP 11.4`):
+    Simuliert `K = n_replicates` unabhängige Zukunftsverläufe (`post_t0_replicate_salt = 1..K`,
+    ohne Leckage des primären Testlaufs `rep_salt = 0`!) ab exakt demselben vollständigen Zustand
+    an `t0` (inkl. latenter `motivation`, `soziale_integration`, `erwartete_note` und Modulständen)
+    und schätzt `exante_cate_i = E[Y_i(B_{>t0}) - Y_i(A_{>t0}) | H_{i,<=t0}^{full}]` sowie die
+    individuelle Post-`t0`-Zufallsvarianz `within_var_i = Var(g_{i,k} | H_{i,<=t0}^{full})`.
+    """
+    scen_p = Path(scenario_dir)
+    u_a_dir = scen_p / "universe_A"
+    meta_a = _read_strict_universe_metadata(u_a_dir)
+    cfg_a = copy.deepcopy(meta_a["config"])
+    expected_cfg_sha = compute_effective_sim_config_sha256(cfg_a)
+    expected_dgp_ver = str(cfg_a.get("dgp_version", CONFIG.get("dgp_version", "5.1")))
+    live_cohort_sha = compute_cohort_sha256(u_a_dir)
+    if live_cohort_sha is None:
+        raise FileNotFoundError(f"studierende.csv fehlt in {u_a_dir}: Kohorten-SHA-256 nicht prüfbar.")
+
+    meta_pop_seed = (
+        meta_a["population_seed"]
+        if meta_a.get("population_seed") is not None
+        else (meta_a.get("extra_info") or {}).get("population_seed")
+    )
+    eff_seed = int(meta_pop_seed) if meta_pop_seed is not None else (int(population_seed) if population_seed is not None else None)
+    if eff_seed is None:
+        raise ValueError(f"Kein population_seed für Ex-ante-Orakel in {u_a_dir} bestimmbar!")
+
+    k_rep = max(2, int(n_replicates))
+    cache_csv = scen_p / f"exante_oracle_t{t0}_K{k_rep}.csv"
+    cache_meta = scen_p / f"exante_oracle_t{t0}_K{k_rep}.meta.json"
+
+    df_branch_ref = get_or_create_validated_branched_landmark(scen_p, t0=t0, population_seed=eff_seed)
+    ref_ids = df_branch_ref["studierenden_id"].values
+    ref_alive = df_branch_ref["alive_after_t0"].astype(np.int8).values
+    n_total = len(ref_ids)
+
+    if cache_csv.exists() and cache_meta.exists():
+        try:
+            cm = json.loads(cache_meta.read_text(encoding="utf-8"))
+        except Exception:
+            cm = None
+        if (
+            isinstance(cm, dict)
+            and int(cm.get("t0", -1)) == int(t0)
+            and int(cm.get("n_replicates", -1)) == k_rep
+            and int(cm.get("n_students", -1)) == n_total
+            and int(cm.get("population_seed", -1)) == eff_seed
+            and str(cm.get("dgp_version", "")) == expected_dgp_ver
+            and cm.get("config_sha256") == expected_cfg_sha
+            and cm.get("cohort_sha256") == live_cohort_sha
+        ):
+            df_c = pd.read_csv(cache_csv).sort_values("studierenden_id").reset_index(drop=True)
+            if len(df_c) == n_total and np.array_equal(df_c["studierenden_id"].values, ref_ids):
+                return df_c
+
+    tasks = [(rk, int(t0), cfg_a, eff_seed) for rk in range(1, k_rep + 1)]
+    if int(max_workers) > 1 and len(tasks) > 1:
+        with ProcessPoolExecutor(max_workers=int(max_workers), initializer=_init_worker_single_thread) as pool:
+            rep_out = list(pool.map(_exante_replicate_worker, tasks))
+    else:
+        rep_out = [_exante_replicate_worker(t) for t in tasks]
+
+    g_noncomp_mat = np.empty((k_rep, n_total), dtype=np.float64)
+    g_obs_mat = np.empty((k_rep, n_total), dtype=np.float64)
+    for row_i, (rk, alive_k, gn_k, go_k) in enumerate(sorted(rep_out, key=lambda x: x[0])):
+        if not np.array_equal(alive_k, ref_alive):
+            raise AssertionError(
+                f"Ex-ante-Synchronisationsfehler in Replikat k={rk}: alive_after_t0 weicht vom Referenzlauf ab!"
+            )
+        g_noncomp_mat[row_i, :] = gn_k.astype(np.float64)
+        g_obs_mat[row_i, :] = go_k.astype(np.float64)
+
+    out_df = pd.DataFrame({
+        "studierenden_id": ref_ids,
+        "alive_after_t0": ref_alive.astype(int),
+        "exante_cate_noncomp_h16": np.mean(g_noncomp_mat, axis=0),
+        "within_var_noncomp_h16": np.var(g_noncomp_mat, axis=0, ddof=1),
+        "exante_cate_observed_dropout": np.mean(g_obs_mat, axis=0),
+        "within_var_observed_dropout": np.var(g_obs_mat, axis=0, ddof=1),
+    })
+    out_df.to_csv(cache_csv, index=False)
+    cache_meta.write_text(
+        json.dumps(
+            {
+                "schema_version": "1.0",
+                "t0": int(t0),
+                "n_replicates": k_rep,
+                "n_students": n_total,
+                "dgp_version": expected_dgp_ver,
+                "population_seed": eff_seed,
+                "config_sha256": expected_cfg_sha,
+                "cohort_sha256": live_cohort_sha,
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    return out_df
 
 
 def run_full_sensitivity_grid(

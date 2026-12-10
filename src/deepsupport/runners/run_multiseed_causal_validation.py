@@ -553,12 +553,19 @@ def run_multiseed_study(
             extra={"n_seeds": n_seeds, "keep_raw_csvs": keep_raw_csvs, "max_workers": max_workers},
         )
 
+        try:
+            manifest_rel = manifest.resolve().relative_to(SRC_DIR.parent.resolve()).as_posix()
+        except ValueError:
+            manifest_rel = manifest.resolve().as_posix()
+
         payload = {
+            "dgp_version": str(CONFIG.get("dgp_version", "5.1")),
+            "endpoint": "y_noncompletion_h16",
             "n_seeds": int(n_seeds),
             "n_students_per_seed": int(n_students),
             "base_seed": int(base_seed),
             "total_elapsed_seconds": round(time.time() - t0_all, 2),
-            "manifest_path": str(manifest).replace("\\", "/"),
+            "manifest_path": manifest_rel,
             "ademp_summary": ademp_summary,
             "seed_records": seed_records,
         }
