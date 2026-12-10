@@ -107,10 +107,19 @@ DESIGN_CONTEXT_PATTERNS = [
 # Hilfsfunktionen zum Parsen formatierter Zahlen
 # =============================================================================
 
-def parse_localized_number(raw: str) -> Tuple[Optional[float], int]:
+def parse_localized_number(
+    raw: str,
+    *,
+    decimal_comma: Optional[bool] = None,
+) -> Tuple[Optional[float], int]:
     """
-    Parst deutsche (`14.578,32`, `0,7843`) und englische (`14,578.32`, `0.7843`) Zahlen
-    und gibt `(float_val, anzahl_nachkommastellen)` zurück. Für `null`/`—` -> `(None, 0)`.
+    Parst eine lokalisierte Zahl aus Markdown (`0,7843`, `+1,23`, `-0.041`, `50.000`, `6.918`, `null`)
+    und gibt `(float_wert, anzahl_nachkommastellen)` zurück (`AP 12.4`).
+
+    Ist `decimal_comma=True` (deutsches Zahlenformat), fungiert `,` ausschließlich als Dezimalzeichen
+    und `.` vor Dreierblöcken (auch vierstellig wie `6.918` oder `3.937`) als Tausendertrennzeichen.
+    Ist `decimal_comma=False` (englisches Zahlenformat), fungiert `.` als Dezimalzeichen und `,` vor
+    Dreierblöcken (z. B. `6,918` oder `50,000`) als Tausendertrennzeichen.
     """
     s = raw.strip().replace("−", "-").replace(" ", "")
     if s in ("null", "None", "—"):
@@ -130,11 +139,21 @@ def parse_localized_number(raw: str) -> Tuple[Optional[float], int]:
 
     if "," in s:
         parts = s.split(",")
+        if decimal_comma is False:
+            if (
+                len(parts) >= 2
+                and parts[0] != "0"
+                and 1 <= len(parts[0]) <= 3
+                and all(len(p) == 3 for p in parts[1:])
+            ):
+                return sign * float(s.replace(",", "")), 0
+        if decimal_comma is True and len(parts) == 2:
+            return sign * float(f"{parts[0]}.{parts[1]}"), len(parts[1])
         if len(parts) == 2 and len(parts[1]) != 3:
             return sign * float(f"{parts[0]}.{parts[1]}"), len(parts[1])
         if len(parts) == 2 and parts[0] == "0":
             return sign * float(f"0.{parts[1]}"), len(parts[1])
-        # Tausendertrennzeichen im Englischen (z.B. 50,000) vs. 3 Nachkommastellen (z.B. 1,234)
+        # Tausendertrennzeichen im Englischen (z.B. 50,000) vs. 3 Nachkommastellen im Deutschen (z.B. 1,234)
         if len(parts) == 2 and len(parts[0]) <= 2 and int(parts[0]) < 10:
             return sign * float(f"{parts[0]}.{parts[1]}"), len(parts[1])
         return sign * float(s.replace(",", "")), 0
@@ -143,6 +162,16 @@ def parse_localized_number(raw: str) -> Tuple[Optional[float], int]:
         parts = s.split(".")
         if len(parts) == 2 and parts[0] == "0":
             return sign * float(f"0.{parts[1]}"), len(parts[1])
+        if decimal_comma is True:
+            if (
+                len(parts) >= 2
+                and parts[0] != "0"
+                and 1 <= len(parts[0]) <= 3
+                and all(len(p) == 3 for p in parts[1:])
+            ):
+                return sign * float(s.replace(".", "")), 0
+        if decimal_comma is False and len(parts) == 2:
+            return sign * float(s), len(parts[1])
         if len(parts) == 2 and len(parts[1]) == 3 and int(parts[0]) >= 10:
             # Deutsches Tausendertrennzeichen z.B. 50.000 oder 14.578
             return sign * float(s.replace(".", "")), 0
@@ -151,6 +180,24 @@ def parse_localized_number(raw: str) -> Tuple[Optional[float], int]:
         return sign * float(s), len(parts[1])
 
     return sign * float(s), 0
+
+
+def _detect_markdown_decimal_comma(md_path: Path, text: str) -> bool:
+    """Erkennt auf Dokumentebene deterministisch, ob deutsches (`,`) oder englisches (`.`) Dezimalformat vorliegt."""
+    stem_up = md_path.stem.upper()
+    if stem_up.endswith("_EN") or "_EN_" in stem_up:
+        return False
+    comma_dec_hits = 0
+    dot_dec_hits = 0
+    for m in PROV_TAG_RE.finditer(text):
+        rn = m.group("num").strip().lstrip("+-−")
+        if re.fullmatch(r"\d+,(?:\d{1,2}|\d{4,})", rn) or re.fullmatch(r"0,\d+", rn):
+            comma_dec_hits += 1
+        elif re.fullmatch(r"\d+\.(?:\d{1,2}|\d{4,})", rn) or re.fullmatch(r"0\.\d+", rn):
+            dot_dec_hits += 1
+    if dot_dec_hits > comma_dec_hits and dot_dec_hits > 0:
+        return False
+    return True
 
 
 def _strip_non_prose_segments(line: str) -> str:
@@ -184,6 +231,7 @@ def audit_markdown_file(
         if md_path.resolve().is_relative_to(project_root.resolve()) else str(md_path)
 
     text = md_path.read_text(encoding="utf-8")
+    doc_decimal_comma = _detect_markdown_decimal_comma(md_path, text)
     lines = text.splitlines()
 
     json_cache: Dict[Path, Any] = {}
@@ -223,7 +271,7 @@ def audit_markdown_file(
             body = m.group("body").strip()
 
             try:
-                text_val, decimals = parse_localized_number(raw_num)
+                text_val, decimals = parse_localized_number(raw_num, decimal_comma=doc_decimal_comma)
             except Exception as exc:
                 findings.append(ProvenanceFinding(
                     file_path=rel_md,

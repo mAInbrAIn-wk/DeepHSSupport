@@ -3,6 +3,23 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.7.0 Peer-Review-Härtung #6 (`AP 12`): Competing-Risk `Aalen-Johansen CIF` für `DeepSurv`, Nichtlineare DML-/R-Learner-Bereinigung, Golden-Number-CI, Strikte Join-Assertions & `SplitMix64`-Prüfungsrauschen] - 2026-12-10
+### Added
+- **Competing-Risk Cumulative Incidence (`Aalen-Johansen CIF`) für `Landmark DeepSurv` (`AP 12.1` in `src/deepsupport/models/deep_survival.py`, `tests/test_survival_losses.py`):**
+  - Neue Funktion `estimate_competing_risk_cif_tau` mit Cause-2-Abschluss-Hazard-Modell (`cif_drop + cif_grad + surv_all == 1.0`) behebt die systematische Wahrscheinlichkeits-Überschätzung der naiven Netto-Risikoformel $1 - \exp(-H_{0,\text{drop}}(16)\,e^{\eta_i})$ unter konkurrierendem Studienabschluss in Semester 6–9.
+  - Auf `S01_baseline` (`DGP V5.1`, `outputs/S01_baseline_v51/metrics/deepsurv_competing_risk_cif_calibration.json`) sinkt der `DeepSurv`-Brier-Score von `0,1099` (`BSS = 0,3569`, mittlere Vorhersage `29,02 %` vs. $\pi_0 = 21,88\,\%$) auf **`0,1019`** (`BSS = 0,4038`, $\Delta\text{BSS} = +0,0469$) und liegt damit praktisch gleichauf mit dem `Landmark Binary MLP` (`Brier = 0,1014`, `BSS = 0,4069`).
+- **Deterministischer Golden-Number-Reproduzierbarkeitstest für die Core-CI (`AP 12.3` in `tests/test_golden_reproducibility.py`):**
+  - Prüft ohne `[dl]`-Abhängigkeiten (`core-contracts`) in wenigen Sekunden `config_sha256`, `cohort_sha256`, die exakten Drei-Zustands-Zähler (`Welt A`, `Welt B`, `Welt B_t2`), `knockout_arr_pp`, `knockout_irr_person_sem` und `wald_iv`/`twosls_adjusted` gegen fest eingefrorene `DGP V5.1`-Referenzkonstanten (`N = 400`, `population_seed = 202612`).
+- **Abwärtskompatibler 64-Bit-`SplitMix64`-Pfad für `get_exam_noise` & Skript-Kuratierung (`AP 12.5` in `engine.py`, `config.py`, `export.py`, `scripts/archive/`):**
+  - Neuer Schalter `exam_noise_mode: "crc32_v51" | "splitmix64"` (Default `"crc32_v51"`, in `_OPTIONAL_NOOP_CONFIG_DEFAULTS` registriert -> `100 %` bit-identischer `config_sha256` für alle `*_v51`-Artefakte und laufende `PythonLXC`-Jobs) bietet einen allokationsfreien 64-Bit-`SplitMix64` + Box-Muller-Pfad ohne 32-Bit-CRC32-Seed-Trunkierung.
+  - Archivierung überholter `V5.0`–`V5.4`-Zwischenskripte nach `scripts/archive/` mit `scripts/README.md`.
+
+### Fixed
+- **Bereinigung historischer DML-Module & ehrliche Orthogonalitäts-Trennung (`AP 12.2` in `dml_orthogonal.py`, `dml_transformer.py`, `torch_dml.py`, `torch_msm.py`):**
+  - Austausch linearer `Ridge`-Nuisance-Modelle in `dml_orthogonal.py` und `dml_transformer.py` gegen nichtlineare 5-Fold-`GroupKFold`-`HistGradientBoostingRegressor`-Modelle, Ergänzung eines echten Neyman-orthogonalen neuronalen **R-Learner-Residual-Losses** auf `(Y_tilde, A_tilde)` und explizite Kennzeichnung des nachgelagerten `[W, A_tilde] -> Y`-BCE-Netzes als nicht-orthogonale Plug-in-Diagnose; Versachlichung sämtlicher Kausal-Docstrings.
+- **Strikte Join-/Duplikat-Assertions, `IRR`-Terminologie & vierstellige deutsche Tausenderzahlen (`AP 12.4` in `causal_ground_truth_benchmark.py`, `sensitivity_grid.py`, `provenance_auditor.py`, `iv_encouragement.py`):**
+  - Ersatz stiller `.drop_duplicates("studierenden_id")`-Aufrufe und stiller `inner`-Joins durch explizite `ValueError`-Prüfungen (`_assert_unique_student_ids`, `_assert_aligned_student_ids`); Einführung von `knockout_irr_person_sem` / `standalone_irr_person_sem` und konsequente Bezeichnung von `Quote / mittlere Dauer` als **Personen-Semester-Inzidenzratenverhältnis (`IRR`)**; kontextsensitives Parsen vierstelliger deutscher Tausenderzahlen (`6.918` bei `decimal_comma=True` vs. englische Dezimalzahlen); Kapselung aller `sys.path.insert`-Aufrufe hinter `if __package__ in (None, ""):` und Klarstellung des `zeitueberschreitung`-Profils (`studiendauer_semester = 16`, Ø `25,6 h/Woche` Erwerbstätigkeit) in `LIMITATIONEN_FUTURE_WORK.md`.
+
 ## [V5.6.0 Peer-Review-Härtung #5 & Wissenschaftliche Erweiterungen (`AP 11`): Drei-Zustands-Endpunktvertrag, Exakte IV-Zerlegung (`world_direct_only`, `R = 100`), Ex-ante- vs. Ex-post-Obergrenze, Ressourcenbilanz & Psychosoziale Rückkopplung] - 2026-12-10
 ### Added
 - **Drei-Zustands-Endpunktvertrag & Dual-Endpunkt-Sensitivität (`AP 11.1` in `export.py`, `causal_ground_truth_benchmark.py`, `iv_encouragement.py`):**
@@ -63,7 +80,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 ### Added
 - **Erweiterung des Zahlen-Provenienz-Auditors auf empirische Ganzzahlen & Fallzahlen (`src/deepsupport/evaluation/provenance_auditor.py`, `tests/test_provenance_and_prose_audit.py`):**
   - Prüft neben Dezimalzahlen nun auch 3- bis 7-stellige empirische Anzahlen sowie explizite Stichprobenzuweisungen (`N = ...`, `N_test = ...`, `n = ...`) gegen JSON-Artefakte und erkennt fehlerhafte Fallzahlen (wie den hartcodierten Alt-Header `$N_{\text{test}}=7721$` statt `6918`) deterministisch als `MISSING_PROVENANCE`.
-- **Echte Potential-Outcome-Obergrenze (`omniscient_outcome_bound`) & Volumenkalibrierte Kontrollwelt `Welt I_vol` (`causal_ground_truth_benchmark.py`, `scripts/run_v53_review2_fixes.py`):**
+- **Echte Potential-Outcome-Obergrenze (`omniscient_outcome_bound`) & Volumenkalibrierte Kontrollwelt `Welt I_vol` (`causal_ground_truth_benchmark.py`, `scripts/archive/run_v53_review2_fixes.py`):**
   - Klare Trennung zwischen `oracle_feature_cate` (GBDT-Modell mit latenten `hidden_*`-Zuständen an $t_0 = 2$) und der theoretischen Potential-Outcome-Obergrenze `omniscient_outcome_bound` (kennt individuelle $Y_i(B_{>2}) - Y_i(A_{>2})$).
   - Zusätzliche Zufalls-Kontrollwelt `Welt I_vol` (`world_I_realized_volume_audit.json`), die auf 100 % der realisierten Teilnahmen von `Welt A` nachkalibriert ist, sowie exakter Semester-2-Gegenfaktum-Test `do(I(A_{2,k}>0)=1)` (`exact_estimand_match = True` für `Oracle 1-Schritt G-Computation`).
   - Endstatus-Zerlegung (`abgeschlossen`, `abgebrochen`, `exmatrikuliert`, `zeitueberschreitung`) und Sensitivitätslauf mit strenger administrativer Rechtszensierung an Semester 16 (`right_censor_timeout = True`).

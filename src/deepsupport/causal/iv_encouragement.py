@@ -131,7 +131,7 @@ def _extract_student_iv_table(
         grad = bool(s.abschluss_erreicht and not s.exmatrikuliert)
         obs_drop = bool((not grad) and (s.abgebrochen or s.exmatrikuliert))
         active_horizon = bool((not grad) and (not obs_drop))
-        noncomp_h16 = int((not grad) and (obs_drop or len(s.einschreibungen) >= max_sem or active_horizon))
+        noncomp_h16 = int(not grad)
         state = (
             "abschluss"
             if grad

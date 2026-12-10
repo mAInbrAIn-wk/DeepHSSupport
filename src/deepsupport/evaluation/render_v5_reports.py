@@ -1,5 +1,5 @@
 """
-Deterministischer Berichts-Renderer für DeepSupport V5.6 (Simulator DGP V5.1).
+Deterministischer Berichts-Renderer für DeepSupport V5.7 (Simulator DGP V5.1).
 ==============================================================================
 Erzeugt ausschließlich aus versionierten JSON-Artefakten (`outputs/`) über
 `table_renderer.py` die zweigeteilte Startseiten-Vektorgrafik
@@ -40,7 +40,7 @@ from deepsupport.evaluation.table_renderer import (
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-# Primäre DGP-V5.1-Artefaktpfade (Release V5.6)
+# Primäre DGP-V5.1-Artefaktpfade (Release V5.7)
 V51_OUT = PROJECT_ROOT / "outputs" / "S01_baseline_v51"
 V51_M = V51_OUT / "metrics"
 V50_OUT = PROJECT_ROOT / "outputs" / "S01_baseline_v5"
@@ -80,6 +80,7 @@ IV_JSON = _IV_V51
 
 SEL_BIAS_JSON = V50_M / "selection_bias_control_overview.json"
 MECH_V51_JSON = V51_M / "psychosocial_feedback_mechanism_experiment.json"
+DEEPSURV_CIF_V51_JSON = V51_M / "deepsurv_competing_risk_cif_calibration.json"
 
 
 def _refresh_paths() -> None:
@@ -808,9 +809,9 @@ def render_master_synopse_v5() -> Path:
             _pv(gt_json, "simulator_ground_truth.knockout_rr.psychosozial", bold=True),
         ],
         [
-            "**GT 2: Intervall-ATT-HR (Nutzer in `Welt A`)**",
+            "**GT 2: Personen-Semester-ATT-IRR (Nutzer in `Welt A`)**",
             "Kontrafaktisch",
-            "16-Sem. Diskrete Hazard-Ratio (ATT)",
+            "16-Sem. Inzidenzratenverhältnis (Quote/Dauer, ATT)",
             _pv(gt_json, "simulator_ground_truth.att_knockout_hr.fachlich", bold=True),
             _pv(gt_json, "simulator_ground_truth.att_knockout_hr.ueberfachlich", bold=True),
             _pv(gt_json, "simulator_ground_truth.att_knockout_hr.psychosozial", bold=True),
@@ -1798,14 +1799,14 @@ def render_master_synopse_v5() -> Path:
         "created: 2026-12-06",
         "last_updated: 2026-12-10",
         "status: abgeschlossen",
-        "tags: [benchmark, dgp-v5.1, v5.6, synopse, causal-inference, keras, pytorch, gbdt, multiseed, policy-targeting, iv, ex-ante-oracle, provenance]",
+        "tags: [benchmark, dgp-v5.1, v5.7, synopse, causal-inference, keras, pytorch, gbdt, multiseed, policy-targeting, iv, ex-ante-oracle, provenance]",
         "---",
         "",
-        "# Master-Synopse DeepSupport V5.6 (DGP V5.1): Kausale Parallelwelten, Multi-Seed-ADEMP & Systematischer Modell-Benchmark",
+        "# Master-Synopse DeepSupport V5.7 (DGP V5.1): Kausale Parallelwelten, Multi-Seed-ADEMP & Systematischer Modell-Benchmark",
         "",
         "> [!IMPORTANT]",
-        "> **Synthetischer Geltungsbereich & Maschinenprüfbare Zahlen-Provenienz (`AP 0` – `AP 11`):**  ",
-        "> Sämtliche Ergebnisse dieses Berichts entstammen dem **synthetischen Studierendensimulator DeepSupport (DGP V5.1, Release `v5.6.0`)**. Sie belegen ausschließlich methodische Eigenschaften von Vorhersage-, Kausal- und Allokationsverfahren unter kontrolliert bekannten Datengenerierungsregeln im Simulator und erlauben **keine** unmittelbaren kausalen Aussagen über reale Hochschulen oder reale Förderprogramme. Jede empirische Kennzahl in diesem Dokument ist direkt aus versionierten JSON-Artefakten gerendert und wird durch `provenance_auditor.py --strict` sowie `prose_auditor.py --strict` gegen das [Revisions-Berichtsheft](audit_berichtsheft_zahlen_und_prosa.md) geprüft.",
+        "> **Synthetischer Geltungsbereich & Maschinenprüfbare Zahlen-Provenienz (`AP 0` – `AP 12`):**  ",
+        "> Sämtliche Ergebnisse dieses Berichts entstammen dem **synthetischen Studierendensimulator DeepSupport (DGP V5.1, Release `v5.7.0`)**. Sie belegen ausschließlich methodische Eigenschaften von Vorhersage-, Kausal- und Allokationsverfahren unter kontrolliert bekannten Datengenerierungsregeln im Simulator und erlauben **keine** unmittelbaren kausalen Aussagen über reale Hochschulen oder reale Förderprogramme. Jede empirische Kennzahl in diesem Dokument ist direkt aus versionierten JSON-Artefakten gerendert und wird durch `provenance_auditor.py --strict` sowie `prose_auditor.py --strict` gegen das [Revisions-Berichtsheft](audit_berichtsheft_zahlen_und_prosa.md) geprüft.",
         "",
         "---",
         "",
@@ -1915,7 +1916,7 @@ def render_master_synopse_v5() -> Path:
         "",
         "Über $R = $ "
         f"{_pv(MS_JSON, 'n_seeds', decimals=0)} unabhängige Populationen à $N = $ "
-        f"{_pv(MS_JSON, 'n_students_per_seed', decimals=0, thousand_sep=False)} Studierenden (`1.000.000` Verläufe) weist `multiseed_ademp_summary.json` für jedes Verfahren eine explizite `estimand_card` aus. Da bedingte 16-Semester-Hazard-Ratios (`Extended Cox`), marginale 1-Semester-IPTW-Hazards (`MSM`), Overlap-gewichtete Effekte (`Robinson-DML`) und universelle `do(A=1)`-Standardisierung (`G-Computation`) nicht exakt dieselbe Zielgröße messen wie das kumulative Kohorten-Knockout-Rate-Ratio (`gt_att_hr`) bzw. das freiwillige Semester-2-Angebots-ITT (`gt_step_rr`), wird die Differenz hier streng als **Abstand zur gewählten Referenz (`Ref.-Abstand`)** statt als statistischer Schätz-Bias geführt (abgesichert durch `tests/test_comparison_contracts.py`):",
+        f"{_pv(MS_JSON, 'n_students_per_seed', decimals=0, thousand_sep=False)} Studierenden (`1.000.000` Verläufe) weist `multiseed_ademp_summary.json` für jedes Verfahren eine explizite `estimand_card` aus. Da bedingte 16-Semester-Hazard-Ratios (`Extended Cox`), marginale 1-Semester-IPTW-Hazards (`MSM`), Overlap-gewichtete Effekte (`Robinson-DML`) und universelle `do(A=1)`-Standardisierung (`G-Computation`) nicht exakt dieselbe Zielgröße messen wie das 16-Semester-Personen-Semester-Inzidenzratenverhältnis der Nutzer (`gt_att_hr` = `Quote / mittlere Dauer`, `IRR`) bzw. das freiwillige Semester-2-Angebots-ITT (`gt_step_rr`), wird die Differenz hier streng als **Abstand zur gewählten Referenz (`Ref.-Abstand`)** statt als statistischer Schätz-Bias geführt (abgesichert durch `tests/test_comparison_contracts.py`):",
         "",
         tbl_ademp,
         "",
@@ -1941,6 +1942,26 @@ def render_master_synopse_v5() -> Path:
         f"Auf dem kanonischen Test-Split ($N_{{\\text{{test}}}} = $ {_pv(_dl_single_metric('landmark_xgboost_standard_flat_metrics.json'), 'n_samples', decimals=0, thousand_sep=False)}, Dropout-Basisrate $\\pi_0 = $ {_pv(_dl_single_metric('landmark_xgboost_standard_flat_metrics.json'), 'dropout_prevalence_pi0', decimals=2, scale=100.0, suffix=' %')}) zeigt sich für die binäre Abbruchprognose:",
         "",
         tbl_lm_bin,
+        *(
+            [
+                "",
+                "- **Competing-Risk-Kalibrierung (`Aalen-Johansen CIF`) für `Landmark DeepSurv` auf `DGP V5.1` (`AP 12.1`):** In der eingefrorenen `DGP V5.0`-Einzelmodelltabelle oben berechnete `Landmark DeepSurv` das Horizontrisiko noch als hypothetisches Netto-Risiko $1 - \\exp(-H_{0,\\text{drop}}(16)\\,e^{\\eta_i})$, das den konkurrierenden Studienabschluss in Semester 6–9 ignoriert und dadurch die kumulative Abbruchwahrscheinlichkeit systematisch überschätzt. Auf `DGP V5.1` (`S01_baseline`, $N_{\\text{test}} = $ "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'n_test_students', decimals=0, thousand_sep=False)}, Basisrate $\\pi_0 = $ "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'dropout_prevalence_pi0', decimals=2, scale=100.0, suffix=' %')}) überschätzt die naive Breslow-Formel das mittlere Risiko auf "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'naive_net_risk_calibration.mean_predicted_risk', decimals=2, scale=100.0, suffix=' %')} (`BSS` = "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'naive_net_risk_calibration.brier_skill_score')}, `Brier` = "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'naive_net_risk_calibration.brier_score')}), während die diskrete **Aalen-Johansen Competing-Risk `CIF`** (`estimate_competing_risk_cif_tau`) ein mittleres Risiko von "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'cif_calibration.mean_predicted_risk', decimals=2, scale=100.0, suffix=' %')} liefert und den **Brier Skill Score (`BSS`)** um "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'delta_cif_minus_naive_bss', signed=True)} auf "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'cif_calibration.brier_skill_score', bold=True)} (`Brier` = "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'cif_calibration.brier_score')}, `ROC-AUC` = "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'cif_calibration.roc_auc')}) anhebt — nahezu identisch zum `Landmark Binary MLP` (`BSS` = "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'landmark_binary_mlp_reference.brier_skill_score')}, `Brier` = "
+                + f"{_pv(DEEPSURV_CIF_V51_JSON, 'landmark_binary_mlp_reference.brier_score')}).",
+            ]
+            if DEEPSURV_CIF_V51_JSON.exists()
+            else []
+        ),
         "",
         "**Hurdle Stage 2 — Konditionale Abschlussnoten-Regression (`graduates_only=True`):**",
         "",
@@ -2033,12 +2054,12 @@ def render_master_synopse_v5() -> Path:
         "",
         "## Verwandte Dokumente",
         "",
-        "| Dokument | Themenbereich | Bezug zur V5.6-Gesamtsynopse |",
+        "| Dokument | Themenbereich | Bezug zur V5.7-Gesamtsynopse |",
         "| :--- | :--- | :--- |",
         "| [Kausalarchitektur & Rückkopplungslogik DGP V5.1](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Simulator-Theorie | Strukturelle Rolle und Rückkopplung der drei Förderkanäle (`fachlich`, `ueberfachlich`, `psychosozial`) |",
         "| [Übersicht Selektionsbias-Kontrolle & Feature-Experimente](../04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | Kausale Diagnose | 7-stufiger Vergleich von statischen, zeitgleichen, verzögerten und `oracle`-Features auf `S00` und `S01` |",
         "| [Limitationen & Future Work](../../LIMITATIONEN_FUTURE_WORK.md) | Methodische Grenzen & Ausblick | Simulator-Grenzen, 3-Zustands-Endpunkte, Ex-ante/Ex-post-Grenzen, `Welt I_vol` und `Realism-Mode`-Netzwerkausblick |",
-        "| [Revisions-Berichtsheft Zahlen & Prosa](audit_berichtsheft_zahlen_und_prosa.md) | Qualitätssicherung (`AP 0` – `AP 11`) | Zentrales Prüfprotokoll aller `@prov`-Ausweise, Estimand-Verträge und Prosa-Korrekturen |",
+        "| [Revisions-Berichtsheft Zahlen & Prosa](audit_berichtsheft_zahlen_und_prosa.md) | Qualitätssicherung (`AP 0` – `AP 12`) | Zentrales Prüfprotokoll aller `@prov`-Ausweise, Estimand-Verträge und Prosa-Korrekturen |",
         "| [Modell-Gegenüberstellung DGP V4.1 vs. DGP V5.0](modell_gegenueberstellung_v41_vs_v50.md) | Versionsvergleich | Historischer Direktvergleich der Simulator- und Modellmetriken zwischen V4.1 und V5.0 |",
         "| [Executive Summary (EN)](../EXECUTIVE_SUMMARY_EN.md) | Kurzfassung (Englisch) | Kompakte englischsprachige Synthese der Kausal-, Policy- und Benchmark-Befunde |",
         "| [Master-Synopse V4.2 (Archiv)](master_synopse_v4_gesamt.md) | Projektgeschichte | Historischer Archivstand der V4.1/V4.2-Sensitivitätsanalyse |",
@@ -2659,7 +2680,7 @@ def render_readme() -> Path:
         "> 2. **Kausale Identifikation (*Wirkung*):** *Hilft ein freiwilliges Förderangebot tatsächlich – oder sehen wir in Beobachtungsdaten vor allem, wer in einer akuten Krise Hilfe sucht?*  ",
         "> 3. **Allokation (*Knappe Plätze*):** *Wem sollte man einen begrenzten Förderplatz anbieten, und wann genügt eine einfache 2-Variablen-Regel statt komplexer Uplift-Modelle?*  ",
         ">",
-        "> DeepSupport (`v5.6.0`) untersucht diese drei Ebenen in **zehn deterministisch synchronisierten Parallelwelten** (**DGP V5.1**) mit bekannter kontrafaktischer Referenz ([English Executive Summary](docs/EXECUTIVE_SUMMARY_EN.md) · [Limitationen & Future Work](LIMITATIONEN_FUTURE_WORK.md)).",
+        "> DeepSupport (`v5.7.0`) untersucht diese drei Ebenen in **zehn deterministisch synchronisierten Parallelwelten** (**DGP V5.1**) mit bekannter kontrafaktischer Referenz ([English Executive Summary](docs/EXECUTIVE_SUMMARY_EN.md) · [Limitationen & Future Work](LIMITATIONEN_FUTURE_WORK.md)).",
         "",
         "> [!IMPORTANT]",
         "> **Epistemische Abgrenzung (Synthetischer Simulator vs. Hochschulrealität):** Sämtliche Zahlen in diesem Repository beschreiben den synthetischen Datengenerator **DGP V5.1**. Sie stellen **keine** empirische Studie über reale Hochschulen dar, sondern prüfen unter kontrollierten Bedingungen, wo Vorhersagemodelle, Beobachtungsschätzer und Vergaberegeln unter Selbstselektion, Kompositionseffekten, Prüfungsrauschen oder kleinen Stichproben tragen – und wo sie versagen.",
@@ -2860,7 +2881,7 @@ def render_readme() -> Path:
         "",
         "| Bereich | Pfad | Inhalt |",
         "| :--- | :--- | :--- |",
-        "| **Master-Synopse V5.6 (DGP V5.1)** | [`docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Referenzbericht (10 Welten, 3-Zustands-Endpunkte, Ex-ante/Ex-post-Grenzen, Ressourcenbilanz, `R = 50` ADEMP, `R = 100` IV, `AP 11.8`, 16 Szenarien) |",
+        "| **Master-Synopse V5.7 (DGP V5.1)** | [`docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Referenzbericht (10 Welten, 3-Zustands-Endpunkte, Ex-ante/Ex-post-Grenzen, Ressourcenbilanz, `R = 50` ADEMP, `R = 100` IV, `AP 11.8`, Competing-Risk `CIF`, 16 Szenarien) |",
         "| **Limitationen & Future Work** | [`LIMITATIONEN_FUTURE_WORK.md`](LIMITATIONEN_FUTURE_WORK.md) | Methodische Grenzen, Rolle der Ground Truth, `Welt I_vol`, Sem.-16-Zensierung und `Realism-Mode` (soziales Peer-Netzwerk) |",
         "| **Selektionsbias-Kontrolle** | [`docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | 7-stufige Konditionierungsleiter (statisch, zeitgleich, verzögert, kumulativ, `oracle`, Rollout & IV) auf `S00` und `S01` |",
         "| **3-Kanal-Kausalarchitektur** | [`docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Mathematische Spezifikation, DAG und Rückkopplungslogik von `fachlich`, `ueberfachlich` und `psychosozial` |",
@@ -3031,13 +3052,13 @@ def render_executive_summary_en() -> Path:
         "created: 2026-12-07",
         "last_updated: 2026-12-10",
         "status: abgeschlossen",
-        "tags: [executive-summary, english, dgp-v5.1, v5.6, causal-inference, policy-targeting, survival-analysis, provenance]",
+        "tags: [executive-summary, english, dgp-v5.1, v5.7, causal-inference, policy-targeting, survival-analysis, provenance]",
         "---",
         "",
-        "# DeepSupport V5.6 (DGP V5.1): Executive Summary — Counterfactual Parallel Worlds for Academic Support Evaluation",
+        "# DeepSupport V5.7 (DGP V5.1): Executive Summary — Counterfactual Parallel Worlds for Academic Support Evaluation",
         "",
         "> [!IMPORTANT]",
-        "> **Synthetic Simulator Scope & Machine-Verified Provenance:** All quantitative results in this summary describe the **synthetic student trajectory generator DeepSupport (DGP V5.1, release `v5.6.0`)**. They do not constitute empirical findings about real universities; instead, they benchmark where predictive models, observational causal estimators, and resource allocation policies succeed or fail under controlled self-selection, latent confounding, and capacity constraints. Every empirical figure (decimals and integer counts alike) carries a machine-checked `<!-- @prov: ... -->` tag verified against committed JSON artifacts.",
+        "> **Synthetic Simulator Scope & Machine-Verified Provenance:** All quantitative results in this summary describe the **synthetic student trajectory generator DeepSupport (DGP V5.1, release `v5.7.0`)**. They do not constitute empirical findings about real universities; instead, they benchmark where predictive models, observational causal estimators, and resource allocation policies succeed or fail under controlled self-selection, latent confounding, and capacity constraints. Every empirical figure (decimals and integer counts alike) carries a machine-checked `<!-- @prov: ... -->` tag verified against committed JSON artifacts.",
         "",
         "---",
         "",
@@ -3164,11 +3185,24 @@ def render_limitations_md() -> Path:
                 f" Auf dem strikt beobachteten Studienabbruch (`y_observed_dropout`) beträgt der Kohorten-ARR `Welt A` vs. `Welt B` "
                 f"{_pv(gt_json, 'simulator_ground_truth.observed_dropout_sensitivity.knockout_arr_pp.total_A_vs_B', decimals=2, signed=True, suffix=' pp')}."
             )
+        horizon_prof_clause = ""
+        if DEEPSURV_CIF_V51_JSON.exists() and "horizon_active_profile_world_A" in _load_json_dict(DEEPSURV_CIF_V51_JSON):
+            hp_base = "horizon_active_profile_world_A"
+            horizon_prof_clause = (
+                " Dieser Status entsteht **nicht** durch einen fehlenden Kalenderpuffer (`semester.csv` umfasst "
+                f"{_pv(DEEPSURV_CIF_V51_JSON, f'{hp_base}.calendar_semesters_available', decimals=0)} chronologische Semester gegenüber maximal benötigten "
+                f"{_pv(DEEPSURV_CIF_V51_JSON, f'{hp_base}.max_calendar_semesters_needed', decimals=0)}): Sämtliche $n = $ "
+                f"{_pv(DEEPSURV_CIF_V51_JSON, f'{hp_base}.n_active_at_horizon', decimals=0, thousand_sep=False)} Fälle in `Welt A` erreichen `studiendauer_semester` = "
+                f"{_pv(DEEPSURV_CIF_V51_JSON, f'{hp_base}.min_studiendauer_semester', decimals=0)} (`max` = "
+                f"{_pv(DEEPSURV_CIF_V51_JSON, f'{hp_base}.max_studiendauer_semester', decimals=0)}) und weisen eine hohe Erwerbstätigkeit von Ø "
+                f"{_pv(DEEPSURV_CIF_V51_JSON, f'{hp_base}.mean_erwerbstaetigkeit_std_h', decimals=1, suffix=' h')} pro Woche (`min` "
+                f"{_pv(DEEPSURV_CIF_V51_JSON, f'{hp_base}.min_erwerbstaetigkeit_std_h', decimals=1, suffix=' h')} pro Woche) auf — es handelt sich um motivierte De-facto-Teilzeitstudierende, die durch die Semester-Zeitbudgetschranke wiederholt Module aufschieben, ohne freiwillig abzubrechen oder dreimal zu scheitern."
+            )
         sem16_line = (
             "- **Drei-Zustands-Endpunktvertrag (`y_noncompletion_h16` vs. `y_observed_dropout`, `AP 11.1`) & administrative Rechtszensierung:** Am Simulationshorizont (`max_simulations_semester = 16`) verbleibt ein Teil der Kohorte ohne Abschluss und ohne expliziten Abbruch im Status `zeitueberschreitung` (`aktiv_am_horizont`, `Welt A`: $n = $ "
             f"{_pv(gt_json, 'simulator_ground_truth.status_breakdown.A.zeitueberschreitung.n', decimals=0, thousand_sep=False)} bzw. "
             f"{_pv(gt_json, 'simulator_ground_truth.status_breakdown.A.zeitueberschreitung.pct', decimals=2, suffix=' %')}; `Welt B`: "
-            f"{_pv(gt_json, 'simulator_ground_truth.status_breakdown.B.zeitueberschreitung.pct', decimals=2, suffix=' %')}). Im primären Kohorten-Endpunkt `y_noncompletion_h16` zählt dieser Zustand als Nicht-Abschluss.{obs_sens_clause} Behandelt man ihn im Personen-Semester-Panel als administrative Rechtszensierung (`right_censor_timeout = True`, `event = 0`), ändern sich die 1-Schritt-Schätzer nur minimal (`Robinson-DML standard` `fachlich`: "
+            f"{_pv(gt_json, 'simulator_ground_truth.status_breakdown.B.zeitueberschreitung.pct', decimals=2, suffix=' %')}).{horizon_prof_clause} Im primären Kohorten-Endpunkt `y_noncompletion_h16` zählt dieser Zustand als Nicht-Abschluss.{obs_sens_clause} Behandelt man ihn im Personen-Semester-Panel als administrative Rechtszensierung (`right_censor_timeout = True`, `event = 0`), ändern sich die 1-Schritt-Schätzer nur minimal (`Robinson-DML standard` `fachlich`: "
             f"{_pv(gt_json, 'estimators_standard_right_censored_sem16.dml_multivariate_robinson_rr_step_binary.fachlich')} statt "
             f"{_pv(gt_json, 'estimators_standard.dml_multivariate_robinson_rr_step_binary.fachlich')}; `ueberfachlich`: "
             f"{_pv(gt_json, 'estimators_standard_right_censored_sem16.dml_multivariate_robinson_rr_step_binary.ueberfachlich')} statt "
@@ -3187,13 +3221,13 @@ def render_limitations_md() -> Path:
         "created: 2026-08-30",
         "last_updated: 2026-12-10",
         "status: abgeschlossen",
-        "tags: [limitationen, future-work, dgp-v5.1, v5.6, kausalinferenz, methodik, realism-mode, provenance]",
+        "tags: [limitationen, future-work, dgp-v5.1, v5.7, kausalinferenz, methodik, realism-mode, provenance]",
         "---",
         "",
-        "# Limitationen & Future Work (DeepSupport V5.6 / DGP V5.1)",
+        "# Limitationen & Future Work (DeepSupport V5.7 / DGP V5.1)",
         "",
         "> [!IMPORTANT]",
-        "> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v5.6.0`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.",
+        "> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v5.7.0`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.",
         "",
         "---",
         "",
@@ -3387,7 +3421,7 @@ def render_selection_bias_overview_md() -> Path:
         "created: 2026-12-07",
         "last_updated: 2026-12-10",
         "status: abgeschlossen",
-        "tags: [selektionsbias, confounding, feature-engineering, dml, cox, msm, oracle, dgp-v5.1, v5.6, provenance]",
+        "tags: [selektionsbias, confounding, feature-engineering, dml, cox, msm, oracle, dgp-v5.1, v5.7, provenance]",
         "---",
         "",
         "# Dynamischer Selektionsbias & Feature-Kontrollexperimente (DGP V5.1): Was funktioniert auf welchem Förderkanal?",
@@ -3435,7 +3469,7 @@ def render_selection_bias_overview_md() -> Path:
         f"{_pv(gt_json, 'simulator_ground_truth.knockout_rr.fachlich')} beträgt:**  ",
         "   Der Null-Test in Abschnitt 1 belegt, dass `oracle` den Selektionsbias auf `fachlich` bereits bereinigt hat ("
         f"{_pv(SEL_BIAS_JSON, 'S00_placebo_sharp_null.rung_6_dynamic_oracle_latent.robinson_dml_rr.fachlich')}). Der verbleibende Unterschied zwischen dem 1-Schritt-Wert und dem 16-Semester-Knockout bzw. "
-        f"{_pv(gt_json, 'simulator_ground_truth.att_knockout_hr.fachlich')} (`16-Sem. Nutzer-ATT-HR`) ist **kein ungelöster Selektionsbias, sondern ein echter Zeithorizont-Unterschied der Wirkungsmechanik**:  ",
+        f"{_pv(gt_json, 'simulator_ground_truth.att_knockout_hr.fachlich')} (`16-Sem. Nutzer-ATT-IRR`, Personen-Semester-Inzidenzratenverhältnis `Quote / mittlere Dauer`) ist **kein ungelöster Selektionsbias, sondern ein echter Zeithorizont-Unterschied der Wirkungsmechanik**:  ",
         "   - **`ueberfachlich` und `psychosozial`** heben `motivation` bzw. `soziale_integration` direkt in Semester $t$ an und senken damit **sofort im selben Semester $t$** die Abbruchwahrscheinlichkeit (`oracle Robinson-DML`: "
         f"{_pv(SEL_BIAS_JSON, 'S01_baseline_active_effects.rung_6_dynamic_oracle_latent.robinson_dml_rr.ueberfachlich')} bzw. "
         f"{_pv(SEL_BIAS_JSON, 'S01_baseline_active_effects.rung_6_dynamic_oracle_latent.robinson_dml_rr.psychosozial')}).  ",

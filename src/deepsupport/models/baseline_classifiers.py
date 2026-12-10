@@ -44,7 +44,8 @@ try:
 except Exception:
     HAS_TENSORFLOW = False
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import deepsupport.data_engine.feature_builder as fb
 from deepsupport.evaluation.metrics_logger import MulticlassEvaluator, SurvivalEvaluator, save_metrics
 

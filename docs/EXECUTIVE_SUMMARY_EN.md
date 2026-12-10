@@ -2,13 +2,13 @@
 created: 2026-12-07
 last_updated: 2026-12-10
 status: abgeschlossen
-tags: [executive-summary, english, dgp-v5.1, v5.6, causal-inference, policy-targeting, survival-analysis, provenance]
+tags: [executive-summary, english, dgp-v5.1, v5.7, causal-inference, policy-targeting, survival-analysis, provenance]
 ---
 
-# DeepSupport V5.6 (DGP V5.1): Executive Summary — Counterfactual Parallel Worlds for Academic Support Evaluation
+# DeepSupport V5.7 (DGP V5.1): Executive Summary — Counterfactual Parallel Worlds for Academic Support Evaluation
 
 > [!IMPORTANT]
-> **Synthetic Simulator Scope & Machine-Verified Provenance:** All quantitative results in this summary describe the **synthetic student trajectory generator DeepSupport (DGP V5.1, release `v5.6.0`)**. They do not constitute empirical findings about real universities; instead, they benchmark where predictive models, observational causal estimators, and resource allocation policies succeed or fail under controlled self-selection, latent confounding, and capacity constraints. Every empirical figure (decimals and integer counts alike) carries a machine-checked `<!-- @prov: ... -->` tag verified against committed JSON artifacts.
+> **Synthetic Simulator Scope & Machine-Verified Provenance:** All quantitative results in this summary describe the **synthetic student trajectory generator DeepSupport (DGP V5.1, release `v5.7.0`)**. They do not constitute empirical findings about real universities; instead, they benchmark where predictive models, observational causal estimators, and resource allocation policies succeed or fail under controlled self-selection, latent confounding, and capacity constraints. Every empirical figure (decimals and integer counts alike) carries a machine-checked `<!-- @prov: ... -->` tag verified against committed JSON artifacts.
 
 ---
 

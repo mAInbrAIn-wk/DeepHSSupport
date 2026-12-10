@@ -16,6 +16,7 @@ from deepsupport.evaluation.prose_auditor import audit_prose_file, collect_known
 from deepsupport.evaluation.provenance_auditor import (
     append_findings_to_ledger,
     audit_markdown_file,
+    parse_localized_number,
 )
 from deepsupport.evaluation.table_renderer import (
     prov_calc,
@@ -157,6 +158,47 @@ class TestProvenanceAndProseAudit(unittest.TestCase):
             raw_nums = {f.text_value_raw for f in findings if f.finding_type == "MISSING_PROVENANCE"}
             self.assertIn("7721", raw_nums)
             self.assertIn("3937", raw_nums)
+
+    def test_four_digit_german_thousand_separator_vs_english_decimal(self):
+        """
+        AP 12.4: Vierstellige deutsche Tausenderzahlen wie `6.918` oder `3.937` müssen im deutschen
+        `decimal_comma=True`-Kontext als Ganzzahlen (`6918.0`, 0 Dezimalstellen) geparst werden,
+        während englische Dokumente (`_EN.md`, `decimal_comma=False`) `6.918` als Dezimalzahl und
+        `6,918` als Tausenderzahl lesen.
+        """
+        val_de, dec_de = parse_localized_number("6.918", decimal_comma=True)
+        self.assertEqual((val_de, dec_de), (6918.0, 0))
+        val_de_dec, dec_de_dec = parse_localized_number("6,918", decimal_comma=True)
+        self.assertEqual((val_de_dec, dec_de_dec), (6.918, 3))
+
+        val_en_dec, dec_en_dec = parse_localized_number("6.918", decimal_comma=False)
+        self.assertEqual((val_en_dec, dec_en_dec), (6.918, 3))
+        val_en_int, dec_en_int = parse_localized_number("6,918", decimal_comma=False)
+        self.assertEqual((val_en_int, dec_en_int), (6918.0, 0))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            j_p = root / "outputs" / "metrics" / "counts4.json"
+            j_p.parent.mkdir(parents=True, exist_ok=True)
+            j_p.write_text(json.dumps({"n_test": 6918, "rr": 0.7843}), encoding="utf-8")
+
+            de_md = root / "bericht_de.md"
+            de_md.write_text(
+                "# Deutscher Bericht\n\n"
+                "RR beträgt **0,7843**<!-- @prov: outputs/metrics/counts4.json :: rr --> bei "
+                "$N_{\\text{test}} = $ **6.918**<!-- @prov: outputs/metrics/counts4.json :: n_test --> Personen.\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(audit_markdown_file(de_md, project_root=root), [])
+
+            en_md = root / "SUMMARY_EN.md"
+            en_md.write_text(
+                "# English Summary\n\n"
+                "RR is **0.7843**<!-- @prov: outputs/metrics/counts4.json :: rr --> across "
+                "$N_{\\text{test}} = $ **6,918**<!-- @prov: outputs/metrics/counts4.json :: n_test --> students.\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(audit_markdown_file(en_md, project_root=root), [])
 
 
 if __name__ == "__main__":

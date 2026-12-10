@@ -586,14 +586,24 @@ def materialize_branched_landmark_from_exports(scenario_dir: Path, t0: int = 2) 
         else (meta_a.get("extra_info") or {}).get("population_seed")
     )
 
-    df_a = pd.read_csv(ab_a_path).drop_duplicates("studierenden_id").sort_values("studierenden_id")
-    df_b = pd.read_csv(ab_b_path).drop_duplicates("studierenden_id").sort_values("studierenden_id")
-    if len(df_b) != len(df_a):
-        raise ValueError(f"Abweichende Kohortengröße zwischen universe_A ({len(df_a)}) und universe_B_t{t0} ({len(df_b)})!")
+    df_a_raw = pd.read_csv(ab_a_path)
+    df_b_raw = pd.read_csv(ab_b_path)
+    if df_a_raw["studierenden_id"].duplicated().any():
+        raise ValueError(f"Doppelte studierenden_id in {ab_a_path} gefunden!")
+    if df_b_raw["studierenden_id"].duplicated().any():
+        raise ValueError(f"Doppelte studierenden_id in {ab_b_path} gefunden!")
+    df_a = df_a_raw.sort_values("studierenden_id").reset_index(drop=True)
+    df_b = df_b_raw.sort_values("studierenden_id").reset_index(drop=True)
+    if len(df_b) != len(df_a) or not np.array_equal(df_a["studierenden_id"].values, df_b["studierenden_id"].values):
+        raise ValueError(
+            f"Abweichende Kohorten-IDs zwischen universe_A ({len(df_a)}) und universe_B_t{t0} ({len(df_b)})!"
+        )
     m = pd.merge(
         df_a[["studierenden_id", "status", "studiendauer_semester"]],
         df_b[["studierenden_id", "status", "studiendauer_semester"]],
         on="studierenden_id",
+        how="inner",
+        validate="one_to_one",
         suffixes=("_A", "_B"),
     )
     if len(m) != len(df_a):
@@ -678,7 +688,10 @@ def get_or_create_validated_branched_landmark(
         ab_a_p = u_a_dir / "abschluesse.csv"
         if not ab_a_p.exists():
             return True
-        ab_a = pd.read_csv(ab_a_p).drop_duplicates("studierenden_id").sort_values("studierenden_id").reset_index(drop=True)
+        ab_a_raw = pd.read_csv(ab_a_p)
+        if ab_a_raw["studierenden_id"].duplicated().any() or df_cand["studierenden_id"].duplicated().any():
+            return False
+        ab_a = ab_a_raw.sort_values("studierenden_id").reset_index(drop=True)
         cand = df_cand.sort_values("studierenden_id").reset_index(drop=True)
         if len(ab_a) != len(cand) or not np.array_equal(ab_a["studierenden_id"].values, cand["studierenden_id"].values):
             return False

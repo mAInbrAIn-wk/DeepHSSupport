@@ -35,6 +35,7 @@ _OPTIONAL_NOOP_CONFIG_DEFAULTS = {
     "soz_int_grade_feedback_pass": 0.0,
     "post_t0_replicate_salt": 0,
     "post_t0_replicate_after_fachsem": 0,
+    "exam_noise_mode": "crc32_v51",
 }
 
 ENDPOINT_PRIMARY = "y_noncompletion_h16"
@@ -109,7 +110,13 @@ def compute_effective_sim_config_sha256(cfg: Optional[Dict[str, Any]]) -> str:
         if ks in _NON_DGP_CONFIG_KEYS:
             continue
         if ks in _OPTIONAL_NOOP_CONFIG_DEFAULTS:
-            if v is None or float(v) == float(_OPTIONAL_NOOP_CONFIG_DEFAULTS[ks]):
+            default_val = _OPTIONAL_NOOP_CONFIG_DEFAULTS[ks]
+            if v is None:
+                continue
+            if isinstance(default_val, (int, float)) and isinstance(v, (int, float)):
+                if float(v) == float(default_val):
+                    continue
+            elif str(v) == str(default_val):
                 continue
         filtered[ks] = v
     filtered["__stammdaten_tables_sha256__"] = _STAMMDATEN_TABLES_SHA256

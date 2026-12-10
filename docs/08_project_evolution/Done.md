@@ -2,10 +2,18 @@
 created: 2026-09-02
 last_updated: 2026-12-10
 status: abgeschlossen
-tags: [done, changelog, meilensteine, v4.2.5, v5.0, v5.1, v5.6, provenance]
+tags: [done, changelog, meilensteine, v4.2.5, v5.0, v5.1, v5.6, v5.7, provenance]
 ---
 
 # Abgeschlossene Aufgaben
+
+## 2026-12-10: DeepSupport V5.7 (`AP 12` auf `DGP V5.1`) — Competing-Risk `Aalen-Johansen CIF`, DML-/R-Learner-Bereinigung, Golden-Number-CI, Strikte Join-Assertions & `SplitMix64`-Prüfungsrauschen
+- [x] **Competing-Risk-Kalibrierung für `Landmark DeepSurv` (`AP 12.1`):**
+  - Diskrete Aalen-Johansen Cumulative Incidence Function (`estimate_competing_risk_cif_tau`, `cif_drop + cif_grad + surv_all == 1.0`) in [`deep_survival.py`](../../src/deepsupport/models/deep_survival.py) hebt auf `S01_baseline` (`DGP V5.1`) den `BSS` von `0,3569` auf **`0,4038`** (`Brier`: `0,1099 -> 0,1019`, gleichauf mit `Landmark Binary MLP` bei `0,1014`).
+- [x] **Nichtlineare DML-Bereinigung, R-Learner-Loss & Docstring-Präzisierung (`AP 12.2`):**
+  - Upgrade von [`dml_orthogonal.py`](../../src/deepsupport/models/dml_orthogonal.py) und [`dml_transformer.py`](../../src/deepsupport/models/dml_transformer.py) auf 5-Fold-`GroupKFold`-`HistGradientBoostingRegressor`, Ergänzung eines Neyman-orthogonalen neuronalen R-Learner-Heads auf `(Y_tilde, A_tilde)`, klare Abgrenzung vom nicht-orthogonalen Plug-in-Hazard-Netz und Versachlichung aller Kausal-Docstrings.
+- [x] **Golden-Number-CI, Strikte ID-Assertions, `IRR`-Terminologie & `SplitMix64`-Prüfungsrauschen (`AP 12.3 – AP 12.5`):**
+  - Neues Core-CI-Testmodul [`tests/test_golden_reproducibility.py`](../../tests/test_golden_reproducibility.py) gegen eingefrorene `DGP V5.1`-Sollwerte (`config_sha256`, `cohort_sha256`, Drei-Zustands-Zähler, `knockout_arr_pp`, `IRR`, `Encouragement-IV`), strikte `ValueError`-Prüfungen statt stillem `drop_duplicates`, kontextsensitiver `6.918`-Tausenderparser, abwärtskompatibler 64-Bit-`SplitMix64`-Pfad (`exam_noise_mode`) und Archivierung alter Zwischen-Runner unter [`scripts/archive/`](../../scripts/archive/) ([`2026_12_10_V57_AP12_CompetingRisk_CIF_GoldenCI_and_Curation.md`](../07_conversation_logs/2026_12_10_V57_AP12_CompetingRisk_CIF_GoldenCI_and_Curation.md)).
 
 ## 2026-12-10: DeepSupport V5.6 (`AP 11` auf `DGP V5.1`) — Drei-Zustands-Endpunktvertrag, Exakte IV-Zerlegung (`R = 100`), Ex-ante-Obergrenze, Ressourcenbilanz & Psychosoziale Rückkopplung
 - [x] **Drei-Zustands-Endpunktvertrag & Dual-Endpunkt-Vergleich (`AP 11.1`):**

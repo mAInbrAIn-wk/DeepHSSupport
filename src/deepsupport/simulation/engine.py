@@ -1,3 +1,4 @@
+import hashlib
 import math
 import zlib
 import numpy as np
@@ -17,19 +18,24 @@ from deepsupport.data_engine.config import CONFIG, MODULE_CURRICULA, STUDIENGAEN
 #    selbst dann nicht auseinander, wenn eine Welt wegen Support-Zeitkosten zusätzliche Modulabwurf-Prüfungen
 #    auslöst.
 _EXAM_CRC_CACHE: Dict[Tuple[str, int], int] = {}
+_EXAM_KEY64_CACHE: Dict[Tuple[str, int], int] = {}
 _SLOT_CRC_CACHE: Dict[Tuple[int, str], int] = {}
 _MASK64 = 0xFFFFFFFFFFFFFFFF
 _INV_2_53 = 1.0 / float(1 << 53)
 _GUELTIGE_NOTEN = (1.0, 1.3, 1.7, 2.0, 2.3, 2.7, 3.0, 3.3, 3.7, 4.0, 5.0)
 
 
-def _splitmix64_uniform(seed64: int) -> float:
-    """Wandelt einen 64-Bit-Schlüssel via SplitMix64 deterministisch in U in [0.0, 1.0) (53-Bit-Mantisse) um."""
+def _splitmix64_word(seed64: int) -> int:
+    """Bijektiver 64-Bit-SplitMix64-Mischschritt auf vollen 64-Bit-Schlüsseln."""
     z = (seed64 + 0x9E3779B97F4A7C15) & _MASK64
     z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & _MASK64
     z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & _MASK64
-    z = (z ^ (z >> 31)) & _MASK64
-    return float(z >> 11) * _INV_2_53
+    return (z ^ (z >> 31)) & _MASK64
+
+
+def _splitmix64_uniform(seed64: int) -> float:
+    """Wandelt einen 64-Bit-Schlüssel via SplitMix64 deterministisch in U in [0.0, 1.0) (53-Bit-Mantisse) um."""
+    return float(_splitmix64_word(seed64) >> 11) * _INV_2_53
 
 
 def _keyed_uniform(base_seed: int, fachsem: int, slot_key: str) -> float:
@@ -83,14 +89,38 @@ def _leistung_zu_note_fast(l: float) -> float:
 
 
 def get_exam_noise(base_seed: int, modul_id: str, versuch: int, cfg: Dict = None) -> float:
-    if cfg is None: cfg = CONFIG
-    key = (modul_id, versuch)
-    crc = _EXAM_CRC_CACHE.get(key)
-    if crc is None:
-        crc = zlib.crc32(f"{modul_id}_{versuch}".encode('utf-8'))
-        _EXAM_CRC_CACHE[key] = crc
-    exam_seed = (base_seed ^ crc) & 0xFFFFFFFF
-    return float(np.random.default_rng(exam_seed).normal(0, cfg["gewicht_rauschen"]))
+    """
+    Welt-synchronisiertes Prüfungsrauschen N(0, sigma^2) für (Student, Modul, Versuch).
+    - `exam_noise_mode == 'crc32_v51'` (Default): Bit-identisch zu DGP V5.1 (`*_v51`-Artefakte).
+    - `exam_noise_mode == 'splitmix64'` (`AP 12.5`): Allokationsfreier 64-Bit-SplitMix64 + Box-Muller-Pfad
+      ohne 32-Bit-CRC32-Seed-Trunkierung und ohne `default_rng`-Objekterzeugung pro Prüfung.
+    """
+    if cfg is None:
+        cfg = CONFIG
+    mode = str(cfg.get("exam_noise_mode", "crc32_v51") or "crc32_v51")
+    key = (modul_id, int(versuch))
+    if mode == "crc32_v51":
+        crc = _EXAM_CRC_CACHE.get(key)
+        if crc is None:
+            crc = zlib.crc32(f"{modul_id}_{versuch}".encode("utf-8"))
+            _EXAM_CRC_CACHE[key] = crc
+        exam_seed = (base_seed ^ crc) & 0xFFFFFFFF
+        return float(np.random.default_rng(exam_seed).normal(0, cfg["gewicht_rauschen"]))
+    if mode == "splitmix64":
+        key64 = _EXAM_KEY64_CACHE.get(key)
+        if key64 is None:
+            digest = hashlib.blake2b(f"{modul_id}:{int(versuch)}".encode("utf-8"), digest_size=8).digest()
+            key64 = int.from_bytes(digest, byteorder="little", signed=False)
+            _EXAM_KEY64_CACHE[key] = key64
+        m_base = _splitmix64_word(int(base_seed) & _MASK64)
+        state64 = ((m_base * 0xD1342543DE82EF95) + key64) & _MASK64
+        u1 = max(1e-15, _splitmix64_uniform(state64))
+        u2 = _splitmix64_uniform((state64 ^ 0xA0761D6478BD642F) & _MASK64)
+        z_std = math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)
+        return float(z_std * float(cfg["gewicht_rauschen"]))
+    raise ValueError(
+        f"Unbekannter exam_noise_mode={mode!r} (erlaubt: 'crc32_v51', 'splitmix64')."
+    )
 
 def _erzeuge_semester_liste(start_jahr: int, end_jahr: int, puffer_semester: int = 16) -> List[Dict]:
     semesters = []

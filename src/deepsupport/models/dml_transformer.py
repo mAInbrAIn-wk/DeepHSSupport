@@ -1,13 +1,18 @@
 """
 Deep Causal Transformer-DML Pipeline
 ====================================
-Kombiniert Pre-Training eines Deep Causal Transformers mit Double Machine Learning (DML)
-Orthogonalisierung auf Längsschnitt-Embeddings.
+Kombiniert Out-of-Fold Pre-Training eines Confounder-Only Causal Transformers mit
+nichtlinearer Cross-Fitted DML-Residualisierung (`HistGradientBoostingRegressor`)
+auf den vereinigten Tabular- und Längsschnitt-Embeddings `[W_tabular, Z_emb]`.
 
-Unterstützt über feature_builder.py:
-- Semester-Sequenztensoren (build_semester_sequence_tensor)
-- Semester-Panels (build_semester_panel_df)
-- Alle Modi und temporale Varianten
+Methodische Abgrenzung (`AP 12.2`):
+- Primärer kausaler Schätzer ist der Neyman-orthogonale multivariate Robinson-Schätzer
+  auf den 5-Fold-Cross-Fitted-Residuen `(Y_tilde, A_tilde)` mit Cluster-Sandwich-SE.
+- Das nachgelagerte Hazard-Netz auf `[W, Z_emb, A_tilde] -> Y` (BCE) dient ausschließlich
+  als nicht-orthogonale Plug-in-Diagnose (`partial`).
+- Bereinigt wird nur *beobachtbares* Confounding im gewählten Modus (`standard`, `oracle`);
+  unbeobachtete exogene Drift (z. B. `psychosozial` im Basismodus `standard`) bleibt als
+  strukturelles Rest-Confounding bestehen.
 """
 
 import os
@@ -21,9 +26,9 @@ from typing import Tuple
 import pandas as pd
 import numpy as np
 
-from sklearn.model_selection import train_test_split, GroupKFold
+from sklearn.model_selection import GroupKFold
 from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import Ridge
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import roc_auc_score, brier_score_loss, average_precision_score
 
 import tensorflow as tf
@@ -34,8 +39,8 @@ from tensorflow.keras.layers import (
 )
 import tensorflow.keras.backend as K
 
-# Import metrics_logger and feature_builder
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from deepsupport.models.semester_gru import masked_binary_crossentropy, PADDING_VALUE
 from deepsupport.models.semester_transformer import PositionalEncoding
 from deepsupport.evaluation.metrics_logger import save_metrics, save_keras_model, plot_learning_curve, plot_roc_curve, plot_pr_curve, CausalEvaluator
@@ -241,11 +246,13 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
     A_hat_test    = np.zeros((len(test_panel), n_treat), dtype=np.float64)
     y_tilde_train = np.zeros(len(train_panel), dtype=np.float64)
 
-    for f_tr_idx, f_va_idx in gkf.split(train_panel, groups=studis_tr):
+    for fold_idx, (f_tr_idx, f_va_idx) in enumerate(gkf.split(train_panel, groups=studis_tr)):
         W_f_tr, W_f_va = W_train[f_tr_idx], W_train[f_va_idx]
         y_f_tr, y_f_va = y_train[f_tr_idx], y_train[f_va_idx]
 
-        out_reg = Ridge(alpha=10.0)
+        out_reg = HistGradientBoostingRegressor(
+            max_iter=100, max_depth=5, min_samples_leaf=20, random_state=42 + fold_idx
+        )
         out_reg.fit(W_f_tr, y_f_tr)
         y_tilde_train[f_va_idx] = y_f_va - out_reg.predict(W_f_va)
 
@@ -253,7 +260,9 @@ def train_transformer_dml(data_dir: Path = Path('src/output_dl'),
             A_f_tr = train_panel.loc[f_tr_idx, supp_col].values.astype(float)
             A_f_va = train_panel.loc[f_va_idx, supp_col].values.astype(float)
 
-            reg = Ridge(alpha=10.0)
+            reg = HistGradientBoostingRegressor(
+                max_iter=100, max_depth=5, min_samples_leaf=20, random_state=142 + fold_idx * 10 + k
+            )
             reg.fit(W_f_tr, A_f_tr)
 
             A_tilde_train[f_va_idx, k] = A_f_va - reg.predict(W_f_va)

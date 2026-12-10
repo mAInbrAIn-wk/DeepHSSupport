@@ -2,14 +2,14 @@
 created: 2026-12-07
 last_updated: 2026-12-10
 status: abgeschlossen
-tags: [dgp-v5.1, v5.6, kausalarchitektur, dag, support-kanaele, rueckkopplung, parallelwelten, iv-encouragement]
+tags: [dgp-v5.1, v5.7, kausalarchitektur, dag, support-kanaele, rueckkopplung, parallelwelten, iv-encouragement]
 ---
 
 # Kausalarchitektur & Rückkopplungslogik der drei Förderkanäle in DGP V5.1
 
 > [!IMPORTANT]
 > **Methodischer Leitfaden zum Simulator (`src/deepsupport/simulation/engine.py`):**  
-> Dieses Dokument erklärt die **strukturelle Mechanik** des Datengenerierenden Prozesses (**DGP V5.1**, Release `v5.6.0`) — insbesondere warum sich die drei Förderkanäle (`fachlich`, `ueberfachlich`, `psychosozial`) nicht bloß in ihren Parameterwerten, sondern in ihrer **kausalen Topologie, Rückkopplungsstruktur und Beobachtbarkeit** grundlegend unterscheiden. Genau diese strukturelle Asymmetrie erklärt, warum identische Kausalschätzer die drei Kanäle im Beobachtungsmodus (`standard`) systematisch unterschiedlich gut identifizieren.
+> Dieses Dokument erklärt die **strukturelle Mechanik** des Datengenerierenden Prozesses (**DGP V5.1**, Release `v5.7.0`) — insbesondere warum sich die drei Förderkanäle (`fachlich`, `ueberfachlich`, `psychosozial`) nicht bloß in ihren Parameterwerten, sondern in ihrer **kausalen Topologie, Rückkopplungsstruktur und Beobachtbarkeit** grundlegend unterscheiden. Genau diese strukturelle Asymmetrie erklärt, warum identische Kausalschätzer die drei Kanäle im Beobachtungsmodus (`standard`) systematisch unterschiedlich gut identifizieren.
 
 ---
 

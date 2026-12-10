@@ -1,0 +1,50 @@
+{
+  "dgp_version": "5.1",
+  "scenario_id": "S01_baseline",
+  "universe": "A",
+  "data_source_rel": "data_v51_grid/S01_baseline/universe_A",
+  "landmark_t0": 2,
+  "horizon_tau_semesters": 16,
+  "mode": "standard",
+  "n_test_students": 6929,
+  "dropout_prevalence_pi0": 0.218791,
+  "brier_null_baseline": 0.170921,
+  "deepsurv_c_index": 0.816797,
+  "deepsurv_c_index_within_semester": 0.947533,
+  "cif_calibration": {
+    "method": "aalen_johansen_competing_risk_cif",
+    "roc_auc": 0.876744,
+    "pr_auc_dropout": 0.739717,
+    "pr_auc_nondropout": 0.951855,
+    "brier_score": 0.101903,
+    "brier_skill_score": 0.403801,
+    "mean_predicted_risk": 0.201524
+  },
+  "naive_net_risk_calibration": {
+    "method": "1_minus_exp_neg_H0_drop_exp_eta",
+    "roc_auc": 0.874974,
+    "brier_score": 0.109922,
+    "brier_skill_score": 0.356887,
+    "mean_predicted_risk": 0.29017
+  },
+  "landmark_binary_mlp_reference": {
+    "roc_auc": 0.87858,
+    "pr_auc_dropout": 0.741522,
+    "brier_score": 0.101376,
+    "brier_skill_score": 0.406883,
+    "c_index": 0.819143
+  },
+  "delta_cif_minus_naive_brier": -0.008019,
+  "delta_cif_minus_naive_bss": 0.046914,
+  "delta_mean_pred_naive_minus_observed_pp": 7.138,
+  "delta_mean_pred_cif_minus_observed_pp": -1.7266,
+  "horizon_active_profile_world_A": {
+    "n_active_at_horizon": 44,
+    "min_studiendauer_semester": 16,
+    "max_studiendauer_semester": 16,
+    "mean_erwerbstaetigkeit_std_h": 25.5682,
+    "min_erwerbstaetigkeit_std_h": 14.0,
+    "calendar_semesters_available": 38,
+    "max_calendar_semesters_needed": 36
+  }
+}

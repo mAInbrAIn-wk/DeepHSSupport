@@ -2,19 +2,21 @@
 PyTorch Double / Debiased Machine Learning (DML) Survival Suite
 ================================================================
 Implementiert Chernozhukovs DML-Orthogonalisierung (Chernozhukov et al., 2018)
-zur Reduktion beobachtbaren Confoundings in longitudinalen Verlaufsdaten.
+zur Reduktion *beobachtbaren* zeitvariierenden Confoundings in longitudinalen Verlaufsdaten.
 
-Architektur:
-- Stufe 1: Nuisance-Schätzung über Pre-LayerNorm PyTorch MLPs mit 5-Fold Student-Cluster-Fitting:
+Architektur & Methodische Abgrenzung (`AP 12.2`):
+- Stufe 1: Nuisance-Schätzung über Pre-LayerNorm PyTorch MLPs mit 5-Fold Student-Cluster-Fitting
+  und strikt getrenntem innerem Early-Stopping-Split:
   * Propensity-Netzwerk E[A_k | W] -> Treatment-Residuen A_tilde_k
   * Outcome-Netzwerk E[Y | W] -> Ereignis-Residuen Y_tilde
-- Stufe 2:
-  * Analytischer Robinson-Orthogonal-Schätzer mit Neyman-Sandwich-Standardfehlern
-  * Neuronales DML Discrete-Time Hazard Netzwerk auf [W, A_tilde]
-- Stufe 3: Kausale Counterfactual-Inferenz:
-  * Partielle und isolierte Kontrafaktizität (Relative Risk RR, ATE, Hazard Ratio HR)
-  * Asymptotische 95% CIs und 100-Fold Cluster-Bootstrap CIs auf Studierendenebene
-- Protokollierung über CausalEvaluator (Forest-Plots, JSON-Metriken, Markdown)
+- Stufe 2a (Primär, Neyman-orthogonal):
+  * Analytischer multivariater Robinson-Partialling-Out-Schätzer mit Liang-Zeger-Sandwich-SE.
+- Stufe 2b (Sekundär / Diagnostisch, NICHT Neyman-orthogonal):
+  * Plug-in Discrete-Time Hazard Netzwerk auf [W, A_tilde] -> Y (BCE), separat als
+    `neural_plug_in_*` ausgewiesen.
+- Identifikationsgrenze: Kontrolliert ausschließlich die im gewählten Modus (`standard` vs.
+  `oracle`) beobachteten Kovariaten W. Unbeobachtete exogene Drift (wie `psychosozial` im
+  Basismodus `standard`) hinterlässt strukturgemäß Rest-Confounding.
 """
 
 import os
@@ -342,7 +344,7 @@ class PyTorchDMLSurvival:
         cov_theta = bread_inv @ meat @ bread_inv
         se_theta_vec = np.sqrt(np.maximum(np.diag(cov_theta), 1e-12))
 
-        # Unkonfundiertes kontrafaktisches Basisrisiko mu_0 = E[Y - A^T theta] (statt verzerrtem beobachtetem y0_bar!)
+        # Um beobachtbare W-Effekte bereinigtes kontrafaktisches Basisrisiko mu_0 = E[Y - A^T theta]
         A_train_raw = df_train[treatment_cols].values.astype(np.float64)
         mu0_cf = max(float(np.mean(y_train - A_train_raw @ theta_vec)), 1e-4)
 

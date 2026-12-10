@@ -75,9 +75,47 @@ DIMS = ["fachlich", "ueberfachlich", "psychosozial"]
 # 1. Parallelwelten-Lader, Principal Stratification & Simulator-Ground-Truth
 # =============================================================================
 
+def _assert_unique_student_ids(df: pd.DataFrame, context: str) -> pd.DataFrame:
+    """Prüft strikt auf doppelte oder fehlende `studierenden_id` statt stiller Deduplizierung (`AP 12.4`)."""
+    if "studierenden_id" not in df.columns:
+        raise ValueError(f"{context}: Pflichtspalte 'studierenden_id' fehlt!")
+    if df["studierenden_id"].isna().any():
+        raise ValueError(f"{context}: Fehlende Werte (NaN) in 'studierenden_id' gefunden!")
+    dup_mask = df["studierenden_id"].duplicated(keep=False)
+    if bool(dup_mask.any()):
+        dup_ids = sorted(df.loc[dup_mask, "studierenden_id"].astype(str).unique().tolist())[:5]
+        raise ValueError(
+            f"{context}: Doppelte 'studierenden_id'-Einträge gefunden (Beispiele: {dup_ids})!"
+        )
+    return df.sort_values("studierenden_id").reset_index(drop=True)
+
+
+def _assert_aligned_student_ids(
+    df_left: pd.DataFrame,
+    df_right: pd.DataFrame,
+    left_label: str,
+    right_label: str,
+) -> None:
+    """Erzwingt 1:1-Identität der `studierenden_id`-Mengen vor kontrafaktischen Welten-Joins (`AP 12.4`)."""
+    l_clean = _assert_unique_student_ids(df_left, left_label)
+    r_clean = _assert_unique_student_ids(df_right, right_label)
+    if len(l_clean) != len(r_clean) or not np.array_equal(
+        l_clean["studierenden_id"].values, r_clean["studierenden_id"].values
+    ):
+        set_l = set(l_clean["studierenden_id"].tolist())
+        set_r = set(r_clean["studierenden_id"].tolist())
+        only_l = sorted(str(x) for x in (set_l - set_r))[:5]
+        only_r = sorted(str(x) for x in (set_r - set_l))[:5]
+        raise ValueError(
+            f"Studierenden-ID-Mismatches zwischen {left_label} (N={len(l_clean)}) und "
+            f"{right_label} (N={len(r_clean)}): nur links={only_l}, nur rechts={only_r}!"
+        )
+
+
 def load_universe_outcomes(scenario_dir: Path) -> Dict[str, pd.DataFrame]:
-    """Lädt `abschluesse.csv` (bzw. `agg_abschluesse.csv`) inkl. Drei-Zustands-Endpunkten für alle Universen A–I und B_t2."""
+    """Lädt die Abschluss- und Abbruch-Outcomes aller vorhandenen Parallelwelten eines Szenarios mit strikter ID-Prüfung."""
     universes: Dict[str, pd.DataFrame] = {}
+    anchor_key: Optional[str] = None
     for u in ["A", "B", "C", "D", "E", "F", "G", "H", "I", "B_t2"]:
         u_dir = scenario_dir / f"universe_{u}"
         if not u_dir.exists():
@@ -87,7 +125,13 @@ def load_universe_outcomes(scenario_dir: Path) -> Dict[str, pd.DataFrame]:
             ab_path = u_dir / "agg_abschluesse.csv"
         if not ab_path.exists():
             continue
-        df_ab = pd.read_csv(ab_path).drop_duplicates(subset=["studierenden_id"]).sort_values("studierenden_id").reset_index(drop=True)
+        df_ab = _assert_unique_student_ids(pd.read_csv(ab_path), f"universe_{u}/{ab_path.name}")
+        if anchor_key is None:
+            anchor_key = u
+        else:
+            _assert_aligned_student_ids(
+                universes[anchor_key], df_ab, f"universe_{anchor_key}", f"universe_{u}"
+            )
         ep_df = derive_three_state_endpoints(df_ab["status"])
         for col in ep_df.columns:
             df_ab[col] = ep_df[col].values
@@ -109,10 +153,13 @@ def compute_principal_stratification(
     eff_col_a = outcome_col if outcome_col in df_a.columns else "dropout"
     eff_col_b = outcome_col if outcome_col in df_b.columns else "dropout"
     ep_tag = ENDPOINT_OBSERVED_DROPOUT if outcome_col == ENDPOINT_OBSERVED_DROPOUT else ENDPOINT_PRIMARY
+    _assert_aligned_student_ids(df_a, df_b, "Welt A (Principal Stratification)", "Welt B (Principal Stratification)")
     m = pd.merge(
         df_a[["studierenden_id", eff_col_a, "studiendauer_semester"]].rename(columns={eff_col_a: "y_eval"}),
         df_b[["studierenden_id", eff_col_b, "studiendauer_semester"]].rename(columns={eff_col_b: "y_eval"}),
         on="studierenden_id",
+        how="inner",
+        validate="one_to_one",
         suffixes=("_A", "_B"),
     )
     n_total = len(m)
@@ -179,7 +226,8 @@ def compute_simulator_ground_truth(
     """Berechnet alle kontrafaktischen Ground-Truth-Kontraste + Principal Stratification."""
     rate = {u: float(df["dropout"].mean()) for u, df in universes.items()}
     mean_dur = {u: float(df["studiendauer_semester"].mean()) for u, df in universes.items()}
-    haz = {u: rate[u] / max(mean_dur[u], 1e-9) for u in universes}
+    # Personen-Semester-Inzidenzrate (Ereignisquote / mittlere Verweildauer; kein Cox-Hazard-Ratio!)
+    person_sem_incidence = {u: rate[u] / max(mean_dur[u], 1e-9) for u in universes}
 
     def _ratio(u_num: str, u_den: str, src: Dict[str, float]) -> Optional[float]:
         if u_num in src and u_den in src and src[u_den] > 0:
@@ -213,17 +261,21 @@ def compute_simulator_ground_truth(
         "ueberfachlich": _diff_pp("B", "G"),
         "psychosozial": _diff_pp("B", "H"),
     }
-    knockout_hr_macro = {
-        "fachlich": _ratio("A", "C", haz),
-        "ueberfachlich": _ratio("A", "D", haz),
-        "psychosozial": _ratio("A", "E", haz),
-        "total_A_vs_B": _ratio("A", "B", haz),
+    # Personen-Semester-Inzidenzratenverhältnis (IRR = [Quote_1 / Dauer_1] / [Quote_0 / Dauer_0]);
+    # historische Schlüssel `knockout_hr_macro` / `standalone_hr_macro` bleiben als abwärtskompatible Aliase erhalten.
+    knockout_irr_person_sem = {
+        "fachlich": _ratio("A", "C", person_sem_incidence),
+        "ueberfachlich": _ratio("A", "D", person_sem_incidence),
+        "psychosozial": _ratio("A", "E", person_sem_incidence),
+        "total_A_vs_B": _ratio("A", "B", person_sem_incidence),
     }
-    standalone_hr_macro = {
-        "fachlich": _ratio("F", "B", haz),
-        "ueberfachlich": _ratio("G", "B", haz),
-        "psychosozial": _ratio("H", "B", haz),
+    standalone_irr_person_sem = {
+        "fachlich": _ratio("F", "B", person_sem_incidence),
+        "ueberfachlich": _ratio("G", "B", person_sem_incidence),
+        "psychosozial": _ratio("H", "B", person_sem_incidence),
     }
+    knockout_hr_macro = dict(knockout_irr_person_sem)
+    standalone_hr_macro = dict(standalone_irr_person_sem)
 
     att_knockout_rr: Dict[str, Optional[float]] = {d: None for d in DIMS}
     att_knockout_hr: Dict[str, Optional[float]] = {d: None for d in DIMS}
@@ -241,7 +293,7 @@ def compute_simulator_ground_truth(
             standalone_map = {"fachlich": "F", "ueberfachlich": "G", "psychosozial": "H"}
 
             u_by_id = {
-                uk: udf.drop_duplicates(subset=["studierenden_id"]).set_index("studierenden_id")
+                uk: _assert_unique_student_ids(udf, f"universe_{uk}").set_index("studierenden_id")
                 for uk, udf in universes.items()
             }
             a_idx_df = u_by_id["A"]
@@ -378,9 +430,11 @@ def compute_simulator_ground_truth(
         "mean_durations": mean_dur,
         "knockout_rr": knockout_rr,
         "knockout_arr_pp": knockout_arr_pp,
+        "knockout_irr_person_sem": knockout_irr_person_sem,
         "knockout_hr_macro": knockout_hr_macro,
         "standalone_rr": standalone_rr,
         "standalone_arr_pp": standalone_arr_pp,
+        "standalone_irr_person_sem": standalone_irr_person_sem,
         "standalone_hr_macro": standalone_hr_macro,
         "att_users_count": att_users_count,
         "att_knockout_rr": att_knockout_rr,

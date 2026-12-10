@@ -32,7 +32,7 @@ from tensorflow.keras.layers import Dense
 from tensorflow.keras.models import Model
 
 SRC_DIR = Path(__file__).resolve().parents[2]
-if str(SRC_DIR) not in sys.path:
+if __package__ in (None, "") and str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 try:

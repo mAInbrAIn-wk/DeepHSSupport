@@ -35,6 +35,7 @@ CONFIG = {
     'support_deckel': 1.0,
     'support_kosten_faktor': 1.0,
     'gewicht_rauschen': 0.18,
+    'exam_noise_mode': 'crc32_v51',
     'overload_penalty_factor': 0.10,
     'overload_penalty_cap': None,
     'rct_support_uptake': False,
