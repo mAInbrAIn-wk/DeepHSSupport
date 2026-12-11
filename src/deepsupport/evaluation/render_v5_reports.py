@@ -1784,8 +1784,8 @@ def render_master_synopse_v5() -> Path:
             + f"{_pv(MECH_V51_JSON, 'active_effect_scenario_S19_N50k.dml_std_rr.psychosozial')} vs. `oracle` "
             + f"{_pv(MECH_V51_JSON, 'active_effect_scenario_S19_N50k.dml_ora_rr.psychosozial')})."
             + (
-                "\n- **Scharf-Null-Abdeckung der aktualisierten neuronalen DML-/R-Learner-Module (`AP 12.2`, `neural_dml_sharp_null_audit.json`):** Über $R = $ "
-                + f"{_pv(NEURAL_DML_NULL_JSON, 'n_seeds', decimals=0)} unabhängige `S00_placebo_null`-Populationen (`N = 15.000`, wahres `RR = 1,0000`<!-- @prov-const: scharfe-null -->) treffen die auf nichtlineares `HistGradientBoostingRegressor` umgestellten `oracle`-Schätzer (`dml_orthogonal_survival`) die Null auf allen drei Kanälen ohne systematische Restverzerrung (`fachlich`: Mittel "
+                "\n- **Scharf-Null-Prüfung der aktualisierten neuronalen DML-/R-Learner-Module (`AP 12.2`, `neural_dml_sharp_null_audit.json`):** Über $R = $ "
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'n_seeds', decimals=0)} unabhängige `S00_placebo_null`-Populationen (`N = 15.000`, wahres `RR = 1,0000`<!-- @prov-const: scharfe-null -->) liegen die auf nichtlineares `HistGradientBoostingRegressor` umgestellten `oracle`-Schätzer (`dml_orthogonal_survival`) im Umfeld von `1,0000`<!-- @prov-const: scharfe-null --> und ihre 95%-Mittelwert-Intervalle enthalten die Null (`fachlich`: Mittel "
                 + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.fachlich.robinson_bin_rr.mean')}, 95%-KI "
                 + f"{_ci_pair(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.fachlich.robinson_bin_rr.ci95_mean.0', 'summary.keras_histgbdt_dml_oracle.fachlich.robinson_bin_rr.ci95_mean.1')}, Einzel-KI-Coverage "
                 + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.fachlich.ci95_covers_null_1_pct', decimals=1, suffix=' %')}; `ueberfachlich`: "
@@ -1793,22 +1793,23 @@ def render_master_synopse_v5() -> Path:
                 + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.ueberfachlich.ci95_covers_null_1_pct', decimals=1, suffix=' %')}; `psychosozial`: "
                 + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.psychosozial.robinson_bin_rr.mean')}, Coverage "
                 + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.psychosozial.ci95_covers_null_1_pct', decimals=1, suffix=' %')}; `PyTorchDMLSurvival oracle` `fachlich`: "
-                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.torch_mlp_dml_oracle.fachlich.robinson_dose_rr.mean')}, Coverage "
-                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.torch_mlp_dml_oracle.fachlich.ci95_covers_null_1_pct', decimals=1, suffix=' %')})."
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.torch_mlp_dml_oracle.fachlich.robinson_dose_rr.mean')}, 95%-KI "
+                + f"{_ci_pair(NEURAL_DML_NULL_JSON, 'summary.torch_mlp_dml_oracle.fachlich.robinson_dose_rr.ci95_mean.0', 'summary.torch_mlp_dml_oracle.fachlich.robinson_dose_rr.ci95_mean.1')}, Coverage "
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.torch_mlp_dml_oracle.fachlich.ci95_covers_null_1_pct', decimals=1, suffix=' %')}); angesichts der Breite bei `R = 10` schließt dies große lineare Fehlspezifikationsfehler aus, ohne kleine Restabweichungen im Bereich weniger Prozentpunkte auszuschließen."
                 if NEURAL_DML_NULL_JSON.exists()
                 else ""
             )
             + (
-                "\n- **Empirische Äquivalenz von 64-Bit-`SplitMix64`- und 32-Bit-`CRC32`-Prüfungsrauschen (`AP 12.5`, `exam_noise_splitmix64_audit.json`):** Über $R = $ "
-                + f"{_pv(SPLITMIX64_AUDIT_JSON, 'n_seeds', decimals=0)} unabhängige Populationen (`N = 20.000`) schließen sämtliche 95%-Mittelwert-Intervalle der Differenz `splitmix64 − crc32_v51` die Null ein (`ARR Welt A vs. B`: "
+                "\n- **Sensitivitäts- & Äquivalenzschranken zwischen 64-Bit-`SplitMix64`- und 32-Bit-`CRC32`-Prüfungsrauschen (`AP 12.5`, `exam_noise_splitmix64_audit.json`):** Da beide Modi auf derselben Startkohorte unabhängige Realisierungen aller Prüfungsrausch-Ziehungen erzeugen, streut ihre Differenz mit der endlichen Monte-Carlo-Stichprobe. Über $R = $ "
+                + f"{_pv(SPLITMIX64_AUDIT_JSON, 'n_seeds', decimals=0)} Populationen (`N = 20.000`) schließen die 95%-Mittelwert-Intervalle von `splitmix64 − crc32_v51` die Null ein, sind aber als **Größenordnungsschranke** und nicht als Nachweis exakter Gleichheit zu lesen (`ARR Welt A vs. B`: "
                 + f"{_pv(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.arr_A_vs_B_pp.splitmix64.mean', decimals=2, suffix=' pp')} vs. "
-                + f"{_pv(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.arr_A_vs_B_pp.crc32_v51.mean', decimals=2, suffix=' pp')}, $\\Delta = $ "
+                + f"{_pv(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.arr_A_vs_B_pp.crc32_v51.mean', decimals=2, suffix=' pp')}, Punktabstand $\\Delta = $ "
                 + f"{_pv(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.arr_A_vs_B_pp.delta_splitmix64_minus_crc32.mean', decimals=2, signed=True, suffix=' pp')}, 95%-KI "
                 + f"{_ci_pair(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.arr_A_vs_B_pp.delta_splitmix64_minus_crc32.ci95_mean.0', 'structural_metrics_comparison.arr_A_vs_B_pp.delta_splitmix64_minus_crc32.ci95_mean.1', decimals=2, signed=True, suffix=' pp')}; `Always-Dropouts` $\\Delta T$: "
                 + f"{_pv(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.always_dropouts_delta_dur_sem.splitmix64.mean', decimals=4, signed=True, suffix=' Sem.')} vs. "
                 + f"{_pv(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.always_dropouts_delta_dur_sem.crc32_v51.mean', decimals=4, signed=True, suffix=' Sem.')}; `2-Var.-Regel` bei `10 %`: $\\Delta = $ "
                 + f"{_pv(SPLITMIX64_AUDIT_JSON, 'policy_10pct_prevented_per_1000_comparison.admin_rule_2var.delta_splitmix64_minus_crc32.mean', decimals=2, signed=True)} pro `1.000`, 95%-KI "
-                + f"{_ci_pair(SPLITMIX64_AUDIT_JSON, 'policy_10pct_prevented_per_1000_comparison.admin_rule_2var.delta_splitmix64_minus_crc32.ci95_mean.0', 'policy_10pct_prevented_per_1000_comparison.admin_rule_2var.delta_splitmix64_minus_crc32.ci95_mean.1', decimals=2, signed=True)})."
+                + f"{_ci_pair(SPLITMIX64_AUDIT_JSON, 'policy_10pct_prevented_per_1000_comparison.admin_rule_2var.delta_splitmix64_minus_crc32.ci95_mean.0', 'policy_10pct_prevented_per_1000_comparison.admin_rule_2var.delta_splitmix64_minus_crc32.ci95_mean.1', decimals=2, signed=True)}); qualitative Befunde und Policy-Rangfolgen bleiben unverändert."
                 if SPLITMIX64_AUDIT_JSON.exists()
                 else ""
             )
