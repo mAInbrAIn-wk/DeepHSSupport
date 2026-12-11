@@ -1,0 +1,72 @@
+{
+  "population_seed": 40009,
+  "n_students": 15000,
+  "keras_histgbdt_dml_standard": {
+    "fachlich": {
+      "robinson_bin_rr": 1.0722028782604953,
+      "robinson_bin_se": 0.06593109340523882,
+      "r_learner_rr": 1.1377026613927268
+    },
+    "ueberfachlich": {
+      "robinson_bin_rr": 1.0815548119764435,
+      "robinson_bin_se": 0.07540839868643222,
+      "r_learner_rr": 0.9588027732391741
+    },
+    "psychosozial": {
+      "robinson_bin_rr": 1.1150946286468195,
+      "robinson_bin_se": 0.06745053215017856,
+      "r_learner_rr": 1.2497699302508172
+    }
+  },
+  "torch_mlp_dml_standard": {
+    "fachlich": {
+      "robinson_dose_rr": 1.05881150033689,
+      "ci95_low": 0.9399432551446383,
+      "ci95_high": 1.1927122058800712
+    },
+    "ueberfachlich": {
+      "robinson_dose_rr": 1.0693943514313655,
+      "ci95_low": 0.9387538927181626,
+      "ci95_high": 1.2182152188599762
+    },
+    "psychosozial": {
+      "robinson_dose_rr": 1.086420133628072,
+      "ci95_low": 0.9723089659891021,
+      "ci95_high": 1.2139235037823022
+    }
+  },
+  "keras_histgbdt_dml_oracle": {
+    "fachlich": {
+      "robinson_bin_rr": 1.0384113027247186,
+      "robinson_bin_se": 0.06416028898238345,
+      "r_learner_rr": 0.8583253942212851
+    },
+    "ueberfachlich": {
+      "robinson_bin_rr": 1.0102940857897198,
+      "robinson_bin_se": 0.07526645251900219,
+      "r_learner_rr": 1.2953737309191768
+    },
+    "psychosozial": {
+      "robinson_bin_rr": 1.0504564248629378,
+      "robinson_bin_se": 0.06645310185728709,
+      "r_learner_rr": 1.0084142725799436
+    }
+  },
+  "torch_mlp_dml_oracle": {
+    "fachlich": {
+      "robinson_dose_rr": 1.0261372848183001,
+      "ci95_low": 0.9098577423844129,
+      "ci95_high": 1.1572773173692474
+    },
+    "ueberfachlich": {
+      "robinson_dose_rr": 0.9830702058486999,
+      "ci95_low": 0.8528986956329424,
+      "ci95_high": 1.1331088141836265
+    },
+    "psychosozial": {
+      "robinson_dose_rr": 1.0119026944879606,
+      "ci95_low": 0.8995358606608523,
+      "ci95_high": 1.1383059952270749
+    }
+  }
+}

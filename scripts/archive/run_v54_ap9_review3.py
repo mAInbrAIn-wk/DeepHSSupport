@@ -42,7 +42,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import pandas as pd
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SRC_DIR = REPO_ROOT / "src"
 for _p in (str(REPO_ROOT), str(SRC_DIR)):
     if _p not in sys.path:

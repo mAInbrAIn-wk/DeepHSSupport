@@ -1,0 +1,196 @@
+{
+    "model_name": "dml_orthogonal_survival",
+    "mode": "standard",
+    "temporal_type": "prev",
+    "estimand_type": "RR_STEP",
+    "se_scale": "natural",
+    "rr_step_binary_fachlich": 0.8932100153544614,
+    "rr_step_dose_fachlich": 0.8737285774023537,
+    "rr_step_binary_ueberfachlich": 0.8322433874623612,
+    "rr_step_dose_ueberfachlich": 0.8389786001630745,
+    "rr_step_binary_psychosozial": 0.8709202088710783,
+    "rr_step_dose_psychosozial": 0.8816218123866781,
+    "risk_reduction_pct_rr_step_binary_fachlich": 10.678998464553857,
+    "risk_reduction_pct_rr_step_dose_fachlich": 12.627142259764634,
+    "risk_reduction_pct_rr_step_binary_ueberfachlich": 16.775661253763886,
+    "risk_reduction_pct_rr_step_dose_ueberfachlich": 16.102139983692553,
+    "risk_reduction_pct_rr_step_binary_psychosozial": 12.907979112892164,
+    "risk_reduction_pct_rr_step_dose_psychosozial": 11.837818761332187,
+    "ci_lower_95_asym_rr_step_binary_fachlich": 0.8259744279679486,
+    "ci_upper_95_asym_rr_step_binary_fachlich": 0.9659186828487095,
+    "ci_lower_95_asym_rr_step_dose_fachlich": 0.8092393475585992,
+    "ci_upper_95_asym_rr_step_dose_fachlich": 0.9433570293790747,
+    "ci_lower_95_asym_rr_step_binary_ueberfachlich": 0.751472068734883,
+    "ci_upper_95_asym_rr_step_binary_ueberfachlich": 0.9216963408112819,
+    "ci_lower_95_asym_rr_step_dose_ueberfachlich": 0.7634477290984503,
+    "ci_upper_95_asym_rr_step_dose_ueberfachlich": 0.9219820358399712,
+    "ci_lower_95_asym_rr_step_binary_psychosozial": 0.8018477661667247,
+    "ci_upper_95_asym_rr_step_binary_psychosozial": 0.9459426617175744,
+    "ci_lower_95_asym_rr_step_dose_psychosozial": 0.8175381612124861,
+    "ci_upper_95_asym_rr_step_dose_psychosozial": 0.9507287328621158,
+    "model_type": "dml_orthogonal_survival",
+    "temporal": "prev",
+    "nuisance_learner": "HistGradientBoostingRegressor_5fold_GroupKFold",
+    "primary_orthogonal_estimators": [
+        "robinson_binary",
+        "robinson_dose",
+        "r_learner_orthogonal"
+    ],
+    "stage2b_plug_in_hazard_is_neyman_orthogonal": false,
+    "ROC-AUC_Panel": 0.8110765910815481,
+    "PR-AUC_Panel": 0.21417754957583077,
+    "Brier_Score": 0.035325873643159866,
+    "fach": {
+        "estimand_steckbrief": {
+            "population": "Aktive Studierende im Semester-Risikoset R_t",
+            "intervention_binary": "1 vs. 0 Angebote im aktuellen Semester t",
+            "intervention_dose": "+1 zusätzliches Angebot im aktuellen Semester t",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Additive Risikodifferenz (ATE_step) & kontrafaktisches Schritt-Risikoverhältnis (RR_step)"
+        },
+        "robinson_binary": {
+            "is_neyman_orthogonal": true,
+            "ate_step": -0.00449048337532258,
+            "ate_step_pp": -0.44904833753225804,
+            "ate_step_se": 0.0014996446918379537,
+            "rr_step_cf": 0.8932100153544614,
+            "rr_step_cf_se": 0.03566365137776157,
+            "mu0_counterfactual": 0.04204966776826089
+        },
+        "robinson_dose": {
+            "is_neyman_orthogonal": true,
+            "ate_step": -0.0053271307199940585,
+            "ate_step_pp": -0.5327130719994059,
+            "ate_step_se": 0.0014419918118504375,
+            "rr_step_cf": 0.8737285774023537,
+            "rr_step_cf_se": 0.0341801932460774,
+            "mu0_counterfactual": 0.04218793619652586
+        },
+        "r_learner_orthogonal": {
+            "is_neyman_orthogonal": true,
+            "mean_cate_step": -0.0028967271801652894,
+            "mean_cate_step_pp": -0.28967271801652894,
+            "iqr_cate_step_pp": [
+                -0.20909598097205162,
+                -0.1984109403565526
+            ],
+            "rr_step_cf": 0.9311117701064991
+        },
+        "partial": {
+            "is_neyman_orthogonal": false,
+            "estimator_role": "non_orthogonal_plug_in_hazard_contrast",
+            "mean_rr": 0.9126974940299988,
+            "median_rr": 0.9126974940299988,
+            "ate": -0.003420401131734252
+        },
+        "isolated": {
+            "is_neyman_orthogonal": false,
+            "estimator_role": "non_orthogonal_plug_in_hazard_contrast",
+            "mean_rr": 0.9127633571624756,
+            "median_rr": 0.9127633571624756,
+            "ate": -0.00349538866430521
+        }
+    },
+    "uebf": {
+        "estimand_steckbrief": {
+            "population": "Aktive Studierende im Semester-Risikoset R_t",
+            "intervention_binary": "1 vs. 0 Angebote im aktuellen Semester t",
+            "intervention_dose": "+1 zusätzliches Angebot im aktuellen Semester t",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Additive Risikodifferenz (ATE_step) & kontrafaktisches Schritt-Risikoverhältnis (RR_step)"
+        },
+        "robinson_binary": {
+            "is_neyman_orthogonal": true,
+            "ate_step": -0.007054109823136585,
+            "ate_step_pp": -0.7054109823136585,
+            "ate_step_se": 0.0018228202311927433,
+            "rr_step_cf": 0.8322433874623612,
+            "rr_step_cf_se": 0.04334921838713334,
+            "mu0_counterfactual": 0.04204966776826089
+        },
+        "robinson_dose": {
+            "is_neyman_orthogonal": true,
+            "ate_step": -0.006793160542595495,
+            "ate_step_pp": -0.6793160542595494,
+            "ate_step_se": 0.0017036542025977482,
+            "rr_step_cf": 0.8389786001630745,
+            "rr_step_cf_se": 0.04038249689820197,
+            "mu0_counterfactual": 0.04218793619652586
+        },
+        "r_learner_orthogonal": {
+            "is_neyman_orthogonal": true,
+            "mean_cate_step": -0.0029201080619268896,
+            "mean_cate_step_pp": -0.292010806192689,
+            "iqr_cate_step_pp": [
+                -0.47259265556931496,
+                -0.17930957837961614
+            ],
+            "rr_step_cf": 0.9305557399877725
+        },
+        "partial": {
+            "is_neyman_orthogonal": false,
+            "estimator_role": "non_orthogonal_plug_in_hazard_contrast",
+            "mean_rr": 0.9169101715087891,
+            "median_rr": 0.9169101715087891,
+            "ate": -0.0032463890966027975
+        },
+        "isolated": {
+            "is_neyman_orthogonal": false,
+            "estimator_role": "non_orthogonal_plug_in_hazard_contrast",
+            "mean_rr": 0.9190508723258972,
+            "median_rr": 0.9190508723258972,
+            "ate": -0.003243454499170184
+        }
+    },
+    "psych": {
+        "estimand_steckbrief": {
+            "population": "Aktive Studierende im Semester-Risikoset R_t",
+            "intervention_binary": "1 vs. 0 Angebote im aktuellen Semester t",
+            "intervention_dose": "+1 zusätzliches Angebot im aktuellen Semester t",
+            "horizon": "1 Semester (t-1 -> t]",
+            "scale": "Additive Risikodifferenz (ATE_step) & kontrafaktisches Schritt-Risikoverhältnis (RR_step)"
+        },
+        "robinson_binary": {
+            "is_neyman_orthogonal": true,
+            "ate_step": -0.005427762332567666,
+            "ate_step_pp": -0.5427762332567666,
+            "ate_step_se": 0.0015439420127292005,
+            "rr_step_cf": 0.8709202088710783,
+            "rr_step_cf_se": 0.03671710371739414,
+            "mu0_counterfactual": 0.04204966776826089
+        },
+        "robinson_dose": {
+            "is_neyman_orthogonal": true,
+            "ate_step": -0.004994131426091191,
+            "ate_step_pp": -0.49941314260911907,
+            "ate_step_se": 0.0014320677108065239,
+            "rr_step_cf": 0.8816218123866781,
+            "rr_step_cf_se": 0.03394495772761819,
+            "mu0_counterfactual": 0.04218793619652586
+        },
+        "r_learner_orthogonal": {
+            "is_neyman_orthogonal": true,
+            "mean_cate_step": 0.000992297786571001,
+            "mean_cate_step_pp": 0.09922977865710012,
+            "iqr_cate_step_pp": [
+                0.10469541884958744,
+                0.1594829955138266
+            ],
+            "rr_step_cf": 1.0235982313115917
+        },
+        "partial": {
+            "is_neyman_orthogonal": false,
+            "estimator_role": "non_orthogonal_plug_in_hazard_contrast",
+            "mean_rr": 0.8716264367103577,
+            "median_rr": 0.8716264367103577,
+            "ate": -0.005000367294996977
+        },
+        "isolated": {
+            "is_neyman_orthogonal": false,
+            "estimator_role": "non_orthogonal_plug_in_hazard_contrast",
+            "mean_rr": 0.8690319061279297,
+            "median_rr": 0.8690319061279297,
+            "ate": -0.005247669760137796
+        }
+    }
+}

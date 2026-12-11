@@ -23,10 +23,9 @@ import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
 
-# Ensure project paths: src has precedence over legacy archive
 ROOT_DIR = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT_DIR / "legacy_projects" / "legacy_code" / "archive_scripts"))
-sys.path.insert(0, str(ROOT_DIR / "src"))
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT_DIR / "src"))
 
 from deepsupport.data_engine.config import CONFIG
 from deepsupport.simulation.export import as_dataframe, exportiere_csv

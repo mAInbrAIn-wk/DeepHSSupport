@@ -55,7 +55,13 @@ if __package__ in (None, "") and str(SRC_DIR) not in sys.path:
 from deepsupport.data_engine.config import CONFIG
 import deepsupport.data_engine.feature_builder as fb
 from deepsupport.evaluation.table_renderer import prov_val, write_run_manifest
+from deepsupport.simulation.export import (
+    ENDPOINT_OBSERVED_DROPOUT,
+    ENDPOINT_PRIMARY,
+    derive_three_state_endpoints,
+)
 from deepsupport.simulation.sensitivity_grid import (
+    compute_exante_conditional_oracle_t2,
     get_or_create_validated_branched_landmark,
     simulate_branched_landmark_universes,
 )
@@ -69,9 +75,47 @@ DIMS = ["fachlich", "ueberfachlich", "psychosozial"]
 # 1. Parallelwelten-Lader, Principal Stratification & Simulator-Ground-Truth
 # =============================================================================
 
+def _assert_unique_student_ids(df: pd.DataFrame, context: str) -> pd.DataFrame:
+    """Prüft strikt auf doppelte oder fehlende `studierenden_id` statt stiller Deduplizierung (`AP 12.4`)."""
+    if "studierenden_id" not in df.columns:
+        raise ValueError(f"{context}: Pflichtspalte 'studierenden_id' fehlt!")
+    if df["studierenden_id"].isna().any():
+        raise ValueError(f"{context}: Fehlende Werte (NaN) in 'studierenden_id' gefunden!")
+    dup_mask = df["studierenden_id"].duplicated(keep=False)
+    if bool(dup_mask.any()):
+        dup_ids = sorted(df.loc[dup_mask, "studierenden_id"].astype(str).unique().tolist())[:5]
+        raise ValueError(
+            f"{context}: Doppelte 'studierenden_id'-Einträge gefunden (Beispiele: {dup_ids})!"
+        )
+    return df.sort_values("studierenden_id").reset_index(drop=True)
+
+
+def _assert_aligned_student_ids(
+    df_left: pd.DataFrame,
+    df_right: pd.DataFrame,
+    left_label: str,
+    right_label: str,
+) -> None:
+    """Erzwingt 1:1-Identität der `studierenden_id`-Mengen vor kontrafaktischen Welten-Joins (`AP 12.4`)."""
+    l_clean = _assert_unique_student_ids(df_left, left_label)
+    r_clean = _assert_unique_student_ids(df_right, right_label)
+    if len(l_clean) != len(r_clean) or not np.array_equal(
+        l_clean["studierenden_id"].values, r_clean["studierenden_id"].values
+    ):
+        set_l = set(l_clean["studierenden_id"].tolist())
+        set_r = set(r_clean["studierenden_id"].tolist())
+        only_l = sorted(str(x) for x in (set_l - set_r))[:5]
+        only_r = sorted(str(x) for x in (set_r - set_l))[:5]
+        raise ValueError(
+            f"Studierenden-ID-Mismatches zwischen {left_label} (N={len(l_clean)}) und "
+            f"{right_label} (N={len(r_clean)}): nur links={only_l}, nur rechts={only_r}!"
+        )
+
+
 def load_universe_outcomes(scenario_dir: Path) -> Dict[str, pd.DataFrame]:
-    """Lädt `abschluesse.csv` (bzw. `agg_abschluesse.csv`) für alle vorhandenen Universen A–I und B_t2."""
+    """Lädt die Abschluss- und Abbruch-Outcomes aller vorhandenen Parallelwelten eines Szenarios mit strikter ID-Prüfung."""
     universes: Dict[str, pd.DataFrame] = {}
+    anchor_key: Optional[str] = None
     for u in ["A", "B", "C", "D", "E", "F", "G", "H", "I", "B_t2"]:
         u_dir = scenario_dir / f"universe_{u}"
         if not u_dir.exists():
@@ -81,27 +125,46 @@ def load_universe_outcomes(scenario_dir: Path) -> Dict[str, pd.DataFrame]:
             ab_path = u_dir / "agg_abschluesse.csv"
         if not ab_path.exists():
             continue
-        df_ab = pd.read_csv(ab_path).drop_duplicates(subset=["studierenden_id"]).sort_values("studierenden_id").reset_index(drop=True)
-        df_ab["dropout"] = (df_ab["status"].astype(str).str.strip().str.lower() != "abgeschlossen").astype(int)
+        df_ab = _assert_unique_student_ids(pd.read_csv(ab_path), f"universe_{u}/{ab_path.name}")
+        if anchor_key is None:
+            anchor_key = u
+        else:
+            _assert_aligned_student_ids(
+                universes[anchor_key], df_ab, f"universe_{anchor_key}", f"universe_{u}"
+            )
+        ep_df = derive_three_state_endpoints(df_ab["status"])
+        for col in ep_df.columns:
+            df_ab[col] = ep_df[col].values
+        df_ab["dropout"] = df_ab["y_noncompletion_h16"].astype(int)
         universes[u] = df_ab
     return universes
 
 
-def compute_principal_stratification(df_a: pd.DataFrame, df_b: pd.DataFrame) -> Dict[str, Any]:
+def compute_principal_stratification(
+    df_a: pd.DataFrame,
+    df_b: pd.DataFrame,
+    outcome_col: str = "dropout",
+) -> Dict[str, Any]:
     """
     Zerlegt die Kohorte exakt in die vier kontrafaktischen Principal Strata (Frangakis & Rubin, 2002)
     zwischen Welt A (Support verfügbar) und Welt B (kein Support) und berechnet die gepaarte
     individuelle Verweildauerdifferenz ΔT_i = T_i(A) - T_i(B).
     """
+    eff_col_a = outcome_col if outcome_col in df_a.columns else "dropout"
+    eff_col_b = outcome_col if outcome_col in df_b.columns else "dropout"
+    ep_tag = ENDPOINT_OBSERVED_DROPOUT if outcome_col == ENDPOINT_OBSERVED_DROPOUT else ENDPOINT_PRIMARY
+    _assert_aligned_student_ids(df_a, df_b, "Welt A (Principal Stratification)", "Welt B (Principal Stratification)")
     m = pd.merge(
-        df_a[["studierenden_id", "dropout", "studiendauer_semester"]],
-        df_b[["studierenden_id", "dropout", "studiendauer_semester"]],
+        df_a[["studierenden_id", eff_col_a, "studiendauer_semester"]].rename(columns={eff_col_a: "y_eval"}),
+        df_b[["studierenden_id", eff_col_b, "studiendauer_semester"]].rename(columns={eff_col_b: "y_eval"}),
         on="studierenden_id",
+        how="inner",
+        validate="one_to_one",
         suffixes=("_A", "_B"),
     )
     n_total = len(m)
-    ya = m["dropout_A"].values.astype(int)
-    yb = m["dropout_B"].values.astype(int)
+    ya = m["y_eval_A"].values.astype(int)
+    yb = m["y_eval_B"].values.astype(int)
     ta = m["studiendauer_semester_A"].values.astype(float)
     tb = m["studiendauer_semester_B"].values.astype(float)
 
@@ -143,6 +206,7 @@ def compute_principal_stratification(df_a: pd.DataFrame, df_b: pd.DataFrame) -> 
     naive_drop_b = float(np.mean(tb[yb == 1])) if np.any(yb == 1) else None
 
     return {
+        "endpoint": ep_tag,
         "n_total": int(n_total),
         "sum_strata_check": int(sum(v["n"] for v in strata_stats.values())),
         "naive_unstratified_dropout_duration_A": round(naive_drop_a, 4) if naive_drop_a is not None else None,
@@ -162,7 +226,8 @@ def compute_simulator_ground_truth(
     """Berechnet alle kontrafaktischen Ground-Truth-Kontraste + Principal Stratification."""
     rate = {u: float(df["dropout"].mean()) for u, df in universes.items()}
     mean_dur = {u: float(df["studiendauer_semester"].mean()) for u, df in universes.items()}
-    haz = {u: rate[u] / max(mean_dur[u], 1e-9) for u in universes}
+    # Personen-Semester-Inzidenzrate (Ereignisquote / mittlere Verweildauer; kein Cox-Hazard-Ratio!)
+    person_sem_incidence = {u: rate[u] / max(mean_dur[u], 1e-9) for u in universes}
 
     def _ratio(u_num: str, u_den: str, src: Dict[str, float]) -> Optional[float]:
         if u_num in src and u_den in src and src[u_den] > 0:
@@ -196,17 +261,21 @@ def compute_simulator_ground_truth(
         "ueberfachlich": _diff_pp("B", "G"),
         "psychosozial": _diff_pp("B", "H"),
     }
-    knockout_hr_macro = {
-        "fachlich": _ratio("A", "C", haz),
-        "ueberfachlich": _ratio("A", "D", haz),
-        "psychosozial": _ratio("A", "E", haz),
-        "total_A_vs_B": _ratio("A", "B", haz),
+    # Personen-Semester-Inzidenzratenverhältnis (IRR = [Quote_1 / Dauer_1] / [Quote_0 / Dauer_0]);
+    # historische Schlüssel `knockout_hr_macro` / `standalone_hr_macro` bleiben als abwärtskompatible Aliase erhalten.
+    knockout_irr_person_sem = {
+        "fachlich": _ratio("A", "C", person_sem_incidence),
+        "ueberfachlich": _ratio("A", "D", person_sem_incidence),
+        "psychosozial": _ratio("A", "E", person_sem_incidence),
+        "total_A_vs_B": _ratio("A", "B", person_sem_incidence),
     }
-    standalone_hr_macro = {
-        "fachlich": _ratio("F", "B", haz),
-        "ueberfachlich": _ratio("G", "B", haz),
-        "psychosozial": _ratio("H", "B", haz),
+    standalone_irr_person_sem = {
+        "fachlich": _ratio("F", "B", person_sem_incidence),
+        "ueberfachlich": _ratio("G", "B", person_sem_incidence),
+        "psychosozial": _ratio("H", "B", person_sem_incidence),
     }
+    knockout_hr_macro = dict(knockout_irr_person_sem)
+    standalone_hr_macro = dict(standalone_irr_person_sem)
 
     att_knockout_rr: Dict[str, Optional[float]] = {d: None for d in DIMS}
     att_knockout_hr: Dict[str, Optional[float]] = {d: None for d in DIMS}
@@ -224,7 +293,7 @@ def compute_simulator_ground_truth(
             standalone_map = {"fachlich": "F", "ueberfachlich": "G", "psychosozial": "H"}
 
             u_by_id = {
-                uk: udf.drop_duplicates(subset=["studierenden_id"]).set_index("studierenden_id")
+                uk: _assert_unique_student_ids(udf, f"universe_{uk}").set_index("studierenden_id")
                 for uk, udf in universes.items()
             }
             a_idx_df = u_by_id["A"]
@@ -278,27 +347,94 @@ def compute_simulator_ground_truth(
         }
 
     status_breakdown: Dict[str, Dict[str, Any]] = {}
-    for u_s in ("A", "B"):
-        if u_s in universes and "status" in universes[u_s].columns:
-            s_clean = universes[u_s]["status"].astype(str).str.strip().str.lower()
-            n_u = max(len(s_clean), 1)
+    three_state_breakdown: Dict[str, Dict[str, Any]] = {}
+    for u_s, u_df in universes.items():
+        if "status" in u_df.columns:
+            s_clean = u_df["status"].astype(str).str.strip().str.lower()
+            n_u = int(len(s_clean))
+            denom = float(max(n_u, 1))
             status_breakdown[u_s] = {
                 st_k: {
                     "n": int((s_clean == st_k).sum()),
-                    "pct": round(100.0 * float((s_clean == st_k).sum()) / n_u, 3),
+                    "pct": round(100.0 * float((s_clean == st_k).sum()) / denom, 3),
                 }
                 for st_k in ("abgeschlossen", "abgebrochen", "exmatrikuliert", "zeitueberschreitung")
             }
+            ep_u = derive_three_state_endpoints(u_df["status"]) if "is_abschluss" not in u_df.columns else u_df
+            n_grad = int(ep_u["is_abschluss"].sum())
+            n_obs = int(ep_u["y_observed_dropout"].sum())
+            n_act = int(ep_u["is_active_at_horizon"].sum())
+            if n_grad + n_obs + n_act != n_u:
+                raise AssertionError(
+                    f"3-Zustands-Summenverletzung in Welt {u_s}: {n_grad} + {n_obs} + {n_act} != {n_u}"
+                )
+            three_state_breakdown[u_s] = {
+                "n_total": n_u,
+                "sum_check": int(n_grad + n_obs + n_act),
+                "abschluss": {"n": n_grad, "pct": round(100.0 * n_grad / denom, 3)},
+                "beobachteter_abbruch": {"n": n_obs, "pct": round(100.0 * n_obs / denom, 3)},
+                "aktiv_am_horizont": {"n": n_act, "pct": round(100.0 * n_act / denom, 3)},
+            }
+
+    obs_rate = {
+        u: float(df["y_observed_dropout"].mean())
+        for u, df in universes.items()
+        if "y_observed_dropout" in df.columns
+    }
+
+    def _obs_diff_pp(u_ref: str, u_int: str) -> Optional[float]:
+        if u_ref in obs_rate and u_int in obs_rate:
+            return float((obs_rate[u_ref] - obs_rate[u_int]) * 100.0)
+        return None
+
+    observed_dropout_sensitivity = {
+        "endpoint": ENDPOINT_OBSERVED_DROPOUT,
+        "dropout_rates": obs_rate,
+        "knockout_rr": {
+            "fachlich": _ratio("A", "C", obs_rate),
+            "ueberfachlich": _ratio("A", "D", obs_rate),
+            "psychosozial": _ratio("A", "E", obs_rate),
+            "total_A_vs_B": _ratio("A", "B", obs_rate),
+        },
+        "knockout_arr_pp": {
+            "fachlich": _obs_diff_pp("C", "A"),
+            "ueberfachlich": _obs_diff_pp("D", "A"),
+            "psychosozial": _obs_diff_pp("E", "A"),
+            "total_A_vs_B": _obs_diff_pp("B", "A"),
+        },
+        "rct_volume_control_I_decomposition": (
+            {
+                "dropout_rate_A_self_selected": obs_rate["A"],
+                "dropout_rate_I_rct_volume_matched": obs_rate["I"],
+                "dropout_rate_B_no_support": obs_rate["B"],
+                "total_arr_A_vs_B_pp": _obs_diff_pp("B", "A"),
+                "pure_volume_arr_I_vs_B_pp": _obs_diff_pp("B", "I"),
+                "self_selection_allocation_gain_A_vs_I_pp": _obs_diff_pp("I", "A"),
+            }
+            if ("I" in obs_rate and "A" in obs_rate and "B" in obs_rate)
+            else None
+        ),
+        "principal_stratification_A_vs_B": (
+            compute_principal_stratification(universes["A"], universes["B"], outcome_col=ENDPOINT_OBSERVED_DROPOUT)
+            if ("A" in universes and "B" in universes and "y_observed_dropout" in universes["A"].columns)
+            else None
+        ),
+    }
 
     return {
+        "endpoint": ENDPOINT_PRIMARY,
         "dropout_rates": rate,
         "status_breakdown": status_breakdown,
+        "three_state_breakdown": three_state_breakdown,
+        "observed_dropout_sensitivity": observed_dropout_sensitivity,
         "mean_durations": mean_dur,
         "knockout_rr": knockout_rr,
         "knockout_arr_pp": knockout_arr_pp,
+        "knockout_irr_person_sem": knockout_irr_person_sem,
         "knockout_hr_macro": knockout_hr_macro,
         "standalone_rr": standalone_rr,
         "standalone_arr_pp": standalone_arr_pp,
+        "standalone_irr_person_sem": standalone_irr_person_sem,
         "standalone_hr_macro": standalone_hr_macro,
         "att_users_count": att_users_count,
         "att_knockout_rr": att_knockout_rr,
@@ -739,6 +875,63 @@ def compute_admin_rule_2var_t2(df_t2: pd.DataFrame) -> np.ndarray:
     )
 
 
+def _extract_post_t0_resource_vectors(
+    u_a_dir: Path,
+    student_ids: Sequence[str],
+    after_fachsem: int,
+) -> Optional[Dict[str, np.ndarray]]:
+    """
+    Extrahiert je Person in `student_ids` die in `Welt A` ab `fachsemester > after_fachsem`
+    tatsächlich realisierten Support-Teilnahmen und verbrauchten Beratungs-/Tutoriumsstunden
+    (`kosten_h * support_kosten_faktor`, `AP 11.5`).
+    """
+    st_p = u_a_dir / "support_teilnahmen.csv"
+    ein_p = u_a_dir / "einschreibungen.csv"
+    sa_p = u_a_dir / "support_angebote.csv"
+    if not (st_p.exists() and ein_p.exists() and sa_p.exists()):
+        return None
+
+    kosten_faktor = 1.0
+    meta_p = u_a_dir / "generation_metadata.json"
+    if meta_p.exists():
+        try:
+            meta_j = json.loads(meta_p.read_text(encoding="utf-8"))
+            kosten_faktor = float((meta_j.get("config") or {}).get("support_kosten_faktor", 1.0))
+        except Exception:
+            kosten_faktor = 1.0
+
+    st_df = pd.read_csv(st_p)
+    if st_df.empty:
+        n_s = len(student_ids)
+        return {
+            "participations": np.zeros(n_s, dtype=np.int64),
+            "hours": np.zeros(n_s, dtype=np.float64),
+            "any_user": np.zeros(n_s, dtype=np.int64),
+        }
+
+    ein_df = pd.read_csv(ein_p, usecols=["studierenden_id", "semester_id", "fachsemester"])
+    sa_df = pd.read_csv(sa_p, usecols=["angebot_id", "kosten_h"])
+    m = (
+        st_df.merge(ein_df, on=["studierenden_id", "semester_id"], how="inner")
+        .merge(sa_df, on="angebot_id", how="left")
+    )
+    m_post = m[m["fachsemester"] > int(after_fachsem)].copy()
+    m_post["eff_hours"] = m_post["kosten_h"].fillna(30.0).astype(float) * float(kosten_faktor)
+
+    agg = m_post.groupby("studierenden_id").agg(
+        part_cnt=("angebot_id", "count"),
+        hrs_sum=("eff_hours", "sum"),
+    )
+    idx_s = pd.Index(student_ids)
+    part_vec = agg["part_cnt"].reindex(idx_s, fill_value=0).to_numpy(dtype=np.int64)
+    hrs_vec = agg["hrs_sum"].reindex(idx_s, fill_value=0.0).to_numpy(dtype=np.float64)
+    return {
+        "participations": part_vec,
+        "hours": hrs_vec,
+        "any_user": (part_vec > 0).astype(np.int64),
+    }
+
+
 def _evaluate_policy_strategies_on_test(
     y_full_te: np.ndarray,
     y_no_te: np.ndarray,
@@ -746,12 +939,17 @@ def _evaluate_policy_strategies_on_test(
     budgets: Sequence[float] = (0.10, 0.20, 0.30),
     n_boot: int = 500,
     seed: int = 42,
+    resource_vectors: Optional[Dict[str, np.ndarray]] = None,
+    endpoint: str = ENDPOINT_PRIMARY,
+    emit_legacy_oracle_aliases: bool = False,
 ) -> Dict[str, Any]:
     """
     Bewertet alle Allokations-Strategien exakt auf `(y_full_te, y_no_te)` mit:
     - korrektem `effective_nnt = None` (`null`) für `ATT <= 0` sowie `effective_nnh` für `ATT < 0`
     - gepaarten Bootstrap-95%-Konfidenzintervallen für ΔARR vs. Lotterie, vs. `admin_rule_2var`
-      und vs. `ml_risk_score`.
+      und vs. `ml_risk_score`
+    - expliziter Ressourcenbilanz (Angebote `k`, realisierte Teilnahmen, verbrauchte Stunden,
+      verhinderte Abbrüche je 100 Angebote und je 1.000 Förderstunden, `AP 11.5`).
     """
     n_test = len(y_full_te)
     base_no_rate = float(np.mean(y_no_te))
@@ -760,6 +958,10 @@ def _evaluate_policy_strategies_on_test(
     individual_gain = y_no_te - y_full_te  # +1 falls gerettet, 0 falls indifferent, -1 falls geschädigt
     theoretical_max_pos_arr_pp = float(np.mean(np.maximum(0.0, individual_gain)) * 100.0)
     s2_g = float(np.var(individual_gain, ddof=1)) if n_test > 1 else 0.0
+
+    part_vec = resource_vectors["participations"] if resource_vectors is not None else None
+    hrs_vec = resource_vectors["hours"] if resource_vectors is not None else None
+    any_vec = resource_vectors["any_user"] if resource_vectors is not None else None
 
     rng_boot = np.random.default_rng(seed + 500)
     boot_indices = rng_boot.integers(0, n_test, size=(n_boot, n_test)) if n_boot > 0 else np.empty((0, n_test), dtype=int)
@@ -782,11 +984,30 @@ def _evaluate_policy_strategies_on_test(
         )
         rand_share_full = round(100.0 * rand_arr_pp / full_access_arr_pp, 1) if abs(full_access_arr_pp) > 1e-6 else None
 
+        rand_res_fields: Dict[str, Any] = {}
+        if part_vec is not None and hrs_vec is not None and any_vec is not None:
+            exp_part = float(actual_budget_frac * float(np.sum(part_vec)))
+            exp_hrs = float(actual_budget_frac * float(np.sum(hrs_vec)))
+            exp_prev = float((rand_arr_pp / 100.0) * float(n_test))
+            rand_res_fields = {
+                "n_offered_access": int(k_budget),
+                "offered_per_1000_eligible": round(1000.0 * actual_budget_frac, 2),
+                "realized_participations": round(exp_part, 2),
+                "realized_participations_per_1000_eligible": round(1000.0 * exp_part / float(max(n_test, 1)), 2),
+                "active_users_among_offered_pct": round(100.0 * float(np.mean(any_vec)), 2) if n_test > 0 else None,
+                "realized_support_hours": round(exp_hrs, 2),
+                "realized_hours_per_1000_eligible": round(1000.0 * exp_hrs / float(max(n_test, 1)), 2),
+                "prevented_per_100_offers": round(100.0 * exp_prev / float(max(k_budget, 1)), 2),
+                "prevented_per_1000_hours": round(1000.0 * exp_prev / exp_hrs, 2) if exp_hrs > 1e-6 else None,
+            }
+
         by_budget[b_key]["random_lottery"] = {
+            "endpoint": endpoint,
             "actual_budget_frac": round(actual_budget_frac, 6),
             "n_allocated_slots": int(k_budget),
             "cohort_dropout_rate_pct": round(rand_rate * 100.0, 2),
             "cohort_arr_pp": round(rand_arr_pp, 2),
+            "prevented_per_1000_eligible": round(rand_arr_pp * 10.0, 2),
             "lottery_realization_sd_arr_pp": round(lot_sd_arr_pp, 3) if lot_sd_arr_pp is not None else None,
             "share_of_full_access_effect_pct": rand_share_full,
             "share_of_full_support_effect_pct": rand_share_full,
@@ -796,28 +1017,37 @@ def _evaluate_policy_strategies_on_test(
             "prevented_per_10k_cohort": round(rand_arr_pp * 100.0, 1),
             "lift_vs_random": 1.00,
             "delta_arr_vs_random_ci95_pp": [0.0, 0.0],
+            **rand_res_fields,
         }
 
         # Vorberechnung der Auswahlmasken aller deterministischen Strategien für gepaarten Bootstrap
         all_scores = dict(strategy_scores)
-        ora_alias_keys = ("oracle_features_paired_learner", "oracle_feature_cate", "oracle_true_cate")
-        present_ora = next((all_scores[k] for k in ora_alias_keys if k in all_scores), None)
-        if present_ora is not None:
-            for ok in ora_alias_keys:
-                if ok not in all_scores:
-                    all_scores[ok] = present_ora
+        if emit_legacy_oracle_aliases:
+            ora_alias_keys = ("oracle_features_paired_learner", "oracle_feature_cate", "oracle_true_cate")
+            present_ora = next((all_scores[k] for k in ora_alias_keys if k in all_scores), None)
+            if present_ora is not None:
+                for ok in ora_alias_keys:
+                    if ok not in all_scores:
+                        all_scores[ok] = present_ora
+        else:
+            all_scores.pop("oracle_true_cate", None)
+            all_scores.pop("oracle_feature_cate", None)
 
         masks_by_pol: Dict[str, np.ndarray] = {}
         rng_tie = np.random.default_rng(seed + 313 + int(round(b_frac * 1000)))
         tie_jitter = rng_tie.random(n_test) if n_test > 0 else np.empty(0, dtype=float)
         for pol_name, scores in all_scores.items():
-            # Primär absteigend nach Score, sekundär zufälliges Tie-Breaking statt Studierenden-ID-Reihenfolge
-            top_idx = np.lexsort((tie_jitter, -np.asarray(scores, dtype=float)))[:k_budget]
+            sc_arr = np.asarray(scores, dtype=float)
+            top_idx = np.lexsort((tie_jitter, -sc_arr))[:k_budget]
+            if pol_name == "exante_conditional_oracle_bound":
+                # Ex-ante-Obergrenze kennt E[g_i | H_{i,<=t0}] und vergibt keinen Platz bei negativem Erwartungseffekt
+                top_idx = np.array([ix for ix in top_idx if sc_arr[ix] > 0.0], dtype=int)
             m = np.zeros(n_test, dtype=bool)
-            m[top_idx] = True
+            if len(top_idx) > 0:
+                m[top_idx] = True
             masks_by_pol[pol_name] = m
 
-        # Echte theoretische Potential-Outcome-Obergrenze: kennt wahre g_i = Y_i(0) - Y_i(1) in {+1, 0, -1}
+        # Ex-post-Obergrenze: kennt realisierte Einzelverläufe g_i = Y_i(0) - Y_i(1) in {+1, 0, -1}
         # und vergibt bis zu k_budget Plätze ausschließlich an positiv Rettungsfähige (g_i > 0), nie an Geschädigte (g_i < 0)!
         if "omniscient_outcome_bound" not in masks_by_pol:
             pos_idx = np.flatnonzero(individual_gain > 0.0)
@@ -836,6 +1066,25 @@ def _evaluate_policy_strategies_on_test(
 
             eff_nnt = round(100.0 / t_att_pp, 1) if (t_att_pp is not None and t_att_pp > 1e-6) else None
             eff_nnh = round(100.0 / abs(t_att_pp), 1) if (t_att_pp is not None and t_att_pp < -1e-6) else None
+
+            pol_res_fields: Dict[str, Any] = {}
+            if part_vec is not None and hrs_vec is not None and any_vec is not None:
+                k_off = int(np.sum(m_pol))
+                part_sum = int(np.sum(part_vec[m_pol]))
+                hrs_sum = float(np.sum(hrs_vec[m_pol]))
+                act_cnt = int(np.sum(any_vec[m_pol]))
+                prev_tot = float(np.sum(individual_gain[m_pol]))
+                pol_res_fields = {
+                    "n_offered_access": k_off,
+                    "offered_per_1000_eligible": round(1000.0 * float(k_off) / float(max(n_test, 1)), 2),
+                    "realized_participations": part_sum,
+                    "realized_participations_per_1000_eligible": round(1000.0 * float(part_sum) / float(max(n_test, 1)), 2),
+                    "active_users_among_offered_pct": round(100.0 * float(act_cnt) / float(k_off), 2) if k_off > 0 else None,
+                    "realized_support_hours": round(hrs_sum, 2),
+                    "realized_hours_per_1000_eligible": round(1000.0 * hrs_sum / float(max(n_test, 1)), 2),
+                    "prevented_per_100_offers": round(100.0 * prev_tot / float(k_off), 2) if k_off > 0 else None,
+                    "prevented_per_1000_hours": round(1000.0 * prev_tot / hrs_sum, 2) if hrs_sum > 1e-6 else None,
+                }
 
             # Gepaarter bedingter Test-Bootstrap auf individuellen Allokationsgewinnen g_i * I(i in S_pol)
             pol_contrib = individual_gain * m_pol.astype(float) * 100.0
@@ -861,10 +1110,12 @@ def _evaluate_policy_strategies_on_test(
 
             share_full = round(100.0 * c_arr_pp / full_access_arr_pp, 1) if abs(full_access_arr_pp) > 1e-6 else None
             by_budget[b_key][pol_name] = {
+                "endpoint": endpoint,
                 "actual_budget_frac": round(actual_budget_frac, 6),
                 "n_allocated_slots": int(np.sum(m_pol)),
                 "cohort_dropout_rate_pct": round(c_rate * 100.0, 2),
                 "cohort_arr_pp": round(c_arr_pp, 2),
+                "prevented_per_1000_eligible": round(c_arr_pp * 10.0, 2),
                 "share_of_full_access_effect_pct": share_full,
                 "share_of_full_support_effect_pct": share_full,
                 "targeted_group_att_pp": round(t_att_pp, 2) if t_att_pp is not None else None,
@@ -875,9 +1126,11 @@ def _evaluate_policy_strategies_on_test(
                 "delta_arr_vs_random_ci95_pp": ci_vs_rand,
                 "delta_arr_vs_admin_2var_ci95_pp": ci_vs_admin,
                 "delta_arr_vs_ml_risk_ci95_pp": ci_vs_risk,
+                **pol_res_fields,
             }
 
     return {
+        "endpoint": endpoint,
         "n_test_students": int(n_test),
         "baseline_no_support_dropout_pct": round(base_no_rate * 100.0, 2),
         "full_support_100pct_dropout_pct": round(base_full_rate * 100.0, 2),
@@ -917,6 +1170,8 @@ def run_policy_targeting_showcase(
     population_seed: int = 99999,
     n_boot: int = 500,
     run_branched_t2: bool = True,
+    n_exante_replicates: int = 20,
+    exante_max_workers: int = 4,
 ) -> Dict[str, Any]:
     """
     Führt BEIDE zeitkonsistenten Policy-Targeting-Experimente aus:
@@ -982,6 +1237,9 @@ def run_policy_targeting_showcase(
         + df_t0_te["erwerbstaetigkeit_std"].fillna(0.0).values * 0.05
     )
 
+    res_vec_t0 = _extract_post_t0_resource_vectors(
+        u_a_dir, df_t0_te["studierenden_id"].values, after_fachsem=0
+    )
     res_t0 = _evaluate_policy_strategies_on_test(
         y_full_te=df_t0_te["y_full"].values.astype(float),
         y_no_te=df_t0_te["y_no"].values.astype(float),
@@ -998,6 +1256,8 @@ def run_policy_targeting_showcase(
         },
         n_boot=n_boot,
         seed=42,
+        resource_vectors=res_vec_t0,
+        endpoint=ENDPOINT_PRIMARY,
     )
     res_t0["decision_point"] = "t0 = 0 (Immatrikulation, vor Semester 1)"
     res_t0["counterfactual_worlds"] = "Universe A (Support Sem. 1..16) vs. Universe B (Kein Support Sem. 1..16)"
@@ -1024,9 +1284,13 @@ def run_policy_targeting_showcase(
         _, feat_t2_std, _, _ = fb.build_landmark_dataset(u_a_dir, t0=2, mode="standard", target="dropout", strict_after_t0=True)
         df_t2_ora, feat_t2_ora, _, _ = fb.build_landmark_dataset(u_a_dir, t0=2, mode="oracle", target="dropout", strict_after_t0=True)
 
+        branch_cols = ["studierenden_id", "y_drop_A_branch", "y_drop_B_branch"]
+        for extra_bc in ("y_obs_drop_A_branch", "y_obs_drop_B_branch"):
+            if extra_bc in df_branch_alive.columns:
+                branch_cols.append(extra_bc)
         df_t2 = (
             df_t2_ora.merge(
-                df_branch_alive[["studierenden_id", "y_drop_A_branch", "y_drop_B_branch"]],
+                df_branch_alive[branch_cols],
                 on="studierenden_id",
                 how="inner",
             )
@@ -1081,23 +1345,154 @@ def run_policy_targeting_showcase(
         # Kanonische 2-Variablen-Praxis-Regel nach Semester 2: Notenschnitt S1/S2 + 0,5 * Fehlversuche S1/S2
         score_admin_t2 = compute_admin_rule_2var_t2(df_t2_te)
 
+        # AP 11.4: Wahre Ex-ante-Obergrenze E[Y(B_>2) - Y(A_>2) | vollständiger Zustand an t0 = 2] über K Zukunftsreplikate
+        exante_scores_te: Optional[np.ndarray] = None
+        exante_obs_scores_te: Optional[np.ndarray] = None
+        exante_var_decomp: Optional[Dict[str, Any]] = None
+        if int(n_exante_replicates) >= 2 and (u_a_dir / "generation_metadata.json").exists():
+            df_exante = compute_exante_conditional_oracle_t2(
+                scenario_dir,
+                t0=2,
+                population_seed=population_seed,
+                n_replicates=int(n_exante_replicates),
+                max_workers=int(exante_max_workers),
+            )
+            ex_te = df_t2_te[["studierenden_id"]].merge(df_exante, on="studierenden_id", how="left")
+            exante_scores_te = ex_te["exante_cate_noncomp_h16"].fillna(0.0).to_numpy(dtype=float)
+            exante_obs_scores_te = ex_te["exante_cate_observed_dropout"].fillna(0.0).to_numpy(dtype=float)
+            within_vars = ex_te["within_var_noncomp_h16"].fillna(0.0).to_numpy(dtype=float)
+
+            k_rep_eff = float(int(n_exante_replicates))
+            mean_within_var = float(np.mean(within_vars)) if len(within_vars) > 0 else 0.0
+            raw_between_var = float(np.var(exante_scores_te, ddof=1)) if len(exante_scores_te) > 1 else 0.0
+            unbiased_signal_var = max(0.0, raw_between_var - (mean_within_var / k_rep_eff))
+            total_var_anova = unbiased_signal_var + mean_within_var
+            noise_share = (mean_within_var / total_var_anova) if total_var_anova > 1e-12 else 0.0
+            exante_var_decomp = {
+                "endpoint": ENDPOINT_PRIMARY,
+                "n_future_replicates_K": int(n_exante_replicates),
+                "total_individual_gain_variance": round(total_var_anova, 6),
+                "exante_signal_variance_given_full_t2_state": round(unbiased_signal_var, 6),
+                "irreducible_post_t0_noise_variance": round(mean_within_var, 6),
+                "exante_explainable_variance_share_pct": round(100.0 * (1.0 - noise_share), 2),
+                "irreducible_post_t0_noise_variance_share_pct": round(100.0 * noise_share, 2),
+            }
+
+        t2_scores_map: Dict[str, np.ndarray] = {
+            "admin_rule_2var": score_admin_t2,
+            "admin_rule_2var_t2_gpa_fails": score_admin_t2,
+            "ml_risk_score": score_risk_t2,
+            "t_learner_cate": t_learn_t2,
+            "dr_aipw_cate": dr_aipw_t2,
+            "oracle_dr_aipw_uptake_cate": ora_dr_aipw_t2,
+            "pilot_regime_cate": pilot_regime_t2,
+            "oracle_risk_score": score_ora_risk_t2,
+            "oracle_features_paired_learner": score_ora_cate_t2,
+        }
+        if exante_scores_te is not None:
+            t2_scores_map["exante_conditional_oracle_bound"] = exante_scores_te
+
+        res_vec_t2 = _extract_post_t0_resource_vectors(
+            u_a_dir, df_t2_te["studierenden_id"].values, after_fachsem=2
+        )
         res_t2 = _evaluate_policy_strategies_on_test(
             y_full_te=df_t2_te["y_drop_A_branch"].values.astype(float),
             y_no_te=df_t2_te["y_drop_B_branch"].values.astype(float),
-            strategy_scores={
-                "admin_rule_2var": score_admin_t2,
-                "admin_rule_2var_t2_gpa_fails": score_admin_t2,
-                "ml_risk_score": score_risk_t2,
-                "t_learner_cate": t_learn_t2,
-                "dr_aipw_cate": dr_aipw_t2,
-                "oracle_dr_aipw_uptake_cate": ora_dr_aipw_t2,
-                "pilot_regime_cate": pilot_regime_t2,
-                "oracle_risk_score": score_ora_risk_t2,
-                "oracle_features_paired_learner": score_ora_cate_t2,
-            },
+            strategy_scores=t2_scores_map,
             n_boot=n_boot,
             seed=42,
+            resource_vectors=res_vec_t2,
+            endpoint=ENDPOINT_PRIMARY,
         )
+        if exante_var_decomp is not None:
+            res_t2["exante_vs_expost_variance_decomposition"] = exante_var_decomp
+
+        # AP 11.5 (Optional): Leckagefreie Ex-ante-Stunden-Budget-Allokation
+        # Erwarteter ITO-Nutzen je Angebot = P_hat(H > 0 | X) * max(0, tau_DR(X));
+        # Erwartete Stundenkosten je Angebot = P_hat(H > 0 | X) * E_hat[H | H > 0, X].
+        # Die Auswahl stoppt strikt ex-ante auf Basis vorhergesagter Stunden (kein Zugriff auf real_h_te!).
+        res_vec_tr2 = _extract_post_t0_resource_vectors(
+            u_a_dir, df_t2_tr["studierenden_id"].values, after_fachsem=2
+        )
+        if res_vec_t2 is not None and res_vec_tr2 is not None and len(df_t2_tr) >= 30 and len(df_t2_te) >= 10:
+            h_tr = res_vec_tr2["hours"].astype(float)
+            pos_tr = h_tr > 0.0
+            if int(np.sum(pos_tr)) >= 10 and int(np.sum(~pos_tr)) >= 5:
+                clf_use = HistGradientBoostingClassifier(max_iter=100, max_depth=4, random_state=42).fit(
+                    X2_tr_std, pos_tr.astype(int)
+                )
+                p_use_tr = clf_use.predict_proba(X2_tr_std)[:, 1]
+                p_use_te = clf_use.predict_proba(X2_te_std)[:, 1]
+                reg_cond_h = HistGradientBoostingRegressor(max_iter=100, max_depth=4, random_state=42).fit(
+                    X2_tr_std[pos_tr], h_tr[pos_tr]
+                )
+                cond_h_tr = np.maximum(5.0, reg_cond_h.predict(X2_tr_std))
+                cond_h_te = np.maximum(5.0, reg_cond_h.predict(X2_te_std))
+                raw_exp_h_tr = p_use_tr * cond_h_tr
+                cal_scale = float(np.mean(h_tr)) / max(float(np.mean(raw_exp_h_tr)), 1e-6)
+                exp_h_te = np.maximum(1.0, (p_use_te * cond_h_te) * cal_scale)
+            else:
+                p_use_te = np.ones(len(df_t2_te), dtype=float)
+                reg_hrs = HistGradientBoostingRegressor(max_iter=100, max_depth=4, random_state=42).fit(
+                    X2_tr_std, h_tr
+                )
+                exp_h_te = np.maximum(5.0, reg_hrs.predict(X2_te_std))
+
+            dr_b10 = res_t2["policies_by_budget"]["budget_10pct"]["dr_aipw_cate"]
+            target_hour_budget = float(dr_b10.get("realized_support_hours") or 0.0)
+            if target_hour_budget > 0.0:
+                exp_ito_gain_te = p_use_te * np.maximum(0.0, dr_aipw_t2)
+                eff_per_hr = exp_ito_gain_te / np.maximum(10.0, exp_h_te)
+                order_hr = np.argsort(-eff_per_hr, kind="mergesort")
+                m_greedy = np.zeros(len(df_t2_te), dtype=bool)
+                cum_exp_h = 0.0
+                for ix in order_hr:
+                    if eff_per_hr[ix] <= 0.0:
+                        break
+                    eh_i = float(exp_h_te[ix])
+                    if cum_exp_h + eh_i <= target_hour_budget or not np.any(m_greedy):
+                        m_greedy[ix] = True
+                        cum_exp_h += eh_i
+                real_h_te = res_vec_t2["hours"]
+                real_cum_h = float(np.sum(real_h_te[m_greedy]))
+                g_te = df_t2_te["y_drop_B_branch"].values.astype(float) - df_t2_te["y_drop_A_branch"].values.astype(float)
+                prev_greedy = float(np.sum(g_te[m_greedy]))
+                arr_greedy_pp = 100.0 * prev_greedy / float(len(df_t2_te))
+                res_t2["hour_budget_greedy_comparison_at_10pct_hours"] = {
+                    "matched_hour_budget_h": round(target_hour_budget, 2),
+                    "Allocation_budget_mode": "ex_ante_predicted_expected_hours_no_test_leakage",
+                    "headcount_10pct_dr_aipw": {
+                        "n_offered_access": dr_b10.get("n_offered_access"),
+                        "realized_support_hours": dr_b10.get("realized_support_hours"),
+                        "cohort_arr_pp": dr_b10.get("cohort_arr_pp"),
+                        "prevented_per_1000_eligible": dr_b10.get("prevented_per_1000_eligible"),
+                        "prevented_per_1000_hours": dr_b10.get("prevented_per_1000_hours"),
+                    },
+                    "benefit_per_hour_greedy_dr_aipw": {
+                        "n_offered_access": int(np.sum(m_greedy)),
+                        "expected_support_hours_exante": round(cum_exp_h, 2),
+                        "realized_support_hours": round(real_cum_h, 2),
+                        "cohort_arr_pp": round(arr_greedy_pp, 2),
+                        "prevented_per_1000_eligible": round(arr_greedy_pp * 10.0, 2),
+                        "prevented_per_1000_hours": round(1000.0 * prev_greedy / max(real_cum_h, 1e-6), 2),
+                    },
+                }
+
+        # AP 11.1: Parallele Policy-Auswertung für den strikt beobachteten Studienabbruch (`y_observed_dropout`, ohne Horizont-Aktive)
+        if {"y_obs_drop_A_branch", "y_obs_drop_B_branch"}.issubset(df_t2_te.columns):
+            obs_scores_map = dict(t2_scores_map)
+            if exante_obs_scores_te is not None:
+                obs_scores_map["exante_conditional_oracle_bound"] = exante_obs_scores_te
+            res_t2["observed_dropout_only_policy"] = _evaluate_policy_strategies_on_test(
+                y_full_te=df_t2_te["y_obs_drop_A_branch"].values.astype(float),
+                y_no_te=df_t2_te["y_obs_drop_B_branch"].values.astype(float),
+                strategy_scores=obs_scores_map,
+                budgets=(0.10, 0.20),
+                n_boot=min(int(n_boot), 200),
+                seed=42,
+                resource_vectors=res_vec_t2,
+                endpoint=ENDPOINT_OBSERVED_DROPOUT,
+            )
         res_t2["decision_point"] = "t0 = 2 (Ende Semester 2, nur aktive Studierende T_i > 2)"
         res_t2["counterfactual_worlds"] = "Branched Universe A_{>2} (Support ab Sem. 3) vs. Branched Universe B_{>2} (Kein Support ab Sem. 3)"
         res_t2["design_card"] = {
@@ -1113,6 +1508,7 @@ def run_policy_targeting_showcase(
     # Abwärtskompatible Top-Level-Felder verweisen auf das verzweigte Landmark-Experiment (bzw. t0 falls deaktiviert)
     primary = res_t2 if res_t2 is not None else res_t0
     return {
+        "endpoint": primary.get("endpoint", ENDPOINT_PRIMARY),
         "primary_horizon": "t2_branched_landmark" if res_t2 is not None else "t0_enrollment",
         "n_test_students": primary["n_test_students"],
         "baseline_no_support_dropout_pct": primary["baseline_no_support_dropout_pct"],

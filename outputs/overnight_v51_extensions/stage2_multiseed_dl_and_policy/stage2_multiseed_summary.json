@@ -1,0 +1,3773 @@
+{
+  "n_completed_seeds": 20,
+  "policy_t2_multi_budget_summary": {
+    "budget_5pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 2.0345,
+          "sd": 0.2194,
+          "p2_5": 1.7027,
+          "p97_5": 2.4487,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 2.575,
+          "sd": 1.0743,
+          "p2_5": 1.0795,
+          "p97_5": 4.5142,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 2.161,
+          "sd": 0.7929,
+          "p2_5": 1.241,
+          "p97_5": 3.8165,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 7.712,
+          "sd": 1.8165,
+          "p2_5": 5.0013,
+          "p97_5": 11.062,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 7.138,
+          "sd": 1.9143,
+          "p2_5": 3.0177,
+          "p97_5": 9.6145,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "mean": 7.0825,
+          "sd": 2.1568,
+          "p2_5": 3.2543,
+          "p97_5": 11.1037,
+          "share_gt_0_pct": 100.0
+        },
+        "pilot_regime_cate": {
+          "mean": 8.9395,
+          "sd": 1.791,
+          "p2_5": 6.102,
+          "p97_5": 12.5257,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_features_paired_learner": {
+          "mean": 10.633,
+          "sd": 1.4542,
+          "p2_5": 8.762,
+          "p97_5": 13.4565,
+          "share_gt_0_pct": 100.0
+        },
+        "exante_conditional_oracle_bound": {
+          "mean": 11.37,
+          "sd": 1.4668,
+          "p2_5": 8.629,
+          "p97_5": 13.7867,
+          "share_gt_0_pct": 100.0
+        },
+        "omniscient_outcome_bound": {
+          "mean": 41.8525,
+          "sd": 4.006,
+          "p2_5": 35.9703,
+          "p97_5": 49.2525,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": 5.137,
+          "sd": 1.9992,
+          "p2_5": 1.9663,
+          "p97_5": 8.3785,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": 5.551,
+          "sd": 1.9179,
+          "p2_5": 2.6968,
+          "p97_5": 8.7517,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": 4.563,
+          "sd": 1.9634,
+          "p2_5": 0.171,
+          "p97_5": 7.445,
+          "share_gt_0_pct": 95.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": 4.977,
+          "sd": 1.9278,
+          "p2_5": 0.7147,
+          "p97_5": 7.787,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": 0.414,
+          "sd": 0.8534,
+          "p2_5": -0.909,
+          "p97_5": 1.8053,
+          "share_gt_0_pct": 55.0
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "mean": 1.8015,
+          "sd": 2.2562,
+          "p2_5": -2.0198,
+          "p97_5": 5.3822,
+          "share_gt_0_pct": 75.0
+        },
+        "pilot_regime_minus_admin_2var": {
+          "mean": 6.3645,
+          "sd": 2.1296,
+          "p2_5": 3.2268,
+          "p97_5": 10.3837,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "strategies_resource_accounting": {
+        "random_lottery": {
+          "offered_per_1000_eligible": {
+            "mean": 50.028,
+            "sd": 0.097,
+            "p2_5": 49.86,
+            "p97_5": 50.1457,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 71.3345,
+            "sd": 1.2962,
+            "p2_5": 69.3097,
+            "p97_5": 73.4872,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 1417.363,
+            "sd": 24.0328,
+            "p2_5": 1374.4,
+            "p97_5": 1452.846,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 65.0225,
+            "sd": 0.9178,
+            "p2_5": 63.7687,
+            "p97_5": 66.5905,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 4.0665,
+            "sd": 0.4432,
+            "p2_5": 3.4097,
+            "p97_5": 4.9127,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 1.4335,
+            "sd": 0.1443,
+            "p2_5": 1.238,
+            "p97_5": 1.712,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "admin_rule_2var": {
+          "offered_per_1000_eligible": {
+            "mean": 50.028,
+            "sd": 0.097,
+            "p2_5": 49.86,
+            "p97_5": 50.1457,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 119.8495,
+            "sd": 8.3813,
+            "p2_5": 108.405,
+            "p97_5": 137.3607,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 2740.4695,
+            "sd": 222.6355,
+            "p2_5": 2417.3442,
+            "p97_5": 3191.9707,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 81.7095,
+            "sd": 3.2205,
+            "p2_5": 76.26,
+            "p97_5": 87.8055,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 5.1495,
+            "sd": 2.1424,
+            "p2_5": 2.1543,
+            "p97_5": 9.008,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 0.939,
+            "sd": 0.3831,
+            "p2_5": 0.4238,
+            "p97_5": 1.6115,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "ml_risk_score": {
+          "offered_per_1000_eligible": {
+            "mean": 50.028,
+            "sd": 0.097,
+            "p2_5": 49.86,
+            "p97_5": 50.1457,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 112.2235,
+            "sd": 7.7089,
+            "p2_5": 101.4838,
+            "p97_5": 126.5592,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 2522.1035,
+            "sd": 171.8733,
+            "p2_5": 2231.9668,
+            "p97_5": 2829.7415,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 80.09,
+            "sd": 3.164,
+            "p2_5": 74.748,
+            "p97_5": 86.2662,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 4.323,
+            "sd": 1.5842,
+            "p2_5": 2.4915,
+            "p97_5": 7.6277,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 0.8515,
+            "sd": 0.2881,
+            "p2_5": 0.538,
+            "p97_5": 1.468,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "t_learner_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 50.028,
+            "sd": 0.097,
+            "p2_5": 49.86,
+            "p97_5": 50.1457,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 131.893,
+            "sd": 13.0137,
+            "p2_5": 103.6442,
+            "p97_5": 151.6227,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 2802.7265,
+            "sd": 301.9925,
+            "p2_5": 2160.2748,
+            "p97_5": 3264.4345,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 83.5475,
+            "sd": 3.2536,
+            "p2_5": 77.398,
+            "p97_5": 88.0587,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 15.416,
+            "sd": 3.6316,
+            "p2_5": 9.9967,
+            "p97_5": 22.1312,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.748,
+            "sd": 0.5566,
+            "p2_5": 1.8302,
+            "p97_5": 3.7255,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "dr_aipw_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 50.028,
+            "sd": 0.097,
+            "p2_5": 49.86,
+            "p97_5": 50.1457,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 123.744,
+            "sd": 14.9048,
+            "p2_5": 96.768,
+            "p97_5": 150.6342,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 2612.3205,
+            "sd": 361.7275,
+            "p2_5": 1959.553,
+            "p97_5": 3333.6707,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 81.209,
+            "sd": 3.9957,
+            "p2_5": 74.1637,
+            "p97_5": 87.7632,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 14.267,
+            "sd": 3.8251,
+            "p2_5": 6.0403,
+            "p97_5": 19.2422,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.718,
+            "sd": 0.6698,
+            "p2_5": 1.4737,
+            "p97_5": 3.8867,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 50.028,
+            "sd": 0.097,
+            "p2_5": 49.86,
+            "p97_5": 50.1457,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 127.168,
+            "sd": 14.8599,
+            "p2_5": 106.5255,
+            "p97_5": 157.2237,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 2662.7865,
+            "sd": 357.2935,
+            "p2_5": 2173.9465,
+            "p97_5": 3423.1852,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 82.611,
+            "sd": 3.9227,
+            "p2_5": 76.3132,
+            "p97_5": 88.484,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 14.161,
+            "sd": 4.3199,
+            "p2_5": 6.4937,
+            "p97_5": 22.2437,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.6295,
+            "sd": 0.6309,
+            "p2_5": 1.4917,
+            "p97_5": 3.8322,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "pilot_regime_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 50.028,
+            "sd": 0.097,
+            "p2_5": 49.86,
+            "p97_5": 50.1457,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 139.512,
+            "sd": 11.3506,
+            "p2_5": 122.0152,
+            "p97_5": 158.8815,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 3006.107,
+            "sd": 230.4359,
+            "p2_5": 2667.178,
+            "p97_5": 3360.32,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 84.126,
+            "sd": 3.767,
+            "p2_5": 77.776,
+            "p97_5": 89.246,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 17.8715,
+            "sd": 3.5906,
+            "p2_5": 12.194,
+            "p97_5": 25.0735,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.963,
+            "sd": 0.4824,
+            "p2_5": 2.167,
+            "p97_5": 3.8253,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_features_paired_learner": {
+          "offered_per_1000_eligible": {
+            "mean": 50.028,
+            "sd": 0.097,
+            "p2_5": 49.86,
+            "p97_5": 50.1457,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 151.1295,
+            "sd": 8.6403,
+            "p2_5": 135.7155,
+            "p97_5": 164.319,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 3210.335,
+            "sd": 156.8844,
+            "p2_5": 2959.192,
+            "p97_5": 3524.372,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 86.5725,
+            "sd": 3.2817,
+            "p2_5": 81.2593,
+            "p97_5": 91.7525,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 21.2525,
+            "sd": 2.9061,
+            "p2_5": 17.5502,
+            "p97_5": 26.9415,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 3.3115,
+            "sd": 0.4023,
+            "p2_5": 2.7138,
+            "p97_5": 4.0812,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "exante_conditional_oracle_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 50.028,
+            "sd": 0.097,
+            "p2_5": 49.86,
+            "p97_5": 50.1457,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 155.4705,
+            "sd": 11.5247,
+            "p2_5": 141.6845,
+            "p97_5": 183.2482,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 3263.0125,
+            "sd": 253.7918,
+            "p2_5": 2980.1968,
+            "p97_5": 3866.3295,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 86.104,
+            "sd": 2.8049,
+            "p2_5": 81.632,
+            "p97_5": 91.6863,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 22.728,
+            "sd": 2.9342,
+            "p2_5": 17.27,
+            "p97_5": 27.5912,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 3.4865,
+            "sd": 0.3896,
+            "p2_5": 2.778,
+            "p97_5": 4.2597,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "omniscient_outcome_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 41.8525,
+            "sd": 4.006,
+            "p2_5": 35.9703,
+            "p97_5": 49.2525,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 198.8815,
+            "sd": 20.8181,
+            "p2_5": 167.4377,
+            "p97_5": 237.6022,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 4041.9285,
+            "sd": 423.7446,
+            "p2_5": 3435.4065,
+            "p97_5": 4829.8415,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 10.3725,
+            "sd": 0.4412,
+            "p2_5": 9.6318,
+            "p97_5": 11.1155,
+            "share_gt_0_pct": 100.0
+          }
+        }
+      }
+    },
+    "budget_10pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 4.0695,
+          "sd": 0.4438,
+          "p2_5": 3.415,
+          "p97_5": 4.918,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 9.8005,
+          "sd": 1.3627,
+          "p2_5": 7.7052,
+          "p97_5": 11.9387,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 9.82,
+          "sd": 1.875,
+          "p2_5": 7.1743,
+          "p97_5": 13.6087,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 13.352,
+          "sd": 2.6252,
+          "p2_5": 9.716,
+          "p97_5": 19.024,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 12.834,
+          "sd": 3.4121,
+          "p2_5": 6.2313,
+          "p97_5": 17.962,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "mean": 13.532,
+          "sd": 3.0486,
+          "p2_5": 8.0913,
+          "p97_5": 17.839,
+          "share_gt_0_pct": 100.0
+        },
+        "pilot_regime_cate": {
+          "mean": 17.2665,
+          "sd": 2.8737,
+          "p2_5": 12.7448,
+          "p97_5": 22.8947,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_features_paired_learner": {
+          "mean": 19.1375,
+          "sd": 2.5292,
+          "p2_5": 16.1268,
+          "p97_5": 24.2397,
+          "share_gt_0_pct": 100.0
+        },
+        "exante_conditional_oracle_bound": {
+          "mean": 19.6405,
+          "sd": 2.2924,
+          "p2_5": 15.7792,
+          "p97_5": 23.3867,
+          "share_gt_0_pct": 100.0
+        },
+        "omniscient_outcome_bound": {
+          "mean": 41.907,
+          "sd": 4.1264,
+          "p2_5": 35.9703,
+          "p97_5": 49.8247,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": 3.5515,
+          "sd": 2.764,
+          "p2_5": -1.0753,
+          "p97_5": 8.543,
+          "share_gt_0_pct": 90.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": 3.532,
+          "sd": 2.5587,
+          "p2_5": -1.2643,
+          "p97_5": 7.236,
+          "share_gt_0_pct": 90.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": 3.0335,
+          "sd": 3.6056,
+          "p2_5": -4.892,
+          "p97_5": 7.749,
+          "share_gt_0_pct": 85.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": 3.014,
+          "sd": 3.4492,
+          "p2_5": -5.063,
+          "p97_5": 6.5075,
+          "share_gt_0_pct": 85.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": -0.0195,
+          "sd": 1.1899,
+          "p2_5": -2.178,
+          "p97_5": 1.6337,
+          "share_gt_0_pct": 45.0
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "mean": 4.4325,
+          "sd": 2.5895,
+          "p2_5": 0.873,
+          "p97_5": 9.796,
+          "share_gt_0_pct": 100.0
+        },
+        "pilot_regime_minus_admin_2var": {
+          "mean": 7.466,
+          "sd": 2.6667,
+          "p2_5": 2.6402,
+          "p97_5": 11.8052,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "strategies_resource_accounting": {
+        "random_lottery": {
+          "offered_per_1000_eligible": {
+            "mean": 100.0365,
+            "sd": 0.1032,
+            "p2_5": 99.869,
+            "p97_5": 100.18,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 142.6455,
+            "sd": 2.5862,
+            "p2_5": 138.6248,
+            "p97_5": 146.9532,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 2834.2185,
+            "sd": 48.3528,
+            "p2_5": 2753.9655,
+            "p97_5": 2905.1707,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 65.0225,
+            "sd": 0.9178,
+            "p2_5": 63.7687,
+            "p97_5": 66.5905,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 4.0665,
+            "sd": 0.4432,
+            "p2_5": 3.4097,
+            "p97_5": 4.9127,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 1.4335,
+            "sd": 0.1443,
+            "p2_5": 1.238,
+            "p97_5": 1.712,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "admin_rule_2var": {
+          "offered_per_1000_eligible": {
+            "mean": 100.0365,
+            "sd": 0.1032,
+            "p2_5": 99.869,
+            "p97_5": 100.18,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 260.612,
+            "sd": 14.4,
+            "p2_5": 239.7087,
+            "p97_5": 289.7,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 5816.1125,
+            "sd": 342.2589,
+            "p2_5": 5222.1538,
+            "p97_5": 6524.267,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 82.118,
+            "sd": 2.2229,
+            "p2_5": 78.346,
+            "p97_5": 85.9038,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 9.7965,
+            "sd": 1.3609,
+            "p2_5": 7.7105,
+            "p97_5": 11.9287,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 1.6865,
+            "sd": 0.223,
+            "p2_5": 1.3037,
+            "p97_5": 2.0887,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "ml_risk_score": {
+          "offered_per_1000_eligible": {
+            "mean": 100.0365,
+            "sd": 0.1032,
+            "p2_5": 99.869,
+            "p97_5": 100.18,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 256.792,
+            "sd": 13.9055,
+            "p2_5": 236.7183,
+            "p97_5": 284.1383,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 5692.5385,
+            "sd": 299.4747,
+            "p2_5": 5256.156,
+            "p97_5": 6344.39,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 81.2885,
+            "sd": 2.4279,
+            "p2_5": 77.34,
+            "p97_5": 85.2417,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 9.815,
+            "sd": 1.8738,
+            "p2_5": 7.1795,
+            "p97_5": 13.6097,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 1.7245,
+            "sd": 0.3035,
+            "p2_5": 1.2828,
+            "p97_5": 2.3135,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "t_learner_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 100.0365,
+            "sd": 0.1032,
+            "p2_5": 99.869,
+            "p97_5": 100.18,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 245.4445,
+            "sd": 18.7081,
+            "p2_5": 207.8067,
+            "p97_5": 272.9815,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 5164.6535,
+            "sd": 425.5241,
+            "p2_5": 4253.3408,
+            "p97_5": 5729.19,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 82.0655,
+            "sd": 3.0556,
+            "p2_5": 75.7583,
+            "p97_5": 85.6125,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 13.347,
+            "sd": 2.6197,
+            "p2_5": 9.7255,
+            "p97_5": 19.004,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.579,
+            "sd": 0.4182,
+            "p2_5": 2.087,
+            "p97_5": 3.4317,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "dr_aipw_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 100.0365,
+            "sd": 0.1032,
+            "p2_5": 99.869,
+            "p97_5": 100.18,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 239.1895,
+            "sd": 21.9512,
+            "p2_5": 191.9825,
+            "p97_5": 266.9295,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 5023.2595,
+            "sd": 529.4037,
+            "p2_5": 3894.4158,
+            "p97_5": 5777.1165,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 80.7935,
+            "sd": 3.2834,
+            "p2_5": 73.1645,
+            "p97_5": 84.5242,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 12.829,
+            "sd": 3.4104,
+            "p2_5": 6.236,
+            "p97_5": 17.942,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.5295,
+            "sd": 0.5723,
+            "p2_5": 1.5525,
+            "p97_5": 3.485,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 100.0365,
+            "sd": 0.1032,
+            "p2_5": 99.869,
+            "p97_5": 100.18,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 249.3445,
+            "sd": 19.9065,
+            "p2_5": 217.9622,
+            "p97_5": 283.1505,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 5256.2255,
+            "sd": 479.9192,
+            "p2_5": 4428.1415,
+            "p97_5": 6009.624,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 82.2635,
+            "sd": 3.0199,
+            "p2_5": 76.682,
+            "p97_5": 86.4215,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 13.526,
+            "sd": 3.0475,
+            "p2_5": 8.087,
+            "p97_5": 17.819,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.5555,
+            "sd": 0.4448,
+            "p2_5": 1.7755,
+            "p97_5": 3.2782,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "pilot_regime_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 100.0365,
+            "sd": 0.1032,
+            "p2_5": 99.869,
+            "p97_5": 100.18,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 276.6375,
+            "sd": 11.8977,
+            "p2_5": 252.736,
+            "p97_5": 295.4652,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 5902.918,
+            "sd": 279.7133,
+            "p2_5": 5306.9158,
+            "p97_5": 6352.7615,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 84.138,
+            "sd": 2.4633,
+            "p2_5": 78.426,
+            "p97_5": 87.1655,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 17.2595,
+            "sd": 2.8696,
+            "p2_5": 12.7348,
+            "p97_5": 22.8885,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.9225,
+            "sd": 0.4532,
+            "p2_5": 2.2803,
+            "p97_5": 3.7757,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_features_paired_learner": {
+          "offered_per_1000_eligible": {
+            "mean": 100.0365,
+            "sd": 0.1032,
+            "p2_5": 99.869,
+            "p97_5": 100.18,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 293.6995,
+            "sd": 13.9695,
+            "p2_5": 275.85,
+            "p97_5": 321.363,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 6218.577,
+            "sd": 288.329,
+            "p2_5": 5855.818,
+            "p97_5": 6792.2487,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 85.651,
+            "sd": 2.3935,
+            "p2_5": 82.7632,
+            "p97_5": 90.1035,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 19.1305,
+            "sd": 2.526,
+            "p2_5": 16.112,
+            "p97_5": 24.224,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 3.079,
+            "sd": 0.3777,
+            "p2_5": 2.58,
+            "p97_5": 3.7935,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "exante_conditional_oracle_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 100.0365,
+            "sd": 0.1032,
+            "p2_5": 99.869,
+            "p97_5": 100.18,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 293.818,
+            "sd": 12.2747,
+            "p2_5": 273.2672,
+            "p97_5": 316.9205,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 6142.025,
+            "sd": 248.9714,
+            "p2_5": 5825.6575,
+            "p97_5": 6646.6277,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 85.8285,
+            "sd": 2.2423,
+            "p2_5": 82.3055,
+            "p97_5": 90.021,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 19.632,
+            "sd": 2.2881,
+            "p2_5": 15.7835,
+            "p97_5": 23.3667,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 3.1955,
+            "sd": 0.3343,
+            "p2_5": 2.658,
+            "p97_5": 3.7005,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "omniscient_outcome_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 41.907,
+            "sd": 4.1264,
+            "p2_5": 35.9703,
+            "p97_5": 49.8247,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 199.2095,
+            "sd": 21.6307,
+            "p2_5": 167.4377,
+            "p97_5": 241.0462,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 4047.935,
+            "sd": 437.3423,
+            "p2_5": 3435.4065,
+            "p97_5": 4892.9097,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 10.371,
+            "sd": 0.442,
+            "p2_5": 9.6318,
+            "p97_5": 11.1155,
+            "share_gt_0_pct": 100.0
+          }
+        }
+      }
+    },
+    "budget_15pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 6.099,
+          "sd": 0.6645,
+          "p2_5": 5.1125,
+          "p97_5": 7.3667,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 18.974,
+          "sd": 2.9505,
+          "p2_5": 14.5203,
+          "p97_5": 24.7232,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 18.9015,
+          "sd": 3.0337,
+          "p2_5": 14.2215,
+          "p97_5": 24.5702,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 17.353,
+          "sd": 2.7509,
+          "p2_5": 13.1365,
+          "p97_5": 22.5152,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 18.3115,
+          "sd": 4.2884,
+          "p2_5": 9.773,
+          "p97_5": 24.6472,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "mean": 19.0985,
+          "sd": 3.8913,
+          "p2_5": 11.6013,
+          "p97_5": 24.5465,
+          "share_gt_0_pct": 100.0
+        },
+        "pilot_regime_cate": {
+          "mean": 23.4295,
+          "sd": 3.5901,
+          "p2_5": 17.9192,
+          "p97_5": 30.5267,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_features_paired_learner": {
+          "mean": 26.415,
+          "sd": 3.0286,
+          "p2_5": 21.9047,
+          "p97_5": 32.8662,
+          "share_gt_0_pct": 100.0
+        },
+        "exante_conditional_oracle_bound": {
+          "mean": 25.749,
+          "sd": 2.8033,
+          "p2_5": 21.3783,
+          "p97_5": 31.0182,
+          "share_gt_0_pct": 100.0
+        },
+        "omniscient_outcome_bound": {
+          "mean": 41.907,
+          "sd": 4.1264,
+          "p2_5": 35.9703,
+          "p97_5": 49.8247,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": -1.621,
+          "sd": 2.6845,
+          "p2_5": -6.017,
+          "p97_5": 3.2755,
+          "share_gt_0_pct": 25.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": -1.5485,
+          "sd": 3.0609,
+          "p2_5": -6.853,
+          "p97_5": 3.1045,
+          "share_gt_0_pct": 25.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": -0.6625,
+          "sd": 3.7992,
+          "p2_5": -9.2212,
+          "p97_5": 3.0997,
+          "share_gt_0_pct": 55.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": -0.59,
+          "sd": 4.472,
+          "p2_5": -9.739,
+          "p97_5": 5.4232,
+          "share_gt_0_pct": 45.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": 0.0725,
+          "sd": 1.6931,
+          "p2_5": -2.1785,
+          "p97_5": 3.8302,
+          "share_gt_0_pct": 40.0
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "mean": 5.118,
+          "sd": 3.4329,
+          "p2_5": 1.0848,
+          "p97_5": 12.8635,
+          "share_gt_0_pct": 100.0
+        },
+        "pilot_regime_minus_admin_2var": {
+          "mean": 4.4555,
+          "sd": 2.5531,
+          "p2_5": 0.702,
+          "p97_5": 9.16,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "strategies_resource_accounting": {
+        "random_lottery": {
+          "offered_per_1000_eligible": {
+            "mean": 149.9945,
+            "sd": 0.0891,
+            "p2_5": 149.86,
+            "p97_5": 150.16,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 213.8785,
+            "sd": 3.9394,
+            "p2_5": 207.7018,
+            "p97_5": 220.4405,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 4249.548,
+            "sd": 72.5289,
+            "p2_5": 4128.3655,
+            "p97_5": 4358.022,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 65.0225,
+            "sd": 0.9178,
+            "p2_5": 63.7687,
+            "p97_5": 66.5905,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 4.0665,
+            "sd": 0.4432,
+            "p2_5": 3.4097,
+            "p97_5": 4.9127,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 1.4335,
+            "sd": 0.1443,
+            "p2_5": 1.238,
+            "p97_5": 1.712,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "admin_rule_2var": {
+          "offered_per_1000_eligible": {
+            "mean": 149.9945,
+            "sd": 0.0891,
+            "p2_5": 149.86,
+            "p97_5": 150.16,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 402.16,
+            "sd": 17.488,
+            "p2_5": 379.4982,
+            "p97_5": 438.7052,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 8745.8315,
+            "sd": 413.209,
+            "p2_5": 8166.7942,
+            "p97_5": 9602.628,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 82.645,
+            "sd": 1.7261,
+            "p2_5": 79.9502,
+            "p97_5": 85.0775,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 12.65,
+            "sd": 1.9664,
+            "p2_5": 9.684,
+            "p97_5": 16.4825,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.168,
+            "sd": 0.3153,
+            "p2_5": 1.687,
+            "p97_5": 2.7565,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "ml_risk_score": {
+          "offered_per_1000_eligible": {
+            "mean": 149.9945,
+            "sd": 0.0891,
+            "p2_5": 149.86,
+            "p97_5": 150.16,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 402.6115,
+            "sd": 16.6271,
+            "p2_5": 379.215,
+            "p97_5": 436.3062,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 8787.5575,
+            "sd": 357.0378,
+            "p2_5": 8237.8103,
+            "p97_5": 9509.73,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 82.128,
+            "sd": 1.6025,
+            "p2_5": 79.8715,
+            "p97_5": 84.6905,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 12.602,
+            "sd": 2.0235,
+            "p2_5": 9.4798,
+            "p97_5": 16.3805,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.149,
+            "sd": 0.3162,
+            "p2_5": 1.6318,
+            "p97_5": 2.6832,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "t_learner_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 149.9945,
+            "sd": 0.0891,
+            "p2_5": 149.86,
+            "p97_5": 150.16,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 345.709,
+            "sd": 20.7725,
+            "p2_5": 304.8082,
+            "p97_5": 374.2267,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 7235.3565,
+            "sd": 450.6317,
+            "p2_5": 6262.0655,
+            "p97_5": 7767.4545,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 80.245,
+            "sd": 2.181,
+            "p2_5": 76.1818,
+            "p97_5": 82.711,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 11.569,
+            "sd": 1.8337,
+            "p2_5": 8.7628,
+            "p97_5": 15.02,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.389,
+            "sd": 0.2787,
+            "p2_5": 2.027,
+            "p97_5": 2.9055,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "dr_aipw_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 149.9945,
+            "sd": 0.0891,
+            "p2_5": 149.86,
+            "p97_5": 150.16,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 354.4355,
+            "sd": 31.6283,
+            "p2_5": 284.036,
+            "p97_5": 393.326,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 7467.1995,
+            "sd": 725.7553,
+            "p2_5": 5879.4803,
+            "p97_5": 8412.3482,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 80.8015,
+            "sd": 3.1807,
+            "p2_5": 73.3132,
+            "p97_5": 84.403,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 12.209,
+            "sd": 2.8589,
+            "p2_5": 6.515,
+            "p97_5": 16.4333,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.4275,
+            "sd": 0.4583,
+            "p2_5": 1.597,
+            "p97_5": 3.1763,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 149.9945,
+            "sd": 0.0891,
+            "p2_5": 149.86,
+            "p97_5": 150.16,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 364.4385,
+            "sd": 25.2755,
+            "p2_5": 321.4932,
+            "p97_5": 398.1658,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 7647.827,
+            "sd": 615.1385,
+            "p2_5": 6505.6363,
+            "p97_5": 8375.8352,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 81.852,
+            "sd": 2.2922,
+            "p2_5": 78.3607,
+            "p97_5": 85.1,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 12.733,
+            "sd": 2.5929,
+            "p2_5": 7.7393,
+            "p97_5": 16.374,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.4805,
+            "sd": 0.3908,
+            "p2_5": 1.716,
+            "p97_5": 3.0852,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "pilot_regime_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 149.9945,
+            "sd": 0.0891,
+            "p2_5": 149.86,
+            "p97_5": 150.16,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 403.3225,
+            "sd": 14.4339,
+            "p2_5": 375.0358,
+            "p97_5": 424.7167,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 8589.2345,
+            "sd": 324.5148,
+            "p2_5": 7880.446,
+            "p97_5": 9097.5727,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 83.3055,
+            "sd": 1.8684,
+            "p2_5": 79.8265,
+            "p97_5": 86.102,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 15.619,
+            "sd": 2.3943,
+            "p2_5": 11.9383,
+            "p97_5": 20.3545,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.724,
+            "sd": 0.3759,
+            "p2_5": 2.2228,
+            "p97_5": 3.4173,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_features_paired_learner": {
+          "offered_per_1000_eligible": {
+            "mean": 149.9945,
+            "sd": 0.0891,
+            "p2_5": 149.86,
+            "p97_5": 150.16,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 427.4145,
+            "sd": 16.3879,
+            "p2_5": 403.443,
+            "p97_5": 461.5408,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 9031.6185,
+            "sd": 327.0601,
+            "p2_5": 8529.4657,
+            "p97_5": 9709.9515,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 85.242,
+            "sd": 1.9689,
+            "p2_5": 82.1338,
+            "p97_5": 89.1102,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 17.6115,
+            "sd": 2.0214,
+            "p2_5": 14.597,
+            "p97_5": 21.9127,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.9225,
+            "sd": 0.2978,
+            "p2_5": 2.499,
+            "p97_5": 3.4573,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "exante_conditional_oracle_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 149.9945,
+            "sd": 0.0891,
+            "p2_5": 149.86,
+            "p97_5": 150.16,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 420.495,
+            "sd": 12.9433,
+            "p2_5": 398.6958,
+            "p97_5": 439.7978,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 8776.2395,
+            "sd": 291.9048,
+            "p2_5": 8209.542,
+            "p97_5": 9197.1337,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 85.215,
+            "sd": 1.5973,
+            "p2_5": 82.804,
+            "p97_5": 88.6423,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 17.167,
+            "sd": 1.871,
+            "p2_5": 14.245,
+            "p97_5": 20.6902,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.9315,
+            "sd": 0.2925,
+            "p2_5": 2.477,
+            "p97_5": 3.4667,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "omniscient_outcome_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 41.907,
+            "sd": 4.1264,
+            "p2_5": 35.9703,
+            "p97_5": 49.8247,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 199.2095,
+            "sd": 21.6307,
+            "p2_5": 167.4377,
+            "p97_5": 241.0462,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 4047.935,
+            "sd": 437.3423,
+            "p2_5": 3435.4065,
+            "p97_5": 4892.9097,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 10.371,
+            "sd": 0.442,
+            "p2_5": 9.6318,
+            "p97_5": 11.1155,
+            "share_gt_0_pct": 100.0
+          }
+        }
+      }
+    },
+    "budget_20pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 8.1335,
+          "sd": 0.8846,
+          "p2_5": 6.8195,
+          "p97_5": 9.8202,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 26.796,
+          "sd": 3.4226,
+          "p2_5": 20.9878,
+          "p97_5": 33.9927,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 25.6595,
+          "sd": 3.4345,
+          "p2_5": 20.9043,
+          "p97_5": 32.1642,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 20.38,
+          "sd": 2.6736,
+          "p2_5": 17.178,
+          "p97_5": 25.1725,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 22.4565,
+          "sd": 4.3684,
+          "p2_5": 14.109,
+          "p97_5": 29.4162,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "mean": 22.919,
+          "sd": 4.4821,
+          "p2_5": 15.3275,
+          "p97_5": 30.92,
+          "share_gt_0_pct": 100.0
+        },
+        "pilot_regime_cate": {
+          "mean": 27.68,
+          "sd": 4.1624,
+          "p2_5": 20.245,
+          "p97_5": 34.7163,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_features_paired_learner": {
+          "mean": 31.335,
+          "sd": 3.7657,
+          "p2_5": 25.3695,
+          "p97_5": 38.3025,
+          "share_gt_0_pct": 100.0
+        },
+        "exante_conditional_oracle_bound": {
+          "mean": 29.876,
+          "sd": 3.6494,
+          "p2_5": 23.4795,
+          "p97_5": 35.8972,
+          "share_gt_0_pct": 100.0
+        },
+        "omniscient_outcome_bound": {
+          "mean": 41.907,
+          "sd": 4.1264,
+          "p2_5": 35.9703,
+          "p97_5": 49.8247,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": -6.416,
+          "sd": 2.6009,
+          "p2_5": -11.5657,
+          "p97_5": -2.6915,
+          "share_gt_0_pct": 0.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": -5.2795,
+          "sd": 3.0366,
+          "p2_5": -10.4145,
+          "p97_5": 0.2202,
+          "share_gt_0_pct": 5.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": -4.3395,
+          "sd": 3.7956,
+          "p2_5": -13.167,
+          "p97_5": -0.531,
+          "share_gt_0_pct": 0.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": -3.203,
+          "sd": 4.076,
+          "p2_5": -12.429,
+          "p97_5": 1.476,
+          "share_gt_0_pct": 20.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": 1.1365,
+          "sd": 1.6131,
+          "p2_5": -1.2643,
+          "p97_5": 4.744,
+          "share_gt_0_pct": 75.0
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "mean": 5.2235,
+          "sd": 3.8566,
+          "p2_5": -0.189,
+          "p97_5": 13.6155,
+          "share_gt_0_pct": 90.0
+        },
+        "pilot_regime_minus_admin_2var": {
+          "mean": 0.884,
+          "sd": 2.0893,
+          "p2_5": -1.8005,
+          "p97_5": 5.421,
+          "share_gt_0_pct": 60.0
+        }
+      },
+      "strategies_resource_accounting": {
+        "random_lottery": {
+          "offered_per_1000_eligible": {
+            "mean": 200.003,
+            "sd": 0.1084,
+            "p2_5": 199.8547,
+            "p97_5": 200.14,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 285.1895,
+            "sd": 5.2502,
+            "p2_5": 276.7543,
+            "p97_5": 293.9377,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 5666.394,
+            "sd": 96.4047,
+            "p2_5": 5507.9263,
+            "p97_5": 5810.868,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 65.0225,
+            "sd": 0.9178,
+            "p2_5": 63.7687,
+            "p97_5": 66.5905,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 4.0665,
+            "sd": 0.4432,
+            "p2_5": 3.4097,
+            "p97_5": 4.9127,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 1.4335,
+            "sd": 0.1443,
+            "p2_5": 1.238,
+            "p97_5": 1.712,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "admin_rule_2var": {
+          "offered_per_1000_eligible": {
+            "mean": 200.003,
+            "sd": 0.1084,
+            "p2_5": 199.8547,
+            "p97_5": 200.14,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 530.138,
+            "sd": 19.2969,
+            "p2_5": 499.259,
+            "p97_5": 566.3055,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 11390.979,
+            "sd": 451.9359,
+            "p2_5": 10662.6907,
+            "p97_5": 12225.3965,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 83.3275,
+            "sd": 1.7091,
+            "p2_5": 80.323,
+            "p97_5": 85.9197,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 13.396,
+            "sd": 1.7135,
+            "p2_5": 10.4912,
+            "p97_5": 16.9992,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.3525,
+            "sd": 0.2854,
+            "p2_5": 1.8638,
+            "p97_5": 2.8875,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "ml_risk_score": {
+          "offered_per_1000_eligible": {
+            "mean": 200.003,
+            "sd": 0.1084,
+            "p2_5": 199.8547,
+            "p97_5": 200.14,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 529.991,
+            "sd": 18.8146,
+            "p2_5": 501.908,
+            "p97_5": 569.828,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 11431.6635,
+            "sd": 420.3974,
+            "p2_5": 10787.929,
+            "p97_5": 12258.961,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 82.4815,
+            "sd": 1.7642,
+            "p2_5": 79.8565,
+            "p97_5": 85.8163,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 12.8285,
+            "sd": 1.7205,
+            "p2_5": 10.45,
+            "p97_5": 16.085,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.243,
+            "sd": 0.2689,
+            "p2_5": 1.8422,
+            "p97_5": 2.735,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "t_learner_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 200.003,
+            "sd": 0.1084,
+            "p2_5": 199.8547,
+            "p97_5": 200.14,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 434.9385,
+            "sd": 21.4875,
+            "p2_5": 392.2192,
+            "p97_5": 462.683,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 9050.9995,
+            "sd": 483.1601,
+            "p2_5": 8080.7465,
+            "p97_5": 9709.3432,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 78.485,
+            "sd": 1.8518,
+            "p2_5": 74.7292,
+            "p97_5": 81.0748,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 10.189,
+            "sd": 1.3381,
+            "p2_5": 8.5843,
+            "p97_5": 12.591,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.249,
+            "sd": 0.2304,
+            "p2_5": 1.9732,
+            "p97_5": 2.6367,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "dr_aipw_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 200.003,
+            "sd": 0.1084,
+            "p2_5": 199.8547,
+            "p97_5": 200.14,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 457.833,
+            "sd": 35.8596,
+            "p2_5": 382.0478,
+            "p97_5": 503.4658,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 9629.048,
+            "sd": 815.0718,
+            "p2_5": 7832.0183,
+            "p97_5": 10711.802,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 79.9085,
+            "sd": 2.6043,
+            "p2_5": 74.6945,
+            "p97_5": 83.1995,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 11.2275,
+            "sd": 2.1863,
+            "p2_5": 7.0495,
+            "p97_5": 14.7062,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.3175,
+            "sd": 0.342,
+            "p2_5": 1.744,
+            "p97_5": 2.92,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 200.003,
+            "sd": 0.1084,
+            "p2_5": 199.8547,
+            "p97_5": 200.14,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 470.371,
+            "sd": 28.5001,
+            "p2_5": 415.8168,
+            "p97_5": 506.4,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 9838.5085,
+            "sd": 696.9776,
+            "p2_5": 8362.3322,
+            "p97_5": 10694.977,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 81.002,
+            "sd": 2.1172,
+            "p2_5": 77.3548,
+            "p97_5": 84.0545,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 11.4585,
+            "sd": 2.2408,
+            "p2_5": 7.6637,
+            "p97_5": 15.4547,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.3175,
+            "sd": 0.3491,
+            "p2_5": 1.7248,
+            "p97_5": 3.003,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "pilot_regime_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 200.003,
+            "sd": 0.1084,
+            "p2_5": 199.8547,
+            "p97_5": 200.14,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 517.304,
+            "sd": 19.2259,
+            "p2_5": 479.4318,
+            "p97_5": 543.54,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 11016.9335,
+            "sd": 440.5301,
+            "p2_5": 10117.3833,
+            "p97_5": 11571.7725,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 82.806,
+            "sd": 1.5965,
+            "p2_5": 79.9453,
+            "p97_5": 85.4,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 13.8395,
+            "sd": 2.0836,
+            "p2_5": 10.1223,
+            "p97_5": 17.366,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.51,
+            "sd": 0.3523,
+            "p2_5": 1.9675,
+            "p97_5": 3.0715,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_features_paired_learner": {
+          "offered_per_1000_eligible": {
+            "mean": 200.003,
+            "sd": 0.1084,
+            "p2_5": 199.8547,
+            "p97_5": 200.14,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 547.8115,
+            "sd": 17.3102,
+            "p2_5": 522.3635,
+            "p97_5": 575.4583,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 11539.812,
+            "sd": 362.5702,
+            "p2_5": 10984.8888,
+            "p97_5": 12147.9905,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 84.6875,
+            "sd": 1.4806,
+            "p2_5": 82.6725,
+            "p97_5": 87.9975,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 15.668,
+            "sd": 1.8854,
+            "p2_5": 12.6798,
+            "p97_5": 19.1517,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.713,
+            "sd": 0.296,
+            "p2_5": 2.2708,
+            "p97_5": 3.2297,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "exante_conditional_oracle_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 200.003,
+            "sd": 0.1084,
+            "p2_5": 199.8547,
+            "p97_5": 200.14,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 531.997,
+            "sd": 17.1136,
+            "p2_5": 506.348,
+            "p97_5": 562.8845,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 11054.8365,
+            "sd": 394.2979,
+            "p2_5": 10369.6685,
+            "p97_5": 11709.9107,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 84.6065,
+            "sd": 1.3709,
+            "p2_5": 82.5785,
+            "p97_5": 87.1702,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 14.938,
+            "sd": 1.8288,
+            "p2_5": 11.74,
+            "p97_5": 17.9615,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.701,
+            "sd": 0.2919,
+            "p2_5": 2.1545,
+            "p97_5": 3.1307,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "omniscient_outcome_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 41.907,
+            "sd": 4.1264,
+            "p2_5": 35.9703,
+            "p97_5": 49.8247,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 199.2095,
+            "sd": 21.6307,
+            "p2_5": 167.4377,
+            "p97_5": 241.0462,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 4047.935,
+            "sd": 437.3423,
+            "p2_5": 3435.4065,
+            "p97_5": 4892.9097,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 10.371,
+            "sd": 0.442,
+            "p2_5": 9.6318,
+            "p97_5": 11.1155,
+            "share_gt_0_pct": 100.0
+          }
+        }
+      }
+    },
+    "budget_25pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 10.165,
+          "sd": 1.1089,
+          "p2_5": 8.5222,
+          "p97_5": 12.2795,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 31.946,
+          "sd": 3.7263,
+          "p2_5": 26.5563,
+          "p97_5": 39.411,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 29.909,
+          "sd": 3.3733,
+          "p2_5": 24.3708,
+          "p97_5": 36.1087,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 22.577,
+          "sd": 3.1098,
+          "p2_5": 18.9797,
+          "p97_5": 27.909,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 25.825,
+          "sd": 4.7387,
+          "p2_5": 17.8513,
+          "p97_5": 33.6507,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "mean": 26.4515,
+          "sd": 4.5226,
+          "p2_5": 18.9665,
+          "p97_5": 34.979,
+          "share_gt_0_pct": 100.0
+        },
+        "pilot_regime_cate": {
+          "mean": 30.7965,
+          "sd": 3.9582,
+          "p2_5": 24.1998,
+          "p97_5": 37.9012,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_features_paired_learner": {
+          "mean": 34.9725,
+          "sd": 3.9316,
+          "p2_5": 28.9955,
+          "p97_5": 41.527,
+          "share_gt_0_pct": 100.0
+        },
+        "exante_conditional_oracle_bound": {
+          "mean": 32.991,
+          "sd": 4.019,
+          "p2_5": 26.2398,
+          "p97_5": 39.9372,
+          "share_gt_0_pct": 100.0
+        },
+        "omniscient_outcome_bound": {
+          "mean": 41.907,
+          "sd": 4.1264,
+          "p2_5": 35.9703,
+          "p97_5": 49.8247,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": -9.369,
+          "sd": 2.8309,
+          "p2_5": -14.0762,
+          "p97_5": -4.644,
+          "share_gt_0_pct": 0.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": -7.332,
+          "sd": 2.6202,
+          "p2_5": -11.3658,
+          "p97_5": -2.4613,
+          "share_gt_0_pct": 0.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": -6.121,
+          "sd": 3.7449,
+          "p2_5": -14.0935,
+          "p97_5": -1.5878,
+          "share_gt_0_pct": 0.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": -4.084,
+          "sd": 3.9131,
+          "p2_5": -12.6085,
+          "p97_5": 0.36,
+          "share_gt_0_pct": 10.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": 2.037,
+          "sd": 1.6098,
+          "p2_5": -1.1287,
+          "p97_5": 4.3617,
+          "share_gt_0_pct": 85.0
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "mean": 4.9715,
+          "sd": 4.1821,
+          "p2_5": -0.9757,
+          "p97_5": 13.2655,
+          "share_gt_0_pct": 95.0
+        },
+        "pilot_regime_minus_admin_2var": {
+          "mean": -1.1495,
+          "sd": 1.9315,
+          "p2_5": -4.5165,
+          "p97_5": 1.8,
+          "share_gt_0_pct": 30.0
+        }
+      },
+      "strategies_resource_accounting": {
+        "random_lottery": {
+          "offered_per_1000_eligible": {
+            "mean": 249.9775,
+            "sd": 0.087,
+            "p2_5": 249.82,
+            "p97_5": 250.09,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 356.4485,
+            "sd": 6.5879,
+            "p2_5": 346.064,
+            "p97_5": 367.3985,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 7082.258,
+            "sd": 122.034,
+            "p2_5": 6877.6095,
+            "p97_5": 7263.1928,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 65.0225,
+            "sd": 0.9178,
+            "p2_5": 63.7687,
+            "p97_5": 66.5905,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 4.0665,
+            "sd": 0.4432,
+            "p2_5": 3.4097,
+            "p97_5": 4.9127,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 1.4335,
+            "sd": 0.1443,
+            "p2_5": 1.238,
+            "p97_5": 1.712,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "admin_rule_2var": {
+          "offered_per_1000_eligible": {
+            "mean": 249.9775,
+            "sd": 0.087,
+            "p2_5": 249.82,
+            "p97_5": 250.09,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 640.737,
+            "sd": 19.7508,
+            "p2_5": 609.8618,
+            "p97_5": 678.439,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 13653.801,
+            "sd": 460.5481,
+            "p2_5": 12842.4232,
+            "p97_5": 14545.6753,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 83.367,
+            "sd": 1.3213,
+            "p2_5": 80.9427,
+            "p97_5": 85.3787,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 12.7795,
+            "sd": 1.49,
+            "p2_5": 10.6245,
+            "p97_5": 15.766,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.337,
+            "sd": 0.2468,
+            "p2_5": 1.9843,
+            "p97_5": 2.8117,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "ml_risk_score": {
+          "offered_per_1000_eligible": {
+            "mean": 249.9775,
+            "sd": 0.087,
+            "p2_5": 249.82,
+            "p97_5": 250.09,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 635.522,
+            "sd": 19.6042,
+            "p2_5": 600.2622,
+            "p97_5": 675.0245,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 13598.7435,
+            "sd": 454.8359,
+            "p2_5": 12785.5765,
+            "p97_5": 14443.2045,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 82.0085,
+            "sd": 1.7051,
+            "p2_5": 79.3342,
+            "p97_5": 84.9912,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 11.9655,
+            "sd": 1.35,
+            "p2_5": 9.7452,
+            "p97_5": 14.4462,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.1975,
+            "sd": 0.2188,
+            "p2_5": 1.8455,
+            "p97_5": 2.572,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "t_learner_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 249.9775,
+            "sd": 0.087,
+            "p2_5": 249.82,
+            "p97_5": 250.09,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 514.0955,
+            "sd": 22.9019,
+            "p2_5": 466.4213,
+            "p97_5": 543.0375,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 10644.5005,
+            "sd": 503.7874,
+            "p2_5": 9644.771,
+            "p97_5": 11281.685,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 77.048,
+            "sd": 1.6934,
+            "p2_5": 73.7867,
+            "p97_5": 79.9023,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 9.032,
+            "sd": 1.2424,
+            "p2_5": 7.598,
+            "p97_5": 11.1615,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.1185,
+            "sd": 0.2549,
+            "p2_5": 1.7532,
+            "p97_5": 2.5252,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "dr_aipw_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 249.9775,
+            "sd": 0.087,
+            "p2_5": 249.82,
+            "p97_5": 250.09,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 550.913,
+            "sd": 43.1336,
+            "p2_5": 466.3413,
+            "p97_5": 615.6812,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 11573.4435,
+            "sd": 971.9276,
+            "p2_5": 9669.75,
+            "p97_5": 13130.125,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 78.945,
+            "sd": 2.5464,
+            "p2_5": 74.0262,
+            "p97_5": 82.153,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 10.3305,
+            "sd": 1.8932,
+            "p2_5": 7.1425,
+            "p97_5": 13.46,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.2205,
+            "sd": 0.3044,
+            "p2_5": 1.738,
+            "p97_5": 2.8188,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 249.9775,
+            "sd": 0.087,
+            "p2_5": 249.82,
+            "p97_5": 250.09,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 565.667,
+            "sd": 30.3255,
+            "p2_5": 514.6605,
+            "p97_5": 601.93,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 11795.8545,
+            "sd": 732.2262,
+            "p2_5": 10401.5158,
+            "p97_5": 12616.6462,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 80.0305,
+            "sd": 2.2291,
+            "p2_5": 76.4075,
+            "p97_5": 83.2093,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 10.5815,
+            "sd": 1.8087,
+            "p2_5": 7.5857,
+            "p97_5": 13.9927,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.233,
+            "sd": 0.2907,
+            "p2_5": 1.749,
+            "p97_5": 2.8105,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "pilot_regime_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 249.9775,
+            "sd": 0.087,
+            "p2_5": 249.82,
+            "p97_5": 250.09,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 617.581,
+            "sd": 24.7327,
+            "p2_5": 572.821,
+            "p97_5": 654.727,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 13114.1765,
+            "sd": 568.139,
+            "p2_5": 12032.8368,
+            "p97_5": 13841.7522,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 82.116,
+            "sd": 1.6148,
+            "p2_5": 79.725,
+            "p97_5": 84.951,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 12.319,
+            "sd": 1.584,
+            "p2_5": 9.6788,
+            "p97_5": 15.1592,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.346,
+            "sd": 0.2625,
+            "p2_5": 1.9885,
+            "p97_5": 2.79,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_features_paired_learner": {
+          "offered_per_1000_eligible": {
+            "mean": 249.9775,
+            "sd": 0.087,
+            "p2_5": 249.82,
+            "p97_5": 250.09,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 651.5025,
+            "sd": 17.0563,
+            "p2_5": 623.4325,
+            "p97_5": 681.2007,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 13680.592,
+            "sd": 385.9961,
+            "p2_5": 12980.4767,
+            "p97_5": 14295.4253,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 83.727,
+            "sd": 1.0764,
+            "p2_5": 82.42,
+            "p97_5": 85.7883,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 13.99,
+            "sd": 1.573,
+            "p2_5": 11.596,
+            "p97_5": 16.6145,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.5545,
+            "sd": 0.2573,
+            "p2_5": 2.2037,
+            "p97_5": 2.9567,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "exante_conditional_oracle_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 235.6205,
+            "sd": 6.1275,
+            "p2_5": 223.1805,
+            "p97_5": 245.7582,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 610.1515,
+            "sd": 20.1415,
+            "p2_5": 582.9685,
+            "p97_5": 650.004,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 12622.1155,
+            "sd": 464.8123,
+            "p2_5": 11900.5212,
+            "p97_5": 13509.1208,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 84.2305,
+            "sd": 1.3948,
+            "p2_5": 81.9947,
+            "p97_5": 86.8375,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 14.0055,
+            "sd": 1.697,
+            "p2_5": 11.1555,
+            "p97_5": 16.7705,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.6095,
+            "sd": 0.2666,
+            "p2_5": 2.1113,
+            "p97_5": 2.9945,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "omniscient_outcome_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 41.907,
+            "sd": 4.1264,
+            "p2_5": 35.9703,
+            "p97_5": 49.8247,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 199.2095,
+            "sd": 21.6307,
+            "p2_5": 167.4377,
+            "p97_5": 241.0462,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 4047.935,
+            "sd": 437.3423,
+            "p2_5": 3435.4065,
+            "p97_5": 4892.9097,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 10.371,
+            "sd": 0.442,
+            "p2_5": 9.6318,
+            "p97_5": 11.1155,
+            "share_gt_0_pct": 100.0
+          }
+        }
+      }
+    },
+    "budget_30pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "mean": 12.1985,
+          "sd": 1.3313,
+          "p2_5": 10.225,
+          "p97_5": 14.7382,
+          "share_gt_0_pct": 100.0
+        },
+        "admin_rule_2var": {
+          "mean": 35.1885,
+          "sd": 3.9645,
+          "p2_5": 29.638,
+          "p97_5": 42.8657,
+          "share_gt_0_pct": 100.0
+        },
+        "ml_risk_score": {
+          "mean": 33.26,
+          "sd": 3.363,
+          "p2_5": 27.1775,
+          "p97_5": 38.8335,
+          "share_gt_0_pct": 100.0
+        },
+        "t_learner_cate": {
+          "mean": 23.9475,
+          "sd": 3.2491,
+          "p2_5": 19.7097,
+          "p97_5": 28.9805,
+          "share_gt_0_pct": 100.0
+        },
+        "dr_aipw_cate": {
+          "mean": 28.2195,
+          "sd": 4.8448,
+          "p2_5": 21.1483,
+          "p97_5": 36.8357,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "mean": 29.2095,
+          "sd": 4.3133,
+          "p2_5": 22.7172,
+          "p97_5": 37.365,
+          "share_gt_0_pct": 100.0
+        },
+        "pilot_regime_cate": {
+          "mean": 33.3,
+          "sd": 4.2787,
+          "p2_5": 26.7273,
+          "p97_5": 41.716,
+          "share_gt_0_pct": 100.0
+        },
+        "oracle_features_paired_learner": {
+          "mean": 36.954,
+          "sd": 3.9678,
+          "p2_5": 31.06,
+          "p97_5": 43.868,
+          "share_gt_0_pct": 100.0
+        },
+        "exante_conditional_oracle_bound": {
+          "mean": 32.991,
+          "sd": 4.019,
+          "p2_5": 26.2398,
+          "p97_5": 39.9372,
+          "share_gt_0_pct": 100.0
+        },
+        "omniscient_outcome_bound": {
+          "mean": 41.907,
+          "sd": 4.1264,
+          "p2_5": 35.9703,
+          "p97_5": 49.8247,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "mean": -11.241,
+          "sd": 3.056,
+          "p2_5": -16.797,
+          "p97_5": -7.0158,
+          "share_gt_0_pct": 0.0
+        },
+        "t_learner_minus_ml_risk": {
+          "mean": -9.3125,
+          "sd": 2.5867,
+          "p2_5": -14.03,
+          "p97_5": -5.5668,
+          "share_gt_0_pct": 0.0
+        },
+        "dr_aipw_minus_admin_2var": {
+          "mean": -6.969,
+          "sd": 3.8138,
+          "p2_5": -14.9707,
+          "p97_5": -2.852,
+          "share_gt_0_pct": 0.0
+        },
+        "dr_aipw_minus_ml_risk": {
+          "mean": -5.0405,
+          "sd": 4.0058,
+          "p2_5": -13.8093,
+          "p97_5": 0.036,
+          "share_gt_0_pct": 5.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "mean": 1.9285,
+          "sd": 1.5023,
+          "p2_5": -0.189,
+          "p97_5": 4.36,
+          "share_gt_0_pct": 85.0
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "mean": 5.0805,
+          "sd": 4.1649,
+          "p2_5": -1.5068,
+          "p97_5": 13.113,
+          "share_gt_0_pct": 90.0
+        },
+        "pilot_regime_minus_admin_2var": {
+          "mean": -1.8885,
+          "sd": 1.6892,
+          "p2_5": -4.5345,
+          "p97_5": 0.72,
+          "share_gt_0_pct": 10.0
+        }
+      },
+      "strategies_resource_accounting": {
+        "random_lottery": {
+          "offered_per_1000_eligible": {
+            "mean": 299.9515,
+            "sd": 0.0816,
+            "p2_5": 299.82,
+            "p97_5": 300.07,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 427.707,
+            "sd": 7.9235,
+            "p2_5": 415.1415,
+            "p97_5": 440.891,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 8498.0965,
+            "sd": 146.4054,
+            "p2_5": 8252.0095,
+            "p97_5": 8716.0387,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 65.0225,
+            "sd": 0.9178,
+            "p2_5": 63.7687,
+            "p97_5": 66.5905,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 4.0665,
+            "sd": 0.4432,
+            "p2_5": 3.4097,
+            "p97_5": 4.9127,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 1.4335,
+            "sd": 0.1443,
+            "p2_5": 1.238,
+            "p97_5": 1.712,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "admin_rule_2var": {
+          "offered_per_1000_eligible": {
+            "mean": 299.9515,
+            "sd": 0.0816,
+            "p2_5": 299.82,
+            "p97_5": 300.07,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 736.352,
+            "sd": 19.4659,
+            "p2_5": 707.9303,
+            "p97_5": 773.4407,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 15558.1615,
+            "sd": 476.8008,
+            "p2_5": 14672.9985,
+            "p97_5": 16310.5452,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 83.0205,
+            "sd": 1.0973,
+            "p2_5": 81.1225,
+            "p97_5": 84.735,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 11.7315,
+            "sd": 1.3206,
+            "p2_5": 9.8813,
+            "p97_5": 14.2887,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.2595,
+            "sd": 0.2252,
+            "p2_5": 1.9085,
+            "p97_5": 2.6802,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "ml_risk_score": {
+          "offered_per_1000_eligible": {
+            "mean": 299.9515,
+            "sd": 0.0816,
+            "p2_5": 299.82,
+            "p97_5": 300.07,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 726.6375,
+            "sd": 21.2577,
+            "p2_5": 691.35,
+            "p97_5": 762.9625,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 15403.035,
+            "sd": 482.2089,
+            "p2_5": 14503.0665,
+            "p97_5": 16223.745,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 81.2985,
+            "sd": 1.4654,
+            "p2_5": 79.5535,
+            "p97_5": 84.0952,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 11.0875,
+            "sd": 1.1198,
+            "p2_5": 9.0625,
+            "p97_5": 12.9462,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.158,
+            "sd": 0.1948,
+            "p2_5": 1.8513,
+            "p97_5": 2.452,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "t_learner_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 299.9515,
+            "sd": 0.0816,
+            "p2_5": 299.82,
+            "p97_5": 300.07,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 582.065,
+            "sd": 25.7609,
+            "p2_5": 531.6455,
+            "p97_5": 613.3813,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 11985.169,
+            "sd": 562.0799,
+            "p2_5": 10930.4042,
+            "p97_5": 12692.823,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 75.2985,
+            "sd": 1.7719,
+            "p2_5": 72.0953,
+            "p97_5": 78.5018,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 7.9825,
+            "sd": 1.0823,
+            "p2_5": 6.5732,
+            "p97_5": 9.6583,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 1.997,
+            "sd": 0.2442,
+            "p2_5": 1.6447,
+            "p97_5": 2.3752,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "dr_aipw_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 299.9515,
+            "sd": 0.0816,
+            "p2_5": 299.82,
+            "p97_5": 300.07,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 634.493,
+            "sd": 48.632,
+            "p2_5": 543.3648,
+            "p97_5": 704.8757,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 13256.031,
+            "sd": 1097.5336,
+            "p2_5": 11300.0387,
+            "p97_5": 14892.4795,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 77.8325,
+            "sd": 2.782,
+            "p2_5": 72.1795,
+            "p97_5": 81.0288,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 9.406,
+            "sd": 1.6146,
+            "p2_5": 7.051,
+            "p97_5": 12.2787,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.1225,
+            "sd": 0.2708,
+            "p2_5": 1.75,
+            "p97_5": 2.7025,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 299.9515,
+            "sd": 0.0816,
+            "p2_5": 299.82,
+            "p97_5": 300.07,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 654.024,
+            "sd": 33.2936,
+            "p2_5": 589.1332,
+            "p97_5": 689.1432,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 13585.513,
+            "sd": 782.4288,
+            "p2_5": 12130.7013,
+            "p97_5": 14592.1873,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 79.069,
+            "sd": 2.0805,
+            "p2_5": 74.8843,
+            "p97_5": 81.453,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 9.737,
+            "sd": 1.4367,
+            "p2_5": 7.5758,
+            "p97_5": 12.455,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.1445,
+            "sd": 0.2425,
+            "p2_5": 1.7745,
+            "p97_5": 2.663,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "pilot_regime_cate": {
+          "offered_per_1000_eligible": {
+            "mean": 299.9515,
+            "sd": 0.0816,
+            "p2_5": 299.82,
+            "p97_5": 300.07,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 707.6415,
+            "sd": 27.0359,
+            "p2_5": 662.9243,
+            "p97_5": 748.7915,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 14946.4545,
+            "sd": 661.7761,
+            "p2_5": 13692.1332,
+            "p97_5": 15907.4453,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 81.001,
+            "sd": 1.605,
+            "p2_5": 78.969,
+            "p97_5": 83.7818,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 11.101,
+            "sd": 1.4247,
+            "p2_5": 8.9093,
+            "p97_5": 13.9055,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.224,
+            "sd": 0.2338,
+            "p2_5": 1.9147,
+            "p97_5": 2.634,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "oracle_features_paired_learner": {
+          "offered_per_1000_eligible": {
+            "mean": 299.9515,
+            "sd": 0.0816,
+            "p2_5": 299.82,
+            "p97_5": 300.07,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 749.316,
+            "sd": 16.9754,
+            "p2_5": 715.6943,
+            "p97_5": 772.8265,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 15642.4295,
+            "sd": 402.516,
+            "p2_5": 14780.5287,
+            "p97_5": 16212.006,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 83.333,
+            "sd": 0.8691,
+            "p2_5": 81.9123,
+            "p97_5": 84.7365,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 12.32,
+            "sd": 1.3225,
+            "p2_5": 10.3552,
+            "p97_5": 14.626,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.361,
+            "sd": 0.2292,
+            "p2_5": 2.06,
+            "p97_5": 2.7778,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "exante_conditional_oracle_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 235.7285,
+            "sd": 6.407,
+            "p2_5": 223.1805,
+            "p97_5": 246.8922,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 610.44,
+            "sd": 20.4371,
+            "p2_5": 582.9685,
+            "p97_5": 650.004,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 12628.0595,
+            "sd": 470.8718,
+            "p2_5": 11900.5212,
+            "p97_5": 13509.1208,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 84.238,
+            "sd": 1.3849,
+            "p2_5": 82.066,
+            "p97_5": 86.8375,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 13.999,
+            "sd": 1.6962,
+            "p2_5": 11.1555,
+            "p97_5": 16.7705,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 2.608,
+            "sd": 0.266,
+            "p2_5": 2.1113,
+            "p97_5": 2.9945,
+            "share_gt_0_pct": 100.0
+          }
+        },
+        "omniscient_outcome_bound": {
+          "offered_per_1000_eligible": {
+            "mean": 41.907,
+            "sd": 4.1264,
+            "p2_5": 35.9703,
+            "p97_5": 49.8247,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_participations_per_1000_eligible": {
+            "mean": 199.2095,
+            "sd": 21.6307,
+            "p2_5": 167.4377,
+            "p97_5": 241.0462,
+            "share_gt_0_pct": 100.0
+          },
+          "realized_hours_per_1000_eligible": {
+            "mean": 4047.935,
+            "sd": 437.3423,
+            "p2_5": 3435.4065,
+            "p97_5": 4892.9097,
+            "share_gt_0_pct": 100.0
+          },
+          "active_users_among_offered_pct": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_100_offers": {
+            "mean": 100.0,
+            "sd": 0.0,
+            "p2_5": 100.0,
+            "p97_5": 100.0,
+            "share_gt_0_pct": 100.0
+          },
+          "prevented_per_1000_hours": {
+            "mean": 10.371,
+            "sd": 0.442,
+            "p2_5": 9.6318,
+            "p97_5": 11.1155,
+            "share_gt_0_pct": 100.0
+          }
+        }
+      }
+    }
+  },
+  "predictive_gbdt_vs_dl_summary": {
+    "landmark_gradeblind_gpa": {
+      "xgboost_r2": {
+        "mean": 0.717,
+        "sd": 0.0101,
+        "p2_5": 0.7013,
+        "p97_5": 0.7325,
+        "share_gt_0_pct": 100.0
+      },
+      "exam_transformer_r2": {
+        "mean": 0.7503,
+        "sd": 0.0094,
+        "p2_5": 0.7332,
+        "p97_5": 0.7643,
+        "share_gt_0_pct": 100.0
+      },
+      "delta_transformer_minus_xgb_r2": {
+        "mean": 0.0332,
+        "sd": 0.0082,
+        "p2_5": 0.0137,
+        "p97_5": 0.0432,
+        "share_gt_0_pct": 100.0
+      }
+    },
+    "exam_panel_survival": {
+      "exam_xgboost_roc_auc": {
+        "mean": 0.9007,
+        "sd": 0.0045,
+        "p2_5": 0.8903,
+        "p97_5": 0.9065,
+        "share_gt_0_pct": 100.0
+      },
+      "exam_gru_roc_auc": {
+        "mean": 0.826,
+        "sd": 0.0076,
+        "p2_5": 0.8103,
+        "p97_5": 0.8367,
+        "share_gt_0_pct": 100.0
+      },
+      "delta_gru_minus_xgb_auc": {
+        "mean": -0.0748,
+        "sd": 0.0044,
+        "p2_5": -0.0832,
+        "p97_5": -0.0686,
+        "share_gt_0_pct": 0.0
+      }
+    },
+    "next_exam_dual_head": {
+      "xgboost_grade_r2": {
+        "mean": 0.7035,
+        "sd": 0.0045,
+        "p2_5": 0.6957,
+        "p97_5": 0.7109,
+        "share_gt_0_pct": 100.0
+      },
+      "gru_grade_r2": {
+        "mean": 0.6964,
+        "sd": 0.0048,
+        "p2_5": 0.6881,
+        "p97_5": 0.7057,
+        "share_gt_0_pct": 100.0
+      },
+      "delta_gru_minus_xgb_r2": {
+        "mean": -0.0071,
+        "sd": 0.0016,
+        "p2_5": -0.0097,
+        "p97_5": -0.0044,
+        "share_gt_0_pct": 0.0
+      },
+      "xgboost_pass_roc_auc": {
+        "mean": 0.9412,
+        "sd": 0.0016,
+        "p2_5": 0.9386,
+        "p97_5": 0.9435,
+        "share_gt_0_pct": 100.0
+      },
+      "gru_pass_roc_auc": {
+        "mean": 0.9393,
+        "sd": 0.0017,
+        "p2_5": 0.9364,
+        "p97_5": 0.9418,
+        "share_gt_0_pct": 100.0
+      },
+      "delta_gru_minus_xgb_pass_auc": {
+        "mean": -0.0018,
+        "sd": 0.0005,
+        "p2_5": -0.0027,
+        "p97_5": -0.0007,
+        "share_gt_0_pct": 0.0
+      }
+    }
+  },
+  "gcomp_estimand_resolution_summary": {
+    "fachlich": {
+      "sem2_uptake_share_pct": {
+        "mean": 9.439,
+        "sd": 0.2166,
+        "p2_5": 9.1028,
+        "p97_5": 9.771,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_offer_itt_rr": {
+        "mean": 0.9763,
+        "sd": 0.0043,
+        "p2_5": 0.9678,
+        "p97_5": 0.9827,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_treated_att_rr": {
+        "mean": 0.7979,
+        "sd": 0.0357,
+        "p2_5": 0.7296,
+        "p97_5": 0.8547,
+        "share_gt_0_pct": 100.0
+      },
+      "tabular_gcomp_oracle_do_all_rr": {
+        "mean": 0.9644,
+        "sd": 0.0301,
+        "p2_5": 0.9187,
+        "p97_5": 1.0152,
+        "share_gt_0_pct": 100.0
+      }
+    },
+    "ueberfachlich": {
+      "sem2_uptake_share_pct": {
+        "mean": 8.5605,
+        "sd": 0.2203,
+        "p2_5": 8.1745,
+        "p97_5": 8.9007,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_offer_itt_rr": {
+        "mean": 0.9768,
+        "sd": 0.0055,
+        "p2_5": 0.9672,
+        "p97_5": 0.9841,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_treated_att_rr": {
+        "mean": 0.8268,
+        "sd": 0.0359,
+        "p2_5": 0.7694,
+        "p97_5": 0.8723,
+        "share_gt_0_pct": 100.0
+      },
+      "tabular_gcomp_oracle_do_all_rr": {
+        "mean": 0.9397,
+        "sd": 0.0449,
+        "p2_5": 0.8599,
+        "p97_5": 1.0092,
+        "share_gt_0_pct": 100.0
+      }
+    },
+    "psychosozial": {
+      "sem2_uptake_share_pct": {
+        "mean": 7.5775,
+        "sd": 0.2427,
+        "p2_5": 7.199,
+        "p97_5": 7.9882,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_offer_itt_rr": {
+        "mean": 0.9832,
+        "sd": 0.0055,
+        "p2_5": 0.9751,
+        "p97_5": 0.9926,
+        "share_gt_0_pct": 100.0
+      },
+      "true_step2_treated_att_rr": {
+        "mean": 0.7956,
+        "sd": 0.0647,
+        "p2_5": 0.7019,
+        "p97_5": 0.9057,
+        "share_gt_0_pct": 100.0
+      },
+      "tabular_gcomp_oracle_do_all_rr": {
+        "mean": 0.9256,
+        "sd": 0.0569,
+        "p2_5": 0.8154,
+        "p97_5": 1.0024,
+        "share_gt_0_pct": 100.0
+      }
+    }
+  },
+  "torch_causal_multiseed_summary": {
+    "standard": {
+      "true_cohort_arr_pp": {
+        "mean": 7.8202,
+        "sd": 0.1876,
+        "p2_5": 7.4694,
+        "p97_5": 8.122,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_arr_pp": {
+        "mean": 2.8869,
+        "sd": 1.2176,
+        "p2_5": 0.6569,
+        "p97_5": 4.9476,
+        "share_gt_0_pct": 100.0
+      },
+      "true_cohort_rr": {
+        "mean": 0.7793,
+        "sd": 0.0053,
+        "p2_5": 0.7703,
+        "p97_5": 0.7887,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_rr": {
+        "mean": 0.861,
+        "sd": 0.0591,
+        "p2_5": 0.7615,
+        "p97_5": 0.9699,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_seq_voluntary_rr": {
+        "mean": 0.9406,
+        "sd": 0.0092,
+        "p2_5": 0.9238,
+        "p97_5": 0.9518,
+        "share_gt_0_pct": 100.0
+      },
+      "msm_hr_all": {
+        "mean": 0.9484,
+        "sd": 0.0341,
+        "p2_5": 0.8899,
+        "p97_5": 0.9983,
+        "share_gt_0_pct": 100.0
+      },
+      "msm_hr_channels": {
+        "fachlich": {
+          "mean": 0.9922,
+          "sd": 0.0343,
+          "p2_5": 0.9365,
+          "p97_5": 1.0474,
+          "share_gt_0_pct": 100.0
+        },
+        "ueberfachlich": {
+          "mean": 0.91,
+          "sd": 0.0526,
+          "p2_5": 0.8168,
+          "p97_5": 0.9977,
+          "share_gt_0_pct": 100.0
+        },
+        "psychosozial": {
+          "mean": 0.8915,
+          "sd": 0.0558,
+          "p2_5": 0.7892,
+          "p97_5": 0.9865,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "dml_hr": {
+        "fachlich": {
+          "mean": 0.9688,
+          "sd": 0.0584,
+          "p2_5": 0.8598,
+          "p97_5": 1.0574,
+          "share_gt_0_pct": 100.0
+        },
+        "ueberfachlich": {
+          "mean": 0.8252,
+          "sd": 0.0606,
+          "p2_5": 0.7316,
+          "p97_5": 0.9438,
+          "share_gt_0_pct": 100.0
+        },
+        "psychosozial": {
+          "mean": 0.8909,
+          "sd": 0.0565,
+          "p2_5": 0.8136,
+          "p97_5": 0.9941,
+          "share_gt_0_pct": 100.0
+        }
+      }
+    },
+    "oracle": {
+      "true_cohort_arr_pp": {
+        "mean": 7.8202,
+        "sd": 0.1876,
+        "p2_5": 7.4694,
+        "p97_5": 8.122,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_arr_pp": {
+        "mean": 5.249,
+        "sd": 0.7783,
+        "p2_5": 4.0397,
+        "p97_5": 6.7413,
+        "share_gt_0_pct": 100.0
+      },
+      "true_cohort_rr": {
+        "mean": 0.7793,
+        "sd": 0.0053,
+        "p2_5": 0.7703,
+        "p97_5": 0.7887,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_rr": {
+        "mean": 0.7464,
+        "sd": 0.0366,
+        "p2_5": 0.6763,
+        "p97_5": 0.8064,
+        "share_gt_0_pct": 100.0
+      },
+      "gcomp_seq_voluntary_rr": {
+        "mean": 0.7415,
+        "sd": 0.0078,
+        "p2_5": 0.7271,
+        "p97_5": 0.7539,
+        "share_gt_0_pct": 100.0
+      },
+      "msm_hr_all": {
+        "mean": 0.9058,
+        "sd": 0.0356,
+        "p2_5": 0.8424,
+        "p97_5": 0.9647,
+        "share_gt_0_pct": 100.0
+      },
+      "msm_hr_channels": {
+        "fachlich": {
+          "mean": 0.9963,
+          "sd": 0.0353,
+          "p2_5": 0.9396,
+          "p97_5": 1.0541,
+          "share_gt_0_pct": 100.0
+        },
+        "ueberfachlich": {
+          "mean": 0.8698,
+          "sd": 0.0508,
+          "p2_5": 0.7887,
+          "p97_5": 0.9518,
+          "share_gt_0_pct": 100.0
+        },
+        "psychosozial": {
+          "mean": 0.8555,
+          "sd": 0.0517,
+          "p2_5": 0.7505,
+          "p97_5": 0.9251,
+          "share_gt_0_pct": 100.0
+        }
+      },
+      "dml_hr": {
+        "fachlich": {
+          "mean": 0.9357,
+          "sd": 0.0614,
+          "p2_5": 0.8233,
+          "p97_5": 1.0231,
+          "share_gt_0_pct": 100.0
+        },
+        "ueberfachlich": {
+          "mean": 0.7067,
+          "sd": 0.0644,
+          "p2_5": 0.6148,
+          "p97_5": 0.8413,
+          "share_gt_0_pct": 100.0
+        },
+        "psychosozial": {
+          "mean": 0.8376,
+          "sd": 0.0552,
+          "p2_5": 0.7668,
+          "p97_5": 0.9391,
+          "share_gt_0_pct": 100.0
+        }
+      }
+    }
+  }
+}

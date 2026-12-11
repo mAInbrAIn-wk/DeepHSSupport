@@ -35,6 +35,7 @@ CONFIG = {
     'support_deckel': 1.0,
     'support_kosten_faktor': 1.0,
     'gewicht_rauschen': 0.18,
+    'exam_noise_mode': 'crc32_v51',
     'overload_penalty_factor': 0.10,
     'overload_penalty_cap': None,
     'rct_support_uptake': False,
@@ -130,6 +131,9 @@ CONFIG = {
     'motivation_penalty_fehlversuch': 0.05,
     'motivation_bonus_alle_bestanden': 0.02,
     'soziale_integration_drift_std': 0.05,
+    # AP 11.8: Optionale schwache Noten-/Bestehens-Rückkopplung auf soziale Integration (Default 0.0 = DGP V5.1 Baseline)
+    'soz_int_grade_feedback_fail': 0.0,
+    'soz_int_grade_feedback_pass': 0.0,
 
     # --- 8. Subsystem Dropout-Mechanik (berechne_dropout) ---
     'dropout_base': 0.01,

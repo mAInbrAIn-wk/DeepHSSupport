@@ -1,4 +1,4 @@
-"""DeepSupport V5.5 (DGP V5.1) — Synthetic Multi-Universe Causal & Survival Benchmark."""
+"""DeepSupport V5.7 (DGP V5.1) — Synthetic Multi-Universe Causal, Policy & Survival Benchmark."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import sys
 
-__version__ = "5.5.0"
+__version__ = "5.7.0"
 
 # Auf GPU-losen Linux-Umgebungen (z. B. Proxmox LXC ohne /dev/nvidiactl oder bei CUDA_VISIBLE_DEVICES="")
 # verhindert das Deaktivieren des rein GPU-spezifischen Pakets `triton`, dass `torch.optim` über

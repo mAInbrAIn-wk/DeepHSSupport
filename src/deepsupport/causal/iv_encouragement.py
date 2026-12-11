@@ -55,6 +55,15 @@ from deepsupport.simulation.engine import (
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
+def _rel_posix_or_abs(path: Path, root: Path = REPO_ROOT) -> str:
+    """Gibt einen POSIX-Pfad relativ zu `root` zurück oder fällt sauber auf den absoluten Pfad zurück."""
+    p = Path(path).resolve()
+    try:
+        return p.relative_to(Path(root).resolve()).as_posix()
+    except ValueError:
+        return p.as_posix()
+
+
 def clopper_pearson_ci95_pct(k: int, n: int, alpha: float = 0.05) -> Optional[List[float]]:
     """Exaktes Clopper-Pearson-95-%-Binomial-Konfidenzintervall in Prozent für k Treffer aus n Seeds."""
     if n <= 0 or k < 0 or k > n:
@@ -64,13 +73,51 @@ def clopper_pearson_ci95_pct(k: int, n: int, alpha: float = 0.05) -> Optional[Li
     return [round(100.0 * lo, 2), round(100.0 * hi, 2)]
 
 
+def _summarize_iv_3state(df: pd.DataFrame, include_by_z: bool = False) -> Dict[str, Any]:
+    """Drei disjunkte Endpunktzustände (`abschluss`, `beobachteter_abbruch`, `aktiv_am_horizont`)."""
+    n_tot = int(len(df))
+
+    def _counts(sub: pd.DataFrame) -> Dict[str, Any]:
+        n_s = int(len(sub))
+        n_grad = int((sub["endpoint_state"] == "abschluss").sum())
+        n_obs = int((sub["endpoint_state"] == "beobachteter_abbruch").sum())
+        n_act = int((sub["endpoint_state"] == "aktiv_am_horizont").sum())
+        if n_grad + n_obs + n_act != n_s:
+            raise AssertionError(
+                f"3-Zustands-Summenverletzung: {n_grad} + {n_obs} + {n_act} != {n_s}"
+            )
+        denom = float(max(n_s, 1))
+        return {
+            "n_total": n_s,
+            "abschluss": {"n": n_grad, "pct": round(100.0 * n_grad / denom, 3)},
+            "beobachteter_abbruch": {"n": n_obs, "pct": round(100.0 * n_obs / denom, 3)},
+            "aktiv_am_horizont": {"n": n_act, "pct": round(100.0 * n_act / denom, 3)},
+            "sum_check_ok": True,
+        }
+
+    out: Dict[str, Any] = {
+        "overall": _counts(df),
+        "by_treatment": {
+            "a0_untreated": _counts(df[df["a_treated"] == 0]),
+            "a1_treated": _counts(df[df["a_treated"] == 1]),
+        },
+    }
+    if include_by_z and "z_assigned" in df.columns:
+        out["by_instrument"] = {
+            "z0_uninvited": _counts(df[df["z_assigned"] == 0]),
+            "z1_invited": _counts(df[df["z_assigned"] == 1]),
+        }
+    assert out["overall"]["n_total"] == n_tot
+    return out
+
+
 def _extract_student_iv_table(
     studierende: List[Any],
     target_angebot_id: str = "SUP10",
     target_fachsem: int = 1,
     max_sem: int = 16,
 ) -> pd.DataFrame:
-    """Extrahiert $(Z_i, A_i, Y_i, X_i^{\\text{std}})$ auf Studierendenebene (Prä-Treatment $t_0 = 0$)."""
+    """Extrahiert $(Z_i, A_i, Y_i, X_i^{\\text{std}})$ inkl. disjunkter Drei-Zustands-Endpunkte ($t_0 = 0$)."""
     rows = []
     for s in studierende:
         sem1_id = s.einschreibungen[target_fachsem - 1]["semester_id"] if len(s.einschreibungen) >= target_fachsem else None
@@ -82,12 +129,23 @@ def _extract_student_iv_table(
             )
         )
         grad = bool(s.abschluss_erreicht and not s.exmatrikuliert)
-        drop = int(not grad and (s.abgebrochen or s.exmatrikuliert or len(s.einschreibungen) >= max_sem))
+        obs_drop = bool((not grad) and (s.abgebrochen or s.exmatrikuliert))
+        active_horizon = bool((not grad) and (not obs_drop))
+        noncomp_h16 = int(not grad)
+        state = (
+            "abschluss"
+            if grad
+            else ("beobachteter_abbruch" if obs_drop else "aktiv_am_horizont")
+        )
         rows.append({
             "studierenden_id": s.studierenden_id,
             "z_assigned": int(getattr(s, "encouragement_z", 0)),
             "a_treated": a_i,
-            "y_dropout": drop,
+            "endpoint_state": state,
+            "y_noncompletion_h16": noncomp_h16,
+            "y_observed_dropout": int(obs_drop),
+            "is_active_at_horizon": int(active_horizon),
+            "y_dropout": noncomp_h16,
             "duration_sem": len(s.einschreibungen),
             "hzb_note": float(s.hzb_note),
             "alter": float(s.alter_immatrikulation),
@@ -145,15 +203,17 @@ def simulate_iv_potential_worlds(
     parallel_worlds: bool = False,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     """
-    Simuliert drei synchronisierte Welten auf derselben Population:
+    Simuliert synchronisierte Parallelwelten auf derselben Population:
       - `world_z0`: $Z_i \\equiv 0$ für alle $i$ (keine Einladung)
       - `world_z1`: $Z_i \\equiv 1$ für alle $i$ (alle eingeladen)
       - `world_obs`: Beobachtete Stichprobe mit $Z_i \\sim \\text{Bernoulli}(p_{\\text{assign}})$
+      - `world_direct_only` (nur falls `direct_dropout_delta_pp != 0`): $Z_i \\equiv 1$ mit direktem
+        Einladungseffekt auf $Y_i$, aber `uptake_boost_pp = 0.0` (Teilnahme exakt wie $A_i(0)$).
 
-    Liefert den beobachteten Datensatz `df_obs` sowie die exakte kontrafaktische
-    Principal-Strata-Zerlegung (`Never-Takers`, `Always-Takers`, `Compliers`, `Defiers`)
-    und den wahren **Simulator-LATE** auf den Compliers.
+    Trennt dadurch unter verletzter Ausschlussrestriktion exakt:
+      `complier_assignment_effect_pp = direct_effect_compliers_pp + true_treatment_late_pp`.
     """
+    exclusion_holds = bool(abs(float(direct_dropout_delta_pp)) <= 1e-12)
     w_tasks = [
         (
             n_students,
@@ -167,16 +227,43 @@ def simulate_iv_potential_worlds(
         )
         for fz in (0, 1, None)
     ]
+    if not exclusion_holds:
+        w_tasks.append(
+            (
+                n_students,
+                population_seed,
+                0.0,  # Kein Teilnahme-Impuls -> Teilnahme bleibt exakt A_i(0), nur direkter Z->Y-Pfad aktiv!
+                p_assign,
+                target_angebot_id,
+                effect_Channel_boost_override,
+                direct_dropout_delta_pp,
+                1,
+            )
+        )
+
     if parallel_worlds:
-        with ProcessPoolExecutor(max_workers=3) as ex:
-            df_z0, df_z1, df_obs = list(ex.map(_simulate_single_iv_world_worker, w_tasks))
+        with ProcessPoolExecutor(max_workers=len(w_tasks)) as ex:
+            sim_dfs = list(ex.map(_simulate_single_iv_world_worker, w_tasks))
     else:
-        df_z0, df_z1, df_obs = [_simulate_single_iv_world_worker(t) for t in w_tasks]
+        sim_dfs = [_simulate_single_iv_world_worker(t) for t in w_tasks]
+
+    df_z0, df_z1, df_obs = sim_dfs[0], sim_dfs[1], sim_dfs[2]
+    df_direct = sim_dfs[3] if not exclusion_holds else None
 
     a0 = df_z0["a_treated"].values
     a1 = df_z1["a_treated"].values
-    y0 = df_z0["y_dropout"].values.astype(float)
-    y1 = df_z1["y_dropout"].values.astype(float)
+    if df_direct is not None and not np.array_equal(df_direct["a_treated"].values, a0):
+        raise AssertionError(
+            "Synchronisationsfehler in world_direct_only: Semester-1-Teilnahme weicht von world_z0 ab!"
+        )
+
+    y0 = df_z0["y_noncompletion_h16"].values.astype(float)
+    y1 = df_z1["y_noncompletion_h16"].values.astype(float)
+    y_dir = df_direct["y_noncompletion_h16"].values.astype(float) if df_direct is not None else y0
+
+    y0_obs_only = df_z0["y_observed_dropout"].values.astype(float)
+    y1_obs_only = df_z1["y_observed_dropout"].values.astype(float)
+    y_dir_obs_only = df_direct["y_observed_dropout"].values.astype(float) if df_direct is not None else y0_obs_only
 
     compliers = (a0 == 0) & (a1 == 1)
     always_takers = (a0 == 1) & (a1 == 1)
@@ -184,17 +271,41 @@ def simulate_iv_potential_worlds(
     defiers = (a0 == 1) & (a1 == 0)
 
     itt_y = float(np.mean(y1 - y0))
+    itt_y_obs_only = float(np.mean(y1_obs_only - y0_obs_only))
     first_stage_true = float(np.mean(a1 - a0))
     has_compliers = bool(np.any(compliers))
     has_noncompliers = bool(np.any(~compliers))
-    true_complier_late: Optional[float] = float(np.mean(y1[compliers] - y0[compliers])) if has_compliers else None
+
+    complier_assign_eff: Optional[float] = float(np.mean(y1[compliers] - y0[compliers])) if has_compliers else None
+    direct_eff_compliers: Optional[float] = (
+        0.0
+        if (exclusion_holds and has_compliers)
+        else (float(np.mean(y_dir[compliers] - y0[compliers])) if has_compliers else None)
+    )
+    true_treat_late: Optional[float] = (
+        complier_assign_eff
+        if exclusion_holds
+        else (float(np.mean(y1[compliers] - y_dir[compliers])) if has_compliers else None)
+    )
+
+    complier_assign_obs_only: Optional[float] = (
+        float(np.mean(y1_obs_only[compliers] - y0_obs_only[compliers])) if has_compliers else None
+    )
+    true_treat_late_obs_only: Optional[float] = (
+        complier_assign_obs_only
+        if exclusion_holds
+        else (float(np.mean(y1_obs_only[compliers] - y_dir_obs_only[compliers])) if has_compliers else None)
+    )
+
     noncomplier_max_abs = float(np.max(np.abs(y1[~compliers] - y0[~compliers]))) if has_noncompliers else None
     noncomplier_mean_diff = float(np.mean(y1[~compliers] - y0[~compliers])) if has_noncompliers else None
 
     ground_truth = {
+        "endpoint": "y_noncompletion_h16",
         "n_students": int(n_students),
         "population_seed": int(population_seed),
         "target_angebot_id": target_angebot_id,
+        "exclusion_restriction_holds": exclusion_holds,
         "uptake_boost_pp_config": round(100.0 * float(uptake_boost_pp), 3),
         "direct_dropout_delta_pp_config": round(100.0 * float(direct_dropout_delta_pp), 3),
         "uptake_rate_z0_pct": round(100.0 * float(np.mean(a0)), 3),
@@ -211,109 +322,259 @@ def simulate_iv_potential_worlds(
         "dropout_rate_z0_pct": round(100.0 * float(np.mean(y0)), 3),
         "dropout_rate_z1_pct": round(100.0 * float(np.mean(y1)), 3),
         "true_itt_pp": round(100.0 * itt_y, 4),
-        "true_late_pp": round(100.0 * true_complier_late, 4) if true_complier_late is not None else None,
+        "complier_assignment_effect_pp": round(100.0 * complier_assign_eff, 4) if complier_assign_eff is not None else None,
+        "direct_effect_compliers_pp": round(100.0 * direct_eff_compliers, 4) if direct_eff_compliers is not None else None,
+        "true_treatment_late_pp": round(100.0 * true_treat_late, 4) if true_treat_late is not None else None,
+        # Abwärtskompatibles Feld verweist strikt auf den kausalen Teilnahmeeffekt (nie auf den direkten Einladungseffekt!)
+        "true_late_pp": round(100.0 * true_treat_late, 4) if true_treat_late is not None else None,
         "wald_identity_ratio_pp": round(100.0 * (itt_y / first_stage_true), 4) if abs(first_stage_true) > 1e-9 else None,
         "complier_baseline_dropout_y0_pct": round(100.0 * float(np.mean(y0[compliers])), 3) if has_compliers else None,
+        "complier_direct_only_dropout_pct": round(100.0 * float(np.mean(y_dir[compliers])), 3) if (has_compliers and df_direct is not None) else None,
         "complier_treated_dropout_y1_pct": round(100.0 * float(np.mean(y1[compliers])), 3) if has_compliers else None,
         "always_taker_dropout_pct": round(100.0 * float(np.mean(y0[always_takers])), 3) if np.any(always_takers) else None,
         "never_taker_dropout_pct": round(100.0 * float(np.mean(y0[never_takers])), 3) if np.any(never_takers) else None,
+        "observed_dropout_only": {
+            "endpoint": "y_observed_dropout",
+            "dropout_rate_z0_pct": round(100.0 * float(np.mean(y0_obs_only)), 3),
+            "dropout_rate_z1_pct": round(100.0 * float(np.mean(y1_obs_only)), 3),
+            "true_itt_pp": round(100.0 * itt_y_obs_only, 4),
+            "complier_assignment_effect_pp": round(100.0 * complier_assign_obs_only, 4) if complier_assign_obs_only is not None else None,
+            "true_treatment_late_pp": round(100.0 * true_treat_late_obs_only, 4) if true_treat_late_obs_only is not None else None,
+        },
+        "endpoint_3state_counts": {
+            "world_z0": _summarize_iv_3state(df_z0, include_by_z=False),
+            "world_z1": _summarize_iv_3state(df_z1, include_by_z=False),
+            "world_obs": _summarize_iv_3state(df_obs, include_by_z=True),
+        },
     }
     return df_obs, ground_truth
 
 
-def _hc1_2sls(Z_mat: np.ndarray, X_endog: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-    """Exakter linearer 2SLS-Schätzer mit heteroskedastie-robusten White/HC1-Standardfehlern."""
+def _hc1_2sls_checked(
+    Z_mat: np.ndarray,
+    X_endog: np.ndarray,
+    y: np.ndarray,
+    cond_max: float = 1e10,
+) -> Tuple[Optional[np.ndarray], Optional[np.ndarray], bool, str, float]:
+    """
+    Linearer 2SLS-Schätzer mit HC1-Standardfehlern und expliziter Rang-/Konditionsprüfung.
+    Gibt bei Nicht-Identifikation `(None, None, False, reason, cond_num)` zurück statt einer
+    stillen Pseudoinversen-Zahl (Zero-Imputation-Policy).
+    """
     n, k = X_endog.shape
-    ZtZ_inv = np.linalg.pinv(Z_mat.T @ Z_mat)
-    P_Z_X = Z_mat @ (ZtZ_inv @ (Z_mat.T @ X_endog))
-    bread = np.linalg.pinv(P_Z_X.T @ X_endog)
+    m = Z_mat.shape[1]
+    if n <= k or m < k:
+        return None, None, False, "insufficient_observations_or_instruments", float("inf")
+    if not (np.all(np.isfinite(Z_mat)) and np.all(np.isfinite(X_endog)) and np.all(np.isfinite(y))):
+        return None, None, False, "non_finite_design_matrix", float("inf")
+
+    if int(np.linalg.matrix_rank(Z_mat)) < m:
+        return None, None, False, "instrument_matrix_rank_deficient", float("inf")
+    ZtZ = Z_mat.T @ Z_mat
+    cond_z = float(np.linalg.cond(ZtZ))
+    if not np.isfinite(cond_z) or cond_z > cond_max:
+        return None, None, False, "instrument_matrix_ill_conditioned", cond_z
+
+    try:
+        P_Z_X = Z_mat @ np.linalg.solve(ZtZ, Z_mat.T @ X_endog)
+    except np.linalg.LinAlgError:
+        return None, None, False, "instrument_projection_singular", float("inf")
+
+    if int(np.linalg.matrix_rank(P_Z_X)) < k:
+        return None, None, False, "projected_design_rank_deficient", float("inf")
+    cond_pzx = float(np.linalg.cond(P_Z_X))
+    if not np.isfinite(cond_pzx) or cond_pzx > cond_max:
+        return None, None, False, "projected_design_ill_conditioned", cond_pzx
+
+    PtX = P_Z_X.T @ X_endog
+    if int(np.linalg.matrix_rank(PtX)) < k:
+        return None, None, False, "second_stage_crossproduct_rank_deficient", cond_pzx
+    try:
+        bread = np.linalg.inv(PtX)
+    except np.linalg.LinAlgError:
+        return None, None, False, "second_stage_crossproduct_singular", cond_pzx
+
     beta = bread @ (P_Z_X.T @ y)
     u = y - X_endog @ beta
     meat = (n / max(n - k, 1)) * ((P_Z_X * (u[:, None] ** 2)).T @ P_Z_X)
     vcov = bread @ meat @ bread.T
-    se = np.sqrt(np.maximum(np.diag(vcov), 1e-14))
-    return beta, se
+    diag_v = np.diag(vcov)
+    if not np.all(np.isfinite(diag_v)) or np.any(diag_v < 0.0):
+        return None, None, False, "negative_or_nonfinite_hc1_variance", cond_pzx
+    se = np.sqrt(diag_v)
+    return beta, se, True, "ok", cond_pzx
 
 
 def estimate_iv_models(
     df_obs: pd.DataFrame,
     n_boot_2sri: int = 120,
     seed: int = 42,
+    outcome_col: str = "y_noncompletion_h16",
 ) -> Dict[str, Any]:
     """
     Schätzt Naive Differenz, beobachtbares OLS (`standard`), Wald-IV, 2SLS (`standard`)
-    und nichtlineares `2SRI` (Control Function) ausschließlich auf beobachtbaren Merkmalen.
+    und nichtlineares `2SRI` (Control Function) mit expliziter Identifikationsprüfung
+    (`identification_status in {"ok", "weak_instrument", "not_identified"}`).
     """
+    eff_y_col = outcome_col if outcome_col in df_obs.columns else "y_dropout"
     z = df_obs["z_assigned"].values.astype(float)
     a = df_obs["a_treated"].values.astype(float)
-    y = df_obs["y_dropout"].values.astype(float)
+    y = df_obs[eff_y_col].values.astype(float)
     n = len(df_obs)
 
     sg_dummies = pd.get_dummies(df_obs["studiengang_id"], drop_first=True, dtype=float)
-    X_cov_raw = np.column_stack([
-        df_obs[["hzb_note", "alter", "erwerb_std", "erstakademiker", "migration"]].values.astype(float),
-        sg_dummies.values,
-    ])
-    X_cov = StandardScaler().fit_transform(X_cov_raw)
+    base_num = df_obs[["hzb_note", "alter", "erwerb_std", "erstakademiker", "migration"]].values.astype(float)
+    X_cov_raw = np.column_stack([base_num, sg_dummies.values]) if sg_dummies.shape[1] > 0 else base_num
+    # Konstante Kovariatenspalten entfernen, damit kleine Teststichproben keine künstliche Kollinearität erzeugen
+    non_const_mask = np.std(X_cov_raw, axis=0) > 1e-12
+    X_cov = (
+        StandardScaler().fit_transform(X_cov_raw[:, non_const_mask])
+        if np.any(non_const_mask)
+        else np.empty((n, 0), dtype=float)
+    )
     ones = np.ones((n, 1), dtype=float)
 
-    # 1. First-Stage F-Statistik (Cragg-Donald / Heteroskedastie-robust auf Z)
-    Z_fs = np.column_stack([ones, z, X_cov])
-    beta_fs, se_fs = _hc1_2sls(Z_fs, Z_fs, a)
-    first_stage_f = float((beta_fs[1] / max(se_fs[1], 1e-12)) ** 2)
+    z_var = float(np.var(z)) if n > 1 else 0.0
+    a_var = float(np.var(a)) if n > 1 else 0.0
+    y_var = float(np.var(y)) if n > 1 else 0.0
+
+    # 1. First-Stage-Prüfung & F-Statistik (Cragg-Donald / HC1-robust auf Z)
+    first_stage_coeff_pp: Optional[float] = None
+    first_stage_se_pp: Optional[float] = None
+    first_stage_f: Optional[float] = None
+    iv_status = "not_identified"
+    iv_diag = "uninitialized"
+
+    if z_var <= 1e-12:
+        iv_status = "not_identified"
+        iv_diag = "constant_instrument_zero_variance"
+    elif a_var <= 1e-12:
+        iv_status = "not_identified"
+        iv_diag = "constant_treatment_zero_variance"
+    else:
+        Z_fs = np.column_stack([ones, z, X_cov])
+        beta_fs, se_fs, fs_ok, fs_reason, _ = _hc1_2sls_checked(Z_fs, Z_fs, a)
+        if not fs_ok or beta_fs is None or se_fs is None:
+            iv_status = "not_identified"
+            iv_diag = f"first_stage_{fs_reason}"
+        else:
+            first_stage_coeff_pp = round(float(beta_fs[1]) * 100.0, 3)
+            first_stage_se_pp = round(float(se_fs[1]) * 100.0, 3)
+            if abs(float(beta_fs[1])) <= 1e-10 or float(se_fs[1]) <= 1e-14:
+                first_stage_f = 0.0 if float(se_fs[1]) > 1e-14 else None
+                iv_status = "not_identified"
+                iv_diag = "zero_first_stage_contrast"
+            else:
+                first_stage_f = float((float(beta_fs[1]) / float(se_fs[1])) ** 2)
+                if first_stage_f < 1e-4:
+                    iv_status = "not_identified"
+                    iv_diag = "degenerate_first_stage_f"
+                elif first_stage_f < 10.0:
+                    iv_status = "weak_instrument"
+                    iv_diag = "first_stage_f_below_10"
+                else:
+                    iv_status = "ok"
+                    iv_diag = "strong_first_stage"
 
     # 2. Naiver unbereinigter Vergleich (E[Y|A=1] - E[Y|A=0])
     X_naive = np.column_stack([ones, a])
-    b_naive, se_naive = _hc1_2sls(X_naive, X_naive, y)
+    b_naive, se_naive, naive_ok, naive_reason, _ = (
+        _hc1_2sls_checked(X_naive, X_naive, y)
+        if a_var > 1e-12
+        else (None, None, False, "constant_treatment_zero_variance", float("inf"))
+    )
 
     # 3. Beobachtbares OLS auf Standard-Merkmalen (ohne Instrument Z)
     X_ols = np.column_stack([ones, a, X_cov])
-    b_ols, se_ols = _hc1_2sls(X_ols, X_ols, y)
+    b_ols, se_ols, ols_ok, ols_reason, _ = (
+        _hc1_2sls_checked(X_ols, X_ols, y)
+        if a_var > 1e-12
+        else (None, None, False, "constant_treatment_zero_variance", float("inf"))
+    )
 
     # 4. Klassischer Wald-IV-Schätzer (2SLS mit Z ohne Kovariaten)
-    Z_wald = np.column_stack([ones, z])
-    X_wald = np.column_stack([ones, a])
-    b_wald, se_wald = _hc1_2sls(Z_wald, X_wald, y)
+    if iv_status != "not_identified":
+        Z_wald = np.column_stack([ones, z])
+        X_wald = np.column_stack([ones, a])
+        b_wald, se_wald, wald_ok, wald_reason, wald_cond = _hc1_2sls_checked(Z_wald, X_wald, y)
+    else:
+        b_wald, se_wald, wald_ok, wald_reason, wald_cond = None, None, False, iv_diag, float("inf")
 
     # 5. Kovariaten-adjustierter 2SLS-Schätzer (Z + beobachtbare Prä-Treatment-Merkmale X_cov)
-    Z_2sls = np.column_stack([ones, z, X_cov])
-    X_2sls = np.column_stack([ones, a, X_cov])
-    b_2sls, se_2sls = _hc1_2sls(Z_2sls, X_2sls, y)
+    if iv_status != "not_identified":
+        Z_2sls = np.column_stack([ones, z, X_cov])
+        X_2sls = np.column_stack([ones, a, X_cov])
+        b_2sls, se_2sls, tsls_ok, tsls_reason, tsls_cond = _hc1_2sls_checked(Z_2sls, X_2sls, y)
+    else:
+        b_2sls, se_2sls, tsls_ok, tsls_reason, tsls_cond = None, None, False, iv_diag, float("inf")
 
     # 6. Two-Stage Residual Inclusion (2SRI, Terza et al., 2008) für binäres Y
     def _fit_2sri_ame(z_v: np.ndarray, a_v: np.ndarray, x_m: np.ndarray, y_v: np.ndarray) -> float:
-        fs_Features = np.column_stack([z_v, x_m])
-        clf_fs = LogisticRegression(C=5.0, max_iter=300, solver="lbfgs").fit(fs_Features, a_v.astype(int))
-        a_hat = clf_fs.predict_proba(fs_Features)[:, 1]
-        r_hat = a_v - a_hat  # Control-Function-Residuum zur Adjustierung endogener Teilnahmevariation
+        fs_features = np.column_stack([z_v, x_m])
+        clf_fs = LogisticRegression(C=5.0, max_iter=300, solver="lbfgs").fit(fs_features, a_v.astype(int))
+        a_hat = clf_fs.predict_proba(fs_features)[:, 1]
+        r_hat = a_v - a_hat
 
-        ss_Features = np.column_stack([a_v, r_hat, x_m])
-        clf_ss = LogisticRegression(C=5.0, max_iter=300, solver="lbfgs").fit(ss_Features, y_v.astype(int))
+        ss_features = np.column_stack([a_v, r_hat, x_m])
+        clf_ss = LogisticRegression(C=5.0, max_iter=300, solver="lbfgs").fit(ss_features, y_v.astype(int))
         X_a1 = np.column_stack([np.ones(len(y_v)), r_hat, x_m])
         X_a0 = np.column_stack([np.zeros(len(y_v)), r_hat, x_m])
         p1 = expit(X_a1 @ clf_ss.coef_[0] + clf_ss.intercept_[0])
         p0 = expit(X_a0 @ clf_ss.coef_[0] + clf_ss.intercept_[0])
         return float(np.mean(p1 - p0))
 
-    ame_2sri = _fit_2sri_ame(z, a, X_cov, y)
-    rng_b = np.random.default_rng(seed)
-    boot_2sri = []
-    for _ in range(max(0, int(n_boot_2sri))):
-        idx = rng_b.integers(0, n, size=n)
-        if len(np.unique(a[idx])) < 2 or len(np.unique(y[idx])) < 2:
-            continue
-        boot_2sri.append(_fit_2sri_ame(z[idx], a[idx], X_cov[idx], y[idx]))
-    se_2sri = float(np.std(boot_2sri, ddof=1)) if len(boot_2sri) > 1 else None
+    ame_2sri: Optional[float] = None
+    se_2sri: Optional[float] = None
+    tsri_status = iv_status
+    tsri_diag = iv_diag
+    if iv_status != "not_identified" and y_var > 1e-12 and len(np.unique(a)) >= 2 and len(np.unique(y)) >= 2:
+        ame_2sri = _fit_2sri_ame(z, a, X_cov, y)
+        rng_b = np.random.default_rng(seed)
+        boot_2sri = []
+        for _ in range(max(0, int(n_boot_2sri))):
+            idx = rng_b.integers(0, n, size=n)
+            if len(np.unique(z[idx])) < 2 or len(np.unique(a[idx])) < 2 or len(np.unique(y[idx])) < 2:
+                continue
+            boot_2sri.append(_fit_2sri_ame(z[idx], a[idx], X_cov[idx], y[idx]))
+        se_2sri = float(np.std(boot_2sri, ddof=1)) if len(boot_2sri) > 1 else None
+    else:
+        tsri_status = "not_identified"
+        if iv_status != "not_identified":
+            tsri_diag = "binary_outcome_or_treatment_ lacks_two_classes"
 
-    def _pack(est: float, se: Optional[float], exact_late_match: bool, estimand_desc: str) -> Dict[str, Any]:
-        est_pp = round(est * 100.0, 4)
-        se_pp = round(se * 100.0, 4) if se is not None else None
+    def _pack(
+        est: Optional[float],
+        se: Optional[float],
+        exact_late_match: bool,
+        estimand_desc: str,
+        id_status: str,
+        id_reason: str,
+        cond_num: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        if id_status == "not_identified" or est is None:
+            return {
+                "identification_status": "not_identified",
+                "identification_diagnostic": id_reason,
+                "weak_iv_warning": False,
+                "projected_condition_number": round(float(cond_num), 2) if (cond_num is not None and np.isfinite(cond_num)) else None,
+                "effect_pp": None,
+                "se_pp": None,
+                "ci95_pp": None,
+                "exact_estimand_match_to_complier_late": bool(exact_late_match),
+                "estimand": estimand_desc,
+            }
+        est_pp = round(float(est) * 100.0, 4)
+        se_pp = round(float(se) * 100.0, 4) if se is not None else None
         ci_pp = (
-            [round((est - 1.96 * se) * 100.0, 4), round((est + 1.96 * se) * 100.0, 4)]
+            [round((float(est) - 1.96 * float(se)) * 100.0, 4), round((float(est) + 1.96 * float(se)) * 100.0, 4)]
             if se is not None
             else None
         )
         return {
+            "identification_status": id_status,
+            "identification_diagnostic": id_reason,
+            "weak_iv_warning": bool(id_status == "weak_instrument"),
+            "projected_condition_number": round(float(cond_num), 2) if (cond_num is not None and np.isfinite(cond_num)) else None,
             "effect_pp": est_pp,
             "se_pp": se_pp,
             "ci95_pp": ci_pp,
@@ -321,29 +582,63 @@ def estimate_iv_models(
             "estimand": estimand_desc,
         }
 
+    wald_status = iv_status if wald_ok else "not_identified"
+    wald_diag = iv_diag if wald_ok else wald_reason
+    tsls_status = iv_status if tsls_ok else "not_identified"
+    tsls_diag = iv_diag if tsls_ok else tsls_reason
+    if wald_status == "not_identified" and tsls_status == "not_identified":
+        iv_status = "not_identified"
+        iv_diag = tsls_diag
+
     return {
-        "first_stage_coeff_pp": round(float(beta_fs[1]) * 100.0, 3),
-        "first_stage_se_pp": round(float(se_fs[1]) * 100.0, 3),
-        "first_stage_f_stat": round(first_stage_f, 2),
+        "endpoint": eff_y_col,
+        "identification_status": iv_status,
+        "identification_diagnostic": iv_diag,
+        "weak_iv_warning": bool(iv_status == "weak_instrument"),
+        "first_stage_coeff_pp": first_stage_coeff_pp,
+        "first_stage_se_pp": first_stage_se_pp,
+        "first_stage_f_stat": round(first_stage_f, 2) if first_stage_f is not None else None,
         "naive_unadjusted_diff": _pack(
-            float(b_naive[1]), float(se_naive[1]), False,
+            float(b_naive[1]) if (naive_ok and b_naive is not None) else None,
+            float(se_naive[1]) if (naive_ok and se_naive is not None) else None,
+            False,
             "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)",
+            "ok" if naive_ok else "not_identified",
+            "ok" if naive_ok else naive_reason,
         ),
         "observational_ols_standard": _pack(
-            float(b_ols[1]), float(se_ols[1]), False,
+            float(b_ols[1]) if (ols_ok and b_ols is not None) else None,
+            float(se_ols[1]) if (ols_ok and se_ols is not None) else None,
+            False,
             "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)",
+            "ok" if ols_ok else "not_identified",
+            "ok" if ols_ok else ols_reason,
         ),
         "wald_iv": _pack(
-            float(b_wald[1]), float(se_wald[1]), True,
+            float(b_wald[1]) if (wald_ok and b_wald is not None) else None,
+            float(se_wald[1]) if (wald_ok and se_wald is not None) else None,
+            True,
             "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)]",
+            wald_status,
+            wald_diag,
+            wald_cond,
         ),
         "twosls_adjusted": _pack(
-            float(b_2sls[1]), float(se_2sls[1]), True,
+            float(b_2sls[1]) if (tsls_ok and b_2sls is not None) else None,
+            float(se_2sls[1]) if (tsls_ok and se_2sls is not None) else None,
+            True,
             "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers",
+            tsls_status,
+            tsls_diag,
+            tsls_cond,
         ),
         "twosri_control_function": _pack(
-            ame_2sri, se_2sri, False,
+            ame_2sri,
+            se_2sri,
+            False,
             "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)",
+            tsri_status,
+            tsri_diag,
         ),
     }
 
@@ -381,9 +676,19 @@ def run_iv_stress_regimes(
         direct_dropout_delta_pp=-0.015,
     )
     est_excl = estimate_iv_models(df_excl, n_boot_2sri=n_boot_2sri, seed=43)
-    # Unter verletzter Ausschlussrestriktion identifiziert Wald/2SLS NICHT mehr den Complier-LATE!
+    # Unter verletzter Ausschlussrestriktion identifiziert Wald/2SLS NICHT mehr den wahren Teilnahme-LATE:
+    # Wir weisen explizit `bias = None` und `reference_gap` gegen `true_treatment_late_pp` aus!
+    true_treat_excl = gt_excl.get("true_treatment_late_pp")
+    for m_k in ("naive_unadjusted_diff", "observational_ols_standard", "wald_iv", "twosls_adjusted", "twosri_control_function"):
+        est_excl[m_k]["exact_estimand_match_to_complier_late"] = False
+        est_excl[m_k]["bias"] = None
+        eff_v = est_excl[m_k].get("effect_pp")
+        est_excl[m_k]["reference_gap"] = (
+            round(float(eff_v) - float(true_treat_excl), 4)
+            if (eff_v is not None and true_treat_excl is not None)
+            else None
+        )
     for iv_k in ("wald_iv", "twosls_adjusted"):
-        est_excl[iv_k]["exact_estimand_match_to_complier_late"] = False
         est_excl[iv_k]["estimand"] = (
             f"{est_excl[iv_k]['estimand']} (Ausschlussrestriktion verletzt: Z wirkt direkt auf Y)"
         )
@@ -395,7 +700,10 @@ def run_iv_stress_regimes(
             "estimates": est_weak,
         },
         "violated_exclusion_direct_effect": {
-            "regime_note": "Verletzte Ausschlussrestriktion (direkter Effekt Z -> Y von -1.5 pp auf Semester-1-Hazard)",
+            "regime_note": (
+                "Verletzte Ausschlussrestriktion (direkter Effekt Z -> Y von -1.5 pp auf Semester-1-Hazard; "
+                "complier_assignment_effect_pp = direct_effect_compliers_pp + true_treatment_late_pp via world_direct_only)"
+            ),
             "ground_truth": gt_excl,
             "estimates": est_excl,
         },
@@ -416,22 +724,22 @@ def _run_iv_mc_seed_worker(args: tuple) -> Dict[str, Any]:
 
 def run_iv_encouragement_benchmark(
     n_students_ref: int = 50000,
-    n_seeds_mc: int = 20,
+    n_seeds_mc: int = 100,
     n_students_mc: int = 20000,
     uptake_boost_pp: float = 0.25,
     max_workers: int = 5,
-    out_dir: Path = Path("outputs/iv_encouragement_v5"),
+    out_dir: Path = Path("outputs/iv_encouragement_v51"),
 ) -> Dict[str, Any]:
     """
-    Führt sowohl den großen Referenzlauf (N=50.000, Seed=99999) als auch eine
-    Monte-Carlo-Replikation (R=20 Seeds, N=20.000) für das Encouragement-IV-Design durch
+    Führt sowohl den großen Referenzlauf (Default: N=50.000, Seed=99999) als auch eine
+    Monte-Carlo-Replikation (Default: R=100 Seeds, N=20.000) für das Encouragement-IV-Design durch
     und beachtet dabei streng den Estimand-Vertrag (`exact_estimand_match`).
     """
     out_dir = Path(out_dir)
     metrics_dir = out_dir / "metrics"
     metrics_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Referenzlauf N = 50.000 (Seed = 99999, verstärkter Einzelkanal-Impuls auf SUP10 zur klaren Signalstärke)
+    # 1. Referenzlauf (Seed = 99999, verstärkter Einzelkanal-Impuls auf SUP10 zur klaren Signalstärke)
     boost_override = {"support_boost_psychosozial_soz": 0.35, "support_boost_psychosozial_mot": 0.15}
     df_ref, gt_ref = simulate_iv_potential_worlds(
         n_students=n_students_ref,
@@ -440,7 +748,8 @@ def run_iv_encouragement_benchmark(
         effect_Channel_boost_override=boost_override,
         parallel_worlds=(max_workers > 1),
     )
-    est_ref = estimate_iv_models(df_ref, n_boot_2sri=120, seed=42)
+    est_ref = estimate_iv_models(df_ref, n_boot_2sri=120, seed=42, outcome_col="y_noncompletion_h16")
+    est_ref_obs_only = estimate_iv_models(df_ref, n_boot_2sri=60, seed=42, outcome_col="y_observed_dropout")
 
     # 2. Multi-Seed Monte-Carlo-Validierung (R = n_seeds_mc, N = n_students_mc)
     tasks = [(40000 + s_idx, n_students_mc, uptake_boost_pp, boost_override, s_idx) for s_idx in range(n_seeds_mc)]
@@ -457,24 +766,25 @@ def run_iv_encouragement_benchmark(
 
     # 3. ADEMP-Zusammenfassung unter striktem Estimand-Vertrag (`bias` nur bei `exact_estimand_match=True`)
     mc_summary: Dict[str, Any] = {}
-    valid_records = [r for r in seed_records if r["ground_truth"]["true_late_pp"] is not None]
-    true_lates = np.array([r["ground_truth"]["true_late_pp"] for r in valid_records], dtype=float)
+    valid_records = [r for r in seed_records if r["ground_truth"]["true_treatment_late_pp"] is not None]
 
     for m_key in ("naive_unadjusted_diff", "observational_ols_standard", "wald_iv", "twosls_adjusted", "twosri_control_function"):
-        vals = np.array([r["estimates"][m_key]["effect_pp"] for r in valid_records], dtype=float)
+        paired = [
+            (r["estimates"][m_key]["effect_pp"], r["ground_truth"]["true_treatment_late_pp"], r["estimates"][m_key]["ci95_pp"])
+            for r in valid_records
+            if r["estimates"][m_key]["effect_pp"] is not None
+        ]
+        vals = np.array([p[0] for p in paired], dtype=float)
+        true_lates_m = np.array([p[1] for p in paired], dtype=float)
         exact = bool(valid_records[0]["estimates"][m_key]["exact_estimand_match_to_complier_late"]) if valid_records else False
-        diffs = vals - true_lates
+        diffs = vals - true_lates_m
 
         cov_pct: Optional[float] = None
         k_cov: Optional[int] = None
         n_cov: Optional[int] = None
         cov_cp_ci: Optional[List[float]] = None
         if exact:
-            cov_flags = []
-            for r, tr_v in zip(valid_records, true_lates):
-                ci = r["estimates"][m_key]["ci95_pp"]
-                if ci is not None:
-                    cov_flags.append(int(ci[0] <= tr_v <= ci[1]))
+            cov_flags = [int(ci[0] <= tr_v <= ci[1]) for _, tr_v, ci in paired if ci is not None]
             if cov_flags:
                 k_cov = int(sum(cov_flags))
                 n_cov = int(len(cov_flags))
@@ -482,10 +792,12 @@ def run_iv_encouragement_benchmark(
                 cov_cp_ci = clopper_pearson_ci95_pct(k_cov, n_cov)
 
         entry: Dict[str, Any] = {
+            "endpoint": "y_noncompletion_h16",
             "exact_estimand_match": exact,
-            "estimand": seed_records[0]["estimates"][m_key]["estimand"],
+            "estimand": seed_records[0]["estimates"][m_key]["estimand"] if seed_records else "",
+            "n_identified_seeds": int(len(paired)),
             "mean_est_pp": round(float(np.mean(vals)), 4) if len(vals) > 0 else None,
-            "mean_true_complier_late_pp": round(float(np.mean(true_lates)), 4) if len(true_lates) > 0 else None,
+            "mean_true_complier_late_pp": round(float(np.mean(true_lates_m)), 4) if len(true_lates_m) > 0 else None,
             "emp_se_pp": round(float(np.std(vals, ddof=1)), 4) if len(vals) > 1 else None,
             "share_protective_lt_0_pct": round(100.0 * float(np.mean(vals < 0.0)), 1) if len(vals) > 0 else None,
         }
@@ -516,8 +828,8 @@ def run_iv_encouragement_benchmark(
     cfg_manifest.update(boost_override)
     manifest_p = write_run_manifest(
         out_dir,
-        run_id="iv_encouragement_v5_benchmark",
-        dgp_version=str(CONFIG.get("dgp_version", "5.0")),
+        run_id="iv_encouragement_v56_benchmark",
+        dgp_version=str(CONFIG.get("dgp_version", "5.1")),
         config=cfg_manifest,
         population_seed=99999,
         split_seed=42,
@@ -527,20 +839,33 @@ def run_iv_encouragement_benchmark(
         extra={"n_seeds_mc": n_seeds_mc, "n_students_mc": n_students_mc, "target_angebot_id": "SUP10"},
     )
 
+    f_vals = [r["estimates"]["first_stage_f_stat"] for r in seed_records if r["estimates"]["first_stage_f_stat"] is not None]
+    ref_block = {
+        "endpoint": "y_noncompletion_h16",
+        "n_students": int(n_students_ref),
+        "population_seed": 99999,
+        "ground_truth": gt_ref,
+        "estimates": est_ref,
+        "estimates_observed_dropout_only": est_ref_obs_only,
+    }
+    mc_block = {
+        "endpoint": "y_noncompletion_h16",
+        "n_seeds": int(n_seeds_mc),
+        "n_students_per_seed": int(n_students_mc),
+        "mean_first_stage_f_stat": round(float(np.mean(f_vals)), 2) if f_vals else None,
+        "mean_complier_share_pct": round(float(np.mean([r["ground_truth"]["strata_shares_pct"]["compliers"] for r in seed_records])), 3) if seed_records else None,
+        "max_defier_share_pct": round(float(np.max([r["ground_truth"]["strata_shares_pct"]["defiers"] for r in seed_records])), 5) if seed_records else None,
+        "estimators": mc_summary,
+    }
+
     summary_payload = {
-        "manifest_path": manifest_p.resolve().relative_to(REPO_ROOT.resolve()).as_posix(),
-        "reference_run_N50k": {
-            "ground_truth": gt_ref,
-            "estimates": est_ref,
-        },
-        "multiseed_ademp_R20": {
-            "n_seeds": n_seeds_mc,
-            "n_students_per_seed": n_students_mc,
-            "mean_first_stage_f_stat": round(float(np.mean([r["estimates"]["first_stage_f_stat"] for r in seed_records])), 2),
-            "mean_complier_share_pct": round(float(np.mean([r["ground_truth"]["strata_shares_pct"]["compliers"] for r in seed_records])), 3),
-            "max_defier_share_pct": round(float(np.max([r["ground_truth"]["strata_shares_pct"]["defiers"] for r in seed_records])), 5),
-            "estimators": mc_summary,
-        },
+        "endpoint": "y_noncompletion_h16",
+        "manifest_path": _rel_posix_or_abs(manifest_p, REPO_ROOT),
+        "reference_run": ref_block,
+        "multiseed": mc_block,
+        # Übergangs-Aliase für rückwärtskompatible @prov-Pfade bis zum vollständigen V5.6-Report-Switch
+        "reference_run_N50k": ref_block,
+        "multiseed_ademp_R20": mc_block,
         "stress_regimes": stress_regimes,
     }
     out_json = metrics_dir / "iv_encouragement_summary.json"
@@ -550,30 +875,35 @@ def run_iv_encouragement_benchmark(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="DeepSupport V5 Encouragement-IV Benchmark (Z -> A -> Y)")
+    parser = argparse.ArgumentParser(description="DeepSupport V5.6 Encouragement-IV Benchmark (Z -> A -> Y)")
     parser.add_argument("--n_students_ref", type=int, default=50000)
-    parser.add_argument("--n_seeds_mc", type=int, default=20)
+    parser.add_argument("--n_seeds_mc", type=int, default=100)
     parser.add_argument("--n_students_mc", type=int, default=20000)
-    parser.add_argument("--out_dir", type=str, default="outputs/iv_encouragement_v5")
+    parser.add_argument("--max_workers", type=int, default=5)
+    parser.add_argument("--out_dir", type=str, default="outputs/iv_encouragement_v51")
     args = parser.parse_args()
 
     res = run_iv_encouragement_benchmark(
         n_students_ref=args.n_students_ref,
         n_seeds_mc=args.n_seeds_mc,
         n_students_mc=args.n_students_mc,
+        max_workers=args.max_workers,
         out_dir=Path(args.out_dir),
     )
-    ref_gt = res["reference_run_N50k"]["ground_truth"]
-    ref_est = res["reference_run_N50k"]["estimates"]
+    ref_gt = res["reference_run"]["ground_truth"]
+    ref_est = res["reference_run"]["estimates"]
+    def _fmt(v: Optional[float]) -> str:
+        return f"{v:+.2f} pp" if v is not None else "null (nicht identifiziert)"
+
     print("=" * 84)
     print("  ENCOURAGEMENT-IV BENCHMARK (Z -> A -> Y, SUP10 PSYCHOSOZIAL) ABGESCHLOSSEN")
     print(f"  Complier-Anteil : {ref_gt['strata_shares_pct']['compliers']:.2f}% | Defiers: {ref_gt['strata_shares_pct']['defiers']:.4f}%")
-    print(f"  First-Stage F   : {ref_est['first_stage_f_stat']:.1f}")
-    print(f"  Wahrer LATE     : {ref_gt['true_late_pp']:+.2f} pp")
-    print(f"  Naiv (A=1 vs 0) : {ref_est['naive_unadjusted_diff']['effect_pp']:+.2f} pp")
-    print(f"  OLS (standard)  : {ref_est['observational_ols_standard']['effect_pp']:+.2f} pp")
-    print(f"  Wald-IV         : {ref_est['wald_iv']['effect_pp']:+.2f} pp")
-    print(f"  2SLS (adjusted) : {ref_est['twosls_adjusted']['effect_pp']:+.2f} pp")
+    print(f"  First-Stage F   : {ref_est['first_stage_f_stat'] if ref_est['first_stage_f_stat'] is not None else 'null'}")
+    print(f"  Wahrer LATE     : {_fmt(ref_gt['true_treatment_late_pp'])}")
+    print(f"  Naiv (A=1 vs 0) : {_fmt(ref_est['naive_unadjusted_diff']['effect_pp'])}")
+    print(f"  OLS (standard)  : {_fmt(ref_est['observational_ols_standard']['effect_pp'])}")
+    print(f"  Wald-IV         : {_fmt(ref_est['wald_iv']['effect_pp'])}")
+    print(f"  2SLS (adjusted) : {_fmt(ref_est['twosls_adjusted']['effect_pp'])}")
     print("=" * 84)
 
 

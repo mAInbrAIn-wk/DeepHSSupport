@@ -1,0 +1,1378 @@
+{
+  "S01_baseline": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.27834,
+        "B": 0.35618,
+        "C": 0.30542,
+        "D": 0.30256,
+        "E": 0.29676,
+        "F": 0.3235,
+        "G": 0.32638,
+        "H": 0.33292,
+        "I": 0.30116,
+        "B_t2": 0.31712
+      },
+      "knockout_rr": {
+        "fachlich": 0.9113352105297622,
+        "ueberfachlich": 0.9199497620306716,
+        "psychosozial": 0.9379296401132227,
+        "total_A_vs_B": 0.7814588129597394
+      },
+      "knockout_arr_pp": {
+        "fachlich": 2.7080000000000046,
+        "ueberfachlich": 2.422000000000002,
+        "psychosozial": 1.8420000000000047,
+        "total_A_vs_B": 7.7840000000000025
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.9494182884392837,
+        "ueberfachlich": 1.5306525509255653,
+        "psychosozial": 0.9302907135506577
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9492506416375274,
+        "ueberfachlich": 0.905762270366194,
+        "psychosozial": 0.895935871492001
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9677955821478349,
+        "ueberfachlich": 0.8862416543187503,
+        "psychosozial": 0.8795869461889785
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8558964920070375,
+        "ueberfachlich": 0.8158614403992388,
+        "psychosozial": 0.8604181025669524
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9694320944304567,
+        "ueberfachlich": 0.9221896683040813,
+        "psychosozial": 0.9287124875089867
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9242257814341936,
+        "ueberfachlich": 0.8577181251714897,
+        "psychosozial": 0.8463558386437797
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9477430910499406,
+        "ueberfachlich": 0.8068868189891328,
+        "psychosozial": 0.8388714716749118
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8434983198851078,
+        "ueberfachlich": 0.7421630220605698,
+        "psychosozial": 0.8210340294258028
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9680212724975799,
+        "ueberfachlich": 0.8711024632635853,
+        "psychosozial": 0.8720365605404435
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.43,
+      "admin_rule_2var": 1.14,
+      "ml_risk_score": 0.95,
+      "t_learner_cate": 1.54,
+      "dr_aipw_cate": 1.57,
+      "pilot_regime_cate": 1.88,
+      "omniscient_outcome_bound": 4.37
+    }
+  },
+  "S02_supp_half": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.3116,
+        "B": 0.35618,
+        "C": 0.32872,
+        "D": 0.3256,
+        "E": 0.32364,
+        "F": 0.33856,
+        "G": 0.34058,
+        "H": 0.34322,
+        "I": 0.32354,
+        "B_t2": 0.33608
+      },
+      "knockout_rr": {
+        "fachlich": 0.9479192017522511,
+        "ueberfachlich": 0.957002457002457,
+        "psychosozial": 0.9627981708070696,
+        "total_A_vs_B": 0.8748385647706216
+      },
+      "knockout_arr_pp": {
+        "fachlich": 1.7120000000000024,
+        "ueberfachlich": 1.4000000000000012,
+        "psychosozial": 1.2039999999999995,
+        "total_A_vs_B": 4.458000000000001
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 2.1208045609041912,
+        "ueberfachlich": 1.550858997821676,
+        "psychosozial": 0.994893846568123
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9701788824815509,
+        "ueberfachlich": 0.9809087946123437,
+        "psychosozial": 0.9352999609837136
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9883535141503155,
+        "ueberfachlich": 0.9262733844375978,
+        "psychosozial": 0.945037504465008
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.9004439736388834,
+        "ueberfachlich": 0.9159909266250804,
+        "psychosozial": 0.9212039942403085
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9731241173307774,
+        "ueberfachlich": 0.989798425594515,
+        "psychosozial": 0.9516073152363297
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9497828473339339,
+        "ueberfachlich": 0.9314398516300101,
+        "psychosozial": 0.8949563257714348
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.966961578470076,
+        "ueberfachlich": 0.8385529773556315,
+        "psychosozial": 0.8934849313576095
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.888058400040203,
+        "ueberfachlich": 0.851391674246013,
+        "psychosozial": 0.8840235473864785
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9799814066461102,
+        "ueberfachlich": 0.9731540009702085,
+        "psychosozial": 0.9515303476259956
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.28,
+      "admin_rule_2var": 0.46,
+      "ml_risk_score": 0.43,
+      "t_learner_cate": 0.81,
+      "dr_aipw_cate": 0.43,
+      "pilot_regime_cate": 1.08,
+      "omniscient_outcome_bound": 2.99
+    }
+  },
+  "S03_supp_double": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.2383,
+        "B": 0.35618,
+        "C": 0.27308,
+        "D": 0.27348,
+        "E": 0.26046,
+        "F": 0.30308,
+        "G": 0.30134,
+        "H": 0.31882,
+        "I": 0.27618,
+        "B_t2": 0.28874
+      },
+      "knockout_rr": {
+        "fachlich": 0.8726380547824814,
+        "ueberfachlich": 0.8713617083516162,
+        "psychosozial": 0.9149197573523765,
+        "total_A_vs_B": 0.6690437419282386
+      },
+      "knockout_arr_pp": {
+        "fachlich": 3.477999999999998,
+        "ueberfachlich": 3.517999999999999,
+        "psychosozial": 2.216000000000001,
+        "total_A_vs_B": 11.787999999999998
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.7939385124094336,
+        "ueberfachlich": 1.509995068361142,
+        "psychosozial": 0.8832833762268839
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9480190886846307,
+        "ueberfachlich": 0.8537278113644554,
+        "psychosozial": 0.8474848774152836
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9601066859528409,
+        "ueberfachlich": 0.8197058658025854,
+        "psychosozial": 0.8069907083496854
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8734020329161118,
+        "ueberfachlich": 0.6894920495988486,
+        "psychosozial": 0.7907527576220315
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9676283161975827,
+        "ueberfachlich": 0.8660247392195766,
+        "psychosozial": 0.8582894464489333
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9250220849146353,
+        "ueberfachlich": 0.8006343868229305,
+        "psychosozial": 0.7945298390622463
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9377302400902074,
+        "ueberfachlich": 0.7449268095292592,
+        "psychosozial": 0.7908485950885442
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8662311244672011,
+        "ueberfachlich": 0.5760445342939412,
+        "psychosozial": 0.7361416235908845
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9646754565809889,
+        "ueberfachlich": 0.847530201742973,
+        "psychosozial": 0.863705416602671
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.51,
+      "admin_rule_2var": 1.95,
+      "ml_risk_score": 1.9,
+      "t_learner_cate": 2.32,
+      "dr_aipw_cate": 2.4,
+      "pilot_regime_cate": 2.6,
+      "omniscient_outcome_bound": 5.18
+    }
+  },
+  "S04_grade_half": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.2902,
+        "B": 0.35618,
+        "C": 0.30542,
+        "D": 0.31578,
+        "E": 0.30966,
+        "F": 0.33856,
+        "G": 0.32638,
+        "H": 0.33292,
+        "I": 0.3103,
+        "B_t2": 0.32386
+      },
+      "knockout_rr": {
+        "fachlich": 0.9501669831707157,
+        "ueberfachlich": 0.9189942364937616,
+        "psychosozial": 0.9371568817412647,
+        "total_A_vs_B": 0.8147565837497894
+      },
+      "knockout_arr_pp": {
+        "fachlich": 1.5220000000000011,
+        "ueberfachlich": 2.557999999999999,
+        "psychosozial": 1.9459999999999977,
+        "total_A_vs_B": 6.597999999999998
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 2.102940002157052,
+        "ueberfachlich": 1.536978762185034,
+        "psychosozial": 0.9221120667960245
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9720105648159626,
+        "ueberfachlich": 0.9126169298590855,
+        "psychosozial": 0.8922302813021191
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 1.0237312474961562,
+        "ueberfachlich": 0.887523949832269,
+        "psychosozial": 0.877852388471252
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.9170929734502071,
+        "ueberfachlich": 0.8244025830791648,
+        "psychosozial": 0.8612210796333961
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9837379580490897,
+        "ueberfachlich": 0.9588645832298273,
+        "psychosozial": 0.9503821898892635
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9482494373663082,
+        "ueberfachlich": 0.8681817073383953,
+        "psychosozial": 0.8408464916589086
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9954445246423713,
+        "ueberfachlich": 0.810950576181074,
+        "psychosozial": 0.8276712596424036
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.9036008128077402,
+        "ueberfachlich": 0.7457708690857816,
+        "psychosozial": 0.8161766399279426
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9899086170411359,
+        "ueberfachlich": 0.9246256157056163,
+        "psychosozial": 0.9027278127698063
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.37,
+      "admin_rule_2var": 0.81,
+      "ml_risk_score": 0.65,
+      "t_learner_cate": 1.15,
+      "dr_aipw_cate": 1.26,
+      "pilot_regime_cate": 1.67,
+      "omniscient_outcome_bound": 3.76
+    }
+  },
+  "S05_grade_double": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.26232,
+        "B": 0.35618,
+        "C": 0.30542,
+        "D": 0.28382,
+        "E": 0.27872,
+        "F": 0.30308,
+        "G": 0.32638,
+        "H": 0.33292,
+        "I": 0.28818,
+        "B_t2": 0.3062
+      },
+      "knockout_rr": {
+        "fachlich": 0.8588828498461135,
+        "ueberfachlich": 0.9242477626664787,
+        "psychosozial": 0.9411595866819746,
+        "total_A_vs_B": 0.7364815542703128
+      },
+      "knockout_arr_pp": {
+        "fachlich": 4.310000000000002,
+        "ueberfachlich": 2.150000000000002,
+        "psychosozial": 1.6400000000000026,
+        "total_A_vs_B": 9.386
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.8283552518828212,
+        "ueberfachlich": 1.5513317813377958,
+        "psychosozial": 0.9444701457008899
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9458801479514262,
+        "ueberfachlich": 0.9180550960811146,
+        "psychosozial": 0.9110343529331878
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9553729407680179,
+        "ueberfachlich": 0.8906967487016627,
+        "psychosozial": 0.8865014687564139
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8519676123593319,
+        "ueberfachlich": 0.838041630145325,
+        "psychosozial": 0.8711924656212566
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.954913367116985,
+        "ueberfachlich": 0.9469426748345143,
+        "psychosozial": 0.9411723644082266
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9174159915739849,
+        "ueberfachlich": 0.8686106484800774,
+        "psychosozial": 0.8640502889933692
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9286080237733806,
+        "ueberfachlich": 0.795312725789718,
+        "psychosozial": 0.848828565632866
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8387997631182669,
+        "ueberfachlich": 0.7570006677993858,
+        "psychosozial": 0.8295198299742902
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9466254859947082,
+        "ueberfachlich": 0.9098356337858832,
+        "psychosozial": 0.903832183400262
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.45,
+      "admin_rule_2var": 1.43,
+      "ml_risk_score": 1.35,
+      "t_learner_cate": 1.7,
+      "dr_aipw_cate": 1.74,
+      "pilot_regime_cate": 2.29,
+      "omniscient_outcome_bound": 4.67
+    }
+  },
+  "S06_grade_quad": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.25884,
+        "B": 0.35618,
+        "C": 0.30542,
+        "D": 0.27934,
+        "E": 0.27466,
+        "F": 0.2976,
+        "G": 0.32638,
+        "H": 0.33292,
+        "I": 0.2852,
+        "B_t2": 0.30404
+      },
+      "knockout_rr": {
+        "fachlich": 0.8474887040796281,
+        "ueberfachlich": 0.9266127300064438,
+        "psychosozial": 0.942401514599869,
+        "total_A_vs_B": 0.7267112134314111
+      },
+      "knockout_arr_pp": {
+        "fachlich": 4.658000000000001,
+        "ueberfachlich": 2.0499999999999963,
+        "psychosozial": 1.582,
+        "total_A_vs_B": 9.733999999999998
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.8012321627829904,
+        "ueberfachlich": 1.5432825260783218,
+        "psychosozial": 0.9478120769199161
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9432940731690687,
+        "ueberfachlich": 0.9175777664437512,
+        "psychosozial": 0.9137767897656168
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9596930385291471,
+        "ueberfachlich": 0.8881767369552653,
+        "psychosozial": 0.8888424071238524
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8510861337470188,
+        "ueberfachlich": 0.825547683951908,
+        "psychosozial": 0.8741603482347402
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9213922230954269,
+        "ueberfachlich": 0.9496984965669029,
+        "psychosozial": 0.9536061464294808
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9143845078097552,
+        "ueberfachlich": 0.8667555509162131,
+        "psychosozial": 0.8656614774891687
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9325199763083657,
+        "ueberfachlich": 0.7991151792998811,
+        "psychosozial": 0.8553573837212771
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8362345435359909,
+        "ueberfachlich": 0.7409828351225142,
+        "psychosozial": 0.8312797408168305
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9163424361079281,
+        "ueberfachlich": 0.9095155852487224,
+        "psychosozial": 0.9294673967196107
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.45,
+      "admin_rule_2var": 1.59,
+      "ml_risk_score": 1.55,
+      "t_learner_cate": 1.93,
+      "dr_aipw_cate": 1.8,
+      "pilot_regime_cate": 2.39,
+      "omniscient_outcome_bound": 4.61
+    }
+  },
+  "S07_noise_half": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.25206,
+        "B": 0.31628,
+        "C": 0.27516,
+        "D": 0.2736,
+        "E": 0.26788,
+        "F": 0.29122,
+        "G": 0.29216,
+        "H": 0.29714,
+        "I": 0.27328,
+        "B_t2": 0.28272
+      },
+      "knockout_rr": {
+        "fachlich": 0.9160488443087658,
+        "ueberfachlich": 0.9212719298245614,
+        "psychosozial": 0.9409437061370763,
+        "total_A_vs_B": 0.796952067788036
+      },
+      "knockout_arr_pp": {
+        "fachlich": 2.310000000000001,
+        "ueberfachlich": 2.1540000000000004,
+        "psychosozial": 1.582,
+        "total_A_vs_B": 6.422
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 2.1859474779349695,
+        "ueberfachlich": 1.6091280434579627,
+        "psychosozial": 0.9428459520602221
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9554453270444827,
+        "ueberfachlich": 0.908342608667357,
+        "psychosozial": 0.8834369397367224
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9559402633457367,
+        "ueberfachlich": 0.8848652817676905,
+        "psychosozial": 0.8902732980375595
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8575523049285831,
+        "ueberfachlich": 0.7896725075523346,
+        "psychosozial": 0.8673982444752355
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9437171747280072,
+        "ueberfachlich": 0.9123587844804371,
+        "psychosozial": 0.936189476065605
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9381350041201931,
+        "ueberfachlich": 0.8740064546212838,
+        "psychosozial": 0.8296380623044083
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9430569229672354,
+        "ueberfachlich": 0.8275495645788503,
+        "psychosozial": 0.8409909328866408
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8503111448377065,
+        "ueberfachlich": 0.7148454351188063,
+        "psychosozial": 0.8187100402153815
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.947072749808856,
+        "ueberfachlich": 0.9017125649562107,
+        "psychosozial": 0.8922768362196651
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.35,
+      "admin_rule_2var": 1.16,
+      "ml_risk_score": 1.03,
+      "t_learner_cate": 1.61,
+      "dr_aipw_cate": 1.34,
+      "pilot_regime_cate": 2.2,
+      "omniscient_outcome_bound": 3.56
+    }
+  },
+  "S08_noise_double": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.32104,
+        "B": 0.40084,
+        "C": 0.346,
+        "D": 0.34756,
+        "E": 0.339,
+        "F": 0.3697,
+        "G": 0.3673,
+        "H": 0.37534,
+        "I": 0.34012,
+        "B_t2": 0.36102
+      },
+      "knockout_rr": {
+        "fachlich": 0.9278612716763006,
+        "ueberfachlich": 0.9236966279203591,
+        "psychosozial": 0.9470206489675516,
+        "total_A_vs_B": 0.8009180720486978
+      },
+      "knockout_arr_pp": {
+        "fachlich": 2.495999999999998,
+        "ueberfachlich": 2.651999999999999,
+        "psychosozial": 1.7960000000000031,
+        "total_A_vs_B": 7.979999999999999
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.4965285489927744,
+        "ueberfachlich": 1.3937191680218173,
+        "psychosozial": 0.9692081645029043
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9398783436378858,
+        "ueberfachlich": 0.9386676030325282,
+        "psychosozial": 0.9474414078031593
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9337483741905479,
+        "ueberfachlich": 0.9427459923279179,
+        "psychosozial": 0.9214599739562923
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8586011126944599,
+        "ueberfachlich": 0.8787558980044143,
+        "psychosozial": 0.9050939229022835
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9165523893164073,
+        "ueberfachlich": 0.9591385998749048,
+        "psychosozial": 0.9450417965864966
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.910019225124149,
+        "ueberfachlich": 0.8720884089120596,
+        "psychosozial": 0.8984706121266886
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9052689466091857,
+        "ueberfachlich": 0.8380283699922216,
+        "psychosozial": 0.8861884584920364
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8364361052078786,
+        "ueberfachlich": 0.791480396668699,
+        "psychosozial": 0.8635407223210221
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9002764837353275,
+        "ueberfachlich": 0.9115640169419795,
+        "psychosozial": 0.9036255455347778
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.43,
+      "admin_rule_2var": 0.91,
+      "ml_risk_score": 1.05,
+      "t_learner_cate": 1.01,
+      "dr_aipw_cate": 0.82,
+      "pilot_regime_cate": 1.23,
+      "omniscient_outcome_bound": 4.48
+    }
+  },
+  "S09_cost_zero": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.27482,
+        "B": 0.35618,
+        "C": 0.30478,
+        "D": 0.29982,
+        "E": 0.29382,
+        "F": 0.32104,
+        "G": 0.32612,
+        "H": 0.33258,
+        "I": 0.29874,
+        "B_t2": 0.31582
+      },
+      "knockout_rr": {
+        "fachlich": 0.9016995865870464,
+        "ueberfachlich": 0.916616636648656,
+        "psychosozial": 0.9353345585732761,
+        "total_A_vs_B": 0.7715761693525746
+      },
+      "knockout_arr_pp": {
+        "fachlich": 2.9959999999999987,
+        "ueberfachlich": 2.4999999999999964,
+        "psychosozial": 1.9000000000000017,
+        "total_A_vs_B": 8.136
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.9217766244558296,
+        "ueberfachlich": 1.5088076861132282,
+        "psychosozial": 0.9416222706565871
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9374599390034346,
+        "ueberfachlich": 0.895417760189176,
+        "psychosozial": 0.899681659357092
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9579578142548084,
+        "ueberfachlich": 0.8712397771063554,
+        "psychosozial": 0.8878663712128477
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8390968240323398,
+        "ueberfachlich": 0.7968530553970291,
+        "psychosozial": 0.8718901308910042
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9489815393490941,
+        "ueberfachlich": 0.9307181976554,
+        "psychosozial": 0.9378784868672556
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.912447510427792,
+        "ueberfachlich": 0.8507276227062435,
+        "psychosozial": 0.8497697963450989
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9305389410943614,
+        "ueberfachlich": 0.7738902628906191,
+        "psychosozial": 0.8434372588154709
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8235792452818793,
+        "ueberfachlich": 0.7201410133408497,
+        "psychosozial": 0.8243722807756966
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9384807758811214,
+        "ueberfachlich": 0.9095402447351608,
+        "psychosozial": 0.9025246498687389
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.45,
+      "admin_rule_2var": 1.11,
+      "ml_risk_score": 0.88,
+      "t_learner_cate": 1.71,
+      "dr_aipw_cate": 1.47,
+      "pilot_regime_cate": 1.79,
+      "omniscient_outcome_bound": 4.51
+    }
+  },
+  "S10_cost_double": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.28202,
+        "B": 0.35618,
+        "C": 0.30628,
+        "D": 0.3059,
+        "E": 0.29974,
+        "F": 0.32618,
+        "G": 0.32718,
+        "H": 0.33322,
+        "I": 0.30464,
+        "B_t2": 0.31834
+      },
+      "knockout_rr": {
+        "fachlich": 0.9207914326759827,
+        "ueberfachlich": 0.9219352729650212,
+        "psychosozial": 0.9408820978181089,
+        "total_A_vs_B": 0.7917906676399573
+      },
+      "knockout_arr_pp": {
+        "fachlich": 2.426,
+        "ueberfachlich": 2.3880000000000012,
+        "psychosozial": 1.7720000000000014,
+        "total_A_vs_B": 7.416
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.994208388212749,
+        "ueberfachlich": 1.5254022241497867,
+        "psychosozial": 0.9336371546793659
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9763368927034175,
+        "ueberfachlich": 0.9063757154481021,
+        "psychosozial": 0.8979016270441335
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9943745820072144,
+        "ueberfachlich": 0.8835523881406075,
+        "psychosozial": 0.8833156825656735
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.9018210275426023,
+        "ueberfachlich": 0.8150908160676309,
+        "psychosozial": 0.864192731953013
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9680443910395583,
+        "ueberfachlich": 0.9441706246330124,
+        "psychosozial": 0.9179225083734983
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9528884593448387,
+        "ueberfachlich": 0.8583367235497632,
+        "psychosozial": 0.8513796128653687
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9738172211528872,
+        "ueberfachlich": 0.8171996551089877,
+        "psychosozial": 0.8468993098634015
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8841735689932964,
+        "ueberfachlich": 0.7353804519944177,
+        "psychosozial": 0.8247555231431608
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9774326902400692,
+        "ueberfachlich": 0.906368905441895,
+        "psychosozial": 0.8808395090849085
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.37,
+      "admin_rule_2var": 1.03,
+      "ml_risk_score": 0.86,
+      "t_learner_cate": 1.39,
+      "dr_aipw_cate": 1.32,
+      "pilot_regime_cate": 1.7,
+      "omniscient_outcome_bound": 3.93
+    }
+  },
+  "S11_rct_calibrated": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.2533,
+        "B": 0.35618,
+        "C": 0.26924,
+        "D": 0.28668,
+        "E": 0.2905,
+        "F": 0.33144,
+        "G": 0.30958,
+        "H": 0.30606,
+        "I": 0.2533,
+        "B_t2": 0.29666
+      },
+      "knockout_rr": {
+        "fachlich": 0.9407963155548954,
+        "ueberfachlich": 0.88356355518348,
+        "psychosozial": 0.8719449225473324,
+        "total_A_vs_B": 0.7111572800269528
+      },
+      "knockout_arr_pp": {
+        "fachlich": 1.5939999999999954,
+        "ueberfachlich": 3.3379999999999965,
+        "psychosozial": 3.7199999999999953,
+        "total_A_vs_B": 10.287999999999997
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.0806318909799448,
+        "ueberfachlich": 0.8772385110566185,
+        "psychosozial": 0.8858234911317953
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9104162085717127,
+        "ueberfachlich": 0.8862100567414348,
+        "psychosozial": 0.8876121465529694
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9079404530652723,
+        "ueberfachlich": 0.8702797619378345,
+        "psychosozial": 0.8727016490348373
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8936447583307551,
+        "ueberfachlich": 0.8768896794497797,
+        "psychosozial": 0.8844801379870209
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.918294131680688,
+        "ueberfachlich": 0.8945535716113912,
+        "psychosozial": 0.9048805569896694
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9086348857197297,
+        "ueberfachlich": 0.8877571655010178,
+        "psychosozial": 0.8859881979118741
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9097844022807894,
+        "ueberfachlich": 0.8700097605348436,
+        "psychosozial": 0.8734071111516546
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.895214208815714,
+        "ueberfachlich": 0.8772234175859789,
+        "psychosozial": 0.8832290516517978
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.928055288322029,
+        "ueberfachlich": 0.902955020081417,
+        "psychosozial": 0.9161513944205731
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.48,
+      "admin_rule_2var": 1.33,
+      "ml_risk_score": 1.18,
+      "t_learner_cate": 1.77,
+      "dr_aipw_cate": 1.71,
+      "pilot_regime_cate": 2.12,
+      "omniscient_outcome_bound": 4.85
+    }
+  },
+  "S12_overload_half": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.25208,
+        "B": 0.3321,
+        "C": 0.28004,
+        "D": 0.27674,
+        "E": 0.26956,
+        "F": 0.2979,
+        "G": 0.30068,
+        "H": 0.30808,
+        "I": 0.2775,
+        "B_t2": 0.29218
+      },
+      "knockout_rr": {
+        "fachlich": 0.9001571204113699,
+        "ueberfachlich": 0.910891089108911,
+        "psychosozial": 0.9351535836177475,
+        "total_A_vs_B": 0.7590484793736827
+      },
+      "knockout_arr_pp": {
+        "fachlich": 2.7959999999999985,
+        "ueberfachlich": 2.4659999999999958,
+        "psychosozial": 1.7479999999999996,
+        "total_A_vs_B": 8.001999999999999
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.8173185786314066,
+        "ueberfachlich": 1.509693649617612,
+        "psychosozial": 0.9281814958770119
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9277197090331134,
+        "ueberfachlich": 0.9115828404325136,
+        "psychosozial": 0.8905279190098851
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.933793915203615,
+        "ueberfachlich": 0.8831474527829908,
+        "psychosozial": 0.8739944484630019
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8274909701614438,
+        "ueberfachlich": 0.800238329682716,
+        "psychosozial": 0.8614743272389335
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9413015029810865,
+        "ueberfachlich": 0.9507720299359674,
+        "psychosozial": 0.9198831180584175
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.906188326534143,
+        "ueberfachlich": 0.8627168855164384,
+        "psychosozial": 0.8400577510273836
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9103796148706859,
+        "ueberfachlich": 0.8408028723264857,
+        "psychosozial": 0.822378077288313
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8162458988121222,
+        "ueberfachlich": 0.7273526217095544,
+        "psychosozial": 0.8111347326688831
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9425451794992701,
+        "ueberfachlich": 0.9081873722888284,
+        "psychosozial": 0.9058693578648592
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.45,
+      "admin_rule_2var": 1.36,
+      "ml_risk_score": 1.39,
+      "t_learner_cate": 1.71,
+      "dr_aipw_cate": 1.73,
+      "pilot_regime_cate": 2.09,
+      "omniscient_outcome_bound": 4.59
+    }
+  },
+  "S13_overload_double": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.32626,
+        "B": 0.40086,
+        "C": 0.35236,
+        "D": 0.35014,
+        "E": 0.34434,
+        "F": 0.37052,
+        "G": 0.37254,
+        "H": 0.37834,
+        "I": 0.34612,
+        "B_t2": 0.3622
+      },
+      "knockout_rr": {
+        "fachlich": 0.9259280281530253,
+        "ueberfachlich": 0.9317987090877934,
+        "psychosozial": 0.9474937561712261,
+        "total_A_vs_B": 0.8139001147532804
+      },
+      "knockout_arr_pp": {
+        "fachlich": 2.610000000000001,
+        "ueberfachlich": 2.3880000000000012,
+        "psychosozial": 1.8079999999999985,
+        "total_A_vs_B": 7.46
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 2.1138009834554383,
+        "ueberfachlich": 1.564145069647429,
+        "psychosozial": 0.9466245046824581
+      },
+      "extended_cox_tvc": {
+        "fachlich": 1.0097669633469168,
+        "ueberfachlich": 0.9322683821985664,
+        "psychosozial": 0.908686551845427
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9979956517638001,
+        "ueberfachlich": 0.894944034668368,
+        "psychosozial": 0.9082025216331323
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.9190540413583527,
+        "ueberfachlich": 0.8419621908860034,
+        "psychosozial": 0.887526867252558
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9794558755128958,
+        "ueberfachlich": 0.9421504372766887,
+        "psychosozial": 0.9341294293532205
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9813735145457916,
+        "ueberfachlich": 0.8835920327140125,
+        "psychosozial": 0.8623199211215611
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9779134396604899,
+        "ueberfachlich": 0.8042582242007277,
+        "psychosozial": 0.8668922539204164
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.9102548060635205,
+        "ueberfachlich": 0.7764804308441999,
+        "psychosozial": 0.8491647301899767
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.992766473181547,
+        "ueberfachlich": 0.9049121683862795,
+        "psychosozial": 0.9223481182964967
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.38,
+      "admin_rule_2var": 0.53,
+      "ml_risk_score": 0.47,
+      "t_learner_cate": 0.98,
+      "dr_aipw_cate": 0.76,
+      "pilot_regime_cate": 1.55,
+      "omniscient_outcome_bound": 3.92
+    }
+  },
+  "S14_overload_cap": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.25978,
+        "B": 0.34114,
+        "C": 0.2886,
+        "D": 0.28506,
+        "E": 0.27822,
+        "F": 0.30634,
+        "G": 0.30984,
+        "H": 0.3173,
+        "I": 0.28508,
+        "B_t2": 0.3018
+      },
+      "knockout_rr": {
+        "fachlich": 0.9001386001386001,
+        "ueberfachlich": 0.9113169157370379,
+        "psychosozial": 0.9337215153475666,
+        "total_A_vs_B": 0.7615055402474058
+      },
+      "knockout_arr_pp": {
+        "fachlich": 2.8820000000000014,
+        "ueberfachlich": 2.527999999999997,
+        "psychosozial": 1.8440000000000012,
+        "total_A_vs_B": 8.136
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.7969255328930012,
+        "ueberfachlich": 1.480759338696754,
+        "psychosozial": 0.9257375081215119
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9243252500436105,
+        "ueberfachlich": 0.8966908762432763,
+        "psychosozial": 0.8780019266788957
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.934587258658883,
+        "ueberfachlich": 0.8641182356068261,
+        "psychosozial": 0.8722114406593655
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8276874481796723,
+        "ueberfachlich": 0.7883151869391041,
+        "psychosozial": 0.8594697199603167
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9373089909530417,
+        "ueberfachlich": 0.9227196048549465,
+        "psychosozial": 0.8725119706748613
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.902946128501559,
+        "ueberfachlich": 0.8480291163639208,
+        "psychosozial": 0.8279235810941236
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9115902864179339,
+        "ueberfachlich": 0.8045829059490743,
+        "psychosozial": 0.8338229043214892
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8175734596904833,
+        "ueberfachlich": 0.7069378879558235,
+        "psychosozial": 0.8123877088995325
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9441828969301485,
+        "ueberfachlich": 0.9036932999086184,
+        "psychosozial": 0.8625546874636649
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.48,
+      "admin_rule_2var": 1.54,
+      "ml_risk_score": 1.49,
+      "t_learner_cate": 1.68,
+      "dr_aipw_cate": 1.9,
+      "pilot_regime_cate": 2.16,
+      "omniscient_outcome_bound": 4.89
+    }
+  },
+  "S15_cost_effect_double": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.24198,
+        "B": 0.35618,
+        "C": 0.27376,
+        "D": 0.27726,
+        "E": 0.26366,
+        "F": 0.30648,
+        "G": 0.3019,
+        "H": 0.31914,
+        "I": 0.27906,
+        "B_t2": 0.29016
+      },
+      "knockout_rr": {
+        "fachlich": 0.8839129164231444,
+        "ueberfachlich": 0.8727548149751136,
+        "psychosozial": 0.9177728893271637,
+        "total_A_vs_B": 0.6793755966084564
+      },
+      "knockout_arr_pp": {
+        "fachlich": 3.1780000000000004,
+        "ueberfachlich": 3.5280000000000005,
+        "psychosozial": 2.1680000000000006,
+        "total_A_vs_B": 11.42
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.8248353217873157,
+        "ueberfachlich": 1.4951175895166287,
+        "psychosozial": 0.8880734593470266
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9672615057565606,
+        "ueberfachlich": 0.8431687717533695,
+        "psychosozial": 0.842071219182115
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9804063808905942,
+        "ueberfachlich": 0.8044705648785335,
+        "psychosozial": 0.813106488733571
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8955938037114327,
+        "ueberfachlich": 0.6667657365192309,
+        "psychosozial": 0.7937751188042663
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9880247411322234,
+        "ueberfachlich": 0.8658018046108237,
+        "psychosozial": 0.9076441427630915
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9445408970271493,
+        "ueberfachlich": 0.7899028561843513,
+        "psychosozial": 0.7929901917102159
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.960255253527914,
+        "ueberfachlich": 0.7342114694532934,
+        "psychosozial": 0.7996552847447843
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.88600481846833,
+        "ueberfachlich": 0.5590459443503042,
+        "psychosozial": 0.7426645626487864
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9936410712100687,
+        "ueberfachlich": 0.8418398901263371,
+        "psychosozial": 0.9082641357533163
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.51,
+      "admin_rule_2var": 2.14,
+      "ml_risk_score": 2.1,
+      "t_learner_cate": 2.24,
+      "dr_aipw_cate": 2.23,
+      "pilot_regime_cate": 2.84,
+      "omniscient_outcome_bound": 5.31
+    }
+  },
+  "S16_no_apathy_dampening": {
+    "simulator_ground_truth": {
+      "dropout_rates": {
+        "A": 0.27576,
+        "B": 0.35618,
+        "C": 0.30296,
+        "D": 0.30226,
+        "E": 0.29404,
+        "F": 0.3235,
+        "G": 0.3239,
+        "H": 0.33272,
+        "I": 0.29974,
+        "B_t2": 0.31694
+      },
+      "knockout_rr": {
+        "fachlich": 0.9102191708476366,
+        "ueberfachlich": 0.912327135578641,
+        "psychosozial": 0.9378315875391102,
+        "total_A_vs_B": 0.7742152844067607
+      },
+      "knockout_arr_pp": {
+        "fachlich": 2.72,
+        "ueberfachlich": 2.649999999999997,
+        "psychosozial": 1.8280000000000018,
+        "total_A_vs_B": 8.042
+      }
+    },
+    "estimators_standard_summary": {
+      "naive_unadjusted": {
+        "fachlich": 1.923402899346001,
+        "ueberfachlich": 2.007987729944565,
+        "psychosozial": 0.9165481095832735
+      },
+      "extended_cox_tvc": {
+        "fachlich": 0.9464820400704167,
+        "ueberfachlich": 0.9449816782135252,
+        "psychosozial": 0.8887143149761756
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9630238380724997,
+        "ueberfachlich": 1.0030511612414725,
+        "psychosozial": 0.8681691167445805
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8567914208767796,
+        "ueberfachlich": 0.8559334995471917,
+        "psychosozial": 0.8571371705869671
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9440270286264872,
+        "ueberfachlich": 0.9605730704195677,
+        "psychosozial": 0.9104917823859253
+      }
+    },
+    "estimators_oracle_summary": {
+      "extended_cox_tvc": {
+        "fachlich": 0.9221964143918232,
+        "ueberfachlich": 0.8630496023695933,
+        "psychosozial": 0.8392595139491282
+      },
+      "msm_iptw_cloglog_hr": {
+        "fachlich": 0.9466878654887998,
+        "ueberfachlich": 0.877658724638199,
+        "psychosozial": 0.823500943727463
+      },
+      "dml_multivariate_robinson_rr_step_binary": {
+        "fachlich": 0.8480006065132012,
+        "ueberfachlich": 0.7205639329206597,
+        "psychosozial": 0.8135402030901945
+      },
+      "gcomp_step_standardized_rr": {
+        "fachlich": 0.9508400746714729,
+        "ueberfachlich": 0.9043793750667343,
+        "psychosozial": 0.8883787457356691
+      }
+    },
+    "policy_t2_10pct_arr_pp": {
+      "random_lottery": 0.44,
+      "admin_rule_2var": 1.22,
+      "ml_risk_score": 1.04,
+      "t_learner_cate": 1.27,
+      "dr_aipw_cate": 1.25,
+      "pilot_regime_cate": 1.8,
+      "omniscient_outcome_bound": 4.41
+    }
+  }
+}

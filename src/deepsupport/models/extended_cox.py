@@ -21,8 +21,8 @@ import statsmodels.formula.api as smf
 import warnings
 warnings.filterwarnings('ignore', category=FutureWarning)
 
-# Import metrics_logger and feature_builder
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from deepsupport.evaluation.metrics_logger import save_metrics, SurvivalEvaluator, CausalEvaluator
 from lifelines.utils import concordance_index
 import deepsupport.data_engine.feature_builder as fb

@@ -30,6 +30,48 @@ _NON_DGP_CONFIG_KEYS = {
     "block_support_after_fachsem",
     "step_intervention",
 }
+_OPTIONAL_NOOP_CONFIG_DEFAULTS = {
+    "soz_int_grade_feedback_fail": 0.0,
+    "soz_int_grade_feedback_pass": 0.0,
+    "post_t0_replicate_salt": 0,
+    "post_t0_replicate_after_fachsem": 0,
+    "exam_noise_mode": "crc32_v51",
+}
+
+ENDPOINT_PRIMARY = "y_noncompletion_h16"
+ENDPOINT_OBSERVED_DROPOUT = "y_observed_dropout"
+
+
+def derive_three_state_endpoints(status_series: pd.Series) -> pd.DataFrame:
+    """
+    Leitet aus `status` in `abschluesse.csv` einheitlich die drei disjunkten Endzustände
+    (`abschluss`, `beobachteter_abbruch`, `aktiv_am_horizont`) sowie die beiden binären
+    Endpunkte `y_noncompletion_h16` und `y_observed_dropout` ab (`AP 11.1`).
+    """
+    s_clean = status_series.astype(str).str.strip().str.lower()
+    is_grad = (s_clean == "abgeschlossen").astype(int)
+    is_obs_drop = s_clean.isin(["abgebrochen", "exmatrikuliert"]).astype(int)
+    is_active_h = (s_clean == "zeitueberschreitung").astype(int)
+    rem = 1 - (is_grad + is_obs_drop + is_active_h)
+    if bool((rem != 0).any()):
+        is_obs_drop = is_obs_drop + rem
+    if not bool(((is_grad + is_obs_drop + is_active_h) == 1).all()):
+        raise ValueError("Endpunkt-Vertragsverletzung: Die drei Zustände sind nicht disjunkt und erschöpfend!")
+    state = np.where(
+        is_grad == 1,
+        "abschluss",
+        np.where(is_obs_drop == 1, "beobachteter_abbruch", "aktiv_am_horizont"),
+    )
+    return pd.DataFrame(
+        {
+            "endpoint_state": state,
+            "is_abschluss": is_grad,
+            "y_observed_dropout": is_obs_drop,
+            "is_active_at_horizon": is_active_h,
+            "y_noncompletion_h16": (1 - is_grad).astype(int),
+        },
+        index=status_series.index,
+    )
 _STAMMDATEN_TABLES_SHA256 = hashlib.sha256(
     json.dumps(
         {
@@ -62,11 +104,21 @@ def _sanitize_script_path(raw_path: Optional[str]) -> str:
 def compute_effective_sim_config_sha256(cfg: Optional[Dict[str, Any]]) -> str:
     """SHA-256 über alle simulationswirksamen DGP-Parameter inkl. Curricula-/Support-Stammdaten."""
     src = cfg if cfg is not None else CONFIG
-    filtered = {
-        str(k): v
-        for k, v in src.items()
-        if str(k) not in _NON_DGP_CONFIG_KEYS
-    }
+    filtered: Dict[str, Any] = {}
+    for k, v in src.items():
+        ks = str(k)
+        if ks in _NON_DGP_CONFIG_KEYS:
+            continue
+        if ks in _OPTIONAL_NOOP_CONFIG_DEFAULTS:
+            default_val = _OPTIONAL_NOOP_CONFIG_DEFAULTS[ks]
+            if v is None:
+                continue
+            if isinstance(default_val, (int, float)) and isinstance(v, (int, float)):
+                if float(v) == float(default_val):
+                    continue
+            elif str(v) == str(default_val):
+                continue
+        filtered[ks] = v
     filtered["__stammdaten_tables_sha256__"] = _STAMMDATEN_TABLES_SHA256
     canonical = json.dumps(filtered, sort_keys=True, default=str, ensure_ascii=True)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

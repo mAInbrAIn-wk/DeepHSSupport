@@ -3,6 +3,45 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.7.0 Peer-Review-Härtung #6 (`AP 12`): Competing-Risk `Aalen-Johansen CIF` für `DeepSurv`, Nichtlineare DML-/R-Learner-Bereinigung, Golden-Number-CI, Strikte Join-Assertions & `SplitMix64`-Prüfungsrauschen] - 2026-12-10
+### Added
+- **Competing-Risk Cumulative Incidence (`Aalen-Johansen CIF`) für `Landmark DeepSurv` (`AP 12.1` in `src/deepsupport/models/deep_survival.py`, `tests/test_survival_losses.py`):**
+  - Neue Funktion `estimate_competing_risk_cif_tau` mit Cause-2-Abschluss-Hazard-Modell (`cif_drop + cif_grad + surv_all == 1.0`) behebt die systematische Wahrscheinlichkeits-Überschätzung der naiven Netto-Risikoformel $1 - \exp(-H_{0,\text{drop}}(16)\,e^{\eta_i})$ unter konkurrierendem Studienabschluss in Semester 6–9.
+  - Auf `S01_baseline` (`DGP V5.1`, `outputs/S01_baseline_v51/metrics/deepsurv_competing_risk_cif_calibration.json`) sinkt der `DeepSurv`-Brier-Score von `0,1099` (`BSS = 0,3569`, mittlere Vorhersage `29,02 %` vs. $\pi_0 = 21,88\,\%$) auf **`0,1019`** (`BSS = 0,4038`, $\Delta\text{BSS} = +0,0469$) und liegt damit praktisch gleichauf mit dem `Landmark Binary MLP` (`Brier = 0,1014`, `BSS = 0,4069`).
+- **Deterministischer Golden-Number-Reproduzierbarkeitstest für die Core-CI (`AP 12.3` in `tests/test_golden_reproducibility.py`):**
+  - Prüft ohne `[dl]`-Abhängigkeiten (`core-contracts`) in wenigen Sekunden `config_sha256`, `cohort_sha256`, die exakten Drei-Zustands-Zähler (`Welt A`, `Welt B`, `Welt B_t2`), `knockout_arr_pp`, `knockout_irr_person_sem` und `wald_iv`/`twosls_adjusted` gegen fest eingefrorene `DGP V5.1`-Referenzkonstanten (`N = 400`, `population_seed = 202612`).
+- **Abwärtskompatibler 64-Bit-`SplitMix64`-Pfad für `get_exam_noise` & Skript-Kuratierung (`AP 12.5` in `engine.py`, `config.py`, `export.py`, `scripts/archive/`):**
+  - Neuer Schalter `exam_noise_mode: "crc32_v51" | "splitmix64"` (Default `"crc32_v51"`, in `_OPTIONAL_NOOP_CONFIG_DEFAULTS` registriert -> `100 %` bit-identischer `config_sha256` für alle `*_v51`-Artefakte und laufende `PythonLXC`-Jobs) bietet einen allokationsfreien 64-Bit-`SplitMix64` + Box-Muller-Pfad ohne 32-Bit-CRC32-Seed-Trunkierung.
+  - Archivierung überholter `V5.0`–`V5.4`-Zwischenskripte nach `scripts/archive/` mit `scripts/README.md`.
+
+### Fixed
+- **Bereinigung historischer DML-Module & ehrliche Orthogonalitäts-Trennung (`AP 12.2` in `dml_orthogonal.py`, `dml_transformer.py`, `torch_dml.py`, `torch_msm.py`):**
+  - Austausch linearer `Ridge`-Nuisance-Modelle in `dml_orthogonal.py` und `dml_transformer.py` gegen nichtlineare 5-Fold-`GroupKFold`-`HistGradientBoostingRegressor`-Modelle, Ergänzung eines echten Neyman-orthogonalen neuronalen **R-Learner-Residual-Losses** auf `(Y_tilde, A_tilde)` und explizite Kennzeichnung des nachgelagerten `[W, A_tilde] -> Y`-BCE-Netzes als nicht-orthogonale Plug-in-Diagnose; Versachlichung sämtlicher Kausal-Docstrings.
+- **Strikte Join-/Duplikat-Assertions, `IRR`-Terminologie & vierstellige deutsche Tausenderzahlen (`AP 12.4` in `causal_ground_truth_benchmark.py`, `sensitivity_grid.py`, `provenance_auditor.py`, `iv_encouragement.py`):**
+  - Ersatz stiller `.drop_duplicates("studierenden_id")`-Aufrufe und stiller `inner`-Joins durch explizite `ValueError`-Prüfungen (`_assert_unique_student_ids`, `_assert_aligned_student_ids`); Einführung von `knockout_irr_person_sem` / `standalone_irr_person_sem` und konsequente Bezeichnung von `Quote / mittlere Dauer` als **Personen-Semester-Inzidenzratenverhältnis (`IRR`)**; kontextsensitives Parsen vierstelliger deutscher Tausenderzahlen (`6.918` bei `decimal_comma=True` vs. englische Dezimalzahlen); Kapselung aller `sys.path.insert`-Aufrufe hinter `if __package__ in (None, ""):` und Klarstellung des `zeitueberschreitung`-Profils (`studiendauer_semester = 16`, Ø `25,6 h/Woche` Erwerbstätigkeit) in `LIMITATIONEN_FUTURE_WORK.md`.
+
+## [V5.6.0 Peer-Review-Härtung #5 & Wissenschaftliche Erweiterungen (`AP 11`): Drei-Zustands-Endpunktvertrag, Exakte IV-Zerlegung (`world_direct_only`, `R = 100`), Ex-ante- vs. Ex-post-Obergrenze, Ressourcenbilanz & Psychosoziale Rückkopplung] - 2026-12-10
+### Added
+- **Drei-Zustands-Endpunktvertrag & Dual-Endpunkt-Sensitivität (`AP 11.1` in `export.py`, `causal_ground_truth_benchmark.py`, `iv_encouragement.py`):**
+  - Einheitliche disjunkte Zerlegung `derive_three_state_endpoints` in `abschluss`, `beobachteter_abbruch` (`abgebrochen | exmatrikuliert`) und `aktiv_am_horizont` (`zeitueberschreitung` an Semester 16) über alle Parallelwelten (`A, B, I, B_t2, C..H`) mit hartem Summenvertrag (`n_abschluss + n_beobachteter_abbruch + n_aktiv_am_horizont == N`).
+  - Explizite Endpunkt-Felder (`endpoint: "y_noncompletion_h16"` vs. `"y_observed_dropout"`) sowie parallele Gegenüberstellung von Kohorten-ARR, Principal Strata und Policy-ARR auf beiden Endpunkten.
+- **Ex-ante- vs. Ex-post-Obergrenze im Policy-Targeting (`AP 11.4` in `engine.py`, `sensitivity_grid.py`, `causal_ground_truth_benchmark.py`):**
+  - Neuer Engine-Parameter `post_t0_replicate_salt` (`_salted_sem_seed`), der Zufallsziehungen ausschließlich **ab Fachsemester `t0 + 1`** variiert und die Vorgeschichte bis `t0` bit-identisch hält.
+  - `compute_exante_conditional_oracle_t2` simuliert `K = 20` unabhängige Zukunftsreplikate (`rep_salt = 1..K`, ohne Leckage des Testlaufs `rep_salt = 0`) zur Schätzung des wahren bedingten Erwartungseffekts `exante_conditional_oracle_bound` bei bekanntem Gesamtzustand an `t0 = 2`, getrennt von der Ex-post-Voraussicht `omniscient_outcome_bound`, inklusive unverzerrter ANOVA-Varianzzerlegung des irreduziblen Post-`t0`-Rauschanteils.
+- **Ressourcenbilanz je Allokationsstrategie (`AP 11.5` in `causal_ground_truth_benchmark.py`, `run_v56_ap11_benchmarks_and_verify.py`):**
+  - Ausweis von vergebenen Zugangsangeboten (`k`), realisierten Teilnahmen ab Semester 3, verbrauchten Beratungs-/Tutoriumsstunden (`kosten_h`), verhinderten Abbrüchen je `100` Angebote und je `1.000` Förderstunden sowie Stunden-Budget-Greedy-Allokation (`hour_budget_greedy_comparison_at_10pct_hours`).
+- **Kontrolliertes Mechanismus-Experiment zur psychosozialen Noten-Rückkopplung (`AP 11.8` in `config.py`, `engine.py`, `run_v56_ap11_benchmarks_and_verify.py`):**
+  - Optionale Schalter `soz_int_grade_feedback_fail` und `soz_int_grade_feedback_pass` (Default `0.0`, Hash-kompatibel mit DGP V5.1) sowie Multi-Seed-Prüfung (`R = 20` Seeds auf `S00_placebo_null` + aktiver Kontrast `S19_psych_grade_feedback`), wie Noten-Rückkopplung und reduzierte exogene Random-Walk-Drift die `standard`–`oracle`-Lücke auf `psychosozial` verringern.
+- **Umstellung der Referenzberichte & Startseiten-SVG auf `DGP V5.1` (`AP 11.6` & `AP 11.7` in `render_v5_reports.py`):**
+  - Umstellung aller aktiven Referenzberichte auf die `*_v51`-Artefakte, Startseiten-SVG mit Multi-Seed-Unsicherheitsbändern (`p2,5–p97,5`) und gepaartem Differenz-Panel gegenüber der 2-Variablen-Regel sowie Entflechtung von Multi-Seed-Mitteln und Einzellauf-Tabellen.
+
+### Fixed
+- **Exakte IV-Estimand-Trennung unter Ausschlussverletzung, Rangprüfung & `R = 100` (`AP 11.2` in `iv_encouragement.py`):**
+  - Umbenennung des Einladungskontrasts auf Compliers in `complier_assignment_effect_pp`; Simulation einer vierten synchronisierten Gegenwelt **`world_direct_only`** (`Z = 1` direkter Effekt ohne Teilnahme-Impuls, Teilnahme identisch zu `Z = 0`) zur exakten Zerlegung `complier_assignment_effect_pp = direct_effect_compliers_pp + true_treatment_late_pp`.
+  - Explizite Rang-, Varianz- und Konditionsprüfung in `_hc1_2sls_checked` und `estimate_iv_models` (`identification_status in {"ok", "weak_instrument", "not_identified"}`, `null` bei Nicht-Identifikation gemäß Zero-Imputation-Policy), parameterneutrale JSON-Schlüssel `reference_run` / `multiseed`, externe Pfadauflösung `_rel_posix_or_abs` und Ausbau auf `R = 100` Multi-Seed-Replikationen.
+- **Fehlerzustands-Trennung im Quickstart & Entfernung veralteter Orakel-Aliase (`AP 11.3` & `AP 11.4` in `run_quickstart_demo.py`, `causal_ground_truth_benchmark.py`, `tests/test_review5_contracts.py`):**
+  - Trennung der optionalen `[dl]`-Abhängigkeitsprüfung vom GRU-Trainingsaufruf (`gru_status in {"ok", "skipped_missing_dependency", "failed"}` + `gru_error` in `quickstart_summary.json` und nicht-null Exit bei Trainingsfehlern), Entfernung von `oracle_true_cate` / `oracle_feature_cate` aus neuen Policy-Ausgaben und fünf neue Vertragstests in `tests/test_review5_contracts.py`.
+
 ## [V5.5.0 Peer-Review-Härtung #4 & Internes Fresh-Eyes-Audit (`AP 10`): Simulator `DGP V5.1` (SplitMix64-CRN, N1-Fachbonus-Fix, Curriculum-Konsistenz), Zero-Leakage Feature-Builder, Strict Twin `R12/R13` & Core-Only CI] - 2026-12-09
 ### Added
 - **Simulator-Upgrade auf `DGP V5.1` (`config.py`, `engine.py`, `export.py`, `sensitivity_grid.py`):**
@@ -41,7 +80,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 ### Added
 - **Erweiterung des Zahlen-Provenienz-Auditors auf empirische Ganzzahlen & Fallzahlen (`src/deepsupport/evaluation/provenance_auditor.py`, `tests/test_provenance_and_prose_audit.py`):**
   - Prüft neben Dezimalzahlen nun auch 3- bis 7-stellige empirische Anzahlen sowie explizite Stichprobenzuweisungen (`N = ...`, `N_test = ...`, `n = ...`) gegen JSON-Artefakte und erkennt fehlerhafte Fallzahlen (wie den hartcodierten Alt-Header `$N_{\text{test}}=7721$` statt `6918`) deterministisch als `MISSING_PROVENANCE`.
-- **Echte Potential-Outcome-Obergrenze (`omniscient_outcome_bound`) & Volumenkalibrierte Kontrollwelt `Welt I_vol` (`causal_ground_truth_benchmark.py`, `scripts/run_v53_review2_fixes.py`):**
+- **Echte Potential-Outcome-Obergrenze (`omniscient_outcome_bound`) & Volumenkalibrierte Kontrollwelt `Welt I_vol` (`causal_ground_truth_benchmark.py`, `scripts/archive/run_v53_review2_fixes.py`):**
   - Klare Trennung zwischen `oracle_feature_cate` (GBDT-Modell mit latenten `hidden_*`-Zuständen an $t_0 = 2$) und der theoretischen Potential-Outcome-Obergrenze `omniscient_outcome_bound` (kennt individuelle $Y_i(B_{>2}) - Y_i(A_{>2})$).
   - Zusätzliche Zufalls-Kontrollwelt `Welt I_vol` (`world_I_realized_volume_audit.json`), die auf 100 % der realisierten Teilnahmen von `Welt A` nachkalibriert ist, sowie exakter Semester-2-Gegenfaktum-Test `do(I(A_{2,k}>0)=1)` (`exact_estimand_match = True` für `Oracle 1-Schritt G-Computation`).
   - Endstatus-Zerlegung (`abgeschlossen`, `abgebrochen`, `exmatrikuliert`, `zeitueberschreitung`) und Sensitivitätslauf mit strenger administrativer Rechtszensierung an Semester 16 (`right_censor_timeout = True`).

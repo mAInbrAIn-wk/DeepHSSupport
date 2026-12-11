@@ -1,22 +1,25 @@
 """
 PyTorch Marginal Structural Models (MSM) mit Inverser Propensity-Gewichtung (IPTW)
 ==================================================================================
-Implementiert die kausale Schätzung sequentieller Fördermaßnahmen nach Robins (2000)
-und Hernán et al. (2000) zur IPTW-Gewichtung zeitvariierender Confounder mit Feedback
-unter sequenzieller Austauschbarkeit auf den beobachtbaren Kovariaten.
+Implementiert die IPTW-gewichtete Hazard-Schätzung sequentieller Fördermaßnahmen nach
+Robins et al. (2000) und Hernán et al. (2000) zur Bereinigung *beobachtbarer*
+zeitvariierender Confounder mit Treatment-Confounder-Feedback.
+
+Identifikationsgrenze (`AP 12.2`):
+Sequenzielle Austauschbarkeit gilt ausschließlich relativ zu den im jeweiligen Modus
+(`standard` vs. `oracle`) enthaltenen Kovariaten $L_t$. Unbeobachtete exogene Zustandsdrift
+(insbesondere latente soziale Integration im Basismodus `standard` für `psychosozial`)
+kann durch IPTW auf beobachteten Merkmalen nicht eliminiert werden.
 
 Architektur:
 1. Stabilisierte Gewichte (SW):
-   - Zählermodell: P(A_t | A_hist, V, t) via PyTorch Logistic Net
-   - Nennermodell: P(A_t | A_hist, L_t, V, t) via PyTorch Logistic Net
-   - Kumulatives Produkt über Semester k=1...t mit Perzentil-Trimming (1% - 99%)
-2. Gewichtete Diskrete Hazard-Regression in PyTorch:
-   - Minimierung des gewichteten BCE-Verlusts: sum_it SW_it * BCE(y_it, h_it)
-   - Cluster-robuste Sandwich-Kovarianzmatrix auf Studierendenebene (Huber-White)
-3. Evaluierung & Causal Logging:
-   - Hazard Ratios (HR) für Fachlich, Überfachlich, Psychosozial und All-Support
-   - Asymptotische 95% Wald-Konfidenzintervalle & Risikoreduktion (%)
-   - Protokollierung über CausalEvaluator
+   - Zählermodell: P(A_t | A_hist, A_{-k}, V, t) via PyTorch Logistic Net
+   - Nennermodell: P(A_t | A_hist, A_{-k}, L_t, V, t) via PyTorch Logistic Net
+   - Kumulatives Produkt über Semester k=1...t mit semesterweisem Perzentil-Trimming (1% - 99%)
+2. Gewichtete Diskrete Hazard-Regression (`cloglog` & `logit`) in PyTorch:
+   - Minimierung des gewichteten NLL-Verlusts mit L-BFGS und Konvergenzprüfung
+   - Cluster-robuste Sandwich-Kovarianzmatrix auf Studierendenebene (Liang-Zeger)
+3. Evaluierung & Causal Logging über CausalEvaluator
 """
 
 import os
@@ -438,7 +441,7 @@ class PyTorchMSM:
             extra_info[f"grad_norm_cloglog_{treat_name}"] = grad_norm_cll
 
             print(
-                f"  • Kausale Hazard Ratio (cloglog): HR = {hr_val:.4f} | 95% CI: [{ci_low:.4f}, {ci_high:.4f}] "
+                f"  • IPTW-gewichtete Hazard Ratio (cloglog): HR = {hr_val:.4f} | 95% CI: [{ci_low:.4f}, {ci_high:.4f}] "
                 f"| Logit OR = {or_val:.4f} | Risikoreduktion: {rr_pct:+.2f}%"
             )
 

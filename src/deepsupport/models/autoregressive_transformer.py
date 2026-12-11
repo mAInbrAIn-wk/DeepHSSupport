@@ -13,8 +13,8 @@ from tensorflow.keras.layers import (Input, Dense, Dropout, LayerNormalization,
                                      MultiHeadAttention, Concatenate, Masking, Add, GlobalAveragePooling1D)
 from tensorflow.keras.models import Model
 
-# Import data preparation from feature_builder
-sys.path.insert(0, str(Path('src').absolute()))
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import deepsupport.data_engine.feature_builder as fb
 from deepsupport.models.autoregressive_gru import prepare_next_exam_dataset
 from deepsupport.evaluation.metrics_logger import DualHeadEvaluator

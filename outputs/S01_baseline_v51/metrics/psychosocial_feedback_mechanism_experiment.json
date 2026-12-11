@@ -1,0 +1,201 @@
+{
+  "dgp_version": "5.1",
+  "n_seeds": 20,
+  "n_students_per_seed": 20000,
+  "preregistered_hypothesis": "Unter scharfer Nullwirkung (S00_placebo_null, RR_true = 1.0000) stammt das beobachtbare Rest-Confounding auf `psychosozial` aus der fehlenden Rückkopplung in Prüfungsnoten und der exogenen Random-Walk-Varianz von `soziale_integration`. Aktiviert man die Noten-Rückkopplung (M1) und koppelt `soziale_integration` stärker an den beobachtbaren Leistungsverlauf bei reduzierter exogener Drift (M2), schrumpft die `standard`–`oracle`-Lücke auf `psychosozial` deutlich, während `fachlich` nahe 1,0000 invariant bleibt.",
+  "placebo_null_multiseed_regimes": {
+    "M0_baseline_exogenous_walk": {
+      "fachlich": {
+        "true_rr": 1.0,
+        "mean_naive_rr": 2.2416,
+        "mean_dml_std_rr": 1.042,
+        "mean_dml_ora_rr": 1.0098,
+        "mean_dml_std_minus_ora_gap": 0.0321,
+        "mean_dml_std_bias_vs_1": 0.042,
+        "dml_std_emp_se": 0.0503,
+        "dml_std_covers_1_pct": 85.0,
+        "dml_std_covers_1_ci95_cp_pct": [
+          62.11,
+          96.79
+        ],
+        "dml_ora_covers_1_pct": 100.0,
+        "mean_cox_std_hr": 1.0249,
+        "mean_cox_ora_hr": 1.0093,
+        "mean_cox_std_minus_ora_gap": 0.0156
+      },
+      "ueberfachlich": {
+        "true_rr": 1.0,
+        "mean_naive_rr": 1.5722,
+        "mean_dml_std_rr": 1.0475,
+        "mean_dml_ora_rr": 0.9844,
+        "mean_dml_std_minus_ora_gap": 0.0631,
+        "mean_dml_std_bias_vs_1": 0.0475,
+        "dml_std_emp_se": 0.0391,
+        "dml_std_covers_1_pct": 95.0,
+        "dml_std_covers_1_ci95_cp_pct": [
+          75.13,
+          99.87
+        ],
+        "dml_ora_covers_1_pct": 100.0,
+        "mean_cox_std_hr": 1.0645,
+        "mean_cox_ora_hr": 1.009,
+        "mean_cox_std_minus_ora_gap": 0.0555
+      },
+      "psychosozial": {
+        "true_rr": 1.0,
+        "mean_naive_rr": 1.1352,
+        "mean_dml_std_rr": 1.0674,
+        "mean_dml_ora_rr": 1.0092,
+        "mean_dml_std_minus_ora_gap": 0.0583,
+        "mean_dml_std_bias_vs_1": 0.0674,
+        "dml_std_emp_se": 0.0494,
+        "dml_std_covers_1_pct": 70.0,
+        "dml_std_covers_1_ci95_cp_pct": [
+          45.72,
+          88.11
+        ],
+        "dml_ora_covers_1_pct": 95.0,
+        "mean_cox_std_hr": 1.0531,
+        "mean_cox_ora_hr": 1.0003,
+        "mean_cox_std_minus_ora_gap": 0.0528
+      }
+    },
+    "M1_grade_feedback_only": {
+      "fachlich": {
+        "true_rr": 1.0,
+        "mean_naive_rr": 2.4929,
+        "mean_dml_std_rr": 1.0419,
+        "mean_dml_ora_rr": 1.0092,
+        "mean_dml_std_minus_ora_gap": 0.0327,
+        "mean_dml_std_bias_vs_1": 0.0419,
+        "dml_std_emp_se": 0.0431,
+        "dml_std_covers_1_pct": 90.0,
+        "dml_std_covers_1_ci95_cp_pct": [
+          68.3,
+          98.77
+        ],
+        "dml_ora_covers_1_pct": 95.0,
+        "mean_cox_std_hr": 1.0278,
+        "mean_cox_ora_hr": 1.0084,
+        "mean_cox_std_minus_ora_gap": 0.0194
+      },
+      "ueberfachlich": {
+        "true_rr": 1.0,
+        "mean_naive_rr": 1.6275,
+        "mean_dml_std_rr": 1.0503,
+        "mean_dml_ora_rr": 0.9921,
+        "mean_dml_std_minus_ora_gap": 0.0582,
+        "mean_dml_std_bias_vs_1": 0.0503,
+        "dml_std_emp_se": 0.0462,
+        "dml_std_covers_1_pct": 95.0,
+        "dml_std_covers_1_ci95_cp_pct": [
+          75.13,
+          99.87
+        ],
+        "dml_ora_covers_1_pct": 95.0,
+        "mean_cox_std_hr": 1.0677,
+        "mean_cox_ora_hr": 1.0238,
+        "mean_cox_std_minus_ora_gap": 0.0439
+      },
+      "psychosozial": {
+        "true_rr": 1.0,
+        "mean_naive_rr": 1.325,
+        "mean_dml_std_rr": 1.0361,
+        "mean_dml_ora_rr": 1.0016,
+        "mean_dml_std_minus_ora_gap": 0.0345,
+        "mean_dml_std_bias_vs_1": 0.0361,
+        "dml_std_emp_se": 0.0461,
+        "dml_std_covers_1_pct": 80.0,
+        "dml_std_covers_1_ci95_cp_pct": [
+          56.34,
+          94.27
+        ],
+        "dml_ora_covers_1_pct": 100.0,
+        "mean_cox_std_hr": 1.0395,
+        "mean_cox_ora_hr": 1.0112,
+        "mean_cox_std_minus_ora_gap": 0.0282
+      }
+    },
+    "M2_coupled_transcript_trace": {
+      "fachlich": {
+        "true_rr": 1.0,
+        "mean_naive_rr": 2.7823,
+        "mean_dml_std_rr": 1.045,
+        "mean_dml_ora_rr": 1.0109,
+        "mean_dml_std_minus_ora_gap": 0.0341,
+        "mean_dml_std_bias_vs_1": 0.045,
+        "dml_std_emp_se": 0.0472,
+        "dml_std_covers_1_pct": 75.0,
+        "dml_std_covers_1_ci95_cp_pct": [
+          50.9,
+          91.34
+        ],
+        "dml_ora_covers_1_pct": 95.0,
+        "mean_cox_std_hr": 1.033,
+        "mean_cox_ora_hr": 1.013,
+        "mean_cox_std_minus_ora_gap": 0.0199
+      },
+      "ueberfachlich": {
+        "true_rr": 1.0,
+        "mean_naive_rr": 1.6843,
+        "mean_dml_std_rr": 1.0384,
+        "mean_dml_ora_rr": 0.9856,
+        "mean_dml_std_minus_ora_gap": 0.0528,
+        "mean_dml_std_bias_vs_1": 0.0384,
+        "dml_std_emp_se": 0.0543,
+        "dml_std_covers_1_pct": 95.0,
+        "dml_std_covers_1_ci95_cp_pct": [
+          75.13,
+          99.87
+        ],
+        "dml_ora_covers_1_pct": 90.0,
+        "mean_cox_std_hr": 1.0479,
+        "mean_cox_ora_hr": 1.0159,
+        "mean_cox_std_minus_ora_gap": 0.032
+      },
+      "psychosozial": {
+        "true_rr": 1.0,
+        "mean_naive_rr": 1.3282,
+        "mean_dml_std_rr": 1.0322,
+        "mean_dml_ora_rr": 1.0042,
+        "mean_dml_std_minus_ora_gap": 0.0281,
+        "mean_dml_std_bias_vs_1": 0.0322,
+        "dml_std_emp_se": 0.0453,
+        "dml_std_covers_1_pct": 90.0,
+        "dml_std_covers_1_ci95_cp_pct": [
+          68.3,
+          98.77
+        ],
+        "dml_ora_covers_1_pct": 100.0,
+        "mean_cox_std_hr": 1.0365,
+        "mean_cox_ora_hr": 1.0153,
+        "mean_cox_std_minus_ora_gap": 0.0211
+      }
+    }
+  },
+  "psychosozial_gap_reduction_summary": {
+    "m0_baseline_std_minus_ora_gap": 0.0583,
+    "m1_grade_feedback_std_minus_ora_gap": 0.0345,
+    "m2_coupled_trace_std_minus_ora_gap": 0.0281,
+    "gap_reduction_m1_vs_m0_pct": 40.8,
+    "gap_reduction_m2_vs_m0_pct": 51.8
+  },
+  "active_effect_scenario_S19_N50k": {
+    "n_students": 50000,
+    "population_seed": 99999,
+    "dropout_A_pct": 29.21,
+    "dropout_B_pct": 38.12,
+    "arr_A_vs_B_pp": 8.91,
+    "dml_std_rr": {
+      "fachlich": 0.8549,
+      "ueberfachlich": 0.777,
+      "psychosozial": 0.7174
+    },
+    "dml_ora_rr": {
+      "fachlich": 0.8343,
+      "ueberfachlich": 0.7176,
+      "psychosozial": 0.6877
+    }
+  },
+  "elapsed_seconds": 5592.45
+}

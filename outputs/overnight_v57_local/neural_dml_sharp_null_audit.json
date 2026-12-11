@@ -1,0 +1,997 @@
+{
+  "dgp_version": "5.1",
+  "scenario": "S00_placebo_null",
+  "true_rr": 1.0,
+  "n_seeds": 10,
+  "n_students_per_seed": 15000,
+  "summary": {
+    "keras_histgbdt_dml_standard": {
+      "fachlich": {
+        "robinson_bin_rr": {
+          "n": 10,
+          "mean": 1.0612,
+          "sd": 0.0674,
+          "se_mean": 0.0213,
+          "ci95_mean": [
+            1.013,
+            1.1094
+          ],
+          "p2_5": 0.9657,
+          "p97_5": 1.1761
+        },
+        "mean_model_se": 0.0649,
+        "ci95_covers_null_1_pct": 90.0,
+        "r_learner_orthogonal_rr": {
+          "n": 10,
+          "mean": 1.0409,
+          "sd": 0.1095,
+          "se_mean": 0.0346,
+          "ci95_mean": [
+            0.9626,
+            1.1193
+          ],
+          "p2_5": 0.9055,
+          "p97_5": 1.2113
+        }
+      },
+      "ueberfachlich": {
+        "robinson_bin_rr": {
+          "n": 10,
+          "mean": 1.0472,
+          "sd": 0.0992,
+          "se_mean": 0.0314,
+          "ci95_mean": [
+            0.9762,
+            1.1182
+          ],
+          "p2_5": 0.8788,
+          "p97_5": 1.1871
+        },
+        "mean_model_se": 0.0746,
+        "ci95_covers_null_1_pct": 90.0,
+        "r_learner_orthogonal_rr": {
+          "n": 10,
+          "mean": 1.0069,
+          "sd": 0.1878,
+          "se_mean": 0.0594,
+          "ci95_mean": [
+            0.8726,
+            1.1412
+          ],
+          "p2_5": 0.614,
+          "p97_5": 1.1625
+        }
+      },
+      "psychosozial": {
+        "robinson_bin_rr": {
+          "n": 10,
+          "mean": 1.0414,
+          "sd": 0.0729,
+          "se_mean": 0.0231,
+          "ci95_mean": [
+            0.9893,
+            1.0936
+          ],
+          "p2_5": 0.9173,
+          "p97_5": 1.1416
+        },
+        "mean_model_se": 0.0652,
+        "ci95_covers_null_1_pct": 90.0,
+        "r_learner_orthogonal_rr": {
+          "n": 10,
+          "mean": 1.016,
+          "sd": 0.1653,
+          "se_mean": 0.0523,
+          "ci95_mean": [
+            0.8977,
+            1.1343
+          ],
+          "p2_5": 0.7041,
+          "p97_5": 1.2291
+        }
+      }
+    },
+    "keras_histgbdt_dml_oracle": {
+      "fachlich": {
+        "robinson_bin_rr": {
+          "n": 10,
+          "mean": 1.017,
+          "sd": 0.0712,
+          "se_mean": 0.0225,
+          "ci95_mean": [
+            0.966,
+            1.068
+          ],
+          "p2_5": 0.9174,
+          "p97_5": 1.1436
+        },
+        "mean_model_se": 0.0634,
+        "ci95_covers_null_1_pct": 90.0,
+        "r_learner_orthogonal_rr": {
+          "n": 10,
+          "mean": 0.9712,
+          "sd": 0.0956,
+          "se_mean": 0.0302,
+          "ci95_mean": [
+            0.9027,
+            1.0396
+          ],
+          "p2_5": 0.8141,
+          "p97_5": 1.0917
+        }
+      },
+      "ueberfachlich": {
+        "robinson_bin_rr": {
+          "n": 10,
+          "mean": 0.9699,
+          "sd": 0.0952,
+          "se_mean": 0.0301,
+          "ci95_mean": [
+            0.9018,
+            1.038
+          ],
+          "p2_5": 0.8045,
+          "p97_5": 1.0925
+        },
+        "mean_model_se": 0.0745,
+        "ci95_covers_null_1_pct": 90.0,
+        "r_learner_orthogonal_rr": {
+          "n": 10,
+          "mean": 1.0364,
+          "sd": 0.1684,
+          "se_mean": 0.0533,
+          "ci95_mean": [
+            0.9159,
+            1.1569
+          ],
+          "p2_5": 0.8434,
+          "p97_5": 1.2844
+        }
+      },
+      "psychosozial": {
+        "robinson_bin_rr": {
+          "n": 10,
+          "mean": 0.976,
+          "sd": 0.0794,
+          "se_mean": 0.0251,
+          "ci95_mean": [
+            0.9192,
+            1.0328
+          ],
+          "p2_5": 0.8385,
+          "p97_5": 1.0762
+        },
+        "mean_model_se": 0.0648,
+        "ci95_covers_null_1_pct": 90.0,
+        "r_learner_orthogonal_rr": {
+          "n": 10,
+          "mean": 0.9537,
+          "sd": 0.1146,
+          "se_mean": 0.0362,
+          "ci95_mean": [
+            0.8717,
+            1.0356
+          ],
+          "p2_5": 0.7242,
+          "p97_5": 1.0674
+        }
+      }
+    },
+    "torch_mlp_dml_standard": {
+      "fachlich": {
+        "robinson_dose_rr": {
+          "n": 10,
+          "mean": 1.0635,
+          "sd": 0.0538,
+          "se_mean": 0.017,
+          "ci95_mean": [
+            1.0251,
+            1.102
+          ],
+          "p2_5": 0.9937,
+          "p97_5": 1.1444
+        },
+        "ci95_covers_null_1_pct": 80.0
+      },
+      "ueberfachlich": {
+        "robinson_dose_rr": {
+          "n": 10,
+          "mean": 1.0415,
+          "sd": 0.0945,
+          "se_mean": 0.0299,
+          "ci95_mean": [
+            0.9739,
+            1.1091
+          ],
+          "p2_5": 0.8798,
+          "p97_5": 1.1746
+        },
+        "ci95_covers_null_1_pct": 80.0
+      },
+      "psychosozial": {
+        "robinson_dose_rr": {
+          "n": 10,
+          "mean": 1.0308,
+          "sd": 0.0635,
+          "se_mean": 0.0201,
+          "ci95_mean": [
+            0.9854,
+            1.0762
+          ],
+          "p2_5": 0.9272,
+          "p97_5": 1.1316
+        },
+        "ci95_covers_null_1_pct": 90.0
+      }
+    },
+    "torch_mlp_dml_oracle": {
+      "fachlich": {
+        "robinson_dose_rr": {
+          "n": 10,
+          "mean": 1.033,
+          "sd": 0.0509,
+          "se_mean": 0.0161,
+          "ci95_mean": [
+            0.9966,
+            1.0694
+          ],
+          "p2_5": 0.9621,
+          "p97_5": 1.1116
+        },
+        "ci95_covers_null_1_pct": 100.0
+      },
+      "ueberfachlich": {
+        "robinson_dose_rr": {
+          "n": 10,
+          "mean": 0.9509,
+          "sd": 0.0916,
+          "se_mean": 0.029,
+          "ci95_mean": [
+            0.8854,
+            1.0164
+          ],
+          "p2_5": 0.7919,
+          "p97_5": 1.0679
+        },
+        "ci95_covers_null_1_pct": 90.0
+      },
+      "psychosozial": {
+        "robinson_dose_rr": {
+          "n": 10,
+          "mean": 0.978,
+          "sd": 0.0593,
+          "se_mean": 0.0188,
+          "ci95_mean": [
+            0.9356,
+            1.0205
+          ],
+          "p2_5": 0.8732,
+          "p97_5": 1.0648
+        },
+        "ci95_covers_null_1_pct": 90.0
+      }
+    }
+  },
+  "per_seed": [
+    {
+      "population_seed": 40000,
+      "n_students": 15000,
+      "keras_histgbdt_dml_standard": {
+        "fachlich": {
+          "robinson_bin_rr": 1.0412470938312894,
+          "robinson_bin_se": 0.0641099080326012,
+          "r_learner_rr": 1.028390613090973
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.0734780240993063,
+          "robinson_bin_se": 0.0729306749236963,
+          "r_learner_rr": 1.1464372939674823
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 0.8965058427648377,
+          "robinson_bin_se": 0.060540561660177676,
+          "r_learner_rr": 0.8400328706152128
+        }
+      },
+      "torch_mlp_dml_standard": {
+        "fachlich": {
+          "robinson_dose_rr": 1.0358726051180556,
+          "ci95_low": 0.9234118896707585,
+          "ci95_high": 1.1620297139737452
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 1.0848427684291715,
+          "ci95_low": 0.9580071027301528,
+          "ci95_high": 1.228470883837036
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 0.9084715050262256,
+          "ci95_low": 0.8045249062526308,
+          "ci95_high": 1.0258482602966859
+        }
+      },
+      "keras_histgbdt_dml_oracle": {
+        "fachlich": {
+          "robinson_bin_rr": 1.004718906528832,
+          "robinson_bin_se": 0.06261130167494003,
+          "r_learner_rr": 1.0923029128997157
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.0130692083183948,
+          "robinson_bin_se": 0.07329648541981941,
+          "r_learner_rr": 1.100312004678815
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 0.8246499304026154,
+          "robinson_bin_se": 0.06050882599845338,
+          "r_learner_rr": 0.9442359526690066
+        }
+      },
+      "torch_mlp_dml_oracle": {
+        "fachlich": {
+          "robinson_dose_rr": 1.0241241746479957,
+          "ci95_low": 0.9135478440420237,
+          "ci95_high": 1.1480847247779082
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 0.9875577545819093,
+          "ci95_low": 0.8601352090621605,
+          "ci95_high": 1.133856989412442
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 0.859471474057102,
+          "ci95_low": 0.7560872560133071,
+          "ci95_high": 0.9769920189011714
+        }
+      }
+    },
+    {
+      "population_seed": 40001,
+      "n_students": 15000,
+      "keras_histgbdt_dml_standard": {
+        "fachlich": {
+          "robinson_bin_rr": 1.117809125407815,
+          "robinson_bin_se": 0.06699806164975898,
+          "r_learner_rr": 1.0860631620812955
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.1997054156630156,
+          "robinson_bin_se": 0.07913553331081717,
+          "r_learner_rr": 1.1039486914794807
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 1.0441447787088782,
+          "robinson_bin_se": 0.06547173107212342,
+          "r_learner_rr": 0.9874420765078813
+        }
+      },
+      "torch_mlp_dml_standard": {
+        "fachlich": {
+          "robinson_dose_rr": 1.1470620084639152,
+          "ci95_low": 1.0254801589228881,
+          "ci95_high": 1.2830587113877159
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 1.183901081833139,
+          "ci95_low": 1.0453513288204466,
+          "ci95_high": 1.3408140717123676
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 1.0324659807977776,
+          "ci95_low": 0.9196753893605211,
+          "ci95_high": 1.15908940680247
+        }
+      },
+      "keras_histgbdt_dml_oracle": {
+        "fachlich": {
+          "robinson_bin_rr": 1.0979076727994876,
+          "robinson_bin_se": 0.06589494879589466,
+          "r_learner_rr": 1.0898288218296641
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.0989553542290544,
+          "robinson_bin_se": 0.0791109673845433,
+          "r_learner_rr": 1.0523631784459122
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 0.9905291616539054,
+          "robinson_bin_se": 0.0652274485780192,
+          "r_learner_rr": 0.9859285343017514
+        }
+      },
+      "torch_mlp_dml_oracle": {
+        "fachlich": {
+          "robinson_dose_rr": 1.1105141551990538,
+          "ci95_low": 0.9920488235855743,
+          "ci95_high": 1.2431260030531033
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 1.0638205251417465,
+          "ci95_low": 0.9274839870703727,
+          "ci95_high": 1.2201980039435363
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 0.9848757976249811,
+          "ci95_low": 0.873989631285658,
+          "ci95_high": 1.1098304854264465
+        }
+      }
+    },
+    {
+      "population_seed": 40002,
+      "n_students": 15000,
+      "keras_histgbdt_dml_standard": {
+        "fachlich": {
+          "robinson_bin_rr": 1.0616537684109573,
+          "robinson_bin_se": 0.06496248608602667,
+          "r_learner_rr": 1.0438972222092304
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 0.9540230882924505,
+          "robinson_bin_se": 0.07281312080737205,
+          "r_learner_rr": 0.8480543707554045
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 1.0581125627488361,
+          "robinson_bin_se": 0.06636458760847574,
+          "r_learner_rr": 1.0101114899585382
+        }
+      },
+      "torch_mlp_dml_standard": {
+        "fachlich": {
+          "robinson_dose_rr": 1.0795401544018854,
+          "ci95_low": 0.9618088866250754,
+          "ci95_high": 1.2116824466608782
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 0.9536895509942348,
+          "ci95_low": 0.8312361020708312,
+          "ci95_high": 1.0941822153894887
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 1.016711015991317,
+          "ci95_low": 0.9047100498837065,
+          "ci95_high": 1.1425774370152852
+        }
+      },
+      "keras_histgbdt_dml_oracle": {
+        "fachlich": {
+          "robinson_bin_rr": 1.0034801305403689,
+          "robinson_bin_se": 0.06312846254354187,
+          "r_learner_rr": 1.0342274603301467
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 0.8879997750673392,
+          "robinson_bin_se": 0.07254995035287948,
+          "r_learner_rr": 0.865567536832859
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 0.9919743775731124,
+          "robinson_bin_se": 0.06622821284459296,
+          "r_learner_rr": 0.9635481557228177
+        }
+      },
+      "torch_mlp_dml_oracle": {
+        "fachlich": {
+          "robinson_dose_rr": 1.0525536534245994,
+          "ci95_low": 0.937294338260212,
+          "ci95_high": 1.1819864349056854
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 0.8674165781339814,
+          "ci95_low": 0.7455191425965324,
+          "ci95_high": 1.0092450710267853
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 0.9768908146268374,
+          "ci95_low": 0.8657760709755098,
+          "ci95_high": 1.1022661583000493
+        }
+      }
+    },
+    {
+      "population_seed": 40003,
+      "n_students": 15000,
+      "keras_histgbdt_dml_standard": {
+        "fachlich": {
+          "robinson_bin_rr": 1.0551306722845997,
+          "robinson_bin_se": 0.06441314073360513,
+          "r_learner_rr": 1.150367142352173
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 0.85699724565011,
+          "robinson_bin_se": 0.07330652644149215,
+          "r_learner_rr": 0.5460409751790222
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 1.107992067028471,
+          "robinson_bin_se": 0.06715620101865713,
+          "r_learner_rr": 0.6645759198971939
+        }
+      },
+      "torch_mlp_dml_standard": {
+        "fachlich": {
+          "robinson_dose_rr": 0.9900935234606423,
+          "ci95_low": 0.8766148444243421,
+          "ci95_high": 1.1182621323763298
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 0.8583939641185797,
+          "ci95_low": 0.7349503802362951,
+          "ci95_high": 1.0025713537263656
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 1.0763274927696227,
+          "ci95_low": 0.9625228890812837,
+          "ci95_high": 1.203587867710344
+        }
+      },
+      "keras_histgbdt_dml_oracle": {
+        "fachlich": {
+          "robinson_bin_rr": 0.9963889156506074,
+          "robinson_bin_se": 0.0631195165567324,
+          "r_learner_rr": 0.9774634611026117
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 0.7802558678167606,
+          "robinson_bin_se": 0.0730171844658219,
+          "r_learner_rr": 0.8405862117668517
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 1.0618870957346427,
+          "robinson_bin_se": 0.06631982509294311,
+          "r_learner_rr": 1.0688839563158856
+        }
+      },
+      "torch_mlp_dml_oracle": {
+        "fachlich": {
+          "robinson_dose_rr": 0.9723498036706161,
+          "ci95_low": 0.8606342892556256,
+          "ci95_high": 1.0985666647282093
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 0.7699670583055434,
+          "ci95_low": 0.6473768574328004,
+          "ci95_high": 0.9157714923988173
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 1.0323032061546182,
+          "ci95_low": 0.9206181071839985,
+          "ci95_high": 1.1575374209146627
+        }
+      }
+    },
+    {
+      "population_seed": 40004,
+      "n_students": 15000,
+      "keras_histgbdt_dml_standard": {
+        "fachlich": {
+          "robinson_bin_rr": 0.9565854498768214,
+          "robinson_bin_se": 0.0625080625362431,
+          "r_learner_rr": 0.9721648982997844
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.0114539531652031,
+          "robinson_bin_se": 0.07381733704836943,
+          "r_learner_rr": 1.0223739120244255
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 1.0056296888630691,
+          "robinson_bin_se": 0.0625437541279568,
+          "r_learner_rr": 1.098358834851969
+        }
+      },
+      "torch_mlp_dml_standard": {
+        "fachlich": {
+          "robinson_dose_rr": 1.0062382803351548,
+          "ci95_low": 0.8919114750543502,
+          "ci95_high": 1.135219699634597
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 0.9997108103111072,
+          "ci95_low": 0.8712849044411233,
+          "ci95_high": 1.147066475223692
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 1.0017559546756027,
+          "ci95_low": 0.895357088833708,
+          "ci95_high": 1.1207986235248404
+        }
+      },
+      "keras_histgbdt_dml_oracle": {
+        "fachlich": {
+          "robinson_bin_rr": 0.9039146862275647,
+          "robinson_bin_se": 0.06027184359652155,
+          "r_learner_rr": 0.9382176965947211
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 0.9134849564170854,
+          "robinson_bin_se": 0.0737613609067802,
+          "r_learner_rr": 0.8532975831137796
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 0.9444574086654022,
+          "robinson_bin_se": 0.061457460379486774,
+          "r_learner_rr": 0.8369909365136556
+        }
+      },
+      "torch_mlp_dml_oracle": {
+        "fachlich": {
+          "robinson_dose_rr": 0.9590643407844781,
+          "ci95_low": 0.8480849330307815,
+          "ci95_high": 1.0845663847337574
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 0.9249803389139485,
+          "ci95_low": 0.7971023178963318,
+          "ci95_high": 1.0733736537554992
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 0.9584529966742028,
+          "ci95_low": 0.853239412695505,
+          "ci95_high": 1.0766405456256052
+        }
+      }
+    },
+    {
+      "population_seed": 40005,
+      "n_students": 15000,
+      "keras_histgbdt_dml_standard": {
+        "fachlich": {
+          "robinson_bin_rr": 1.0098282175933153,
+          "robinson_bin_se": 0.06382622995003291,
+          "r_learner_rr": 0.9028014205335823
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.1435978368769157,
+          "robinson_bin_se": 0.07628711823209247,
+          "r_learner_rr": 1.1671269993609141
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 1.0390896330082888,
+          "robinson_bin_se": 0.06551148346087508,
+          "r_learner_rr": 1.1049297607410682
+        }
+      },
+      "torch_mlp_dml_standard": {
+        "fachlich": {
+          "robinson_dose_rr": 1.0679855094746238,
+          "ci95_low": 0.9519894580660518,
+          "ci95_high": 1.1981152089276959
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 1.1426055411268081,
+          "ci95_low": 1.00696838483723,
+          "ci95_high": 1.2965128223213476
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 1.040292828112403,
+          "ci95_low": 0.9229833085043678,
+          "ci95_high": 1.1725121768190465
+        }
+      },
+      "keras_histgbdt_dml_oracle": {
+        "fachlich": {
+          "robinson_bin_rr": 0.963812128859241,
+          "robinson_bin_se": 0.06279531770342606,
+          "r_learner_rr": 0.801319836643537
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.070391391315118,
+          "robinson_bin_se": 0.07568234082370574,
+          "r_learner_rr": 1.0307621377525225
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 0.9765263797401117,
+          "robinson_bin_se": 0.06538500415672807,
+          "r_learner_rr": 0.6914514401939582
+        }
+      },
+      "torch_mlp_dml_oracle": {
+        "fachlich": {
+          "robinson_dose_rr": 1.017903932503688,
+          "ci95_low": 0.9042754855858103,
+          "ci95_high": 1.1458105768899012
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 1.0690510820198373,
+          "ci95_low": 0.9345992343309817,
+          "ci95_high": 1.2228452303257993
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 0.9965972702664422,
+          "ci95_low": 0.8800711132010152,
+          "ci95_high": 1.128552118350995
+        }
+      }
+    },
+    {
+      "population_seed": 40006,
+      "n_students": 15000,
+      "keras_histgbdt_dml_standard": {
+        "fachlich": {
+          "robinson_bin_rr": 1.107331419416181,
+          "robinson_bin_se": 0.06648839333393015,
+          "r_learner_rr": 0.944091191212127
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.1207048009999587,
+          "robinson_bin_se": 0.07530366480770394,
+          "r_learner_rr": 1.0693761957411
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 1.1492309835343795,
+          "robinson_bin_se": 0.06869007064656159,
+          "r_learner_rr": 1.1580260925357875
+        }
+      },
+      "torch_mlp_dml_standard": {
+        "fachlich": {
+          "robinson_dose_rr": 1.1025565908920227,
+          "ci95_low": 0.9827087795200622,
+          "ci95_high": 1.2370206326162387
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 1.0909389259229263,
+          "ci95_low": 0.9614786894817969,
+          "ci95_high": 1.2378305968854242
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 1.1447326632294235,
+          "ci95_low": 1.0256765445306746,
+          "ci95_high": 1.2776083037600734
+        }
+      },
+      "keras_histgbdt_dml_oracle": {
+        "fachlich": {
+          "robinson_bin_rr": 1.0362219193652131,
+          "robinson_bin_se": 0.06486710759970946,
+          "r_learner_rr": 0.9674338203868128
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.034667187459085,
+          "robinson_bin_se": 0.07446526889538413,
+          "r_learner_rr": 1.1786128422165452
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 1.0803062499230796,
+          "robinson_bin_se": 0.06784138133774724,
+          "r_learner_rr": 1.0624416784310236
+        }
+      },
+      "torch_mlp_dml_oracle": {
+        "fachlich": {
+          "robinson_dose_rr": 1.0517980308540333,
+          "ci95_low": 0.9354891644444568,
+          "ci95_high": 1.1825675162847977
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 1.0069894646591528,
+          "ci95_low": 0.879262451308598,
+          "ci95_high": 1.153270881095126
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 1.074254531725266,
+          "ci95_low": 0.9575945192611229,
+          "ci95_high": 1.2051267793624292
+        }
+      }
+    },
+    {
+      "population_seed": 40007,
+      "n_students": 15000,
+      "keras_histgbdt_dml_standard": {
+        "fachlich": {
+          "robinson_bin_rr": 0.9971861330593267,
+          "robinson_bin_se": 0.06389714040686711,
+          "r_learner_rr": 0.9149195425371605
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.0324261738963434,
+          "robinson_bin_se": 0.07397325382785741,
+          "r_learner_rr": 1.1030047107928354
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 1.009447289705876,
+          "robinson_bin_se": 0.06489913399909644,
+          "r_learner_rr": 1.0470824337572904
+        }
+      },
+      "torch_mlp_dml_standard": {
+        "fachlich": {
+          "robinson_dose_rr": 1.0120150631923053,
+          "ci95_low": 0.8960538277576748,
+          "ci95_high": 1.1429832186433104
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 1.0322409602383864,
+          "ci95_low": 0.9033717490563682,
+          "ci95_high": 1.1794938253347793
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 1.008798858904212,
+          "ci95_low": 0.8970178962984253,
+          "ci95_high": 1.134509291203566
+        }
+      },
+      "keras_histgbdt_dml_oracle": {
+        "fachlich": {
+          "robinson_bin_rr": 0.9681886520815465,
+          "robinson_bin_se": 0.06298082453296043,
+          "r_learner_rr": 0.9178696760357689
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 0.9464241131217674,
+          "robinson_bin_se": 0.07468250714977644,
+          "r_learner_rr": 0.9003935630420576
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 0.9530407144166807,
+          "robinson_bin_se": 0.06495590454233167,
+          "r_learner_rr": 1.0334666269570991
+        }
+      },
+      "torch_mlp_dml_oracle": {
+        "fachlich": {
+          "robinson_dose_rr": 1.003640777620446,
+          "ci95_low": 0.8888479192340406,
+          "ci95_high": 1.1332588946943856
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 0.9362811902544605,
+          "ci95_low": 0.8064996029247645,
+          "ci95_high": 1.086947177711241
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 0.9654519518496892,
+          "ci95_low": 0.8537441499443983,
+          "ci95_high": 1.0917761151172507
+        }
+      }
+    },
+    {
+      "population_seed": 40008,
+      "n_students": 15000,
+      "keras_histgbdt_dml_standard": {
+        "fachlich": {
+          "robinson_bin_rr": 1.1929746728943622,
+          "robinson_bin_se": 0.0661383252205957,
+          "r_learner_rr": 1.2289488455935647
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 0.9979574848085623,
+          "robinson_bin_se": 0.07305262053195198,
+          "r_learner_rr": 1.1038871952954228
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 0.9888299541995091,
+          "robinson_bin_se": 0.06366528726987267,
+          "r_learner_rr": 0.9999385574010782
+        }
+      },
+      "torch_mlp_dml_standard": {
+        "fachlich": {
+          "robinson_dose_rr": 1.1351373240798035,
+          "ci95_low": 1.0189869846550506,
+          "ci95_high": 1.2645271862380605
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 0.9994913013153646,
+          "ci95_low": 0.8745955439937082,
+          "ci95_high": 1.1422226745443693
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 0.991748567022098,
+          "ci95_low": 0.8821631118084777,
+          "ci95_high": 1.1149471192170206
+        }
+      },
+      "keras_histgbdt_dml_oracle": {
+        "fachlich": {
+          "robinson_bin_rr": 1.1568417893877698,
+          "robinson_bin_se": 0.06449511140351813,
+          "r_learner_rr": 1.0346478893920548
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 0.9435006207858576,
+          "robinson_bin_se": 0.07316799521406367,
+          "r_learner_rr": 1.246548014318894
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 0.8860079191693934,
+          "robinson_bin_se": 0.06326829736668464,
+          "r_learner_rr": 0.9412226241120585
+        }
+      },
+      "torch_mlp_dml_oracle": {
+        "fachlich": {
+          "robinson_dose_rr": 1.1118850783975653,
+          "ci95_low": 0.9986428287687776,
+          "ci95_high": 1.237968562881861
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 0.899468124177961,
+          "ci95_low": 0.775636611211053,
+          "ci95_high": 1.0430695182748109
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 0.9202880657869397,
+          "ci95_low": 0.8116980195934513,
+          "ci95_high": 1.0434054335306395
+        }
+      }
+    },
+    {
+      "population_seed": 40009,
+      "n_students": 15000,
+      "keras_histgbdt_dml_standard": {
+        "fachlich": {
+          "robinson_bin_rr": 1.0722028782604953,
+          "robinson_bin_se": 0.06593109340523882,
+          "r_learner_rr": 1.1377026613927268
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.0815548119764435,
+          "robinson_bin_se": 0.07540839868643222,
+          "r_learner_rr": 0.9588027732391741
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 1.1150946286468195,
+          "robinson_bin_se": 0.06745053215017856,
+          "r_learner_rr": 1.2497699302508172
+        }
+      },
+      "torch_mlp_dml_standard": {
+        "fachlich": {
+          "robinson_dose_rr": 1.05881150033689,
+          "ci95_low": 0.9399432551446383,
+          "ci95_high": 1.1927122058800712
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 1.0693943514313655,
+          "ci95_low": 0.9387538927181626,
+          "ci95_high": 1.2182152188599762
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 1.086420133628072,
+          "ci95_low": 0.9723089659891021,
+          "ci95_high": 1.2139235037823022
+        }
+      },
+      "keras_histgbdt_dml_oracle": {
+        "fachlich": {
+          "robinson_bin_rr": 1.0384113027247186,
+          "robinson_bin_se": 0.06416028898238345,
+          "r_learner_rr": 0.8583253942212851
+        },
+        "ueberfachlich": {
+          "robinson_bin_rr": 1.0102940857897198,
+          "robinson_bin_se": 0.07526645251900219,
+          "r_learner_rr": 1.2953737309191768
+        },
+        "psychosozial": {
+          "robinson_bin_rr": 1.0504564248629378,
+          "robinson_bin_se": 0.06645310185728709,
+          "r_learner_rr": 1.0084142725799436
+        }
+      },
+      "torch_mlp_dml_oracle": {
+        "fachlich": {
+          "robinson_dose_rr": 1.0261372848183001,
+          "ci95_low": 0.9098577423844129,
+          "ci95_high": 1.1572773173692474
+        },
+        "ueberfachlich": {
+          "robinson_dose_rr": 0.9830702058486999,
+          "ci95_low": 0.8528986956329424,
+          "ci95_high": 1.1331088141836265
+        },
+        "psychosozial": {
+          "robinson_dose_rr": 1.0119026944879606,
+          "ci95_low": 0.8995358606608523,
+          "ci95_high": 1.1383059952270749
+        }
+      }
+    }
+  ]
+}
