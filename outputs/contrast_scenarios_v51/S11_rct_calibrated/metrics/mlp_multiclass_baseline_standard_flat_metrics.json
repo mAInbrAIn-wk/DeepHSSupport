@@ -1,0 +1,130 @@
+{
+    "model_name": "mlp_multiclass_baseline",
+    "mode": "standard",
+    "temporal_type": "flat",
+    "n_samples": 6943,
+    "n_classes": 4,
+    "roc_auc_ovr_macro": 0.9022672773680579,
+    "f1_macro": 0.4286693323409632,
+    "f1_weighted": 0.8176597232523791,
+    "balanced_accuracy": 0.403315679316223,
+    "pr_auc_abgebrochen": 0.406207957338065,
+    "pr_auc_abgeschlossen": 0.9554238698406537,
+    "pr_auc_exmatrikuliert": 0.5064135698966895,
+    "pr_auc_zeitueberschreitung": 0.03985856283074277,
+    "per_class": {
+        "abgebrochen": {
+            "precision": 0.4774,
+            "recall": 0.2663,
+            "f1-score": 0.3419,
+            "support": 1029.0,
+            "prevalence_baseline": 0.1482,
+            "pr_auc": 0.4062
+        },
+        "abgeschlossen": {
+            "precision": 0.8843,
+            "recall": 0.9732,
+            "f1-score": 0.9266,
+            "support": 5600.0,
+            "prevalence_baseline": 0.8066,
+            "pr_auc": 0.9554
+        },
+        "exmatrikuliert": {
+            "precision": 0.5534,
+            "recall": 0.3738,
+            "f1-score": 0.4462,
+            "support": 305.0,
+            "prevalence_baseline": 0.0439,
+            "pr_auc": 0.5064
+        },
+        "zeitueberschreitung": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 9.0,
+            "prevalence_baseline": 0.0013,
+            "pr_auc": 0.0399
+        }
+    },
+    "per_class_metrics": {
+        "abgebrochen": {
+            "precision": 0.4774,
+            "recall": 0.2663,
+            "f1-score": 0.3419,
+            "support": 1029.0,
+            "prevalence_baseline": 0.1482,
+            "pr_auc": 0.4062
+        },
+        "abgeschlossen": {
+            "precision": 0.8843,
+            "recall": 0.9732,
+            "f1-score": 0.9266,
+            "support": 5600.0,
+            "prevalence_baseline": 0.8066,
+            "pr_auc": 0.9554
+        },
+        "exmatrikuliert": {
+            "precision": 0.5534,
+            "recall": 0.3738,
+            "f1-score": 0.4462,
+            "support": 305.0,
+            "prevalence_baseline": 0.0439,
+            "pr_auc": 0.5064
+        },
+        "zeitueberschreitung": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 9.0,
+            "prevalence_baseline": 0.0013,
+            "pr_auc": 0.0399
+        }
+    },
+    "classical_baselines": {
+        "Logistic Regression": {
+            "accuracy": 0.841711075903788,
+            "f1_weighted": 0.819083629272433,
+            "macro_f1": null,
+            "roc_auc_ovr_macro": 0.8967682492603475,
+            "roc_auc": null,
+            "pr_auc": null,
+            "brier": null
+        },
+        "Naive Bayes": {
+            "accuracy": 0.7982140285179318,
+            "f1_weighted": 0.7949475232614579,
+            "macro_f1": null,
+            "roc_auc_ovr_macro": 0.8741768964290071,
+            "roc_auc": null,
+            "pr_auc": null,
+            "brier": null
+        },
+        "Random Forest": {
+            "accuracy": 0.8294685294541264,
+            "f1_weighted": 0.8087325780327381,
+            "macro_f1": null,
+            "roc_auc_ovr_macro": 0.8335879431922959,
+            "roc_auc": null,
+            "pr_auc": null,
+            "brier": null
+        },
+        "HistGradientBoosting": {
+            "accuracy": 0.8363819674492294,
+            "f1_weighted": 0.8010187840157896,
+            "macro_f1": null,
+            "roc_auc_ovr_macro": 0.8975475182788049,
+            "roc_auc": null,
+            "pr_auc": null,
+            "brier": null
+        },
+        "XGBoost": {
+            "accuracy": 0.8405588362379375,
+            "f1_weighted": 0.8163318304900959,
+            "macro_f1": null,
+            "roc_auc_ovr_macro": 0.8978634010147284,
+            "roc_auc": null,
+            "pr_auc": null,
+            "brier": null
+        }
+    }
+}

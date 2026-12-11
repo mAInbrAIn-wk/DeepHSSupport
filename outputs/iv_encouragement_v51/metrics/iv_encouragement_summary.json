@@ -1,0 +1,347 @@
+{
+  "manifest_path": "outputs/iv_encouragement_v51/run_manifest.json",
+  "reference_run_N50k": {
+    "ground_truth": {
+      "n_students": 50000,
+      "population_seed": 99999,
+      "target_angebot_id": "SUP10",
+      "uptake_boost_pp_config": 25.0,
+      "direct_dropout_delta_pp_config": 0.0,
+      "uptake_rate_z0_pct": 2.788,
+      "uptake_rate_z1_pct": 27.21,
+      "true_first_stage_pp": 24.422,
+      "strata_shares_pct": {
+        "compliers": 24.422,
+        "always_takers": 2.788,
+        "never_takers": 72.79,
+        "defiers": 0.0
+      },
+      "exclusion_noncomplier_max_abs_diff": 0.0,
+      "exclusion_noncomplier_mean_diff_pp": 0.0,
+      "dropout_rate_z0_pct": 25.052,
+      "dropout_rate_z1_pct": 21.584,
+      "true_itt_pp": -3.468,
+      "true_late_pp": -14.2003,
+      "wald_identity_ratio_pp": -14.2003,
+      "complier_baseline_dropout_y0_pct": 25.526,
+      "complier_treated_dropout_y1_pct": 11.326,
+      "always_taker_dropout_pct": 12.769,
+      "never_taker_dropout_pct": 25.363
+    },
+    "estimates": {
+      "first_stage_coeff_pp": 24.371,
+      "first_stage_se_pp": 0.299,
+      "first_stage_f_stat": 6631.92,
+      "naive_unadjusted_diff": {
+        "effect_pp": -13.8365,
+        "se_pp": 0.4271,
+        "ci95_pp": [
+          -14.6736,
+          -12.9993
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)"
+      },
+      "observational_ols_standard": {
+        "effect_pp": -13.7864,
+        "se_pp": 0.426,
+        "ci95_pp": [
+          -14.6215,
+          -12.9514
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)"
+      },
+      "wald_iv": {
+        "effect_pp": -16.2513,
+        "se_pp": 1.5408,
+        "ci95_pp": [
+          -19.2713,
+          -13.2314
+        ],
+        "exact_estimand_match_to_complier_late": true,
+        "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)]"
+      },
+      "twosls_adjusted": {
+        "effect_pp": -16.3842,
+        "se_pp": 1.3879,
+        "ci95_pp": [
+          -19.1046,
+          -13.6639
+        ],
+        "exact_estimand_match_to_complier_late": true,
+        "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers"
+      },
+      "twosri_control_function": {
+        "effect_pp": -15.0143,
+        "se_pp": 0.9593,
+        "ci95_pp": [
+          -16.8945,
+          -13.134
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)"
+      }
+    }
+  },
+  "multiseed_ademp_R20": {
+    "n_seeds": 20,
+    "n_students_per_seed": 20000,
+    "mean_first_stage_f_stat": 2696.59,
+    "mean_complier_share_pct": 24.66,
+    "max_defier_share_pct": 0.0,
+    "estimators": {
+      "naive_unadjusted_diff": {
+        "exact_estimand_match": false,
+        "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)",
+        "mean_est_pp": -13.4537,
+        "mean_true_complier_late_pp": -13.7344,
+        "emp_se_pp": 0.6537,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": null,
+        "rmse": null,
+        "coverage_95_pct": null,
+        "k_covered": null,
+        "n_valid_seeds": null,
+        "coverage_95_ci_clopper_pearson_pct": null,
+        "reference_gap": 0.2807
+      },
+      "observational_ols_standard": {
+        "exact_estimand_match": false,
+        "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)",
+        "mean_est_pp": -13.1897,
+        "mean_true_complier_late_pp": -13.7344,
+        "emp_se_pp": 0.5785,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": null,
+        "rmse": null,
+        "coverage_95_pct": null,
+        "k_covered": null,
+        "n_valid_seeds": null,
+        "coverage_95_ci_clopper_pearson_pct": null,
+        "reference_gap": 0.5447
+      },
+      "wald_iv": {
+        "exact_estimand_match": true,
+        "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)]",
+        "mean_est_pp": -13.1107,
+        "mean_true_complier_late_pp": -13.7344,
+        "emp_se_pp": 2.1778,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": 0.6237,
+        "rmse": 2.2649,
+        "coverage_95_pct": 100.0,
+        "k_covered": 20,
+        "n_valid_seeds": 20,
+        "coverage_95_ci_clopper_pearson_pct": [
+          83.16,
+          100.0
+        ]
+      },
+      "twosls_adjusted": {
+        "exact_estimand_match": true,
+        "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers",
+        "mean_est_pp": -13.7406,
+        "mean_true_complier_late_pp": -13.7344,
+        "emp_se_pp": 1.9141,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": -0.0062,
+        "rmse": 1.851,
+        "coverage_95_pct": 100.0,
+        "k_covered": 20,
+        "n_valid_seeds": 20,
+        "coverage_95_ci_clopper_pearson_pct": [
+          83.16,
+          100.0
+        ]
+      },
+      "twosri_control_function": {
+        "exact_estimand_match": false,
+        "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)",
+        "mean_est_pp": -13.2089,
+        "mean_true_complier_late_pp": -13.7344,
+        "emp_se_pp": 1.2959,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": null,
+        "rmse": null,
+        "coverage_95_pct": null,
+        "k_covered": null,
+        "n_valid_seeds": null,
+        "coverage_95_ci_clopper_pearson_pct": null,
+        "reference_gap": 0.5255
+      }
+    }
+  },
+  "stress_regimes": {
+    "weak_instrument": {
+      "regime_note": "Schwaches Instrument (uptake_boost_pp=+2.5 pp, Ausschlussrestriktion erfüllt)",
+      "ground_truth": {
+        "n_students": 20000,
+        "population_seed": 99999,
+        "target_angebot_id": "SUP10",
+        "uptake_boost_pp_config": 2.5,
+        "direct_dropout_delta_pp_config": 0.0,
+        "uptake_rate_z0_pct": 2.84,
+        "uptake_rate_z1_pct": 4.82,
+        "true_first_stage_pp": 1.98,
+        "strata_shares_pct": {
+          "compliers": 1.98,
+          "always_takers": 2.84,
+          "never_takers": 95.18,
+          "defiers": 0.0
+        },
+        "exclusion_noncomplier_max_abs_diff": 0.0,
+        "exclusion_noncomplier_mean_diff_pp": 0.0,
+        "dropout_rate_z0_pct": 24.78,
+        "dropout_rate_z1_pct": 24.455,
+        "true_itt_pp": -0.325,
+        "true_late_pp": -16.4141,
+        "wald_identity_ratio_pp": -16.4141,
+        "complier_baseline_dropout_y0_pct": 28.03,
+        "complier_treated_dropout_y1_pct": 11.616,
+        "always_taker_dropout_pct": 13.908,
+        "never_taker_dropout_pct": 25.037
+      },
+      "estimates": {
+        "first_stage_coeff_pp": 2.202,
+        "first_stage_se_pp": 0.268,
+        "first_stage_f_stat": 67.33,
+        "naive_unadjusted_diff": {
+          "effect_pp": -12.7303,
+          "se_pp": 1.2345,
+          "ci95_pp": [
+            -15.15,
+            -10.3107
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)"
+        },
+        "observational_ols_standard": {
+          "effect_pp": -13.0024,
+          "se_pp": 1.2665,
+          "ci95_pp": [
+            -15.4848,
+            -10.5199
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)"
+        },
+        "wald_iv": {
+          "effect_pp": -40.315,
+          "se_pp": 28.4455,
+          "ci95_pp": [
+            -96.0681,
+            15.4381
+          ],
+          "exact_estimand_match_to_complier_late": true,
+          "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)]"
+        },
+        "twosls_adjusted": {
+          "effect_pp": -37.2734,
+          "se_pp": 24.7811,
+          "ci95_pp": [
+            -85.8443,
+            11.2975
+          ],
+          "exact_estimand_match_to_complier_late": true,
+          "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers"
+        },
+        "twosri_control_function": {
+          "effect_pp": -7.7579,
+          "se_pp": 0.5996,
+          "ci95_pp": [
+            -8.9331,
+            -6.5827
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)"
+        }
+      }
+    },
+    "violated_exclusion_direct_effect": {
+      "regime_note": "Verletzte Ausschlussrestriktion (direkter Effekt Z -> Y von -1.5 pp auf Semester-1-Hazard)",
+      "ground_truth": {
+        "n_students": 20000,
+        "population_seed": 99999,
+        "target_angebot_id": "SUP10",
+        "uptake_boost_pp_config": 25.0,
+        "direct_dropout_delta_pp_config": -1.5,
+        "uptake_rate_z0_pct": 2.84,
+        "uptake_rate_z1_pct": 27.41,
+        "true_first_stage_pp": 24.57,
+        "strata_shares_pct": {
+          "compliers": 24.57,
+          "always_takers": 2.84,
+          "never_takers": 72.59,
+          "defiers": 0.0
+        },
+        "exclusion_noncomplier_max_abs_diff": 1.0,
+        "exclusion_noncomplier_mean_diff_pp": -0.8418,
+        "dropout_rate_z0_pct": 24.78,
+        "dropout_rate_z1_pct": 20.575,
+        "true_itt_pp": -4.205,
+        "true_late_pp": -14.5299,
+        "wald_identity_ratio_pp": -17.1144,
+        "complier_baseline_dropout_y0_pct": 25.051,
+        "complier_treated_dropout_y1_pct": 10.521,
+        "always_taker_dropout_pct": 13.908,
+        "never_taker_dropout_pct": 25.114
+      },
+      "estimates": {
+        "first_stage_coeff_pp": 24.651,
+        "first_stage_se_pp": 0.474,
+        "first_stage_f_stat": 2702.57,
+        "naive_unadjusted_diff": {
+          "effect_pp": -14.2838,
+          "se_pp": 0.6547,
+          "ci95_pp": [
+            -15.567,
+            -13.0006
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)"
+        },
+        "observational_ols_standard": {
+          "effect_pp": -13.8703,
+          "se_pp": 0.6478,
+          "ci95_pp": [
+            -15.14,
+            -12.6005
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)"
+        },
+        "wald_iv": {
+          "effect_pp": -18.1378,
+          "se_pp": 2.394,
+          "ci95_pp": [
+            -22.8301,
+            -13.4454
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)] (Ausschlussrestriktion verletzt: Z wirkt direkt auf Y)"
+        },
+        "twosls_adjusted": {
+          "effect_pp": -17.9538,
+          "se_pp": 2.1496,
+          "ci95_pp": [
+            -22.1669,
+            -13.7406
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers (Ausschlussrestriktion verletzt: Z wirkt direkt auf Y)"
+        },
+        "twosri_control_function": {
+          "effect_pp": -16.2092,
+          "se_pp": 1.0473,
+          "ci95_pp": [
+            -18.262,
+            -14.1564
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)"
+        }
+      }
+    }
+  }
+}

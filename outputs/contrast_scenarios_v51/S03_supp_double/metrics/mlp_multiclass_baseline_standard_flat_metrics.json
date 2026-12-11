@@ -1,0 +1,130 @@
+{
+    "model_name": "mlp_multiclass_baseline",
+    "mode": "standard",
+    "temporal_type": "flat",
+    "n_samples": 6988,
+    "n_classes": 4,
+    "roc_auc_ovr_macro": 0.9015978774376513,
+    "f1_macro": 0.38430721507265775,
+    "f1_weighted": 0.8136196667316582,
+    "balanced_accuracy": 0.3557962791526308,
+    "pr_auc_abgebrochen": 0.38980544617696283,
+    "pr_auc_abgeschlossen": 0.9529322429897522,
+    "pr_auc_exmatrikuliert": 0.4428923634040845,
+    "pr_auc_zeitueberschreitung": 0.12564102564102564,
+    "per_class": {
+        "abgebrochen": {
+            "precision": 0.4626,
+            "recall": 0.2668,
+            "f1-score": 0.3384,
+            "support": 1042.0,
+            "prevalence_baseline": 0.1491,
+            "pr_auc": 0.3898
+        },
+        "abgeschlossen": {
+            "precision": 0.8789,
+            "recall": 0.9702,
+            "f1-score": 0.9223,
+            "support": 5713.0,
+            "prevalence_baseline": 0.8175,
+            "pr_auc": 0.9529
+        },
+        "exmatrikuliert": {
+            "precision": 0.5375,
+            "recall": 0.1861,
+            "f1-score": 0.2765,
+            "support": 231.0,
+            "prevalence_baseline": 0.0331,
+            "pr_auc": 0.4429
+        },
+        "zeitueberschreitung": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 2.0,
+            "prevalence_baseline": 0.0003,
+            "pr_auc": 0.1256
+        }
+    },
+    "per_class_metrics": {
+        "abgebrochen": {
+            "precision": 0.4626,
+            "recall": 0.2668,
+            "f1-score": 0.3384,
+            "support": 1042.0,
+            "prevalence_baseline": 0.1491,
+            "pr_auc": 0.3898
+        },
+        "abgeschlossen": {
+            "precision": 0.8789,
+            "recall": 0.9702,
+            "f1-score": 0.9223,
+            "support": 5713.0,
+            "prevalence_baseline": 0.8175,
+            "pr_auc": 0.9529
+        },
+        "exmatrikuliert": {
+            "precision": 0.5375,
+            "recall": 0.1861,
+            "f1-score": 0.2765,
+            "support": 231.0,
+            "prevalence_baseline": 0.0331,
+            "pr_auc": 0.4429
+        },
+        "zeitueberschreitung": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 2.0,
+            "prevalence_baseline": 0.0003,
+            "pr_auc": 0.1256
+        }
+    },
+    "classical_baselines": {
+        "Logistic Regression": {
+            "accuracy": 0.838294218660561,
+            "f1_weighted": 0.8085355762212404,
+            "macro_f1": null,
+            "roc_auc_ovr_macro": 0.897282393967711,
+            "roc_auc": null,
+            "pr_auc": null,
+            "brier": null
+        },
+        "Naive Bayes": {
+            "accuracy": 0.7979393245563824,
+            "f1_weighted": 0.7986358029752235,
+            "macro_f1": null,
+            "roc_auc_ovr_macro": 0.8734925396024505,
+            "roc_auc": null,
+            "pr_auc": null,
+            "brier": null
+        },
+        "Random Forest": {
+            "accuracy": 0.8245563823697768,
+            "f1_weighted": 0.7981187900359525,
+            "macro_f1": null,
+            "roc_auc_ovr_macro": 0.8189735846674725,
+            "roc_auc": null,
+            "pr_auc": null,
+            "brier": null
+        },
+        "HistGradientBoosting": {
+            "accuracy": 0.836576989124213,
+            "f1_weighted": 0.7963026767469621,
+            "macro_f1": null,
+            "roc_auc_ovr_macro": 0.8842323387348783,
+            "roc_auc": null,
+            "pr_auc": null,
+            "brier": null
+        },
+        "XGBoost": {
+            "accuracy": 0.8371493989696622,
+            "f1_weighted": 0.8052283213022198,
+            "macro_f1": null,
+            "roc_auc_ovr_macro": 0.9004420170580711,
+            "roc_auc": null,
+            "pr_auc": null,
+            "brier": null
+        }
+    }
+}
