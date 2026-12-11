@@ -81,6 +81,10 @@ IV_JSON = _IV_V51
 SEL_BIAS_JSON = V50_M / "selection_bias_control_overview.json"
 MECH_V51_JSON = V51_M / "psychosocial_feedback_mechanism_experiment.json"
 DEEPSURV_CIF_V51_JSON = V51_M / "deepsurv_competing_risk_cif_calibration.json"
+OVERNIGHT_V57_DIR = PROJECT_ROOT / "outputs" / "overnight_v57_local"
+SPLITMIX64_AUDIT_JSON = OVERNIGHT_V57_DIR / "exam_noise_splitmix64_audit.json"
+NEURAL_DML_NULL_JSON = OVERNIGHT_V57_DIR / "neural_dml_sharp_null_audit.json"
+POLICY_R50_V51_JSON = OVERNIGHT_V57_DIR / "policy_multiseed_R50_v51" / "policy_R50_summary.json"
 
 
 def _refresh_paths() -> None:
@@ -1480,7 +1484,29 @@ def render_master_synopse_v5() -> Path:
             )
             + f"\n\n- **1-Semester-Teilnahme als Ranking-Heuristik vs. Mehrsemester-Regime-Pilot (`AP 9.2`):** Die Beobachtungslerner (`ml_risk_score`, `t_learner_cate`, `dr_aipw_cate`) werden ausschließlich auf der konfundierten Ein-Semester-Teilnahme `treat_s3` innerhalb von `Welt A` trainiert, aber nach dem Nutzen des mehrsemestrigen Angebotsregimes (`Welt A` vs. `Welt B_t2`, Sem. 3–16) bewertet. Ihr Erfolg bei starker Rationierung (`5 %` und `10 %` Kontingent) belegt daher eine **nützliche beobachtbare Ranking-Heuristik**, keine unverzerrte Schätzung des 14-Semester-Regimeeffekts: Solange Plätze knapp sind, {cmp_10_adm} (gepaarter Mittelwert `DR − Risiko` bei `10 %`: "
             + f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_ml_risk.mean', decimals=1, signed=True)}; `DR − 2-Var.`: "
-            + f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} pro `1.000`; zwischen `t_learner_cate` und `dr_aipw_cate` besteht angesichts überlappender Seed-Bänder keine belastbare Rangfolge). Ab `15–20 %` Budget {cmp_20_adm}.{pilot_bullet_s2} Zudem trennt `Ex-ante-Bound` (`exante_conditional_oracle_bound`) die mit sämtlichen Zuständen an $t_0 = 2$ erreichbare Grenze sauber von der erst im Nachhinein beobachtbaren `Ex-post-Bound` (`omniscient_outcome_bound`).\n"
+            + f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} pro `1.000`; zwischen `t_learner_cate` und `dr_aipw_cate` besteht angesichts überlappender Seed-Bänder keine belastbare Rangfolge). Ab `15–20 %` Budget {cmp_20_adm}.{pilot_bullet_s2} Zudem trennt `Ex-ante-Bound` (`exante_conditional_oracle_bound`) die mit sämtlichen Zuständen an $t_0 = 2$ erreichbare Grenze sauber von der erst im Nachhinein beobachtbaren `Ex-post-Bound` (`omniscient_outcome_bound`)."
+            + (
+                "\n- **Gepaarte 95%-Mittelwert-Konfidenzintervalle auf $R = $ "
+                + f"{_pv(POLICY_R50_V51_JSON, 'n_completed_seeds', decimals=0)} unabhängigen Populationen (`policy_R50_summary.json`):** "
+                + "Erweitert man die Policy-Stichprobe auf $R = $ "
+                + f"{_pv(POLICY_R50_V51_JSON, 'n_completed_seeds', decimals=0)} Seeds (`N = 20.000`, $K = $ "
+                + f"{_pv(POLICY_R50_V51_JSON, 'exante_future_replicates_K', decimals=0)} Ex-ante-Zukunftsreplikate), sind beide Seiten des Budget-Crossovers statistisch klar getrennt: Bei `5 %` Budget liegt `DR-AIPW − 2-Var.` bei "
+                + f"{_pv(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_5pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=2, signed=True)} pro `1.000` (95%-KI des Mittelwerts "
+                + f"{_ci_pair(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_5pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.0', 'policy_t2_multi_budget_R50_summary.budget_5pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.1', decimals=2, signed=True)}) und bei `10 %` Budget bei "
+                + f"{_pv(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=2, signed=True, bold=True)} (95%-KI "
+                + f"{_ci_pair(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.0', 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.1', decimals=2, signed=True)}; `T-Learner − 2-Var.` "
+                + f"{_pv(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.t_learner_minus_admin_2var.mean', decimals=2, signed=True)}, 95%-KI "
+                + f"{_ci_pair(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.t_learner_minus_admin_2var.ci95_mean.0', 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.t_learner_minus_admin_2var.ci95_mean.1', decimals=2, signed=True)}; `DR-AIPW − ML-Risiko` "
+                + f"{_pv(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_ml_risk.mean', decimals=2, signed=True)}, 95%-KI "
+                + f"{_ci_pair(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_ml_risk.ci95_mean.0', 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_ml_risk.ci95_mean.1', decimals=2, signed=True)}), während sich das Vorzeichen ab `15 %` Budget signifikant umkehrt (`DR-AIPW − 2-Var.` = "
+                + f"{_pv(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_15pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=2, signed=True)}, 95%-KI "
+                + f"{_ci_pair(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_15pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.0', 'policy_t2_multi_budget_R50_summary.budget_15pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.1', decimals=2, signed=True)}). Der direkte Mehrsemester-Pilot `pilot_regime_cate` übertrifft `dr_aipw_cate` bei `10 %` um "
+                + f"{_pv(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.pilot_regime_minus_dr_aipw.mean', decimals=2, signed=True)} (95%-KI "
+                + f"{_ci_pair(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.pilot_regime_minus_dr_aipw.ci95_mean.0', 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.pilot_regime_minus_dr_aipw.ci95_mean.1', decimals=2, signed=True)})."
+                if POLICY_R50_V51_JSON.exists()
+                else ""
+            )
+            + "\n"
         )
 
     sec_13_stress = ""
@@ -1756,7 +1782,37 @@ def render_master_synopse_v5() -> Path:
             + f"{_pv(MECH_V51_JSON, 'placebo_null_multiseed_regimes.M2_coupled_transcript_trace.fachlich.mean_dml_std_rr')} nahe `1,0000`<!-- @prov-const: scharfe-null --> stabil bleibt (aktiver Kontrolllauf `S19_psych_grade_feedback` mit `N = 50.000`: Kohorten-ARR "
             + f"{_pv(MECH_V51_JSON, 'active_effect_scenario_S19_N50k.arr_A_vs_B_pp', decimals=2, signed=True, suffix=' pp')}, `psychosozial` DML `standard` "
             + f"{_pv(MECH_V51_JSON, 'active_effect_scenario_S19_N50k.dml_std_rr.psychosozial')} vs. `oracle` "
-            + f"{_pv(MECH_V51_JSON, 'active_effect_scenario_S19_N50k.dml_ora_rr.psychosozial')}).\n"
+            + f"{_pv(MECH_V51_JSON, 'active_effect_scenario_S19_N50k.dml_ora_rr.psychosozial')})."
+            + (
+                "\n- **Scharf-Null-Abdeckung der aktualisierten neuronalen DML-/R-Learner-Module (`AP 12.2`, `neural_dml_sharp_null_audit.json`):** Über $R = $ "
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'n_seeds', decimals=0)} unabhängige `S00_placebo_null`-Populationen (`N = 15.000`, wahres `RR = 1,0000`<!-- @prov-const: scharfe-null -->) treffen die auf nichtlineares `HistGradientBoostingRegressor` umgestellten `oracle`-Schätzer (`dml_orthogonal_survival`) die Null auf allen drei Kanälen ohne systematische Restverzerrung (`fachlich`: Mittel "
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.fachlich.robinson_bin_rr.mean')}, 95%-KI "
+                + f"{_ci_pair(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.fachlich.robinson_bin_rr.ci95_mean.0', 'summary.keras_histgbdt_dml_oracle.fachlich.robinson_bin_rr.ci95_mean.1')}, Einzel-KI-Coverage "
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.fachlich.ci95_covers_null_1_pct', decimals=1, suffix=' %')}; `ueberfachlich`: "
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.ueberfachlich.robinson_bin_rr.mean')}, Coverage "
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.ueberfachlich.ci95_covers_null_1_pct', decimals=1, suffix=' %')}; `psychosozial`: "
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.psychosozial.robinson_bin_rr.mean')}, Coverage "
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.keras_histgbdt_dml_oracle.psychosozial.ci95_covers_null_1_pct', decimals=1, suffix=' %')}; `PyTorchDMLSurvival oracle` `fachlich`: "
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.torch_mlp_dml_oracle.fachlich.robinson_dose_rr.mean')}, Coverage "
+                + f"{_pv(NEURAL_DML_NULL_JSON, 'summary.torch_mlp_dml_oracle.fachlich.ci95_covers_null_1_pct', decimals=1, suffix=' %')})."
+                if NEURAL_DML_NULL_JSON.exists()
+                else ""
+            )
+            + (
+                "\n- **Empirische Äquivalenz von 64-Bit-`SplitMix64`- und 32-Bit-`CRC32`-Prüfungsrauschen (`AP 12.5`, `exam_noise_splitmix64_audit.json`):** Über $R = $ "
+                + f"{_pv(SPLITMIX64_AUDIT_JSON, 'n_seeds', decimals=0)} unabhängige Populationen (`N = 20.000`) schließen sämtliche 95%-Mittelwert-Intervalle der Differenz `splitmix64 − crc32_v51` die Null ein (`ARR Welt A vs. B`: "
+                + f"{_pv(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.arr_A_vs_B_pp.splitmix64.mean', decimals=2, suffix=' pp')} vs. "
+                + f"{_pv(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.arr_A_vs_B_pp.crc32_v51.mean', decimals=2, suffix=' pp')}, $\\Delta = $ "
+                + f"{_pv(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.arr_A_vs_B_pp.delta_splitmix64_minus_crc32.mean', decimals=2, signed=True, suffix=' pp')}, 95%-KI "
+                + f"{_ci_pair(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.arr_A_vs_B_pp.delta_splitmix64_minus_crc32.ci95_mean.0', 'structural_metrics_comparison.arr_A_vs_B_pp.delta_splitmix64_minus_crc32.ci95_mean.1', decimals=2, signed=True, suffix=' pp')}; `Always-Dropouts` $\\Delta T$: "
+                + f"{_pv(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.always_dropouts_delta_dur_sem.splitmix64.mean', decimals=4, signed=True, suffix=' Sem.')} vs. "
+                + f"{_pv(SPLITMIX64_AUDIT_JSON, 'structural_metrics_comparison.always_dropouts_delta_dur_sem.crc32_v51.mean', decimals=4, signed=True, suffix=' Sem.')}; `2-Var.-Regel` bei `10 %`: $\\Delta = $ "
+                + f"{_pv(SPLITMIX64_AUDIT_JSON, 'policy_10pct_prevented_per_1000_comparison.admin_rule_2var.delta_splitmix64_minus_crc32.mean', decimals=2, signed=True)} pro `1.000`, 95%-KI "
+                + f"{_ci_pair(SPLITMIX64_AUDIT_JSON, 'policy_10pct_prevented_per_1000_comparison.admin_rule_2var.delta_splitmix64_minus_crc32.ci95_mean.0', 'policy_10pct_prevented_per_1000_comparison.admin_rule_2var.delta_splitmix64_minus_crc32.ci95_mean.1', decimals=2, signed=True)})."
+                if SPLITMIX64_AUDIT_JSON.exists()
+                else ""
+            )
+            + "\n"
         )
 
     gcomp_single_std = _dl_single_metric("torch_gcomputation_simulation_standard_prev_metrics.json")
@@ -1945,7 +2001,13 @@ def render_master_synopse_v5() -> Path:
         *(
             [
                 "",
-                "- **Competing-Risk-Kalibrierung (`Aalen-Johansen CIF`) für `Landmark DeepSurv` auf `DGP V5.1` (`AP 12.1`):** In der eingefrorenen `DGP V5.0`-Einzelmodelltabelle oben berechnete `Landmark DeepSurv` das Horizontrisiko noch als hypothetisches Netto-Risiko $1 - \\exp(-H_{0,\\text{drop}}(16)\\,e^{\\eta_i})$, das den konkurrierenden Studienabschluss in Semester 6–9 ignoriert und dadurch die kumulative Abbruchwahrscheinlichkeit systematisch überschätzt. Auf `DGP V5.1` (`S01_baseline`, $N_{\\text{test}} = $ "
+                "- **Competing-Risk-Kalibrierung (`Aalen-Johansen CIF`) für `Landmark DeepSurv` auf `DGP V5.1` (`AP 12.1`):** "
+                + (
+                    "In der eingefrorenen `DGP V5.0`-Einzelmodelltabelle oben berechnete `Landmark DeepSurv` das Horizontrisiko noch als "
+                    if single_dl_is_v50_fallback
+                    else "Vor `AP 12.1` berechnete `Landmark DeepSurv` das Horizontrisiko als "
+                )
+                + "hypothetisches Netto-Risiko $1 - \\exp(-H_{0,\\text{drop}}(16)\\,e^{\\eta_i})$, das den konkurrierenden Studienabschluss in Semester 6–9 ignoriert und dadurch die kumulative Abbruchwahrscheinlichkeit systematisch überschätzt. Auf `DGP V5.1` (`S01_baseline`, $N_{\\text{test}} = $ "
                 + f"{_pv(DEEPSURV_CIF_V51_JSON, 'n_test_students', decimals=0, thousand_sep=False)}, Basisrate $\\pi_0 = $ "
                 + f"{_pv(DEEPSURV_CIF_V51_JSON, 'dropout_prevalence_pi0', decimals=2, scale=100.0, suffix=' %')}) überschätzt die naive Breslow-Formel das mittlere Risiko auf "
                 + f"{_pv(DEEPSURV_CIF_V51_JSON, 'naive_net_risk_calibration.mean_predicted_risk', decimals=2, scale=100.0, suffix=' %')} (`BSS` = "
@@ -2726,6 +2788,16 @@ def render_readme() -> Path:
             f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.pilot_regime_minus_dr_aipw.mean', decimals=1, signed=True)} pro `1.000` bei `10 %` bzw. "
             f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_20pct.paired_deltas_per_1000.pilot_regime_minus_dr_aipw.mean', decimals=1, signed=True)} pro `1.000` bei `20 %` Budget."
             if has_pilot_r and "pilot_regime_minus_dr_aipw" in s2_d["policy_t2_multi_budget_summary"]["budget_10pct"]["paired_deltas_per_1000"]
+            else ""
+        )
+        + (
+            " In der erweiterten $R = $ "
+            + f"{_pv(POLICY_R50_V51_JSON, 'n_completed_seeds', decimals=0)}-Seed-Prüfung (`policy_R50_summary.json`) beträgt der gepaarte Mittelwert `DR-AIPW − 2-Var.` bei `10 %` Kontingent "
+            + f"{_pv(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=2, signed=True)} pro `1.000` (95%-KI "
+            + f"{_ci_pair(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.0', 'policy_t2_multi_budget_R50_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.1', decimals=2, signed=True)}) und dreht ab `15 %` Kontingent auf "
+            + f"{_pv(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_15pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=2, signed=True)} (95%-KI "
+            + f"{_ci_pair(POLICY_R50_V51_JSON, 'policy_t2_multi_budget_R50_summary.budget_15pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.0', 'policy_t2_multi_budget_R50_summary.budget_15pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.1', decimals=2, signed=True)})."
+            if POLICY_R50_V51_JSON.exists()
             else ""
         ),
         *([exante_readme_bullet] if exante_readme_bullet else []),

@@ -1,0 +1,71 @@
+{
+    "model_name": "transformer_dml",
+    "mode": "standard",
+    "temporal_type": "prev",
+    "estimand_type": "RR_STEP",
+    "se_scale": "natural",
+    "rr_step_fachlich": 0.8319240149168355,
+    "rr_step_ueberfachlich": 0.8332234891997297,
+    "rr_step_psychosozial": 0.8762230300843968,
+    "risk_reduction_pct_rr_step_fachlich": 16.807598508316445,
+    "risk_reduction_pct_rr_step_ueberfachlich": 16.677651080027033,
+    "risk_reduction_pct_rr_step_psychosozial": 12.377696991560317,
+    "ci_lower_95_asym_rr_step_fachlich": 0.7684711870103109,
+    "ci_upper_95_asym_rr_step_fachlich": 0.90061615619957,
+    "ci_lower_95_asym_rr_step_ueberfachlich": 0.7584666015582702,
+    "ci_upper_95_asym_rr_step_ueberfachlich": 0.9153486541501121,
+    "ci_lower_95_asym_rr_step_psychosozial": 0.8127143430039209,
+    "ci_upper_95_asym_rr_step_psychosozial": 0.9446945351210293,
+    "model_type": "transformer_dml",
+    "temporal": "prev",
+    "confounder_only_3d_encoder": true,
+    "oof_encoder_folds": 5,
+    "ROC-AUC_Panel": 0.8158856412065374,
+    "PR-AUC_Panel": 0.23066942077874306,
+    "Brier_Score": 0.03495550900697708,
+    "fach": {
+        "robinson": {
+            "ate_step": -0.007135925911514267,
+            "ate_step_pp": -0.7135925911514267,
+            "ate_step_se": 0.0014297289684711877,
+            "rr_step_cf": 0.8319240149168355,
+            "rr_step_cf_se": 0.033675112067795894,
+            "mu0_counterfactual": 0.0424565467100097
+        },
+        "partial": {
+            "mean_rr": 0.8862172365188599,
+            "median_rr": 0.8862172365188599,
+            "ate": -0.004246164578944445
+        }
+    },
+    "uebf": {
+        "robinson": {
+            "ate_step": -0.007080754720924116,
+            "ate_step_pp": -0.7080754720924116,
+            "ate_step_se": 0.0016966506878137307,
+            "rr_step_cf": 0.8332234891997297,
+            "rr_step_cf_se": 0.03996205106840973,
+            "mu0_counterfactual": 0.0424565467100097
+        },
+        "partial": {
+            "mean_rr": 0.8961899876594543,
+            "median_rr": 0.8961899876594543,
+            "ate": -0.0038306911010295153
+        }
+    },
+    "psych": {
+        "robinson": {
+            "ate_step": -0.005255142704845271,
+            "ate_step_pp": -0.525514270484527,
+            "ate_step_se": 0.0014280968522886234,
+            "rr_step_cf": 0.8762230300843968,
+            "rr_step_cf_se": 0.03363667002978201,
+            "mu0_counterfactual": 0.0424565467100097
+        },
+        "partial": {
+            "mean_rr": 0.8912776112556458,
+            "median_rr": 0.8912776112556458,
+            "ate": -0.003981894347816706
+        }
+    }
+}

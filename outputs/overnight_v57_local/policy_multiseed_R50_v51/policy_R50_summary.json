@@ -1,0 +1,1269 @@
+{
+  "dgp_version": "5.1",
+  "endpoint": "y_noncompletion_h16",
+  "n_completed_seeds": 50,
+  "n_students_per_seed": 20000,
+  "exante_future_replicates_K": 12,
+  "policy_t2_multi_budget_R50_summary": {
+    "budget_5pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "n": 50,
+          "mean": 2.08,
+          "sd": 0.21,
+          "se_mean": 0.03,
+          "ci95_mean": [
+            2.02,
+            2.14
+          ],
+          "p2_5": 1.73,
+          "p97_5": 2.49
+        },
+        "admin_rule_2var": {
+          "n": 50,
+          "mean": 3.08,
+          "sd": 1.08,
+          "se_mean": 0.15,
+          "ci95_mean": [
+            2.77,
+            3.38
+          ],
+          "p2_5": 1.09,
+          "p97_5": 4.96
+        },
+        "ml_risk_score": {
+          "n": 50,
+          "mean": 2.18,
+          "sd": 0.78,
+          "se_mean": 0.11,
+          "ci95_mean": [
+            1.96,
+            2.41
+          ],
+          "p2_5": 1.07,
+          "p97_5": 3.91
+        },
+        "t_learner_cate": {
+          "n": 50,
+          "mean": 7.76,
+          "sd": 1.75,
+          "se_mean": 0.25,
+          "ci95_mean": [
+            7.27,
+            8.26
+          ],
+          "p2_5": 5.02,
+          "p97_5": 11.18
+        },
+        "dr_aipw_cate": {
+          "n": 50,
+          "mean": 7.3,
+          "sd": 1.97,
+          "se_mean": 0.28,
+          "ci95_mean": [
+            6.74,
+            7.86
+          ],
+          "p2_5": 3.31,
+          "p97_5": 10.73
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "n": 50,
+          "mean": 6.76,
+          "sd": 2.17,
+          "se_mean": 0.31,
+          "ci95_mean": [
+            6.14,
+            7.38
+          ],
+          "p2_5": 3.24,
+          "p97_5": 11.01
+        },
+        "pilot_regime_cate": {
+          "n": 50,
+          "mean": 9.23,
+          "sd": 1.84,
+          "se_mean": 0.26,
+          "ci95_mean": [
+            8.7,
+            9.75
+          ],
+          "p2_5": 5.92,
+          "p97_5": 13.01
+        },
+        "oracle_features_paired_learner": {
+          "n": 50,
+          "mean": 11.01,
+          "sd": 1.65,
+          "se_mean": 0.23,
+          "ci95_mean": [
+            10.54,
+            11.47
+          ],
+          "p2_5": 8.62,
+          "p97_5": 14.52
+        },
+        "exante_conditional_oracle_bound": {
+          "n": 50,
+          "mean": 12.17,
+          "sd": 2.0,
+          "se_mean": 0.28,
+          "ci95_mean": [
+            11.6,
+            12.74
+          ],
+          "p2_5": 8.62,
+          "p97_5": 15.75
+        },
+        "omniscient_outcome_bound": {
+          "n": 50,
+          "mean": 42.56,
+          "sd": 3.73,
+          "se_mean": 0.53,
+          "ci95_mean": [
+            41.5,
+            43.62
+          ],
+          "p2_5": 35.76,
+          "p97_5": 49.7
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "n": 50,
+          "mean": 4.69,
+          "sd": 2.03,
+          "se_mean": 0.29,
+          "ci95_mean": [
+            4.11,
+            5.26
+          ],
+          "p2_5": 0.81,
+          "p97_5": 7.84
+        },
+        "t_learner_minus_ml_risk": {
+          "n": 50,
+          "mean": 5.58,
+          "sd": 1.77,
+          "se_mean": 0.25,
+          "ci95_mean": [
+            5.08,
+            6.08
+          ],
+          "p2_5": 2.61,
+          "p97_5": 9.41
+        },
+        "dr_aipw_minus_admin_2var": {
+          "n": 50,
+          "mean": 4.22,
+          "sd": 2.19,
+          "se_mean": 0.31,
+          "ci95_mean": [
+            3.6,
+            4.84
+          ],
+          "p2_5": 0.08,
+          "p97_5": 7.93
+        },
+        "dr_aipw_minus_ml_risk": {
+          "n": 50,
+          "mean": 5.11,
+          "sd": 2.02,
+          "se_mean": 0.29,
+          "ci95_mean": [
+            4.54,
+            5.69
+          ],
+          "p2_5": 0.72,
+          "p97_5": 8.47
+        },
+        "admin_2var_minus_ml_risk": {
+          "n": 50,
+          "mean": 0.89,
+          "sd": 1.0,
+          "se_mean": 0.14,
+          "ci95_mean": [
+            0.61,
+            1.18
+          ],
+          "p2_5": -0.72,
+          "p97_5": 2.52
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "n": 50,
+          "mean": 1.93,
+          "sd": 2.27,
+          "se_mean": 0.32,
+          "ci95_mean": [
+            1.28,
+            2.57
+          ],
+          "p2_5": -2.71,
+          "p97_5": 5.77
+        },
+        "pilot_regime_minus_admin_2var": {
+          "n": 50,
+          "mean": 6.15,
+          "sd": 1.98,
+          "se_mean": 0.28,
+          "ci95_mean": [
+            5.59,
+            6.71
+          ],
+          "p2_5": 3.04,
+          "p97_5": 10.59
+        }
+      }
+    },
+    "budget_10pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "n": 50,
+          "mean": 4.16,
+          "sd": 0.42,
+          "se_mean": 0.06,
+          "ci95_mean": [
+            4.04,
+            4.28
+          ],
+          "p2_5": 3.46,
+          "p97_5": 5.0
+        },
+        "admin_rule_2var": {
+          "n": 50,
+          "mean": 10.72,
+          "sd": 1.71,
+          "se_mean": 0.24,
+          "ci95_mean": [
+            10.24,
+            11.21
+          ],
+          "p2_5": 7.91,
+          "p97_5": 14.01
+        },
+        "ml_risk_score": {
+          "n": 50,
+          "mean": 10.08,
+          "sd": 1.7,
+          "se_mean": 0.24,
+          "ci95_mean": [
+            9.6,
+            10.57
+          ],
+          "p2_5": 7.17,
+          "p97_5": 13.62
+        },
+        "t_learner_cate": {
+          "n": 50,
+          "mean": 13.46,
+          "sd": 2.45,
+          "se_mean": 0.35,
+          "ci95_mean": [
+            12.77,
+            14.16
+          ],
+          "p2_5": 9.38,
+          "p97_5": 18.37
+        },
+        "dr_aipw_cate": {
+          "n": 50,
+          "mean": 13.56,
+          "sd": 3.1,
+          "se_mean": 0.44,
+          "ci95_mean": [
+            12.68,
+            14.44
+          ],
+          "p2_5": 7.91,
+          "p97_5": 18.37
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "n": 50,
+          "mean": 13.22,
+          "sd": 3.26,
+          "se_mean": 0.46,
+          "ci95_mean": [
+            12.29,
+            14.14
+          ],
+          "p2_5": 6.67,
+          "p97_5": 17.98
+        },
+        "pilot_regime_cate": {
+          "n": 50,
+          "mean": 17.51,
+          "sd": 2.7,
+          "se_mean": 0.38,
+          "ci95_mean": [
+            16.75,
+            18.28
+          ],
+          "p2_5": 12.68,
+          "p97_5": 22.9
+        },
+        "oracle_features_paired_learner": {
+          "n": 50,
+          "mean": 19.83,
+          "sd": 2.55,
+          "se_mean": 0.36,
+          "ci95_mean": [
+            19.1,
+            20.55
+          ],
+          "p2_5": 15.87,
+          "p97_5": 25.69
+        },
+        "exante_conditional_oracle_bound": {
+          "n": 50,
+          "mean": 20.6,
+          "sd": 2.58,
+          "se_mean": 0.37,
+          "ci95_mean": [
+            19.86,
+            21.33
+          ],
+          "p2_5": 15.62,
+          "p97_5": 25.18
+        },
+        "omniscient_outcome_bound": {
+          "n": 50,
+          "mean": 42.66,
+          "sd": 3.95,
+          "se_mean": 0.56,
+          "ci95_mean": [
+            41.53,
+            43.78
+          ],
+          "p2_5": 35.76,
+          "p97_5": 50.55
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "n": 50,
+          "mean": 2.74,
+          "sd": 2.79,
+          "se_mean": 0.39,
+          "ci95_mean": [
+            1.95,
+            3.53
+          ],
+          "p2_5": -2.43,
+          "p97_5": 7.62
+        },
+        "t_learner_minus_ml_risk": {
+          "n": 50,
+          "mean": 3.38,
+          "sd": 2.7,
+          "se_mean": 0.38,
+          "ci95_mean": [
+            2.61,
+            4.15
+          ],
+          "p2_5": -3.18,
+          "p97_5": 7.33
+        },
+        "dr_aipw_minus_admin_2var": {
+          "n": 50,
+          "mean": 2.84,
+          "sd": 3.27,
+          "se_mean": 0.46,
+          "ci95_mean": [
+            1.91,
+            3.76
+          ],
+          "p2_5": -3.59,
+          "p97_5": 7.92
+        },
+        "dr_aipw_minus_ml_risk": {
+          "n": 50,
+          "mean": 3.48,
+          "sd": 3.39,
+          "se_mean": 0.48,
+          "ci95_mean": [
+            2.51,
+            4.44
+          ],
+          "p2_5": -3.95,
+          "p97_5": 8.8
+        },
+        "admin_2var_minus_ml_risk": {
+          "n": 50,
+          "mean": 0.64,
+          "sd": 1.42,
+          "se_mean": 0.2,
+          "ci95_mean": [
+            0.24,
+            1.04
+          ],
+          "p2_5": -2.36,
+          "p97_5": 3.16
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "n": 50,
+          "mean": 3.95,
+          "sd": 2.92,
+          "se_mean": 0.41,
+          "ci95_mean": [
+            3.12,
+            4.78
+          ],
+          "p2_5": -0.65,
+          "p97_5": 9.6
+        },
+        "pilot_regime_minus_admin_2var": {
+          "n": 50,
+          "mean": 6.79,
+          "sd": 2.8,
+          "se_mean": 0.4,
+          "ci95_mean": [
+            6.0,
+            7.59
+          ],
+          "p2_5": 1.95,
+          "p97_5": 12.27
+        }
+      }
+    },
+    "budget_15pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "n": 50,
+          "mean": 6.23,
+          "sd": 0.63,
+          "se_mean": 0.09,
+          "ci95_mean": [
+            6.05,
+            6.41
+          ],
+          "p2_5": 5.18,
+          "p97_5": 7.49
+        },
+        "admin_rule_2var": {
+          "n": 50,
+          "mean": 19.97,
+          "sd": 2.7,
+          "se_mean": 0.38,
+          "ci95_mean": [
+            19.21,
+            20.74
+          ],
+          "p2_5": 15.06,
+          "p97_5": 25.02
+        },
+        "ml_risk_score": {
+          "n": 50,
+          "mean": 19.68,
+          "sd": 2.62,
+          "se_mean": 0.37,
+          "ci95_mean": [
+            18.94,
+            20.43
+          ],
+          "p2_5": 14.56,
+          "p97_5": 24.49
+        },
+        "t_learner_cate": {
+          "n": 50,
+          "mean": 17.92,
+          "sd": 2.77,
+          "se_mean": 0.39,
+          "ci95_mean": [
+            17.13,
+            18.7
+          ],
+          "p2_5": 13.3,
+          "p97_5": 23.47
+        },
+        "dr_aipw_cate": {
+          "n": 50,
+          "mean": 18.79,
+          "sd": 3.95,
+          "se_mean": 0.56,
+          "ci95_mean": [
+            17.67,
+            19.91
+          ],
+          "p2_5": 10.35,
+          "p97_5": 24.47
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "n": 50,
+          "mean": 18.69,
+          "sd": 3.74,
+          "se_mean": 0.53,
+          "ci95_mean": [
+            17.63,
+            19.76
+          ],
+          "p2_5": 10.54,
+          "p97_5": 24.61
+        },
+        "pilot_regime_cate": {
+          "n": 50,
+          "mean": 23.89,
+          "sd": 3.13,
+          "se_mean": 0.44,
+          "ci95_mean": [
+            23.0,
+            24.78
+          ],
+          "p2_5": 19.25,
+          "p97_5": 29.71
+        },
+        "oracle_features_paired_learner": {
+          "n": 50,
+          "mean": 26.95,
+          "sd": 2.88,
+          "se_mean": 0.41,
+          "ci95_mean": [
+            26.14,
+            27.77
+          ],
+          "p2_5": 22.36,
+          "p97_5": 31.57
+        },
+        "exante_conditional_oracle_bound": {
+          "n": 50,
+          "mean": 26.9,
+          "sd": 3.31,
+          "se_mean": 0.47,
+          "ci95_mean": [
+            25.96,
+            27.84
+          ],
+          "p2_5": 20.36,
+          "p97_5": 32.42
+        },
+        "omniscient_outcome_bound": {
+          "n": 50,
+          "mean": 42.66,
+          "sd": 3.95,
+          "se_mean": 0.56,
+          "ci95_mean": [
+            41.53,
+            43.78
+          ],
+          "p2_5": 35.76,
+          "p97_5": 50.55
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "n": 50,
+          "mean": -2.05,
+          "sd": 2.51,
+          "se_mean": 0.35,
+          "ci95_mean": [
+            -2.77,
+            -1.34
+          ],
+          "p2_5": -7.12,
+          "p97_5": 3.63
+        },
+        "t_learner_minus_ml_risk": {
+          "n": 50,
+          "mean": -1.76,
+          "sd": 2.83,
+          "se_mean": 0.4,
+          "ci95_mean": [
+            -2.57,
+            -0.96
+          ],
+          "p2_5": -7.38,
+          "p97_5": 3.55
+        },
+        "dr_aipw_minus_admin_2var": {
+          "n": 50,
+          "mean": -1.18,
+          "sd": 3.44,
+          "se_mean": 0.49,
+          "ci95_mean": [
+            -2.16,
+            -0.2
+          ],
+          "p2_5": -9.67,
+          "p97_5": 3.87
+        },
+        "dr_aipw_minus_ml_risk": {
+          "n": 50,
+          "mean": -0.89,
+          "sd": 3.99,
+          "se_mean": 0.56,
+          "ci95_mean": [
+            -2.02,
+            0.24
+          ],
+          "p2_5": -9.95,
+          "p97_5": 5.61
+        },
+        "admin_2var_minus_ml_risk": {
+          "n": 50,
+          "mean": 0.29,
+          "sd": 1.56,
+          "se_mean": 0.22,
+          "ci95_mean": [
+            -0.15,
+            0.73
+          ],
+          "p2_5": -2.53,
+          "p97_5": 3.76
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "n": 50,
+          "mean": 5.1,
+          "sd": 3.41,
+          "se_mean": 0.48,
+          "ci95_mean": [
+            4.13,
+            6.07
+          ],
+          "p2_5": -0.28,
+          "p97_5": 11.98
+        },
+        "pilot_regime_minus_admin_2var": {
+          "n": 50,
+          "mean": 3.92,
+          "sd": 2.41,
+          "se_mean": 0.34,
+          "ci95_mean": [
+            3.24,
+            4.61
+          ],
+          "p2_5": -0.93,
+          "p97_5": 7.26
+        }
+      }
+    },
+    "budget_20pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "n": 50,
+          "mean": 8.31,
+          "sd": 0.84,
+          "se_mean": 0.12,
+          "ci95_mean": [
+            8.07,
+            8.55
+          ],
+          "p2_5": 6.92,
+          "p97_5": 9.98
+        },
+        "admin_rule_2var": {
+          "n": 50,
+          "mean": 27.45,
+          "sd": 3.03,
+          "se_mean": 0.43,
+          "ci95_mean": [
+            26.58,
+            28.31
+          ],
+          "p2_5": 22.17,
+          "p97_5": 33.61
+        },
+        "ml_risk_score": {
+          "n": 50,
+          "mean": 26.65,
+          "sd": 3.07,
+          "se_mean": 0.43,
+          "ci95_mean": [
+            25.77,
+            27.52
+          ],
+          "p2_5": 20.97,
+          "p97_5": 33.37
+        },
+        "t_learner_cate": {
+          "n": 50,
+          "mean": 21.06,
+          "sd": 3.02,
+          "se_mean": 0.43,
+          "ci95_mean": [
+            20.2,
+            21.92
+          ],
+          "p2_5": 16.14,
+          "p97_5": 26.44
+        },
+        "dr_aipw_cate": {
+          "n": 50,
+          "mean": 22.86,
+          "sd": 4.39,
+          "se_mean": 0.62,
+          "ci95_mean": [
+            21.61,
+            24.11
+          ],
+          "p2_5": 12.17,
+          "p97_5": 29.47
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "n": 50,
+          "mean": 22.98,
+          "sd": 4.1,
+          "se_mean": 0.58,
+          "ci95_mean": [
+            21.81,
+            24.14
+          ],
+          "p2_5": 14.9,
+          "p97_5": 28.94
+        },
+        "pilot_regime_cate": {
+          "n": 50,
+          "mean": 28.75,
+          "sd": 3.64,
+          "se_mean": 0.51,
+          "ci95_mean": [
+            27.72,
+            29.79
+          ],
+          "p2_5": 22.05,
+          "p97_5": 35.1
+        },
+        "oracle_features_paired_learner": {
+          "n": 50,
+          "mean": 32.21,
+          "sd": 3.59,
+          "se_mean": 0.51,
+          "ci95_mean": [
+            31.19,
+            33.23
+          ],
+          "p2_5": 25.97,
+          "p97_5": 38.55
+        },
+        "exante_conditional_oracle_bound": {
+          "n": 50,
+          "mean": 31.09,
+          "sd": 3.75,
+          "se_mean": 0.53,
+          "ci95_mean": [
+            30.02,
+            32.15
+          ],
+          "p2_5": 24.49,
+          "p97_5": 37.93
+        },
+        "omniscient_outcome_bound": {
+          "n": 50,
+          "mean": 42.66,
+          "sd": 3.95,
+          "se_mean": 0.56,
+          "ci95_mean": [
+            41.53,
+            43.78
+          ],
+          "p2_5": 35.76,
+          "p97_5": 50.55
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "n": 50,
+          "mean": -6.39,
+          "sd": 2.45,
+          "se_mean": 0.35,
+          "ci95_mean": [
+            -7.08,
+            -5.69
+          ],
+          "p2_5": -11.07,
+          "p97_5": -2.61
+        },
+        "t_learner_minus_ml_risk": {
+          "n": 50,
+          "mean": -5.58,
+          "sd": 2.78,
+          "se_mean": 0.39,
+          "ci95_mean": [
+            -6.37,
+            -4.79
+          ],
+          "p2_5": -10.85,
+          "p97_5": 0.67
+        },
+        "dr_aipw_minus_admin_2var": {
+          "n": 50,
+          "mean": -4.59,
+          "sd": 3.9,
+          "se_mean": 0.55,
+          "ci95_mean": [
+            -5.7,
+            -3.48
+          ],
+          "p2_5": -15.96,
+          "p97_5": 0.36
+        },
+        "dr_aipw_minus_ml_risk": {
+          "n": 50,
+          "mean": -3.79,
+          "sd": 4.03,
+          "se_mean": 0.57,
+          "ci95_mean": [
+            -4.93,
+            -2.64
+          ],
+          "p2_5": -15.43,
+          "p97_5": 2.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "n": 50,
+          "mean": 0.8,
+          "sd": 1.52,
+          "se_mean": 0.22,
+          "ci95_mean": [
+            0.37,
+            1.23
+          ],
+          "p2_5": -1.72,
+          "p97_5": 4.46
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "n": 50,
+          "mean": 5.89,
+          "sd": 4.07,
+          "se_mean": 0.58,
+          "ci95_mean": [
+            4.74,
+            7.05
+          ],
+          "p2_5": 0.0,
+          "p97_5": 15.2
+        },
+        "pilot_regime_minus_admin_2var": {
+          "n": 50,
+          "mean": 1.3,
+          "sd": 1.92,
+          "se_mean": 0.27,
+          "ci95_mean": [
+            0.76,
+            1.85
+          ],
+          "p2_5": -1.8,
+          "p97_5": 5.24
+        }
+      }
+    },
+    "budget_25pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "n": 50,
+          "mean": 10.39,
+          "sd": 1.05,
+          "se_mean": 0.15,
+          "ci95_mean": [
+            10.09,
+            10.69
+          ],
+          "p2_5": 8.65,
+          "p97_5": 12.48
+        },
+        "admin_rule_2var": {
+          "n": 50,
+          "mean": 32.84,
+          "sd": 3.56,
+          "se_mean": 0.5,
+          "ci95_mean": [
+            31.82,
+            33.85
+          ],
+          "p2_5": 26.66,
+          "p97_5": 40.39
+        },
+        "ml_risk_score": {
+          "n": 50,
+          "mean": 31.03,
+          "sd": 3.42,
+          "se_mean": 0.48,
+          "ci95_mean": [
+            30.06,
+            32.01
+          ],
+          "p2_5": 25.49,
+          "p97_5": 37.07
+        },
+        "t_learner_cate": {
+          "n": 50,
+          "mean": 23.37,
+          "sd": 3.12,
+          "se_mean": 0.44,
+          "ci95_mean": [
+            22.48,
+            24.25
+          ],
+          "p2_5": 18.24,
+          "p97_5": 28.73
+        },
+        "dr_aipw_cate": {
+          "n": 50,
+          "mean": 26.26,
+          "sd": 4.73,
+          "se_mean": 0.67,
+          "ci95_mean": [
+            24.91,
+            27.61
+          ],
+          "p2_5": 16.49,
+          "p97_5": 33.85
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "n": 50,
+          "mean": 26.62,
+          "sd": 4.21,
+          "se_mean": 0.6,
+          "ci95_mean": [
+            25.43,
+            27.82
+          ],
+          "p2_5": 18.73,
+          "p97_5": 34.24
+        },
+        "pilot_regime_cate": {
+          "n": 50,
+          "mean": 31.91,
+          "sd": 3.7,
+          "se_mean": 0.52,
+          "ci95_mean": [
+            30.86,
+            32.96
+          ],
+          "p2_5": 25.73,
+          "p97_5": 38.77
+        },
+        "oracle_features_paired_learner": {
+          "n": 50,
+          "mean": 35.81,
+          "sd": 3.79,
+          "se_mean": 0.54,
+          "ci95_mean": [
+            34.73,
+            36.88
+          ],
+          "p2_5": 28.65,
+          "p97_5": 42.29
+        },
+        "exante_conditional_oracle_bound": {
+          "n": 50,
+          "mean": 33.99,
+          "sd": 3.99,
+          "se_mean": 0.56,
+          "ci95_mean": [
+            32.85,
+            35.12
+          ],
+          "p2_5": 25.99,
+          "p97_5": 41.19
+        },
+        "omniscient_outcome_bound": {
+          "n": 50,
+          "mean": 42.66,
+          "sd": 3.95,
+          "se_mean": 0.56,
+          "ci95_mean": [
+            41.53,
+            43.78
+          ],
+          "p2_5": 35.76,
+          "p97_5": 50.55
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "n": 50,
+          "mean": -9.47,
+          "sd": 2.79,
+          "se_mean": 0.39,
+          "ci95_mean": [
+            -10.26,
+            -8.68
+          ],
+          "p2_5": -14.22,
+          "p97_5": -4.32
+        },
+        "t_learner_minus_ml_risk": {
+          "n": 50,
+          "mean": -7.67,
+          "sd": 2.79,
+          "se_mean": 0.4,
+          "ci95_mean": [
+            -8.46,
+            -6.87
+          ],
+          "p2_5": -13.01,
+          "p97_5": -1.68
+        },
+        "dr_aipw_minus_admin_2var": {
+          "n": 50,
+          "mean": -6.58,
+          "sd": 4.19,
+          "se_mean": 0.59,
+          "ci95_mean": [
+            -7.77,
+            -5.39
+          ],
+          "p2_5": -18.26,
+          "p97_5": -0.8
+        },
+        "dr_aipw_minus_ml_risk": {
+          "n": 50,
+          "mean": -4.77,
+          "sd": 4.22,
+          "se_mean": 0.6,
+          "ci95_mean": [
+            -5.97,
+            -3.57
+          ],
+          "p2_5": -16.03,
+          "p97_5": 1.2
+        },
+        "admin_2var_minus_ml_risk": {
+          "n": 50,
+          "mean": 1.8,
+          "sd": 1.63,
+          "se_mean": 0.23,
+          "ci95_mean": [
+            1.34,
+            2.27
+          ],
+          "p2_5": -1.27,
+          "p97_5": 4.6
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "n": 50,
+          "mean": 5.65,
+          "sd": 4.34,
+          "se_mean": 0.61,
+          "ci95_mean": [
+            4.42,
+            6.88
+          ],
+          "p2_5": -0.68,
+          "p97_5": 16.24
+        },
+        "pilot_regime_minus_admin_2var": {
+          "n": 50,
+          "mean": -0.93,
+          "sd": 1.58,
+          "se_mean": 0.22,
+          "ci95_mean": [
+            -1.38,
+            -0.48
+          ],
+          "p2_5": -3.8,
+          "p97_5": 1.8
+        }
+      }
+    },
+    "budget_30pct": {
+      "strategies_prevented_per_1000": {
+        "random_lottery": {
+          "n": 50,
+          "mean": 12.47,
+          "sd": 1.26,
+          "se_mean": 0.18,
+          "ci95_mean": [
+            12.11,
+            12.82
+          ],
+          "p2_5": 10.38,
+          "p97_5": 14.98
+        },
+        "admin_rule_2var": {
+          "n": 50,
+          "mean": 35.98,
+          "sd": 3.92,
+          "se_mean": 0.55,
+          "ci95_mean": [
+            34.86,
+            37.09
+          ],
+          "p2_5": 29.52,
+          "p97_5": 44.46
+        },
+        "ml_risk_score": {
+          "n": 50,
+          "mean": 34.1,
+          "sd": 3.57,
+          "se_mean": 0.5,
+          "ci95_mean": [
+            33.08,
+            35.11
+          ],
+          "p2_5": 28.13,
+          "p97_5": 39.98
+        },
+        "t_learner_cate": {
+          "n": 50,
+          "mean": 24.9,
+          "sd": 3.29,
+          "se_mean": 0.47,
+          "ci95_mean": [
+            23.96,
+            25.83
+          ],
+          "p2_5": 19.95,
+          "p97_5": 29.84
+        },
+        "dr_aipw_cate": {
+          "n": 50,
+          "mean": 28.59,
+          "sd": 4.9,
+          "se_mean": 0.69,
+          "ci95_mean": [
+            27.19,
+            29.98
+          ],
+          "p2_5": 19.13,
+          "p97_5": 37.99
+        },
+        "oracle_dr_aipw_uptake_cate": {
+          "n": 50,
+          "mean": 29.47,
+          "sd": 4.06,
+          "se_mean": 0.57,
+          "ci95_mean": [
+            28.32,
+            30.62
+          ],
+          "p2_5": 21.71,
+          "p97_5": 36.11
+        },
+        "pilot_regime_cate": {
+          "n": 50,
+          "mean": 34.19,
+          "sd": 3.95,
+          "se_mean": 0.56,
+          "ci95_mean": [
+            33.07,
+            35.31
+          ],
+          "p2_5": 27.77,
+          "p97_5": 42.03
+        },
+        "oracle_features_paired_learner": {
+          "n": 50,
+          "mean": 37.78,
+          "sd": 3.89,
+          "se_mean": 0.55,
+          "ci95_mean": [
+            36.67,
+            38.88
+          ],
+          "p2_5": 30.76,
+          "p97_5": 44.63
+        },
+        "exante_conditional_oracle_bound": {
+          "n": 50,
+          "mean": 33.99,
+          "sd": 3.99,
+          "se_mean": 0.56,
+          "ci95_mean": [
+            32.85,
+            35.12
+          ],
+          "p2_5": 25.99,
+          "p97_5": 41.19
+        },
+        "omniscient_outcome_bound": {
+          "n": 50,
+          "mean": 42.66,
+          "sd": 3.95,
+          "se_mean": 0.56,
+          "ci95_mean": [
+            41.53,
+            43.78
+          ],
+          "p2_5": 35.76,
+          "p97_5": 50.55
+        }
+      },
+      "paired_deltas_per_1000": {
+        "t_learner_minus_admin_2var": {
+          "n": 50,
+          "mean": -11.08,
+          "sd": 3.01,
+          "se_mean": 0.43,
+          "ci95_mean": [
+            -11.94,
+            -10.23
+          ],
+          "p2_5": -17.17,
+          "p97_5": -6.23
+        },
+        "t_learner_minus_ml_risk": {
+          "n": 50,
+          "mean": -9.2,
+          "sd": 2.78,
+          "se_mean": 0.39,
+          "ci95_mean": [
+            -9.99,
+            -8.41
+          ],
+          "p2_5": -14.97,
+          "p97_5": -5.39
+        },
+        "dr_aipw_minus_admin_2var": {
+          "n": 50,
+          "mean": -7.39,
+          "sd": 4.25,
+          "se_mean": 0.6,
+          "ci95_mean": [
+            -8.6,
+            -6.18
+          ],
+          "p2_5": -18.53,
+          "p97_5": -1.6
+        },
+        "dr_aipw_minus_ml_risk": {
+          "n": 50,
+          "mean": -5.51,
+          "sd": 4.51,
+          "se_mean": 0.64,
+          "ci95_mean": [
+            -6.79,
+            -4.23
+          ],
+          "p2_5": -16.32,
+          "p97_5": 1.0
+        },
+        "admin_2var_minus_ml_risk": {
+          "n": 50,
+          "mean": 1.88,
+          "sd": 1.46,
+          "se_mean": 0.21,
+          "ci95_mean": [
+            1.47,
+            2.29
+          ],
+          "p2_5": -0.36,
+          "p97_5": 4.95
+        },
+        "pilot_regime_minus_dr_aipw": {
+          "n": 50,
+          "mean": 5.61,
+          "sd": 4.3,
+          "se_mean": 0.61,
+          "ci95_mean": [
+            4.38,
+            6.83
+          ],
+          "p2_5": -1.19,
+          "p97_5": 15.91
+        },
+        "pilot_regime_minus_admin_2var": {
+          "n": 50,
+          "mean": -1.78,
+          "sd": 1.53,
+          "se_mean": 0.22,
+          "ci95_mean": [
+            -2.22,
+            -1.35
+          ],
+          "p2_5": -4.59,
+          "p97_5": 0.73
+        }
+      }
+    }
+  }
+}
