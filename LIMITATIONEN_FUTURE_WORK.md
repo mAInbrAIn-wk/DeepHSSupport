@@ -55,8 +55,9 @@ tags: [limitationen, future-work, dgp-v5.1, v5.7, kausalinferenz, methodik, real
 ### C. Minimale Befragungs-Proxys zur Schließung der `standard`–`oracle`-Lücke
 - Untersuchung im Simulator, wie stark bereits verrauschte, freiwillige 2- bis 3-Item-Kurzcheck-ins zu Semesterbeginn (mit realistischem Non-Response-Bias gerade bei niedrig motivierten Studierenden!) das unbeobachtete Confounding auf `ueberfachlich` und `psychosozial` reduzieren können.
 
-### D. Reale Encouragement-Designs & interaktives Beratungs-Cockpit
+### D. Reale Encouragement-Designs, Seed-Streams & interaktives Beratungs-Cockpit
 - Übertragung der Instrumentvariablen-Pipeline ([`iv_encouragement.py`](src/deepsupport/causal/iv_encouragement.py)) auf datenschutzkonforme, randomisierte Einladungs-Interventionen (E-Mail-/Portal-Nudges zu freiwilligen Brücken- oder Coaching-Angeboten) sowie Anbindung der kalibrierten Risiko-, Uplift- und 2-Variablen-Scores an ein transparentes Entscheidungs-Cockpit für Studienberatungen.
+- **RNG-Stream-Ableitung bei nächstem DGP-Versionssprung (`DGP V6.0`):** Ablösung der linearen Verlaufs-Seed-Ableitung `population_seed + 100` durch `numpy.random.SeedSequence.spawn` (in `DGP V5.1` aus Bit-Kompatibilitätsgründen unverändert und über den Seed-Kollisions-Vertragstest in `tests/test_ap14_review7_contracts.py` gegen Überlappung abgesichert).
 
 ---
 

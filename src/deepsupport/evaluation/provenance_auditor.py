@@ -48,6 +48,9 @@ class ProvenanceFinding:
 # Regex-Definitionen & Konstanten-Filter
 # =============================================================================
 
+HTML_COMMENT_RE = re.compile(r"<!--(.*?)-->")
+STALE_V50_PATH_RE = re.compile(r"outputs/(?!quickstart_demo_v5/)[A-Za-z0-9_]+_v5/")
+
 # Erfasst optional formatierte Zahl unmittelbar vor einem @prov / @prov-calc Kommentar:
 # z.B. **+1,60 pp**<!-- @prov: ... --> oder 0,7843<!-- @prov: ... --> oder null<!-- @prov: ... -->
 PROV_TAG_RE = re.compile(
@@ -247,6 +250,7 @@ def audit_markdown_file(
 
     in_frontmatter = False
     in_code_block = False
+    is_historical_doc = ("<!-- @prov-historical-doc" in text)
 
     for idx, line in enumerate(lines, start=1):
         stripped = line.strip()
@@ -263,6 +267,23 @@ def audit_markdown_file(
             continue
         if in_code_block:
             continue
+
+        # 0. GFM-Tabellen-Gate (AP 14.6): Ein unmaskiertes '|' in einem HTML-Kommentar
+        # innerhalb einer Tabellenzeile zerbricht auf GitHub die Tabellenzelle!
+        if stripped.startswith("|"):
+            for cm in HTML_COMMENT_RE.finditer(line):
+                if "|" in cm.group(1):
+                    findings.append(ProvenanceFinding(
+                        file_path=rel_md,
+                        line_no=idx,
+                        finding_type="TABLE_COMMENT_PIPE_BREAKS_RENDERING",
+                        text_value_raw=cm.group(0)[:60],
+                        source_spec=None,
+                        expected_json_value=None,
+                        message="HTML-Kommentar in Markdown-Tabellenzeile enthält '|' (bricht GFM-Spalten; ';' verwenden).",
+                    ))
+
+        line_is_historical = is_historical_doc or ("@prov-historical" in line)
 
         # 1. Prüfe alle expliziten @prov und @prov-calc Ausweise in dieser Zeile
         for m in PROV_TAG_RE.finditer(line):
@@ -284,17 +305,20 @@ def audit_markdown_file(
                 ))
                 continue
 
+            referenced_paths: List[str] = []
             try:
                 if kind == "prov":
                     if "::" not in body:
                         raise ValueError(f"Ungültiges @prov-Format (erwartet 'pfad.json :: key'): {body}")
                     jpath_str, kpath_str = [p.strip() for p in body.split("::", 1)]
+                    referenced_paths.append(jpath_str)
                     jdata = _load_json(jpath_str)
                     raw_expected = resolve_json_keypath(jdata, kpath_str)
                     expected_val = None if raw_expected is None else float(raw_expected)
                 else:
-                    # @prov-calc: expr | a=pfad::key | b=pfad::key
-                    parts = [p.strip() for p in body.split("|")]
+                    # @prov-calc: expr ; a=pfad::key ; b=pfad::key  (GFM-sicher) oder Legacy '|'
+                    sep = ";" if ";" in body else "|"
+                    parts = [p.strip() for p in body.split(sep)]
                     if len(parts) < 2:
                         raise ValueError(f"Ungültiges @prov-calc-Format: {body}")
                     expr = parts[0]
@@ -303,6 +327,7 @@ def audit_markdown_file(
                     for spec in parts[1:]:
                         vname, rhs = [x.strip() for x in spec.split("=", 1)]
                         jp, kp = [x.strip() for x in rhs.split("::", 1)]
+                        referenced_paths.append(jp)
                         val = resolve_json_keypath(_load_json(jp), kp)
                         if val is None:
                             any_null = True
@@ -320,6 +345,23 @@ def audit_markdown_file(
                     message=str(exc),
                 ))
                 continue
+
+            # Versions-Gate (AP 14.7): Keine ungekennzeichneten V5.0-Pfade in aktiven V5.1-Berichten
+            if not line_is_historical:
+                for rp in referenced_paths:
+                    if STALE_V50_PATH_RE.search(rp):
+                        findings.append(ProvenanceFinding(
+                            file_path=rel_md,
+                            line_no=idx,
+                            finding_type="STALE_DGP_VERSION_REF",
+                            text_value_raw=raw_num,
+                            source_spec=rp,
+                            expected_json_value=expected_val,
+                            message=(
+                                f"Veralteter DGP-V5.0-Pfad {rp!r} in aktivem Dokument ohne "
+                                "'<!-- @prov-historical -->'-Kennzeichnung."
+                            ),
+                        ))
 
             # Abgleich zwischen Textwert und JSON-Wert
             if text_val is None and expected_val is None:

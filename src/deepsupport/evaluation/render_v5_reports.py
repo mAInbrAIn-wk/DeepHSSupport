@@ -85,6 +85,7 @@ OVERNIGHT_V57_DIR = PROJECT_ROOT / "outputs" / "overnight_v57_local"
 SPLITMIX64_AUDIT_JSON = OVERNIGHT_V57_DIR / "exam_noise_splitmix64_audit.json"
 NEURAL_DML_NULL_JSON = OVERNIGHT_V57_DIR / "neural_dml_sharp_null_audit.json"
 POLICY_R50_V51_JSON = OVERNIGHT_V57_DIR / "policy_multiseed_R50_v51" / "policy_R50_summary.json"
+LC_AUDIT_JSON = PROJECT_ROOT / "outputs" / "learning_curves_v51" / "metrics" / "learning_curve_audit_summary.json"
 
 
 def _refresh_paths() -> None:
@@ -999,7 +1000,7 @@ def render_master_synopse_v5() -> Path:
                     _ci_pair(STAGE2_JSON, f"{pk_base}.landmark_gradeblind_gpa.delta_transformer_minus_xgb_r2.p2_5", f"{pk_base}.landmark_gradeblind_gpa.delta_transformer_minus_xgb_r2.p97_5", decimals=4, signed=True),
                 ],
                 [
-                    "Prüfungs-Panel Survival (`standard`, Exam-Panel `XGBoost` vs. `PyTorch Exam-GRU` Step ROC-AUC)",
+                    "Prüfungs-Panel Survival (`standard`, Exam-Panel `XGBoost` vs. `PyTorch Exam-GRU` Step ROC-AUC; *Stage-2-GRU vor `AP 13` untertrainiert*)",
                     _pv(STAGE2_JSON, f"{pk_base}.exam_panel_survival.exam_xgboost_roc_auc.mean", bold=True),
                     _pv(STAGE2_JSON, f"{pk_base}.exam_panel_survival.exam_gru_roc_auc.mean"),
                     _pv(STAGE2_JSON, f"{pk_base}.exam_panel_survival.delta_gru_minus_xgb_auc.mean", signed=True),
@@ -2025,6 +2026,21 @@ def render_master_synopse_v5() -> Path:
         "> [!NOTE]",
         "> **Methodischer Hinweis zu Brier Score und Kalibrierung:** Der rohe `Brier Score` hängt mechanisch von der Ereignisprävalenz $\\pi_0$ ab ($\\text{Brier}_{\\text{null}} = \\pi_0(1-\\pi_0)$). Vergleiche der Wahrscheinlichkeitskalibrierung über unterschiedliche Kohorten oder Granularitäten stützen sich daher verbindlich auf den prävalenzbereinigten **Brier Skill Score (`BSS`)** zusammen mit der jeweiligen Basisrate $\\pi_0$.",
         *([ "\n### 3.0 Multi-Seed-Direktvergleich GBDT vs. 3D-Sequenzmodelle auf DGP V5.1 ($R = 20$ Seeds)\n\n" + tbl_s2_pred ] if tbl_s2_pred else []),
+        *(
+            [
+                "",
+                "- **Einordnung des Stage-2-`Exam-GRU`-Rückstands (`AP 13` Learning-Curve-Diagnose):** Der obige Multi-Seed-Mittelwert von "
+                f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_gru_roc_auc.mean')} stammt noch aus dem untertrainierten Kurzbudget-Rezept vor `AP 13` (`8` Epochen, `batch_size = 512` -> "
+                f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n20k_stage2_legacy.total_grad_steps', decimals=0)} Gradientenschritte, unkalibrierter Start-Bias `0`, Eingangs-`LayerNorm`, ohne `exam_step_k`). Mit dem neuen `AP 13`-Standardrezept (Prior-Logit-Bias, ohne Eingangs-`LayerNorm`, `+exam_step_k`, `min_grad_steps = 700`, `CosineAnnealingLR`) steigt `PyTorch Exam-GRU` im Learning-Curve-Audit (`outputs/learning_curves_v51/`) auf `N = 20.000` auf `Step ROC-AUC` "
+                f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n20k_optimized_recipe.step_roc_auc', bold=True)} und auf dem vollen `N = 50.000`-Referenzsplit auf "
+                f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.optimized_exam_gru_50k_step_roc_auc', bold=True)} (`Step PR-AUC` "
+                f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.optimized_exam_gru_50k_step_pr_auc', bold=True)}) gegenüber `Exam-Panel XGBoost` "
+                f"({_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.exam_panel_xgboost_50k_step_roc_auc')} / "
+                f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.exam_panel_xgboost_50k_step_pr_auc')}).",
+            ]
+            if (tbl_s2_pred and LC_AUDIT_JSON.exists())
+            else []
+        ),
         *([ "\n" + single_dl_note ] if single_dl_note else []),
         "",
         "### 3.1 Familie 1 & 5: Statische Landmark-Prognose ($t_0 = 2$) & 3-Wege-Repräsentationsvergleich",
@@ -2304,10 +2320,12 @@ def render_v41_vs_v50_comparison() -> Path:
     lines = [
         "---",
         "created: 2026-10-18",
-        "last_updated: 2026-12-07",
+        "last_updated: 2026-12-11",
         "status: abgeschlossen",
         "tags: [benchmark, v4.1, v5.0, dgp-comparison, keras, pytorch, survival, causal-inference, provenance]",
         "---",
+        "",
+        "<!-- @prov-historical-doc: Historischer Direktvergleich DGP V4.1 vs. DGP V5.0 -->",
         "",
         "# Systematische Modell-Gegenüberstellung: DGP V4.1 vs. DGP V5.0",
         "",
@@ -2784,16 +2802,18 @@ def render_readme() -> Path:
         "</p>",
         "",
         "> **Drei Fragen auseinanderhalten, die in der Bildungs- und Interventionsanalytik leicht verwechselt werden:**  ",
-        "> 1. **Prognose (*Risiko*):** *Wer bricht das Studium ohne Eingriff wahrscheinlich ab?*  ",
+        "> 1. **Prognose (*Risiko*):** *Wer bricht das Studium unter dem bestehenden freiwilligen Angebot (Status quo) wahrscheinlich ab?*  ",
         "> 2. **Kausale Identifikation (*Wirkung*):** *Hilft ein freiwilliges Förderangebot tatsächlich – oder sehen wir in Beobachtungsdaten vor allem, wer in einer akuten Krise Hilfe sucht?*  ",
         "> 3. **Allokation (*Knappe Plätze*):** *Wem sollte man einen begrenzten Förderplatz anbieten, und wann genügt eine einfache 2-Variablen-Regel statt komplexer Uplift-Modelle?*  ",
         ">",
-        "> DeepSupport (`v5.7.0`) untersucht diese drei Ebenen in **zehn deterministisch synchronisierten Parallelwelten** (**DGP V5.1**) mit bekannter kontrafaktischer Referenz ([English Executive Summary](docs/EXECUTIVE_SUMMARY_EN.md) · [Limitationen & Future Work](LIMITATIONEN_FUTURE_WORK.md)).",
+        "> DeepSupport (`v5.8.0`) untersucht diese drei Ebenen in **zehn deterministisch synchronisierten Parallelwelten** (**DGP V5.1**) mit bekannter kontrafaktischer Referenz ([English Executive Summary](docs/EXECUTIVE_SUMMARY_EN.md) · [Limitationen & Future Work](LIMITATIONEN_FUTURE_WORK.md)).",
         "",
         "> [!IMPORTANT]",
         "> **Epistemische Abgrenzung (Synthetischer Simulator vs. Hochschulrealität):** Sämtliche Zahlen in diesem Repository beschreiben den synthetischen Datengenerator **DGP V5.1**. Sie stellen **keine** empirische Studie über reale Hochschulen dar, sondern prüfen unter kontrollierten Bedingungen, wo Vorhersagemodelle, Beobachtungsschätzer und Vergaberegeln unter Selbstselektion, Kompositionseffekten, Prüfungsrauschen oder kleinen Stichproben tragen – und wo sie versagen.",
         "",
         "![Budget-Kurve: Verhinderte Nicht-Abschlüsse nach Förderbudget im Simulator DGP V5.1](docs/assets/policy_budget_crossover_v5.svg)",
+        "",
+        "*Estimand-Rahmen der Grafik: **Wer?** Aktive nach Sem. 2 ($T_i > 2$) · **Entscheidung wann?** Ende Sem. 2 ($t_0 = 2$) · **Regimevergleich:** Offener Zugang Sem. 3–16 (`Welt A`) vs. kein weiterer Zugang (`Welt B_t2`) · **Endpunkt:** Nicht-Abschluss bis Sem. 16 (`y_noncompletion_h16`) · **Normierung:** verhinderte Nicht-Abschlüsse pro `1.000`<!-- @prov-const: normierung-1000 --> Berechtigte.*",
         "",
         "- **Was wurde entschieden?** Nach Semester 2 erhalten je nach Kontingent z. B. `10 %`<!-- @prov-const: budget-beispiel --> der noch aktiven Studierenden (`100`<!-- @prov-const: kontingent-je-1000 --> von `1.000`<!-- @prov-const: normierung-1000 -->) weiteren Zugang zum freiwilligen Förderangebot für Semester 3–16 (`Welt A` vs. ab Semester 3 ungeförderte Verzweigungswelt `Welt B_t2`).",
         f"- **Was wurde gezählt (Endpunkt & Ressourcen)?** Primärer Endpunkt ist **Nicht-Abschluss bis Semester 16 (`y_noncompletion_h16` = dokumentierter Abbruch + am Horizont noch Aktive)**{svg_resource_clause}.",
@@ -2826,7 +2846,14 @@ def render_readme() -> Path:
         "",
         tbl_policy_case,
         "",
-        "- **Warum Risiko $\\neq$ Behandelbarkeit ist & was das Ein-Semester-Training belegt:** Bei `5 %` und `10 %` Kontingent vergibt ein reines Risikomodell (`ml_risk_score`) die vordersten Plätze vorrangig an stark erwerbstätige, zeitlich überlastete Dauer-Abbrecher; schon die akademische 2-Variablen-Regel (`gpa_s1s2 + 0,5 * fails_s1s2`) liegt deshalb bei `5 %` vor und bei `10 %` gleichauf mit `ml_risk_score` (und bei `20 %` wieder vorn). Die auf `treat_s3` trainierten Beobachtungs-Uplift-Lerner (`t_learner_cate` und `dr_aipw_cate`, mit überlappenden Seed-Intervallen gleichauf) schätzen **nicht** den Kausaleffekt des 14-Semester-Angebotsregimes, liefern bei `10 %` Kontingent aber eine nützliche beobachtbare Rangfolge und gewinnen gegenüber `ml_risk_score` im Mittel über $R = 20$ Seeds "
+        "- **Warum Risiko $\\neq$ Behandelbarkeit ist & was das Ein-Semester-Training belegt:** Bei `5 %` und `10 %` Kontingent vergibt ein reines Risikomodell (`ml_risk_score`) die vordersten Plätze vorrangig an stark erwerbstätige, zeitlich überlastete Dauer-Abbrecher; die gepaarte Multi-Seed-Differenz **`2-Variablen-Regel − ml_risk_score`** über $R = 20$ Seeds beträgt "
+        f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_5pct.paired_deltas_per_1000.admin_2var_minus_ml_risk.mean', decimals=2, signed=True)} "
+        f"{_ci_pair(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_5pct.paired_deltas_per_1000.admin_2var_minus_ml_risk.p2_5', 'policy_t2_multi_budget_summary.budget_5pct.paired_deltas_per_1000.admin_2var_minus_ml_risk.p97_5', decimals=2, signed=True)} bei `5 %`, "
+        f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.admin_2var_minus_ml_risk.mean', decimals=2, signed=True)} "
+        f"{_ci_pair(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.admin_2var_minus_ml_risk.p2_5', 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.admin_2var_minus_ml_risk.p97_5', decimals=2, signed=True)} bei `10 %` (Gleichstand) und "
+        f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_20pct.paired_deltas_per_1000.admin_2var_minus_ml_risk.mean', decimals=2, signed=True)} "
+        f"{_ci_pair(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_20pct.paired_deltas_per_1000.admin_2var_minus_ml_risk.p2_5', 'policy_t2_multi_budget_summary.budget_20pct.paired_deltas_per_1000.admin_2var_minus_ml_risk.p97_5', decimals=2, signed=True)} pro `1.000` bei `20 %` Budget. "
+        "Die auf `treat_s3` trainierten Beobachtungs-Uplift-Lerner (`t_learner_cate` und `dr_aipw_cate`, mit überlappenden Seed-Intervallen gleichauf) schätzen **nicht** den Kausaleffekt des 14-Semester-Angebotsregimes, liefern bei `10 %` Kontingent aber eine nützliche beobachtbare Rangfolge und gewinnen gegenüber `ml_risk_score` im Mittel über $R = 20$ Seeds "
         f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_ml_risk.mean', decimals=1, signed=True)} verhinderte Nicht-Abschlüsse pro `1.000` {pol_lead_txt}`DR − 2-Var.` = "
         f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} pro `1.000`)."
         + (
@@ -2972,7 +2999,13 @@ def render_readme() -> Path:
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.gru_pass_roc_auc.mean')}, `Grade R²` "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.gru_grade_r2.mean')}) und führt auf dem strikt leckfreien Prüfungs-Survival-Panel sogar deutlich (`Exam-Panel XGBoost` `Step ROC-AUC` "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_xgboost_roc_auc.mean', bold=True)} vs. `PyTorch Exam-GRU` "
-        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_gru_roc_auc.mean')}). Einen klaren Vorsprung erzielen 3D-Sequenzmodelle hingegen dort, wo Einzelnoten fehlen (`gradeblind` Abschlussnoten-Regression: `PyTorch Exam Transformer` Ø $R^2 = $ "
+        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_gru_roc_auc.mean')}; *Hinweis:* dieser Stage-2-Wert stammt aus dem untertrainierten Kurzbudget-Rezept vor `AP 13` mit nur "
+        f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n20k_stage2_legacy.total_grad_steps', decimals=0)} Gradientenschritten — das kalibrierte `AP 13`-Rezept mit Prior-Logit-Bias und Prüfungszähler `exam_step_k` erreicht auf `N = 20.000` "
+        f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n20k_optimized_recipe.step_roc_auc')} und auf `N = 50.000` "
+        f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.optimized_exam_gru_50k_step_roc_auc', bold=True)} vs. `Exam-Panel XGBoost` "
+        f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.exam_panel_xgboost_50k_step_roc_auc')}, `Step PR-AUC` "
+        f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.optimized_exam_gru_50k_step_pr_auc', bold=True)} vs. "
+        f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.exam_panel_xgboost_50k_step_pr_auc')}, vgl. `outputs/learning_curves_v51/`). Einen klaren Vorsprung erzielen 3D-Sequenzmodelle hingegen dort, wo Einzelnoten fehlen (`gradeblind` Abschlussnoten-Regression: `PyTorch Exam Transformer` Ø $R^2 = $ "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.exam_transformer_r2.mean', bold=True)} vs. statisches `XGBoost` "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.xgboost_r2.mean')}, gepaarter Gewinn "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.delta_transformer_minus_xgb_r2.mean', signed=True)}; unter verdoppeltem Prüfungsrauschen `S08_noise_double` wächst dieser Vorsprung auf derselben $t_0 = 2$-Kohorte auf "
@@ -3184,7 +3217,7 @@ def render_executive_summary_en() -> Path:
         "# DeepSupport V5.7 (DGP V5.1): Executive Summary — Counterfactual Parallel Worlds for Academic Support Evaluation",
         "",
         "> [!IMPORTANT]",
-        "> **Synthetic Simulator Scope & Machine-Verified Provenance:** All quantitative results in this summary describe the **synthetic student trajectory generator DeepSupport (DGP V5.1, release `v5.7.0`)**. They do not constitute empirical findings about real universities; instead, they benchmark where predictive models, observational causal estimators, and resource allocation policies succeed or fail under controlled self-selection, latent confounding, and capacity constraints. Every empirical figure (decimals and integer counts alike) carries a machine-checked `<!-- @prov: ... -->` tag verified against committed JSON artifacts.",
+        "> **Synthetic Simulator Scope & Machine-Verified Provenance:** All quantitative results in this summary describe the **synthetic student trajectory generator DeepSupport (DGP V5.1, release `v5.8.0`)**. They do not constitute empirical findings about real universities; instead, they benchmark where predictive models, observational causal estimators, and resource allocation policies succeed or fail under controlled self-selection, latent confounding, and capacity constraints. Every empirical figure (decimals and integer counts alike) carries a machine-checked `<!-- @prov: ... -->` tag verified against committed JSON artifacts.",
         "",
         "---",
         "",
@@ -3240,7 +3273,12 @@ def render_executive_summary_en() -> Path:
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.xgboost_pass_roc_auc.mean')}, `Grade R²` "
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.xgboost_grade_r2.mean')} vs. `PyTorch Dual-Head GRU` "
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.gru_pass_roc_auc.mean')} and "
-        f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.gru_grade_r2.mean')}). 3D sequence models provide a clear gain when grades are withheld (`gradeblind` GPA $R^2$: `PyTorch Exam Transformer` "
+        f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.gru_grade_r2.mean')}; note that the earlier Stage-2 `Exam-GRU` shortfall of "
+        f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_gru_roc_auc.mean')} vs. `Exam-Panel XGBoost` "
+        f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_xgboost_roc_auc.mean')} reflected pre-`AP 13` undertraining at "
+        f"{_pv_en(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n20k_stage2_legacy.total_grad_steps', decimals=0)} updates, whereas the calibrated `AP 13` recipe reaches "
+        f"{_pv_en(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.optimized_exam_gru_50k_step_roc_auc')} vs. "
+        f"{_pv_en(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.exam_panel_xgboost_50k_step_roc_auc')} on `N = 50,000`). 3D sequence models provide a clear gain when grades are withheld (`gradeblind` GPA $R^2$: `PyTorch Exam Transformer` "
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.exam_transformer_r2.mean')} vs. `XGBoost` "
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.xgboost_r2.mean')}; under doubled exam noise `S08_noise_double`, this same-cohort $t_0 = 2$ lead widens to "
         f"{_pc_en('tr - xgb', {'tr': (CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_transformer_reg_gradeblind.r2'), 'xgb': (CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_regressor_gradeblind.r2')}, decimals=4, signed=True)} at $R^2 = $ "
@@ -3431,8 +3469,9 @@ def render_limitations_md() -> Path:
         "### C. Minimale Befragungs-Proxys zur Schließung der `standard`–`oracle`-Lücke",
         "- Untersuchung im Simulator, wie stark bereits verrauschte, freiwillige 2- bis 3-Item-Kurzcheck-ins zu Semesterbeginn (mit realistischem Non-Response-Bias gerade bei niedrig motivierten Studierenden!) das unbeobachtete Confounding auf `ueberfachlich` und `psychosozial` reduzieren können.",
         "",
-        "### D. Reale Encouragement-Designs & interaktives Beratungs-Cockpit",
+        "### D. Reale Encouragement-Designs, Seed-Streams & interaktives Beratungs-Cockpit",
         "- Übertragung der Instrumentvariablen-Pipeline ([`iv_encouragement.py`](src/deepsupport/causal/iv_encouragement.py)) auf datenschutzkonforme, randomisierte Einladungs-Interventionen (E-Mail-/Portal-Nudges zu freiwilligen Brücken- oder Coaching-Angeboten) sowie Anbindung der kalibrierten Risiko-, Uplift- und 2-Variablen-Scores an ein transparentes Entscheidungs-Cockpit für Studienberatungen.",
+        "- **RNG-Stream-Ableitung bei nächstem DGP-Versionssprung (`DGP V6.0`):** Ablösung der linearen Verlaufs-Seed-Ableitung `population_seed + 100` durch `numpy.random.SeedSequence.spawn` (in `DGP V5.1` aus Bit-Kompatibilitätsgründen unverändert und über den Seed-Kollisions-Vertragstest in `tests/test_ap14_review7_contracts.py` gegen Überlappung abgesichert).",
         "",
         "---",
         "",

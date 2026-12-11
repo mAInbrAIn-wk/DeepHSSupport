@@ -3,6 +3,26 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.8.0 Peer-Review-Härtung #7 (`AP 14`): Harte IV-Verträge & Anderson-Rubin-KI, GFM-sicheres `@prov-calc`-Format (`;`), Clean-Code-Manifest (`--require_clean_code`) & Stresstest-Suite] - 2026-12-11
+### Added
+- **Schwach-instrument-robustes HC1-Anderson-Rubin-95-%-Konfidenzset (`AP 14.2 / E3` in `iv_encouragement.py`):**
+  - Exakte geschlossene FWL-quadratische Inversion (`_anderson_rubin_ci_1d`) für `wald_iv` und `twosls_adjusted` mit expliziter Klassifikation (`bounded_interval`, `unbounded_complement`, `entire_real_line`, `not_identified`) sowie `ar_stat_at_beta0` / `ar_p_value_beta0`.
+- **Gemeinsamer Kohorten-Ausrichtungsvertrag (`AP 14.4` in `src/deepsupport/evaluation/alignment.py`):**
+  - Zentralisiert `assert_unique_student_ids`, `assert_aligned_student_ids` und `assert_aligned_covariates` (erzwingt 1:1-ID- und Prä-Treatment-Kovariaten-Identität vor jedem kontrafaktischen Weltenvergleich in `iv_encouragement.py` und `causal_ground_truth_benchmark.py`).
+- **GFM-Tabellen- & Versions-Gates im Provenienz-Auditor (`AP 14.6` & `AP 14.7` in `provenance_auditor.py`, `table_renderer.py`):**
+  - Umstellung von `@prov-calc` auf das GFM-tabellensichere Trennzeichen `;` (reduziert zerbrochene Tabellenzellen von `148` auf `0`: `89` in `master_synopse_v5_gesamt.md`, `59` in `modell_gegenueberstellung_v41_vs_v50.md`) samt neuer strict-Regel `TABLE_COMMENT_PIPE_BREAKS_RENDERING` sowie Versions-Gate `STALE_DGP_VERSION_REF` gegen ungekennzeichnete `*_v5/`-Referenzen in aktiven `DGP-V5.1`-Dokumenten.
+- **Code-saubere Manifeste & Runner-Vorbereitung (`AP 14.10`–`AP 14.12` in `table_renderer.py`, `scripts/run_v58_local_stage2_exam_gru_rerun.py`, `scripts/run_v58_lxc_rule_stresstest_and_clean_verify.py`, `scripts/run_lxc_v58_overnight.sh`):**
+  - `write_run_manifest` trennt `git_dirty_code` (`src/`, `scripts/`, `pyproject.toml`) von `git_dirty_docs`, archiviert bei uncommitteten Code-Änderungen `run_manifest.code_diff.patch` + `git_code_diff_sha256` und unterstützt `--require_clean_code` (`fail-fast`-Abbruch in `iv_encouragement.py`, `causal_ground_truth_benchmark.py` und `run_multiseed_causal_validation.py`).
+  - Neue Vertragstests `tests/test_ap14_review7_contracts.py` (inkl. Seed-Offset-`+100`-Kollisions-Guard).
+
+### Fixed
+- **Fünf IV-Vertragsfehler behoben (`AP 14.1`–`AP 14.5` in `iv_encouragement.py`, `export.py`, `causal_ground_truth_benchmark.py`):**
+  - Fehlende oder falsch geschriebene Endpunkte werfen `KeyError` statt still auf `y_dropout` zurückzufallen (Legacy-Alias nur via `allow_legacy_alias=True`).
+  - Perfekte Compliance (`A = Z`) wird sauber als `ok / deterministic_first_stage` erkannt (`first_stage_deterministic=True`, `first_stage_f_stat=None`, `2SRI` = `not_applicable_deterministic_first_stage`) statt als `not_identified / zero_first_stage_contrast`; winzig negative HC1-Rauschvarianzen (`> -1e-12 * scale`) werden numerisch sicher auf `0` geklippt.
+  - Harter 16-Semester-Horizontvertrag (`max_sem == 16`) in `_extract_student_iv_table` und `derive_three_state_endpoints` sowie `pct = None` (statt `0.0`) bei leeren Untergruppen (`n_total == 0`).
+- **Oberflächen-Präzisierung (`AP 14.8` & `AP 14.9` in `render_v5_reports.py`):**
+  - Präzisierung der README-Einstiegsfrage (*„unter dem bestehenden freiwilligen Angebot (Status quo)“*), einheitlicher Estimand-Rahmen unter der Budgetgrafik, explizite gepaarte Differenz `2-Variablen-Regel − ml_risk_score` im README sowie transparente Kennzeichnung des Stage-2-`Exam-GRU`-Werts (`0,8260`) als Prä-`AP 13`-Kurzbudget-Ergebnis samt `@prov`-Verweis auf das `AP 13`-Audit (`0,9157` vs. `0,9083` auf `50k`).
+
 ## [V5.7.0 Peer-Review-Härtung #6 (`AP 12`): Competing-Risk `Aalen-Johansen CIF` für `DeepSurv`, Nichtlineare DML-/R-Learner-Bereinigung, Golden-Number-CI, Strikte Join-Assertions & `SplitMix64`-Prüfungsrauschen] - 2026-12-10
 ### Added
 - **Competing-Risk Cumulative Incidence (`Aalen-Johansen CIF`) für `Landmark DeepSurv` (`AP 12.1` in `src/deepsupport/models/deep_survival.py`, `tests/test_survival_losses.py`):**

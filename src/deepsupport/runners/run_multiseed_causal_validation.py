@@ -42,7 +42,10 @@ from deepsupport.evaluation.causal_ground_truth_benchmark import (
     load_universe_outcomes,
     run_causal_estimators_on_panel,
 )
-from deepsupport.evaluation.table_renderer import write_run_manifest
+from deepsupport.evaluation.table_renderer import (
+    assert_clean_code_if_required,
+    write_run_manifest,
+)
 from deepsupport.simulation.sensitivity_grid import (
     CONTROL_UNIVERSES_V5,
     UNIVERSES,
@@ -422,8 +425,10 @@ def run_multiseed_study(
     keep_raw_csvs: bool = False,
     max_workers: Optional[int] = None,
     resume: bool = True,
+    require_clean_code: bool = False,
 ) -> Dict[str, Any]:
     """Führt die vollständige R-Seed-Monte-Carlo-Studie mit Auto-Resume & Live-Heartbeat durch."""
+    assert_clean_code_if_required(SRC_DIR.parent, require_clean_code=require_clean_code)
     t0_all = time.time()
     work_dir = Path(work_dir)
     out_json = Path(out_json)
@@ -552,6 +557,7 @@ def run_multiseed_study(
             split_seed=42,
             n_students=n_students,
             project_root=SRC_DIR.parent,
+            require_clean_code=require_clean_code,
             extra={"n_seeds": n_seeds, "keep_raw_csvs": keep_raw_csvs, "max_workers": max_workers},
         )
 
@@ -593,6 +599,7 @@ def main():
     parser.add_argument("--out_json", type=str, default="outputs/multiseed_v5/metrics/multiseed_ademp_summary.json")
     parser.add_argument("--keep_raw_csvs", action="store_true")
     parser.add_argument("--no_resume", action="store_true")
+    parser.add_argument("--require_clean_code", action="store_true")
     args = parser.parse_args()
 
     run_multiseed_study(
@@ -604,6 +611,7 @@ def main():
         keep_raw_csvs=args.keep_raw_csvs,
         max_workers=args.max_workers,
         resume=not args.no_resume,
+        require_clean_code=bool(args.require_clean_code),
     )
 
 

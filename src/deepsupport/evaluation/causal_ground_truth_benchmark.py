@@ -54,11 +54,19 @@ if __package__ in (None, "") and str(SRC_DIR) not in sys.path:
 
 from deepsupport.data_engine.config import CONFIG
 import deepsupport.data_engine.feature_builder as fb
-from deepsupport.evaluation.table_renderer import prov_val, write_run_manifest
+from deepsupport.evaluation.table_renderer import (
+    assert_clean_code_if_required,
+    prov_val,
+    write_run_manifest,
+)
 from deepsupport.simulation.export import (
     ENDPOINT_OBSERVED_DROPOUT,
     ENDPOINT_PRIMARY,
     derive_three_state_endpoints,
+)
+from deepsupport.evaluation.alignment import (
+    assert_aligned_student_ids as _assert_aligned_student_ids,
+    assert_unique_student_ids as _assert_unique_student_ids,
 )
 from deepsupport.simulation.sensitivity_grid import (
     compute_exante_conditional_oracle_t2,
@@ -73,43 +81,9 @@ DIMS = ["fachlich", "ueberfachlich", "psychosozial"]
 
 # =============================================================================
 # 1. Parallelwelten-Lader, Principal Stratification & Simulator-Ground-Truth
+#    (ID-Verträge `_assert_unique_student_ids` / `_assert_aligned_student_ids`
+#     werden zentral aus `deepsupport.evaluation.alignment` re-exportiert.)
 # =============================================================================
-
-def _assert_unique_student_ids(df: pd.DataFrame, context: str) -> pd.DataFrame:
-    """Prüft strikt auf doppelte oder fehlende `studierenden_id` statt stiller Deduplizierung (`AP 12.4`)."""
-    if "studierenden_id" not in df.columns:
-        raise ValueError(f"{context}: Pflichtspalte 'studierenden_id' fehlt!")
-    if df["studierenden_id"].isna().any():
-        raise ValueError(f"{context}: Fehlende Werte (NaN) in 'studierenden_id' gefunden!")
-    dup_mask = df["studierenden_id"].duplicated(keep=False)
-    if bool(dup_mask.any()):
-        dup_ids = sorted(df.loc[dup_mask, "studierenden_id"].astype(str).unique().tolist())[:5]
-        raise ValueError(
-            f"{context}: Doppelte 'studierenden_id'-Einträge gefunden (Beispiele: {dup_ids})!"
-        )
-    return df.sort_values("studierenden_id").reset_index(drop=True)
-
-
-def _assert_aligned_student_ids(
-    df_left: pd.DataFrame,
-    df_right: pd.DataFrame,
-    left_label: str,
-    right_label: str,
-) -> None:
-    """Erzwingt 1:1-Identität der `studierenden_id`-Mengen vor kontrafaktischen Welten-Joins (`AP 12.4`)."""
-    l_clean = _assert_unique_student_ids(df_left, left_label)
-    r_clean = _assert_unique_student_ids(df_right, right_label)
-    if len(l_clean) != len(r_clean) or not np.array_equal(
-        l_clean["studierenden_id"].values, r_clean["studierenden_id"].values
-    ):
-        set_l = set(l_clean["studierenden_id"].tolist())
-        set_r = set(r_clean["studierenden_id"].tolist())
-        only_l = sorted(str(x) for x in (set_l - set_r))[:5]
-        only_r = sorted(str(x) for x in (set_r - set_l))[:5]
-        raise ValueError(
-            f"Studierenden-ID-Mismatches zwischen {left_label} (N={len(l_clean)}) und "
-            f"{right_label} (N={len(r_clean)}): nur links={only_l}, nur rechts={only_r}!"
-        )
 
 
 def load_universe_outcomes(scenario_dir: Path) -> Dict[str, pd.DataFrame]:
@@ -184,7 +158,7 @@ def compute_principal_stratification(
             mean_d = float(np.mean(diff_t))
             strata_stats[s_name] = {
                 "n": cnt,
-                "share_pct": round(100.0 * cnt / max(n_total, 1), 3),
+                "share_pct": round(100.0 * cnt / float(n_total), 3) if n_total > 0 else None,
                 "mean_duration_A": round(float(np.mean(ta[mask])), 4),
                 "mean_duration_B": round(float(np.mean(tb[mask])), 4),
                 "mean_delta_A_minus_B": round(mean_d, 4),
@@ -194,7 +168,7 @@ def compute_principal_stratification(
         else:
             strata_stats[s_name] = {
                 "n": 0,
-                "share_pct": 0.0,
+                "share_pct": 0.0 if n_total > 0 else None,
                 "mean_duration_A": None,
                 "mean_duration_B": None,
                 "mean_delta_A_minus_B": None,
@@ -352,11 +326,11 @@ def compute_simulator_ground_truth(
         if "status" in u_df.columns:
             s_clean = u_df["status"].astype(str).str.strip().str.lower()
             n_u = int(len(s_clean))
-            denom = float(max(n_u, 1))
+            denom = float(n_u) if n_u > 0 else None
             status_breakdown[u_s] = {
                 st_k: {
                     "n": int((s_clean == st_k).sum()),
-                    "pct": round(100.0 * float((s_clean == st_k).sum()) / denom, 3),
+                    "pct": round(100.0 * float((s_clean == st_k).sum()) / denom, 3) if denom is not None else None,
                 }
                 for st_k in ("abgeschlossen", "abgebrochen", "exmatrikuliert", "zeitueberschreitung")
             }
@@ -371,9 +345,9 @@ def compute_simulator_ground_truth(
             three_state_breakdown[u_s] = {
                 "n_total": n_u,
                 "sum_check": int(n_grad + n_obs + n_act),
-                "abschluss": {"n": n_grad, "pct": round(100.0 * n_grad / denom, 3)},
-                "beobachteter_abbruch": {"n": n_obs, "pct": round(100.0 * n_obs / denom, 3)},
-                "aktiv_am_horizont": {"n": n_act, "pct": round(100.0 * n_act / denom, 3)},
+                "abschluss": {"n": n_grad, "pct": round(100.0 * n_grad / denom, 3) if denom is not None else None},
+                "beobachteter_abbruch": {"n": n_obs, "pct": round(100.0 * n_obs / denom, 3) if denom is not None else None},
+                "aktiv_am_horizont": {"n": n_act, "pct": round(100.0 * n_act / denom, 3) if denom is not None else None},
             }
 
     obs_rate = {
@@ -1695,9 +1669,11 @@ def main(
     population_seed: int = 99999,
     n_boot: int = 500,
     run_branched_t2: bool = True,
+    require_clean_code: bool = False,
 ) -> Dict[str, Any]:
     t0 = time.time()
     root_dir = SRC_DIR.parent
+    assert_clean_code_if_required(root_dir, require_clean_code=require_clean_code)
     if scenario_dir is None:
         v5_default = root_dir / "data_v5_grid" / "S01_baseline"
         scenario_dir = v5_default if v5_default.exists() else (root_dir / "data_v4_grid" / "S01_baseline")
@@ -1751,6 +1727,7 @@ def main(
         n_students=int(len(universes["A"])) if "A" in universes else None,
         data_dir=_rel(scenario_dir),
         project_root=root_dir,
+        require_clean_code=require_clean_code,
     )
 
     payload = {
@@ -1777,4 +1754,22 @@ def main(
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    ap = argparse.ArgumentParser(description="Unified Causal Ground-Truth Benchmark & Policy Targeting Suite")
+    ap.add_argument("--scenario_dir", type=str, default=None)
+    ap.add_argument("--out_json", type=str, default=None)
+    ap.add_argument("--report_md", type=str, default=None)
+    ap.add_argument("--population_seed", type=int, default=99999)
+    ap.add_argument("--n_boot", type=int, default=500)
+    ap.add_argument("--no_branched_t2", action="store_true")
+    ap.add_argument("--require_clean_code", action="store_true")
+    cli_args = ap.parse_args()
+    main(
+        scenario_dir=Path(cli_args.scenario_dir) if cli_args.scenario_dir else None,
+        out_json=Path(cli_args.out_json) if cli_args.out_json else None,
+        report_md=Path(cli_args.report_md) if cli_args.report_md else None,
+        population_seed=cli_args.population_seed,
+        n_boot=cli_args.n_boot,
+        run_branched_t2=not cli_args.no_branched_t2,
+        require_clean_code=bool(cli_args.require_clean_code),
+    )

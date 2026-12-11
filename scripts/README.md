@@ -1,9 +1,12 @@
 # Ausführungs- und Verifikationsskripte (`scripts/`)
 
-Dieses Verzeichnis bündelt die aktiven reproduzierbaren Batch- und Overnight-Runner auf **`DGP V5.1` (`DeepSupport V5.7.0`)**:
+Dieses Verzeichnis bündelt die aktiven reproduzierbaren Batch- und Overnight-Runner auf **`DGP V5.1` (`DeepSupport V5.8.0`)**:
 
 | Skript | Zweck & Ziel-Artefakte |
 | :--- | :--- |
+| `run_v58_local_stage2_exam_gru_rerun.py` | Zerstörungsfreier lokaler `R = 20`-Multi-Seed-Nachlauf (`AP 14.9`) für `Exam-Panel XGBoost` vs. `PyTorch Exam-GRU` mit dem kalibrierten `AP 13`-Standardrezept auf exakt den 20 Stage-2-Seeds (`20000..20019`, `outputs/overnight_v51_extensions/stage2_multiseed_dl_v57/`). |
+| `run_v58_lxc_rule_stresstest_and_clean_verify.py` | Zerstörungsfreie `PythonLXC`-Suite (`AP 14.10` & `AP 14.12`): Clean-Code-Verifikation (`--require_clean_code`, `S01 N=50k` + `IV R=100` inkl. Anderson-Rubin-KI) und vorregistrierter 7-Regime-Stresstest der 2-Variablen-Regel (`outputs/stress_test_2var_rule_v51/`). |
+| `run_lxc_v58_overnight.sh` | Linux-Shell-Starter für die `PythonLXC`-V5.8-Overnight-Suite (`AP 14.10` & `AP 14.12`) inkl. vorgeschalteter Vertragstests. |
 | `run_v57_learning_curve_audit.py` | Zerstörungsfreies Learning-Curve- & Rezept-Audit (`AP 13`) auf `DGP V5.1` (`outputs/learning_curves_v51/`, `docs/assets/learning_curves_gallery_v51.svg`; `--gallery_only` rendert die 6-Panel-Galerie direkt aus dem gespeicherten JSON neu). |
 | `run_v57_local_overnight_1_2_3.py` | Zerstörungsfreie lokale Über-Nacht-Suite (`1 -> 2 -> 3`): Staging-Trainingslauf aller 43 Einzelmodelle auf `DGP V5.1`, `SplitMix64`-vs.-`CRC32` Äquivalenz-MC (`R = 30`), `S00_placebo_null` Neural-DML-Test (`R = 10`) und `R = 50` Policy-Budgetkurve. |
 | `run_local_v51_mc_suite.py` | Lokale Monte-Carlo- und Sensitivitätsgitter-Suite auf `DGP V5.1` (`S01–S16 × 10 Welten`, `R = 50` ADEMP, `Encouragement-IV`, Stage 2/3). |

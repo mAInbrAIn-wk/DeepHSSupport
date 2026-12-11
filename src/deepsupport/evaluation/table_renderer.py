@@ -44,21 +44,93 @@ def _git_short_commit(project_root: Path) -> str:
     return "unknown"
 
 
-def _git_is_dirty(project_root: Path) -> Optional[bool]:
+def _inspect_git_dirty_status(project_root: Path) -> Dict[str, Any]:
+    """
+    Prüft uncommittete Änderungen getrennt nach Code (`src/`, `scripts/`, `pyproject.toml`),
+    Dokumentation (`docs/`, `README.md`, `LIMITATIONEN_FUTURE_WORK.md`, `CHANGELOG.md`) und Sonstigem (`AP 14.10`).
+    """
+    code_prefixes = ("src/", "scripts/")
+    code_exact = {"pyproject.toml", "requirements.txt"}
+    docs_prefixes = ("docs/",)
+    docs_exact = {"README.md", "LIMITATIONEN_FUTURE_WORK.md", "CHANGELOG.md", "AGENTS.md", "GEMINI.md"}
     try:
         res = subprocess.run(
-            ["git", "status", "--porcelain", "src", "tests"],
+            ["git", "status", "--porcelain", "--untracked-files=normal"],
             cwd=str(project_root),
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=8,
+            check=False,
+        )
+        if res.returncode != 0:
+            return {
+                "git_dirty": None,
+                "git_dirty_code": None,
+                "git_dirty_docs": None,
+                "git_dirty_files": [],
+                "code_dirty_files": [],
+                "docs_dirty_files": [],
+            }
+        code_files: List[str] = []
+        docs_files: List[str] = []
+        all_files: List[str] = []
+        for raw_line in res.stdout.splitlines():
+            if len(raw_line) < 4:
+                continue
+            path_part = raw_line[3:].strip()
+            if " -> " in path_part:
+                path_part = path_part.split(" -> ", 1)[1].strip()
+            path_norm = path_part.strip('"').replace("\\", "/")
+            if not path_norm:
+                continue
+            if path_norm.startswith(code_prefixes) or path_norm in code_exact:
+                code_files.append(path_norm)
+                all_files.append(path_norm)
+            elif path_norm.startswith(docs_prefixes) or path_norm in docs_exact:
+                docs_files.append(path_norm)
+                all_files.append(path_norm)
+            elif path_norm.startswith("tests/"):
+                all_files.append(path_norm)
+        return {
+            "git_dirty": bool(all_files),
+            "git_dirty_code": bool(code_files),
+            "git_dirty_docs": bool(docs_files),
+            "git_dirty_files": sorted(set(all_files)),
+            "code_dirty_files": sorted(set(code_files)),
+            "docs_dirty_files": sorted(set(docs_files)),
+        }
+    except Exception:
+        return {
+            "git_dirty": None,
+            "git_dirty_code": None,
+            "git_dirty_docs": None,
+            "git_dirty_files": [],
+            "code_dirty_files": [],
+            "docs_dirty_files": [],
+        }
+
+
+def _git_is_dirty(project_root: Path) -> Optional[bool]:
+    return _inspect_git_dirty_status(project_root)["git_dirty"]
+
+
+def _git_code_diff_text(project_root: Path) -> str:
+    try:
+        res = subprocess.run(
+            ["git", "diff", "HEAD", "--", "src", "scripts", "pyproject.toml"],
+            cwd=str(project_root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
             check=False,
         )
         if res.returncode == 0:
-            return bool(res.stdout.strip())
+            return res.stdout
     except Exception:
         pass
-    return None
+    return ""
 
 
 def compute_config_sha256(cfg: Dict[str, Any]) -> str:
@@ -127,6 +199,24 @@ def validate_estimand_evaluation_record(rec: Dict[str, Any], label: str = "") ->
     return errors
 
 
+def assert_clean_code_if_required(
+    project_root: Optional[Union[str, Path]] = None,
+    require_clean_code: bool = False,
+) -> Dict[str, Any]:
+    """
+    Prüft optional bereits beim Start eines kanonischen Laufs (`fail-fast`), ob
+    uncommittete Code-Änderungen in `src/`, `scripts/` oder `pyproject.toml` vorliegen (`AP 14.10`).
+    """
+    root = Path(project_root) if project_root else Path(__file__).resolve().parents[3]
+    dirty_info = _inspect_git_dirty_status(root)
+    if require_clean_code and dirty_info.get("git_dirty_code"):
+        raise RuntimeError(
+            "Kanonischer Lauf abgebrochen (--require_clean_code): uncommittete Code-Änderungen in "
+            f"{dirty_info.get('code_dirty_files')}. Bitte zuerst sauber committen!"
+        )
+    return dirty_info
+
+
 def write_run_manifest(
     output_dir: Union[str, Path],
     *,
@@ -138,18 +228,41 @@ def write_run_manifest(
     n_students: Optional[int] = None,
     data_dir: Optional[Union[str, Path]] = None,
     project_root: Optional[Union[str, Path]] = None,
+    require_clean_code: bool = False,
     extra: Optional[Dict[str, Any]] = None,
 ) -> Path:
-    """Schreibt `run_manifest.json` in `output_dir` und gibt den Dateipfad zurück."""
+    """
+    Schreibt `run_manifest.json` in `output_dir` und gibt den Dateipfad zurück (`AP 14.10`).
+    Unterscheidet `git_dirty_code` (`src/`, `scripts/`, `pyproject.toml`) von `git_dirty_docs`.
+    Bei `require_clean_code=True` bricht der Lauf mit `RuntimeError` ab, sobald uncommittete
+    Code-Änderungen vorliegen; andernfalls wird ein vorhandener Code-Diff als
+    `run_manifest.code_diff.patch` samt SHA-256 neben dem Manifest archiviert.
+    """
     out_path = Path(output_dir)
-    out_path.mkdir(parents=True, exist_ok=True)
     root = Path(project_root) if project_root else Path(__file__).resolve().parents[3]
+    dirty_info = assert_clean_code_if_required(root, require_clean_code=require_clean_code)
+
+    out_path.mkdir(parents=True, exist_ok=True)
+    code_diff_sha256: Optional[str] = None
+    code_diff_patch_name: Optional[str] = None
+    if dirty_info.get("git_dirty_code"):
+        diff_txt = _git_code_diff_text(root)
+        if diff_txt.strip():
+            code_diff_sha256 = hashlib.sha256(diff_txt.encode("utf-8")).hexdigest()
+            patch_file = out_path / "run_manifest.code_diff.patch"
+            patch_file.write_text(diff_txt, encoding="utf-8")
+            code_diff_patch_name = patch_file.name
 
     manifest: Dict[str, Any] = {
         "run_id": str(run_id),
         "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "git_commit": _git_short_commit(root),
-        "git_dirty": _git_is_dirty(root),
+        "git_dirty": dirty_info.get("git_dirty"),
+        "git_dirty_code": dirty_info.get("git_dirty_code"),
+        "git_dirty_docs": dirty_info.get("git_dirty_docs"),
+        "git_dirty_files": dirty_info.get("git_dirty_files", []),
+        "git_code_diff_sha256": code_diff_sha256,
+        "git_code_diff_patch": code_diff_patch_name,
         "dgp_version": str(dgp_version),
         "config_sha256": compute_config_sha256(config) if config is not None else None,
         "population_seed": int(population_seed) if population_seed is not None else None,
@@ -378,7 +491,7 @@ def prov_val(
     if scale == 1.0:
         tag = f"<!-- @prov: {rel_path} :: {keypath} -->"
     else:
-        tag = f"<!-- @prov-calc: a*{scale} | a={rel_path}::{keypath} -->"
+        tag = f"<!-- @prov-calc: a*{scale} ; a={rel_path}::{keypath} -->"
     return f"{full_txt}{tag}"
 
 
@@ -396,7 +509,7 @@ def prov_calc(
 ) -> str:
     """
     Berechnet eine abgeleitete Kennzahl über `expr` aus benannten JSON-Quellen `sources`
-    und hängt `<!-- @prov-calc: expr | var=path::key | ... -->` an.
+    und hängt das GFM-tabellensichere `<!-- @prov-calc: expr ; var=path::key ; ... -->` an.
     """
     resolved_vars: Dict[str, float] = {}
     src_specs: List[str] = []
@@ -413,7 +526,7 @@ def prov_calc(
         else:
             resolved_vars[var_name] = float(val)
 
-    tag = f"<!-- @prov-calc: {expr} | {' | '.join(src_specs)} -->"
+    tag = f"<!-- @prov-calc: {expr} ; {' ; '.join(src_specs)} -->"
     if has_null:
         txt = f"**{null_repr}**" if bold else null_repr
         return f"{txt}{tag}"

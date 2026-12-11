@@ -42,12 +42,16 @@ ENDPOINT_PRIMARY = "y_noncompletion_h16"
 ENDPOINT_OBSERVED_DROPOUT = "y_observed_dropout"
 
 
-def derive_three_state_endpoints(status_series: pd.Series) -> pd.DataFrame:
+def derive_three_state_endpoints(status_series: pd.Series, max_sem: int = 16) -> pd.DataFrame:
     """
     Leitet aus `status` in `abschluesse.csv` einheitlich die drei disjunkten Endzustände
     (`abschluss`, `beobachteter_abbruch`, `aktiv_am_horizont`) sowie die beiden binären
-    Endpunkte `y_noncompletion_h16` und `y_observed_dropout` ab (`AP 11.1`).
+    Endpunkte `y_noncompletion_h16` und `y_observed_dropout` ab (`AP 11.1`, `AP 14.3`).
     """
+    if int(max_sem) != 16:
+        raise ValueError(
+            f"Endpunkt 'y_noncompletion_h16' erfordert max_sem=16, erhalten: max_sem={max_sem}."
+        )
     s_clean = status_series.astype(str).str.strip().str.lower()
     is_grad = (s_clean == "abgeschlossen").astype(int)
     is_obs_drop = s_clean.isin(["abgebrochen", "exmatrikuliert"]).astype(int)

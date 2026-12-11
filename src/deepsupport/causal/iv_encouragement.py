@@ -41,11 +41,19 @@ import numpy as np
 import pandas as pd
 from scipy.special import expit
 from scipy.stats import beta as scipy_beta
+from scipy.stats import chi2 as scipy_chi2
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
 from deepsupport.data_engine.config import CONFIG
-from deepsupport.evaluation.table_renderer import write_run_manifest
+from deepsupport.evaluation.alignment import (
+    assert_aligned_covariates,
+    assert_aligned_student_ids,
+)
+from deepsupport.evaluation.table_renderer import (
+    assert_clean_code_if_required,
+    write_run_manifest,
+)
 from deepsupport.simulation.engine import (
     generiere_stammdaten,
     generiere_studierende,
@@ -53,6 +61,16 @@ from deepsupport.simulation.engine import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+ALLOWED_IV_ENDPOINTS: Tuple[str, ...] = ("y_noncompletion_h16", "y_observed_dropout")
+REQUIRED_HORIZON_SEM: int = 16
+IV_PRE_TREATMENT_COVARIATES: Tuple[str, ...] = (
+    "hzb_note",
+    "alter",
+    "erwerb_std",
+    "erstakademiker",
+    "migration",
+    "studiengang_id",
+)
 
 
 def _rel_posix_or_abs(path: Path, root: Path = REPO_ROOT) -> str:
@@ -86,7 +104,15 @@ def _summarize_iv_3state(df: pd.DataFrame, include_by_z: bool = False) -> Dict[s
             raise AssertionError(
                 f"3-Zustands-Summenverletzung: {n_grad} + {n_obs} + {n_act} != {n_s}"
             )
-        denom = float(max(n_s, 1))
+        if n_s == 0:
+            return {
+                "n_total": 0,
+                "abschluss": {"n": 0, "pct": None},
+                "beobachteter_abbruch": {"n": 0, "pct": None},
+                "aktiv_am_horizont": {"n": 0, "pct": None},
+                "sum_check_ok": True,
+            }
+        denom = float(n_s)
         return {
             "n_total": n_s,
             "abschluss": {"n": n_grad, "pct": round(100.0 * n_grad / denom, 3)},
@@ -115,12 +141,28 @@ def _extract_student_iv_table(
     studierende: List[Any],
     target_angebot_id: str = "SUP10",
     target_fachsem: int = 1,
-    max_sem: int = 16,
+    max_sem: int = REQUIRED_HORIZON_SEM,
 ) -> pd.DataFrame:
-    """Extrahiert $(Z_i, A_i, Y_i, X_i^{\\text{std}})$ inkl. disjunkter Drei-Zustands-Endpunkte ($t_0 = 0$)."""
+    """
+    Extrahiert $(Z_i, A_i, Y_i, X_i^{\\text{std}})$ inkl. disjunkter Drei-Zustands-Endpunkte ($t_0 = 0$).
+    Erzwingt den festen 16-Semester-Horizontvertrag (`REQUIRED_HORIZON_SEM == 16`), damit das
+    Ergebnisetikett `y_noncompletion_h16` niemals still einem abweichenden Horizont zugeordnet wird (`AP 14.3`).
+    """
+    max_sem_int = int(max_sem)
+    if max_sem_int != REQUIRED_HORIZON_SEM:
+        raise ValueError(
+            f"IV-Endpunktvertrag erfordert max_sem={REQUIRED_HORIZON_SEM} für 'y_noncompletion_h16', "
+            f"erhalten: max_sem={max_sem_int}."
+        )
     rows = []
     for s in studierende:
-        sem1_id = s.einschreibungen[target_fachsem - 1]["semester_id"] if len(s.einschreibungen) >= target_fachsem else None
+        n_sem_obs = len(s.einschreibungen)
+        if n_sem_obs > max_sem_int:
+            raise ValueError(
+                f"Horizontverletzung bei studierenden_id={s.studierenden_id}: "
+                f"{n_sem_obs} Einschreibungen überschreiten max_sem={max_sem_int}."
+            )
+        sem1_id = s.einschreibungen[target_fachsem - 1]["semester_id"] if n_sem_obs >= target_fachsem else None
         a_i = int(
             sem1_id is not None
             and any(
@@ -173,6 +215,12 @@ def _simulate_single_iv_world_worker(args: tuple) -> pd.DataFrame:
     cfg_w["log_every_n_studis"] = max(100000, int(n_students) + 1)
     if boost_override:
         cfg_w.update(boost_override)
+    max_sem = int(cfg_w.get("max_simulations_semester", REQUIRED_HORIZON_SEM))
+    if max_sem != REQUIRED_HORIZON_SEM:
+        raise ValueError(
+            f"IV-Benchmark erfordert max_simulations_semester={REQUIRED_HORIZON_SEM} für 'y_noncompletion_h16', "
+            f"erhalten: {max_sem}."
+        )
     cfg_w["encouragement_nudge"] = {
         "enabled": True,
         "force_z": force_z,
@@ -188,7 +236,6 @@ def _simulate_single_iv_world_worker(args: tuple) -> pd.DataFrame:
     res_s = simuliere_verlaeufe(
         init_s, stamm, np.random.default_rng(population_seed + 100), cfg=cfg_w, population_seed=population_seed
     )
-    max_sem = int(cfg_w.get("max_simulations_semester", 16))
     return _extract_student_iv_table(res_s, target_angebot_id=target_angebot_id, target_fachsem=1, max_sem=max_sem)
 
 
@@ -250,6 +297,15 @@ def simulate_iv_potential_worlds(
     df_z0, df_z1, df_obs = sim_dfs[0], sim_dfs[1], sim_dfs[2]
     df_direct = sim_dfs[3] if not exclusion_holds else None
 
+    # Harte ID- und Kohorten-Ausrichtung vor jedem kontrafaktischen Array-Vergleich (AP 14.4)
+    df_z0, df_z1 = assert_aligned_student_ids(df_z0, df_z1, "world_z0", "world_z1")
+    df_z0, df_obs = assert_aligned_student_ids(df_z0, df_obs, "world_z0", "world_obs")
+    assert_aligned_covariates(df_z0, df_z1, IV_PRE_TREATMENT_COVARIATES, "world_z0", "world_z1")
+    assert_aligned_covariates(df_z0, df_obs, IV_PRE_TREATMENT_COVARIATES, "world_z0", "world_obs")
+    if df_direct is not None:
+        df_z0, df_direct = assert_aligned_student_ids(df_z0, df_direct, "world_z0", "world_direct_only")
+        assert_aligned_covariates(df_z0, df_direct, IV_PRE_TREATMENT_COVARIATES, "world_z0", "world_direct_only")
+
     a0 = df_z0["a_treated"].values
     a1 = df_z1["a_treated"].values
     if df_direct is not None and not np.array_equal(df_direct["a_treated"].values, a0):
@@ -302,6 +358,7 @@ def simulate_iv_potential_worlds(
 
     ground_truth = {
         "endpoint": "y_noncompletion_h16",
+        "horizon_sem": REQUIRED_HORIZON_SEM,
         "n_students": int(n_students),
         "population_seed": int(population_seed),
         "target_angebot_id": target_angebot_id,
@@ -399,10 +456,139 @@ def _hc1_2sls_checked(
     meat = (n / max(n - k, 1)) * ((P_Z_X * (u[:, None] ** 2)).T @ P_Z_X)
     vcov = bread @ meat @ bread.T
     diag_v = np.diag(vcov)
-    if not np.all(np.isfinite(diag_v)) or np.any(diag_v < 0.0):
+    v_scale = max(float(np.max(np.abs(vcov))), 1.0)
+    if not np.all(np.isfinite(diag_v)) or np.any(diag_v < -1e-12 * v_scale):
         return None, None, False, "negative_or_nonfinite_hc1_variance", cond_pzx
-    se = np.sqrt(diag_v)
+    se = np.sqrt(np.maximum(diag_v, 0.0))
     return beta, se, True, "ok", cond_pzx
+
+
+def _anderson_rubin_ci_1d(
+    z: np.ndarray,
+    a: np.ndarray,
+    y: np.ndarray,
+    X_exog: np.ndarray,
+    alpha: float = 0.05,
+) -> Dict[str, Any]:
+    """
+    Exaktes, schwach-instrument-robustes HC1-Anderson-Rubin-Konfidenzset (1949) für ein
+    einzelnes Instrument `z` und einen einzelnen endogenen Regressor `a` nach FWL-Ausprojektion
+    der exogenen Kontrollvariablen `X_exog` (AP 14.2 / E3).
+
+    Invertiert die quadratische Ungleichung:
+        (z_tilde^T (y_tilde - beta * a_tilde))^2 <= q * c_n * sum_i z_tilde_i^2 (y_tilde_i - beta * a_tilde_i)^2
+    mit `q = chi2.ppf(1 - alpha, df=1)` und HC1-Korrektur `c_n = n / (n - p_exog - 1)`.
+    """
+    n = len(y)
+    p_exog = X_exog.shape[1]
+    if n <= p_exog + 1:
+        return {
+            "ci_type": "not_identified",
+            "ci95_pp": None,
+            "unbounded_excluded_interval_pp": None,
+            "ar_stat_at_beta0": None,
+            "ar_p_value_beta0": None,
+        }
+    if not (np.all(np.isfinite(z)) and np.all(np.isfinite(a)) and np.all(np.isfinite(y)) and np.all(np.isfinite(X_exog))):
+        return {
+            "ci_type": "not_identified",
+            "ci95_pp": None,
+            "unbounded_excluded_interval_pp": None,
+            "ar_stat_at_beta0": None,
+            "ar_p_value_beta0": None,
+        }
+
+    # FWL-Ausprojektion von X_exog
+    try:
+        coef_z, _, _, _ = np.linalg.lstsq(X_exog, z, rcond=None)
+        coef_a, _, _, _ = np.linalg.lstsq(X_exog, a, rcond=None)
+        coef_y, _, _, _ = np.linalg.lstsq(X_exog, y, rcond=None)
+    except np.linalg.LinAlgError:
+        return {
+            "ci_type": "not_identified",
+            "ci95_pp": None,
+            "unbounded_excluded_interval_pp": None,
+            "ar_stat_at_beta0": None,
+            "ar_p_value_beta0": None,
+        }
+
+    zt = z - X_exog @ coef_z
+    at = a - X_exog @ coef_a
+    yt = y - X_exog @ coef_y
+
+    if float(np.dot(zt, zt)) <= 1e-12 or float(np.dot(at, at)) <= 1e-12:
+        return {
+            "ci_type": "not_identified",
+            "ci95_pp": None,
+            "unbounded_excluded_interval_pp": None,
+            "ar_stat_at_beta0": None,
+            "ar_p_value_beta0": None,
+        }
+
+    c_n = float(n) / float(n - p_exog - 1)
+    q = float(scipy_chi2.ppf(1.0 - alpha, df=1))
+
+    s_zy = float(np.dot(zt, yt))
+    s_za = float(np.dot(zt, at))
+    zt2 = zt ** 2
+    q_yy = float(np.dot(zt2, yt ** 2))
+    q_ya = float(np.dot(zt2, yt * at))
+    q_aa = float(np.dot(zt2, at ** 2))
+
+    # AR-Test auf H0: beta = 0 (gültig bei beliebiger Instrumentenstärke)
+    v0 = c_n * q_yy
+    if v0 > 1e-18:
+        ar_stat_0 = float((s_zy ** 2) / v0)
+        ar_p_0 = float(scipy_chi2.sf(ar_stat_0, df=1))
+    else:
+        ar_stat_0 = 0.0 if abs(s_zy) <= 1e-12 else None
+        ar_p_0 = 1.0 if abs(s_zy) <= 1e-12 else 0.0
+
+    # Quadratische Ungleichung: A_q * beta^2 + B_q * beta + C_q <= 0
+    a_q = (s_za ** 2) - q * c_n * q_aa
+    b_q = -2.0 * (s_zy * s_za - q * c_n * q_ya)
+    c_q = (s_zy ** 2) - q * c_n * q_yy
+
+    disc = (b_q ** 2) - 4.0 * a_q * c_q
+    scale_q = max(abs(a_q), abs(b_q), abs(c_q), 1.0)
+
+    ci_type = "entire_real_line"
+    ci95_pp: Optional[List[float]] = None
+    unbounded_excl_pp: Optional[List[float]] = None
+
+    if a_q > 1e-12 * scale_q:
+        if disc < -1e-12 * (scale_q ** 2):
+            ci_type = "empty"
+        else:
+            sqrt_d = float(np.sqrt(max(disc, 0.0)))
+            r1 = (-b_q - sqrt_d) / (2.0 * a_q)
+            r2 = (-b_q + sqrt_d) / (2.0 * a_q)
+            lo, hi = (r1, r2) if r1 <= r2 else (r2, r1)
+            ci_type = "bounded_interval"
+            ci95_pp = [round(lo * 100.0, 4), round(hi * 100.0, 4)]
+    elif a_q < -1e-12 * scale_q:
+        if disc <= 1e-12 * (scale_q ** 2):
+            ci_type = "entire_real_line"
+        else:
+            sqrt_d = float(np.sqrt(disc))
+            r1 = (-b_q - sqrt_d) / (2.0 * a_q)
+            r2 = (-b_q + sqrt_d) / (2.0 * a_q)
+            lo, hi = (r1, r2) if r1 <= r2 else (r2, r1)
+            ci_type = "unbounded_complement"
+            unbounded_excl_pp = [round(lo * 100.0, 4), round(hi * 100.0, 4)]
+    else:
+        if abs(b_q) <= 1e-12 * scale_q:
+            ci_type = "entire_real_line" if c_q <= 0.0 else "empty"
+        else:
+            ci_type = "unbounded_halfline"
+
+    return {
+        "ci_type": ci_type,
+        "ci95_pp": ci95_pp,
+        "unbounded_excluded_interval_pp": unbounded_excl_pp,
+        "ar_stat_at_beta0": round(ar_stat_0, 4) if (ar_stat_0 is not None and np.isfinite(ar_stat_0)) else None,
+        "ar_p_value_beta0": round(ar_p_0, 6) if (ar_p_0 is not None and np.isfinite(ar_p_0)) else None,
+    }
 
 
 def estimate_iv_models(
@@ -410,13 +596,39 @@ def estimate_iv_models(
     n_boot_2sri: int = 120,
     seed: int = 42,
     outcome_col: str = "y_noncompletion_h16",
+    allow_legacy_alias: bool = False,
 ) -> Dict[str, Any]:
     """
-    Schätzt Naive Differenz, beobachtbares OLS (`standard`), Wald-IV, 2SLS (`standard`)
-    und nichtlineares `2SRI` (Control Function) mit expliziter Identifikationsprüfung
-    (`identification_status in {"ok", "weak_instrument", "not_identified"}`).
+    Schätzt Naive Differenz, beobachtbares OLS (`standard`), Wald-IV, 2SLS (`standard`),
+    schwach-instrument-robuste Anderson-Rubin-95-%-Konfidenzsets und nichtlineares `2SRI`
+    mit expliziter Identifikationsprüfung (`identification_status in {"ok", "weak_instrument", "not_identified"}`).
+
+    Endpunkt-Vertrag (`AP 14.1`):
+      - Zugelassen sind ausschließlich `ALLOWED_IV_ENDPOINTS` (`y_noncompletion_h16`, `y_observed_dropout`).
+      - Fehlende oder nicht zugelassene Endpunktspalten werfen einen `KeyError` statt still
+        auf `y_dropout` zurückzufallen (Legacy-Alias `y_dropout` nur mit `allow_legacy_alias=True`).
     """
-    eff_y_col = outcome_col if outcome_col in df_obs.columns else "y_dropout"
+    endpoint_alias_used = False
+    if outcome_col in df_obs.columns:
+        if outcome_col not in ALLOWED_IV_ENDPOINTS:
+            if allow_legacy_alias and outcome_col == "y_dropout":
+                endpoint_alias_used = True
+            else:
+                raise KeyError(
+                    f"Nicht zugelassener IV-Endpunkt {outcome_col!r}. Erlaubt sind {ALLOWED_IV_ENDPOINTS} "
+                    f"(Legacy-Alias 'y_dropout' nur bei allow_legacy_alias=True)."
+                )
+        eff_y_col = outcome_col
+    else:
+        if allow_legacy_alias and outcome_col == "y_noncompletion_h16" and "y_dropout" in df_obs.columns:
+            eff_y_col = "y_dropout"
+            endpoint_alias_used = True
+        else:
+            raise KeyError(
+                f"Angeforderter IV-Endpunkt {outcome_col!r} fehlt in df_obs.columns "
+                f"(verfügbar: {sorted(df_obs.columns.tolist())})."
+            )
+
     z = df_obs["z_assigned"].values.astype(float)
     a = df_obs["a_treated"].values.astype(float)
     y = df_obs[eff_y_col].values.astype(float)
@@ -437,11 +649,14 @@ def estimate_iv_models(
     z_var = float(np.var(z)) if n > 1 else 0.0
     a_var = float(np.var(a)) if n > 1 else 0.0
     y_var = float(np.var(y)) if n > 1 else 0.0
+    z_sd = float(np.sqrt(max(z_var, 0.0)))
+    a_sd = float(np.sqrt(max(a_var, 0.0)))
 
-    # 1. First-Stage-Prüfung & F-Statistik (Cragg-Donald / HC1-robust auf Z)
+    # 1. First-Stage-Prüfung & F-Statistik (Cragg-Donald / HC1-robust auf Z; AP 14.2)
     first_stage_coeff_pp: Optional[float] = None
     first_stage_se_pp: Optional[float] = None
     first_stage_f: Optional[float] = None
+    first_stage_deterministic = False
     iv_status = "not_identified"
     iv_diag = "uninitialized"
 
@@ -458,14 +673,25 @@ def estimate_iv_models(
             iv_status = "not_identified"
             iv_diag = f"first_stage_{fs_reason}"
         else:
-            first_stage_coeff_pp = round(float(beta_fs[1]) * 100.0, 3)
-            first_stage_se_pp = round(float(se_fs[1]) * 100.0, 3)
-            if abs(float(beta_fs[1])) <= 1e-10 or float(se_fs[1]) <= 1e-14:
-                first_stage_f = 0.0 if float(se_fs[1]) > 1e-14 else None
+            b1_fs = float(beta_fs[1])
+            se1_fs = float(se_fs[1])
+            fs_resid = a - Z_fs @ beta_fs
+            fs_resid_rmse = float(np.sqrt(np.mean(fs_resid ** 2)))
+            first_stage_coeff_pp = round(b1_fs * 100.0, 3)
+            first_stage_se_pp = round(se1_fs * 100.0, 3)
+            zero_contrast_tol = 1e-10 * max(a_sd / max(z_sd, 1e-12), 1.0)
+            if abs(b1_fs) <= zero_contrast_tol:
+                first_stage_f = 0.0 if se1_fs > 1e-14 else None
                 iv_status = "not_identified"
                 iv_diag = "zero_first_stage_contrast"
+            elif se1_fs <= 1e-12 * max(abs(b1_fs), 1.0) or fs_resid_rmse <= 1e-10 * max(a_sd, 1.0):
+                # Perfekte / deterministische erste Stufe (z. B. A = Z): maximaler Kontrast, F theoretisch +inf -> null
+                first_stage_deterministic = True
+                first_stage_f = None
+                iv_status = "ok"
+                iv_diag = "deterministic_first_stage"
             else:
-                first_stage_f = float((float(beta_fs[1]) / float(se_fs[1])) ** 2)
+                first_stage_f = float((b1_fs / se1_fs) ** 2)
                 if first_stage_f < 1e-4:
                     iv_status = "not_identified"
                     iv_diag = "degenerate_first_stage_f"
@@ -492,21 +718,24 @@ def estimate_iv_models(
         else (None, None, False, "constant_treatment_zero_variance", float("inf"))
     )
 
-    # 4. Klassischer Wald-IV-Schätzer (2SLS mit Z ohne Kovariaten)
+    # 4. Klassischer Wald-IV-Schätzer (2SLS mit Z ohne Kovariaten) + Anderson-Rubin-95-%-Set
     if iv_status != "not_identified":
         Z_wald = np.column_stack([ones, z])
         X_wald = np.column_stack([ones, a])
         b_wald, se_wald, wald_ok, wald_reason, wald_cond = _hc1_2sls_checked(Z_wald, X_wald, y)
     else:
         b_wald, se_wald, wald_ok, wald_reason, wald_cond = None, None, False, iv_diag, float("inf")
+    ar_wald = _anderson_rubin_ci_1d(z, a, y, ones)
 
-    # 5. Kovariaten-adjustierter 2SLS-Schätzer (Z + beobachtbare Prä-Treatment-Merkmale X_cov)
+    # 5. Kovariaten-adjustierter 2SLS-Schätzer (Z + beobachtbare Prä-Treatment-Merkmale X_cov) + AR-Set
     if iv_status != "not_identified":
         Z_2sls = np.column_stack([ones, z, X_cov])
         X_2sls = np.column_stack([ones, a, X_cov])
         b_2sls, se_2sls, tsls_ok, tsls_reason, tsls_cond = _hc1_2sls_checked(Z_2sls, X_2sls, y)
     else:
         b_2sls, se_2sls, tsls_ok, tsls_reason, tsls_cond = None, None, False, iv_diag, float("inf")
+    X_exog_2sls = np.column_stack([ones, X_cov]) if X_cov.shape[1] > 0 else ones
+    ar_2sls = _anderson_rubin_ci_1d(z, a, y, X_exog_2sls)
 
     # 6. Two-Stage Residual Inclusion (2SRI, Terza et al., 2008) für binäres Y
     def _fit_2sri_ame(z_v: np.ndarray, a_v: np.ndarray, x_m: np.ndarray, y_v: np.ndarray) -> float:
@@ -527,7 +756,10 @@ def estimate_iv_models(
     se_2sri: Optional[float] = None
     tsri_status = iv_status
     tsri_diag = iv_diag
-    if iv_status != "not_identified" and y_var > 1e-12 and len(np.unique(a)) >= 2 and len(np.unique(y)) >= 2:
+    if first_stage_deterministic:
+        tsri_status = "not_applicable"
+        tsri_diag = "not_applicable_deterministic_first_stage"
+    elif iv_status != "not_identified" and y_var > 1e-12 and len(np.unique(a)) >= 2 and len(np.unique(y)) >= 2:
         ame_2sri = _fit_2sri_ame(z, a, X_cov, y)
         rng_b = np.random.default_rng(seed)
         boot_2sri = []
@@ -540,7 +772,7 @@ def estimate_iv_models(
     else:
         tsri_status = "not_identified"
         if iv_status != "not_identified":
-            tsri_diag = "binary_outcome_or_treatment_ lacks_two_classes"
+            tsri_diag = "binary_outcome_or_treatment_lacks_two_classes"
 
     def _pack(
         est: Optional[float],
@@ -550,10 +782,11 @@ def estimate_iv_models(
         id_status: str,
         id_reason: str,
         cond_num: Optional[float] = None,
+        anderson_rubin: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        if id_status == "not_identified" or est is None:
-            return {
-                "identification_status": "not_identified",
+        if id_status in ("not_identified", "not_applicable") or est is None:
+            rec: Dict[str, Any] = {
+                "identification_status": id_status if id_status in ("not_identified", "not_applicable") else "not_identified",
                 "identification_diagnostic": id_reason,
                 "weak_iv_warning": False,
                 "projected_condition_number": round(float(cond_num), 2) if (cond_num is not None and np.isfinite(cond_num)) else None,
@@ -563,6 +796,9 @@ def estimate_iv_models(
                 "exact_estimand_match_to_complier_late": bool(exact_late_match),
                 "estimand": estimand_desc,
             }
+            if anderson_rubin is not None:
+                rec["anderson_rubin"] = anderson_rubin
+            return rec
         est_pp = round(float(est) * 100.0, 4)
         se_pp = round(float(se) * 100.0, 4) if se is not None else None
         ci_pp = (
@@ -570,7 +806,7 @@ def estimate_iv_models(
             if se is not None
             else None
         )
-        return {
+        rec = {
             "identification_status": id_status,
             "identification_diagnostic": id_reason,
             "weak_iv_warning": bool(id_status == "weak_instrument"),
@@ -581,6 +817,9 @@ def estimate_iv_models(
             "exact_estimand_match_to_complier_late": bool(exact_late_match),
             "estimand": estimand_desc,
         }
+        if anderson_rubin is not None:
+            rec["anderson_rubin"] = anderson_rubin
+        return rec
 
     wald_status = iv_status if wald_ok else "not_identified"
     wald_diag = iv_diag if wald_ok else wald_reason
@@ -592,8 +831,10 @@ def estimate_iv_models(
 
     return {
         "endpoint": eff_y_col,
+        "endpoint_alias_used": endpoint_alias_used,
         "identification_status": iv_status,
         "identification_diagnostic": iv_diag,
+        "first_stage_deterministic": first_stage_deterministic,
         "weak_iv_warning": bool(iv_status == "weak_instrument"),
         "first_stage_coeff_pp": first_stage_coeff_pp,
         "first_stage_se_pp": first_stage_se_pp,
@@ -622,6 +863,7 @@ def estimate_iv_models(
             wald_status,
             wald_diag,
             wald_cond,
+            anderson_rubin=ar_wald,
         ),
         "twosls_adjusted": _pack(
             float(b_2sls[1]) if (tsls_ok and b_2sls is not None) else None,
@@ -631,6 +873,7 @@ def estimate_iv_models(
             tsls_status,
             tsls_diag,
             tsls_cond,
+            anderson_rubin=ar_2sls,
         ),
         "twosri_control_function": _pack(
             ame_2sri,
@@ -729,12 +972,14 @@ def run_iv_encouragement_benchmark(
     uptake_boost_pp: float = 0.25,
     max_workers: int = 5,
     out_dir: Path = Path("outputs/iv_encouragement_v51"),
+    require_clean_code: bool = False,
 ) -> Dict[str, Any]:
     """
     Führt sowohl den großen Referenzlauf (Default: N=50.000, Seed=99999) als auch eine
     Monte-Carlo-Replikation (Default: R=100 Seeds, N=20.000) für das Encouragement-IV-Design durch
     und beachtet dabei streng den Estimand-Vertrag (`exact_estimand_match`).
     """
+    assert_clean_code_if_required(REPO_ROOT, require_clean_code=require_clean_code)
     out_dir = Path(out_dir)
     metrics_dir = out_dir / "metrics"
     metrics_dir.mkdir(parents=True, exist_ok=True)
@@ -828,7 +1073,7 @@ def run_iv_encouragement_benchmark(
     cfg_manifest.update(boost_override)
     manifest_p = write_run_manifest(
         out_dir,
-        run_id="iv_encouragement_v56_benchmark",
+        run_id="iv_encouragement_v58_benchmark",
         dgp_version=str(CONFIG.get("dgp_version", "5.1")),
         config=cfg_manifest,
         population_seed=99999,
@@ -836,12 +1081,19 @@ def run_iv_encouragement_benchmark(
         n_students=n_students_ref,
         data_dir=None,
         project_root=REPO_ROOT,
-        extra={"n_seeds_mc": n_seeds_mc, "n_students_mc": n_students_mc, "target_angebot_id": "SUP10"},
+        require_clean_code=require_clean_code,
+        extra={
+            "n_seeds_mc": n_seeds_mc,
+            "n_students_mc": n_students_mc,
+            "target_angebot_id": "SUP10",
+            "horizon_sem": REQUIRED_HORIZON_SEM,
+        },
     )
 
     f_vals = [r["estimates"]["first_stage_f_stat"] for r in seed_records if r["estimates"]["first_stage_f_stat"] is not None]
     ref_block = {
         "endpoint": "y_noncompletion_h16",
+        "horizon_sem": REQUIRED_HORIZON_SEM,
         "n_students": int(n_students_ref),
         "population_seed": 99999,
         "ground_truth": gt_ref,
@@ -850,6 +1102,7 @@ def run_iv_encouragement_benchmark(
     }
     mc_block = {
         "endpoint": "y_noncompletion_h16",
+        "horizon_sem": REQUIRED_HORIZON_SEM,
         "n_seeds": int(n_seeds_mc),
         "n_students_per_seed": int(n_students_mc),
         "mean_first_stage_f_stat": round(float(np.mean(f_vals)), 2) if f_vals else None,
@@ -860,6 +1113,7 @@ def run_iv_encouragement_benchmark(
 
     summary_payload = {
         "endpoint": "y_noncompletion_h16",
+        "horizon_sem": REQUIRED_HORIZON_SEM,
         "manifest_path": _rel_posix_or_abs(manifest_p, REPO_ROOT),
         "reference_run": ref_block,
         "multiseed": mc_block,
@@ -875,12 +1129,17 @@ def run_iv_encouragement_benchmark(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="DeepSupport V5.6 Encouragement-IV Benchmark (Z -> A -> Y)")
+    parser = argparse.ArgumentParser(description="DeepSupport V5.8 Encouragement-IV Benchmark (Z -> A -> Y)")
     parser.add_argument("--n_students_ref", type=int, default=50000)
     parser.add_argument("--n_seeds_mc", type=int, default=100)
     parser.add_argument("--n_students_mc", type=int, default=20000)
     parser.add_argument("--max_workers", type=int, default=5)
     parser.add_argument("--out_dir", type=str, default="outputs/iv_encouragement_v51")
+    parser.add_argument(
+        "--require_clean_code",
+        action="store_true",
+        help="Bricht ab, falls im Repository uncommittete Änderungen in src/, scripts/ oder pyproject.toml vorliegen.",
+    )
     args = parser.parse_args()
 
     res = run_iv_encouragement_benchmark(
@@ -889,6 +1148,7 @@ def main() -> None:
         n_students_mc=args.n_students_mc,
         max_workers=args.max_workers,
         out_dir=Path(args.out_dir),
+        require_clean_code=bool(args.require_clean_code),
     )
     ref_gt = res["reference_run"]["ground_truth"]
     ref_est = res["reference_run"]["estimates"]
