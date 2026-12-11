@@ -590,6 +590,7 @@ def build_exam_sequence_tensor(
     inside_view: bool = False,
     backend: str = 'duckdb',
     right_censor_timeout: bool = False,
+    include_exam_step_index: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, List[str], Dict[str, Optional[int]]]:
     """
     Erstellt den 3D-Sequenztensor für Prüfungs-Modelle: (N, max_exams, n_features).
@@ -651,6 +652,8 @@ def build_exam_sequence_tensor(
             feature_names.extend(['migrationshintergrund', 'erstakademiker', 'erwerbstaetigkeit_std'])
 
         feature_names.extend(['fachsemester', 'versuch', 'cp_value'])
+        if include_exam_step_index:
+            feature_names.append('exam_step_k')
         if not realistic:
             feature_names.append('schwierigkeit')
 
@@ -733,6 +736,8 @@ def build_exam_sequence_tensor(
         X_seq[v_i, v_k, feature_names.index('versuch')] = df_pruefungen.loc[mask, 'versuch'].values
     if 'cp_value' in feature_names:
         X_seq[v_i, v_k, feature_names.index('cp_value')] = df_pruefungen.loc[mask, 'cp'].values
+    if 'exam_step_k' in feature_names:
+        X_seq[v_i, v_k, feature_names.index('exam_step_k')] = (v_k + 1).astype(np.float32)
 
     if 'schwierigkeit' in feature_names:
         X_seq[v_i, v_k, feature_names.index('schwierigkeit')] = df_pruefungen.loc[mask, 'schwierigkeit'].values

@@ -20,6 +20,7 @@ Architekturen:
 """
 
 from pathlib import Path
+import time
 from typing import Dict, List, Optional, Tuple, Union, Any
 import numpy as np
 import torch
@@ -387,11 +388,28 @@ def train_autoregressive_dual_head_model(
 
     best_val_loss = float("inf")
     best_weights = None
+    best_epoch = 1
     patience_counter = 0
+    stopped_early = False
+    total_grad_steps = 0
+    history: Dict[str, Any] = {
+        "loss": [],
+        "val_loss": [],
+        "grade_mse": [],
+        "val_grade_mse": [],
+        "pass_bce": [],
+        "val_pass_bce": [],
+        "lr": [],
+        "epoch_time_s": [],
+        "max_epochs": int(epochs),
+    }
+    t_fit_start = time.time()
 
     print(f"\n[TORCH TRAIN] Starte Training: {model_name} (Device: {device}, Epochen: {epochs})...")
 
     for epoch in range(1, epochs + 1):
+        t_ep0 = time.time()
+        epoch_lr = float(optimizer.param_groups[0]["lr"])
         model.train()
         train_loss = 0.0
         train_grade_loss = 0.0
@@ -410,36 +428,63 @@ def train_autoregressive_dual_head_model(
             train_grade_loss += loss_dict["loss_grade"]
             train_pass_loss += loss_dict["loss_pass"]
             n_train_batches += 1
+            total_grad_steps += 1
 
         avg_train_loss = train_loss / max(1, n_train_batches)
+        avg_train_grade = train_grade_loss / max(1, n_train_batches)
+        avg_train_pass = train_pass_loss / max(1, n_train_batches)
 
         # Validation
         model.eval()
         val_loss = 0.0
+        val_grade_loss = 0.0
+        val_pass_loss = 0.0
         n_val_batches = 0
         with torch.no_grad():
             for batch in val_loader:
                 batch_dev = {k: v.to(device_obj) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
-                loss, _ = model.compute_loss(batch_dev, weight_pass=weight_pass)
+                loss, v_dict = model.compute_loss(batch_dev, weight_pass=weight_pass)
                 val_loss += loss.item()
+                val_grade_loss += v_dict["loss_grade"]
+                val_pass_loss += v_dict["loss_pass"]
                 n_val_batches += 1
 
         avg_val_loss = val_loss / max(1, n_val_batches)
+        avg_val_grade = val_grade_loss / max(1, n_val_batches)
+        avg_val_pass = val_pass_loss / max(1, n_val_batches)
+
+        history["loss"].append(float(avg_train_loss))
+        history["val_loss"].append(float(avg_val_loss))
+        history["grade_mse"].append(float(avg_train_grade))
+        history["val_grade_mse"].append(float(avg_val_grade))
+        history["pass_bce"].append(float(avg_train_pass))
+        history["val_pass_bce"].append(float(avg_val_pass))
+        history["lr"].append(epoch_lr)
+        history["epoch_time_s"].append(time.time() - t_ep0)
+
         scheduler.step(avg_val_loss)
 
         if avg_val_loss < best_val_loss:
             best_val_loss = avg_val_loss
             best_weights = {k: v.cpu().clone() for k, v in model.state_dict().items()}
+            best_epoch = epoch
             patience_counter = 0
         else:
             patience_counter += 1
 
         if epoch % 2 == 0 or epoch == epochs:
-            print(f"  Epoche {epoch:02d}/{epochs:02d} | Train-Loss: {avg_train_loss:.4f} (Grade: {train_grade_loss/n_train_batches:.4f}, Pass: {train_pass_loss/n_train_batches:.4f}) | Val-Loss: {avg_val_loss:.4f}")
+            print(f"  Epoche {epoch:02d}/{epochs:02d} | Train-Loss: {avg_train_loss:.4f} (Grade: {avg_train_grade:.4f}, Pass: {avg_train_pass:.4f}) | Val-Loss: {avg_val_loss:.4f}")
 
         if patience_counter >= patience:
+            stopped_early = True
             print(f"  [EARLY STOPPING] Geduld ({patience} Epochen) erschöpft in Epoche {epoch}.")
             break
+
+    t_fit_total = time.time() - t_fit_start
+    history["best_epoch"] = int(best_epoch)
+    history["stopped_early"] = bool(stopped_early)
+    history["total_grad_steps"] = int(total_grad_steps)
+    history["total_time_s"] = float(t_fit_total)
 
     if best_weights is not None:
         model.load_state_dict(best_weights)
@@ -508,24 +553,25 @@ def train_autoregressive_dual_head_model(
     }
 
     evaluator = DualHeadEvaluator(base_dir=out_path, model_name=model_name)
-    evaluator.evaluate_and_log(
+    ev_out = evaluator.evaluate_and_log(
         y_grade_true=y_te_grade,
         y_grade_pred=preds_grade,
         y_pass_true=y_te_pass,
         y_pass_prob=preds_pass,
+        history=history,
         model=model,
     )
+    if "learning_curve" in ev_out:
+        metrics_dict["learning_curve"] = ev_out["learning_curve"]
     save_metrics(model_name, metrics_dict, out_path)
 
-    # Modellgewichte speichern
-    models_dir = out_path / "models"
-    models_dir.mkdir(parents=True, exist_ok=True)
-    model_file = models_dir / f"{model_name}.pt"
-    torch.save(model.state_dict(), model_file)
-    print(f"[OK] Modellgewichte gespeichert unter: {model_file}")
+    from deepsupport.evaluation.metrics_logger import _resolve_artifact_stem, get_output_dirs
+    _, _, models_dir = get_output_dirs(out_path)
+    model_file = models_dir / f"{_resolve_artifact_stem(model_name, 'standard', 'flat')}.pt"
 
     return {
         "model": model,
         "metrics": metrics_dict,
+        "history": history,
         "model_file": str(model_file),
     }

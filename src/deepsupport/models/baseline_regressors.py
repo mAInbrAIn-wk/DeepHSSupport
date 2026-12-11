@@ -134,7 +134,7 @@ def run_regression_training(
 
         y_pred = reg.predict(X_test)
         ev_r = RegressionEvaluator(base_dir=base_dir, model_name=slug, mode=mode)
-        logged = ev_r.evaluate_and_log(y_true=y_test, y_pred=y_pred, mode=mode, temporal_type="flat", fit_time_s=fit_s)
+        logged = ev_r.evaluate_and_log(y_true=y_test, y_pred=y_pred, model=reg, mode=mode, temporal_type="flat", fit_time_s=fit_s)
         results[display_name] = {
             "mse": logged.get("mse"),
             "rmse": logged.get("rmse"),

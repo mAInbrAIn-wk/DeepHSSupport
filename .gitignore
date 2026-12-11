@@ -60,19 +60,25 @@ outputs/legacy_local_outputs/
 src/output_dl_v36_clean/
 src/output_v36_clean_rerun/
 
-# outputs: Synchronisiere Metriken, Logs und Plots, ignoriere Rohdaten und Binärgewichte
+# outputs: Synchronisiere Metriken und Plots, ignoriere Rohdaten, lokale Trainings-Histories und Modellgewichte
 outputs/**/*.csv
 !outputs/legacy_artifacts/*.csv
 outputs/**/models/
+outputs/**/histories/
 outputs/**/checkpoints/
+**/histories/*_history.json
 *.log
 outputs/**/*.log
 outputs/**/*.pt
 outputs/**/*.keras
 outputs/**/*.h5
+outputs/**/*.joblib
+outputs/**/*.ubj
 output_LXC/
 output_LXC_causal/
 output_thinkcentre/
 **/*.pt
 **/*.keras
 **/*.h5
+**/*.joblib
+**/*.ubj

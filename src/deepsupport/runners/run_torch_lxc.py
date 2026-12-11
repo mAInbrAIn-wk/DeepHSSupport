@@ -155,7 +155,7 @@ def run_scenario_universe(
         sched_lh = torch.optim.lr_scheduler.CosineAnnealingLR(opt_lh, T_max=epochs_lh)
         trainer_lh = ModelTrainer(lh_model, opt_lh, scheduler=sched_lh)
         t0 = time.time()
-        trainer_lh.fit(train_loader, val_loader, epochs=epochs_lh, patience=5, verbose=False)
+        hist_lh = trainer_lh.fit(train_loader, val_loader, epochs=epochs_lh, patience=5, verbose=False)
         t_fit_lh = time.time() - t0
 
         lh_model.eval()
@@ -175,7 +175,7 @@ def run_scenario_universe(
         print(f"    -> PyTorch LogisticHazard Paritaet: Instant-Hazard ROC-AUC = {extra_lh['instant_hazard_roc_auc']:.4f} (vs. Keras 0.8002)")
 
         ev_lh = SurvivalEvaluator(base_dir=scenario_out, model_name="torch_logistic_hazard")
-        m_lh = ev_lh.evaluate_and_log(e_test, instant_h_lh, t_stop=t_test, mode=mode_surv, temporal_type=temporal, fit_time_s=t_fit_lh, extra_metrics=extra_lh)
+        m_lh = ev_lh.evaluate_and_log(e_test, instant_h_lh, t_stop=t_test, history=hist_lh, model=lh_model, mode=mode_surv, temporal_type=temporal, fit_time_s=t_fit_lh, extra_metrics=extra_lh)
         results["models"]["torch_logistic_hazard"] = m_lh
 
         # 1.2 DeepHit (Single Event)
@@ -185,7 +185,7 @@ def run_scenario_universe(
         sched_dh = torch.optim.lr_scheduler.CosineAnnealingLR(opt_dh, T_max=epochs_dh)
         trainer_dh = ModelTrainer(dh_model, opt_dh, scheduler=sched_dh)
         t0 = time.time()
-        trainer_dh.fit(train_loader, val_loader, epochs=epochs_dh, patience=5, verbose=False)
+        hist_dh = trainer_dh.fit(train_loader, val_loader, epochs=epochs_dh, patience=5, verbose=False)
         t_fit_dh = time.time() - t0
 
         dh_model.eval()
@@ -197,7 +197,7 @@ def run_scenario_universe(
 
         extra_dh = {"cumulative_risk_roc_auc": float(roc_auc_score(e_test, risk_dh))}
         ev_dh = SurvivalEvaluator(base_dir=scenario_out, model_name="torch_deephit")
-        m_dh = ev_dh.evaluate_and_log(e_test, instant_h_dh, t_stop=t_test, mode=mode_surv, temporal_type=temporal, fit_time_s=t_fit_dh, extra_metrics=extra_dh)
+        m_dh = ev_dh.evaluate_and_log(e_test, instant_h_dh, t_stop=t_test, history=hist_dh, model=dh_model, mode=mode_surv, temporal_type=temporal, fit_time_s=t_fit_dh, extra_metrics=extra_dh)
         results["models"]["torch_deephit"] = m_dh
 
         # 1.3 CoxPH (Extended DeepSurv mit Breslow)
@@ -207,7 +207,7 @@ def run_scenario_universe(
         sched_cox = torch.optim.lr_scheduler.CosineAnnealingLR(opt_cox, T_max=epochs_cox)
         trainer_cox = ModelTrainer(cox_model, opt_cox, scheduler=sched_cox)
         t0 = time.time()
-        trainer_cox.fit(train_loader, val_loader, epochs=epochs_cox, patience=5, verbose=False)
+        hist_cox = trainer_cox.fit(train_loader, val_loader, epochs=epochs_cox, patience=5, verbose=False)
         t_fit_cox = time.time() - t0
 
         cox_model.compute_baseline_hazard(X_train, t_train, e_train)
@@ -216,7 +216,7 @@ def run_scenario_universe(
 
         extra_cox = {"cumulative_risk_roc_auc": float(roc_auc_score(e_test, risk_cox))}
         ev_cox = SurvivalEvaluator(base_dir=scenario_out, model_name="torch_coxph_extended")
-        m_cox = ev_cox.evaluate_and_log(e_test, instant_h_cox, t_stop=t_test, mode=mode_surv, temporal_type=temporal, fit_time_s=t_fit_cox, extra_metrics=extra_cox)
+        m_cox = ev_cox.evaluate_and_log(e_test, instant_h_cox, t_stop=t_test, history=hist_cox, model=cox_model, mode=mode_surv, temporal_type=temporal, fit_time_s=t_fit_cox, extra_metrics=extra_cox)
         results["models"]["torch_coxph_extended"] = m_cox
 
         # 1.4 CoxTime
@@ -226,7 +226,7 @@ def run_scenario_universe(
         sched_ct = torch.optim.lr_scheduler.CosineAnnealingLR(opt_ct, T_max=epochs_ct)
         trainer_ct = ModelTrainer(ct_model, opt_ct, scheduler=sched_ct)
         t0 = time.time()
-        trainer_ct.fit(train_loader, val_loader, epochs=epochs_ct, patience=5, verbose=False)
+        hist_ct = trainer_ct.fit(train_loader, val_loader, epochs=epochs_ct, patience=5, verbose=False)
         t_fit_ct = time.time() - t0
 
         ct_model.compute_baseline_hazard(X_train, t_train, e_train)
@@ -235,7 +235,7 @@ def run_scenario_universe(
 
         extra_ct = {"cumulative_risk_roc_auc": float(roc_auc_score(e_test, risk_ct))}
         ev_ct = SurvivalEvaluator(base_dir=scenario_out, model_name="torch_coxtime")
-        m_ct = ev_ct.evaluate_and_log(e_test, instant_h_ct, t_stop=t_test, mode=mode_surv, temporal_type=temporal, fit_time_s=t_fit_ct, extra_metrics=extra_ct)
+        m_ct = ev_ct.evaluate_and_log(e_test, instant_h_ct, t_stop=t_test, history=hist_ct, model=ct_model, mode=mode_surv, temporal_type=temporal, fit_time_s=t_fit_ct, extra_metrics=extra_ct)
         results["models"]["torch_coxtime"] = m_ct
 
         # 1.5 DeepHit Competing Risks
@@ -245,7 +245,7 @@ def run_scenario_universe(
         sched_cr = torch.optim.lr_scheduler.CosineAnnealingLR(opt_cr, T_max=epochs_dh_cr)
         trainer_cr = ModelTrainer(dh_cr, opt_cr, scheduler=sched_cr)
         t0 = time.time()
-        trainer_cr.fit(train_loader, val_loader, epochs=epochs_dh_cr, patience=5, verbose=False)
+        hist_cr = trainer_cr.fit(train_loader, val_loader, epochs=epochs_dh_cr, patience=5, verbose=False)
         t_fit_cr = time.time() - t0
 
         dh_cr.eval()
@@ -265,7 +265,7 @@ def run_scenario_universe(
             extra_cr["grad_cumulative_roc_auc"] = float(roc_auc_score(e_grad_test, risk_cr_gr))
 
         ev_cr = SurvivalEvaluator(base_dir=scenario_out, model_name="torch_deephit_competing_risks")
-        m_cr = ev_cr.evaluate_and_log(e_test, instant_h_cr_do, t_stop=t_test, mode=mode_surv, temporal_type=temporal, fit_time_s=t_fit_cr, extra_metrics=extra_cr)
+        m_cr = ev_cr.evaluate_and_log(e_test, instant_h_cr_do, t_stop=t_test, history=hist_cr, model=dh_cr, mode=mode_surv, temporal_type=temporal, fit_time_s=t_fit_cr, extra_metrics=extra_cr)
         results["models"]["torch_deephit_competing_risks"] = m_cr
 
     # 2. Transformer Suite
@@ -301,7 +301,7 @@ def run_scenario_universe(
         sched_reg = torch.optim.lr_scheduler.CosineAnnealingLR(opt_reg, T_max=epochs_trans)
         tr_reg = ModelTrainer(reg_model, opt_reg, scheduler=sched_reg)
         t0 = time.time()
-        tr_reg.fit(r_tr, r_va, epochs=epochs_trans, patience=5, verbose=False)
+        hist_reg = tr_reg.fit(r_tr, r_va, epochs=epochs_trans, patience=5, verbose=False)
         t_fit_reg = time.time() - t0
 
         reg_model.eval()
@@ -315,7 +315,7 @@ def run_scenario_universe(
         pred_notes = np.concatenate(preds_list)
 
         ev_reg = RegressionEvaluator(base_dir=scenario_out, model_name="torch_exam_transformer_regressor")
-        m_reg = ev_reg.evaluate_and_log(y_test_reg, pred_notes, mode=mode_reg, temporal_type=temporal, fit_time_s=t_fit_reg)
+        m_reg = ev_reg.evaluate_and_log(y_test_reg, pred_notes, history=hist_reg, model=reg_model, mode=mode_reg, temporal_type=temporal, fit_time_s=t_fit_reg)
         results["models"]["torch_exam_transformer_regressor"] = m_reg
 
         # 2.2 Causal Exam Survival
@@ -349,7 +349,7 @@ def run_scenario_universe(
         sched_sv = torch.optim.lr_scheduler.CosineAnnealingLR(opt_sv, T_max=epochs_trans)
         tr_sv = ModelTrainer(sv_model, opt_sv, scheduler=sched_sv)
         t0 = time.time()
-        tr_sv.fit(sv_tr, sv_va, epochs=epochs_trans, patience=5, verbose=False)
+        hist_sv = tr_sv.fit(sv_tr, sv_va, epochs=epochs_trans, patience=5, verbose=False)
         t_fit_sv = time.time() - t0
 
         sv_model.eval()
@@ -382,6 +382,8 @@ def run_scenario_universe(
         m_sv = ev_sv.evaluate_and_log(
             y_true=y_test_flat,
             y_prob=preds_flat,
+            history=hist_sv,
+            model=sv_model,
             mode=mode_reg,
             temporal_type=temporal,
             fit_time_s=t_fit_sv,

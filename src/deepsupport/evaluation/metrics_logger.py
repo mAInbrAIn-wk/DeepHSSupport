@@ -11,13 +11,17 @@ def ensure_dir(directory: Path):
     if not directory.exists():
         directory.mkdir(parents=True, exist_ok=True)
 
-def get_output_dirs(base_dir: Path):
+def _resolve_base_dir(base_dir: Path) -> Path:
     base_dir = Path(base_dir)
     if 'OUTPUT_DIR' in os.environ and os.environ['OUTPUT_DIR']:
         env_out = Path(os.environ['OUTPUT_DIR'])
         base_dir_str = str(base_dir).lower()
         if 'data_' in base_dir_str or ('DATA_DIR' in os.environ and str(base_dir) == os.environ['DATA_DIR']):
             base_dir = env_out
+    return base_dir
+
+def get_output_dirs(base_dir: Path):
+    base_dir = _resolve_base_dir(base_dir)
     metrics_dir = base_dir / 'metrics'
     plots_dir = base_dir / 'plots'
     models_dir = base_dir / 'models'
@@ -25,6 +29,12 @@ def get_output_dirs(base_dir: Path):
     ensure_dir(plots_dir)
     ensure_dir(models_dir)
     return metrics_dir, plots_dir, models_dir
+
+def get_histories_dir(base_dir: Path) -> Path:
+    base_dir = _resolve_base_dir(base_dir)
+    histories_dir = base_dir / 'histories'
+    ensure_dir(histories_dir)
+    return histories_dir
 
 def _clean_numeric(v):
     if v is None:
@@ -56,6 +66,15 @@ def _strip_mode_temporal_suffix(model_name: str, mode: str, temporal_type: str) 
         return name[:-len(f"_{mode}")]
     return name
 
+def _resolve_artifact_stem(model_name: str, mode: str | None = None, temporal_type: str | None = None) -> str:
+    if mode and temporal_type:
+        clean_base = _strip_mode_temporal_suffix(model_name, mode, temporal_type)
+        return f"{clean_base}_{mode}_{temporal_type}"
+    if mode:
+        clean_base = _strip_mode_temporal_suffix(model_name, mode, "")
+        return f"{clean_base}_{mode}"
+    return str(model_name)
+
 def save_metrics(
     model_name: str = None,
     metrics: dict = None,
@@ -63,6 +82,8 @@ def save_metrics(
     mode: str = 'standard',
     temporal_type: str = 'flat',
     report_str: str = None,
+    history=None,
+    model=None,
     **kwargs,
 ):
     if metrics is None and 'metrics_dict' in kwargs:
@@ -82,6 +103,10 @@ def save_metrics(
             pass
     with open(json_path, 'w', encoding='utf-8') as f:
         json.dump(clean_metrics, f, indent=4, ensure_ascii=False)
+    if history is not None:
+        save_training_history(history, model_name, base_dir, mode=mode, temporal_type=temporal_type)
+    if model is not None:
+        save_model_artifact(model, model_name, base_dir, mode=mode, temporal_type=temporal_type)
 
 def plot_roc_curve(y_true, y_score, model_name: str, base_dir: Path):
     """Plottet und speichert die ROC-Kurve."""
@@ -116,47 +141,373 @@ def plot_pr_curve(y_true, y_score, model_name: str, base_dir: Path):
     plt.close()
     print(f"[INFO] PR-Kurve für {model_name} in {plots_dir} gespeichert.")
 
-def plot_learning_curve(history_dict, model_name: str, base_dir: Path, metric_name='loss'):
-    """Plottet und speichert die Keras Lernkurve."""
+def summarize_learning_curve(history_dict) -> dict | None:
+    """
+    Extrahiert eine strukturierte, JSON-serialisierbare Lernkurven- & Konvergenzdiagnose
+    aus einem Keras-`History`-Objekt oder einem PyTorch-History-Dictionary.
+    Beachtet strikt die Zero-Imputation-Policy (`None` bei nicht definierten Feldern).
+    """
+    if history_dict is None:
+        return None
     if hasattr(history_dict, 'history'):
         history_dict = history_dict.history
-    if not isinstance(history_dict, dict) or 'loss' not in history_dict or len(history_dict['loss']) == 0:
-        return
-    _, plots_dir, _ = get_output_dirs(base_dir)
-    epochs = range(1, len(history_dict['loss']) + 1)
-    plt.figure(figsize=(12, 5))
-    plt.subplot(1, 2, 1)
-    plt.plot(epochs, history_dict['loss'], 'b-', label='Training Loss')
-    if 'val_loss' in history_dict:
-        plt.plot(epochs, history_dict['val_loss'], 'r-', label='Validation Loss')
-    plt.title('Training and Validation Loss'); plt.xlabel('Epochs'); plt.ylabel('Loss')
-    plt.legend(); plt.grid(True, alpha=0.3)
-    if metric_name in history_dict:
-        plt.subplot(1, 2, 2)
-        plt.plot(epochs, history_dict[metric_name], 'b-', label=f'Training {metric_name}')
-        val_metric = f'val_{metric_name}'
-        if val_metric in history_dict:
-            plt.plot(epochs, history_dict[val_metric], 'r-', label=f'Validation {metric_name}')
-        plt.title(f'Training and Validation {metric_name}'); plt.xlabel('Epochs')
-        plt.ylabel(metric_name.capitalize()); plt.legend(); plt.grid(True, alpha=0.3)
-    plt.suptitle(f'Learning Curves: {model_name}'); plt.tight_layout()
-    plot_path = plots_dir / f"{model_name}_learning_curve.png"
-    plt.savefig(plot_path, dpi=300, bbox_inches='tight')
-    plt.close()
-    print(f"[INFO] Lernkurve für {model_name} in {plots_dir} gespeichert.")
+    if not isinstance(history_dict, dict) or 'loss' not in history_dict:
+        return None
+    train_loss_raw = history_dict.get('loss')
+    if not isinstance(train_loss_raw, (list, tuple, np.ndarray)) or len(train_loss_raw) == 0:
+        return None
 
-def save_keras_model(model, model_name: str, base_dir: Path):
-    """Speichert ein trainiertes Keras- (.keras) oder PyTorch-Modell (.pt)."""
+    train_loss = [round(float(x), 6) for x in train_loss_raw]
+    epochs_trained = len(train_loss)
+    val_loss_raw = history_dict.get('val_loss')
+    has_val = isinstance(val_loss_raw, (list, tuple, np.ndarray)) and len(val_loss_raw) == epochs_trained
+    val_loss = [round(float(x), 6) for x in val_loss_raw] if has_val else None
+
+    lr_raw = history_dict.get('lr')
+    lr_curve = (
+        [float(x) for x in lr_raw]
+        if isinstance(lr_raw, (list, tuple, np.ndarray)) and len(lr_raw) == epochs_trained
+        else None
+    )
+
+    if has_val:
+        best_idx = int(np.argmin(val_loss))
+        best_val = float(val_loss[best_idx])
+        final_val = float(val_loss[-1])
+        gen_gap_best = round(float(val_loss[best_idx] - train_loss[best_idx]), 6)
+    else:
+        best_idx = int(np.argmin(train_loss))
+        best_val = None
+        final_val = None
+        gen_gap_best = None
+
+    reported_best_ep = history_dict.get('best_epoch')
+    best_epoch = int(reported_best_ep) if isinstance(reported_best_ep, (int, np.integer)) and 1 <= int(reported_best_ep) <= epochs_trained else (best_idx + 1)
+
+    max_epochs_raw = history_dict.get('max_epochs')
+    max_epochs = int(max_epochs_raw) if isinstance(max_epochs_raw, (int, np.integer)) else None
+    total_steps_raw = history_dict.get('total_grad_steps')
+    total_grad_steps = int(total_steps_raw) if isinstance(total_steps_raw, (int, np.integer)) else None
+
+    stopped_early_raw = history_dict.get('stopped_early')
+    if isinstance(stopped_early_raw, bool):
+        stopped_early = stopped_early_raw
+    elif max_epochs is not None:
+        stopped_early = bool(epochs_trained < max_epochs)
+    else:
+        stopped_early = bool(has_val and best_epoch <= epochs_trained - 3)
+
+    rel_val_impr_last2_pct = None
+    if has_val and epochs_trained >= 3:
+        ref_v = float(val_loss[-3])
+        if abs(ref_v) > 1e-9:
+            rel_val_impr_last2_pct = round(100.0 * (ref_v - float(val_loss[-1])) / abs(ref_v), 4)
+
+    hit_ceiling = (not stopped_early) and (best_epoch == epochs_trained)
+    still_falling = rel_val_impr_last2_pct is not None and rel_val_impr_last2_pct > 1.0
+    very_few_steps = total_grad_steps is not None and total_grad_steps < 300
+    undertrained_warning = bool(has_val and hit_ceiling and (still_falling or very_few_steps))
+
+    if not has_val:
+        convergence_status = "train_only"
+    elif undertrained_warning:
+        convergence_status = "undertrained_at_max_epoch"
+    elif stopped_early:
+        convergence_status = "early_stopped"
+    else:
+        convergence_status = "plateau_converged"
+
+    sub_losses = {}
+    for sk in ('grade_mse', 'val_grade_mse', 'pass_bce', 'val_pass_bce', 'epoch_time_s', 'grad_norm_mean', 'grad_norm_max'):
+        sv = history_dict.get(sk)
+        if isinstance(sv, (list, tuple, np.ndarray)) and len(sv) == epochs_trained:
+            sub_losses[sk] = [round(float(x), 6) for x in sv]
+
+    summary = {
+        "epochs_trained": epochs_trained,
+        "max_epochs": max_epochs,
+        "best_epoch": best_epoch,
+        "stopped_early": stopped_early,
+        "total_grad_steps": total_grad_steps,
+        "convergence_status": convergence_status,
+        "undertrained_warning": undertrained_warning,
+        "initial_train_loss": train_loss[0],
+        "final_train_loss": train_loss[-1],
+        "best_val_loss": best_val,
+        "final_val_loss": final_val,
+        "generalization_gap_at_best": gen_gap_best,
+        "rel_val_improvement_last2_pct": rel_val_impr_last2_pct,
+        "train_loss": train_loss,
+        "val_loss": val_loss,
+        "lr": lr_curve,
+    }
+    if sub_losses:
+        summary["sub_losses"] = sub_losses
+    return summary
+
+
+def plot_learning_curve(
+    history_dict,
+    model_name: str,
+    base_dir: Path,
+    metric_name: str | None = None,
+    mode: str | None = None,
+    temporal_type: str | None = None,
+):
+    """
+    Plottet und speichert eine zweigeteilte Diagnose-Lernkurve (Keras & PyTorch):
+      - Links: Training vs. Validation Loss inkl. Best-Epoch-Markierung & Konvergenzstatus
+      - Rechts: Sekundärmetrik, Dual-Head-Teil-Losses oder Lernraten-/Generalisierungsverlauf
+                (behebt die frühere Doppelzeichnung der Loss-Kurve auf beiden Achsen).
+    """
+    if hasattr(history_dict, 'history'):
+        history_dict = history_dict.history
+    summary = summarize_learning_curve(history_dict)
+    if summary is None:
+        return None
+
+    _, plots_dir, _ = get_output_dirs(base_dir)
+    if mode and temporal_type:
+        clean_base = _strip_mode_temporal_suffix(model_name, mode, temporal_type)
+        file_stem = f"{clean_base}_{mode}_{temporal_type}"
+    else:
+        file_stem = str(model_name)
+
+    train_loss = summary["train_loss"]
+    val_loss = summary["val_loss"]
+    epochs = list(range(1, summary["epochs_trained"] + 1))
+    best_ep = summary["best_epoch"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.8))
+
+    # --- Linkes Panel: Train vs. Val Loss + Best Epoch + Untertrainings-Warnung ---
+    ax1.plot(epochs, train_loss, 'o-', color='#1f77b4', lw=2, ms=4, label='Training Loss')
+    if val_loss is not None:
+        ax1.plot(epochs, val_loss, 's-', color='#d62728', lw=2, ms=4, label='Validation Loss')
+        ax1.axvline(
+            best_ep, color='#2ca02c', linestyle='--', lw=1.6,
+            label=f"Best Ep. {best_ep} (Val={summary['best_val_loss']:.4f})"
+        )
+    steps_txt = f" | Updates: {summary['total_grad_steps']:,}" if summary["total_grad_steps"] is not None else ""
+    status_lbl = summary["convergence_status"]
+    ax1.set_title(f"Loss-Verlauf ({status_lbl}{steps_txt})", fontsize=10.5)
+    ax1.set_xlabel("Epoche")
+    ax1.set_ylabel("Loss")
+    ax1.grid(True, alpha=0.3)
+    ax1.legend(loc="best", fontsize=8.8)
+
+    if summary["undertrained_warning"]:
+        ax1.text(
+            0.98, 0.94, "WARN: Untertrainiert am Epochenlimit",
+            transform=ax1.transAxes, ha="right", va="top", fontsize=8.5, fontweight="bold",
+            color="#8a2be2",
+            bbox=dict(boxstyle="round,pad=0.25", facecolor="#fff3cd", edgecolor="#d97706", alpha=0.92),
+        )
+
+    # --- Rechtes Panel: Sekundärmetrik, Dual-Head-Sub-Losses oder LR + Generalization Gap ---
+    candidate_metric = metric_name if (metric_name and metric_name != 'loss' and metric_name in history_dict) else None
+    if candidate_metric is None:
+        for mk in ('auc', 'roc_auc', 'pr_auc', 'r2', 'accuracy', 'mae'):
+            if mk in history_dict and isinstance(history_dict[mk], (list, tuple, np.ndarray)):
+                candidate_metric = mk
+                break
+
+    sub = summary.get("sub_losses", {})
+    if candidate_metric is not None:
+        ax2.plot(epochs, history_dict[candidate_metric], 'o-', color='#1f77b4', lw=1.8, ms=4, label=f'Train {candidate_metric}')
+        vm_key = f'val_{candidate_metric}'
+        if vm_key in history_dict:
+            ax2.plot(epochs, history_dict[vm_key], 's-', color='#d62728', lw=1.8, ms=4, label=f'Val {candidate_metric}')
+        ax2.set_title(f"Sekundärmetrik: {candidate_metric}", fontsize=10.5)
+        ax2.set_xlabel("Epoche")
+        ax2.set_ylabel(candidate_metric)
+        ax2.grid(True, alpha=0.3)
+        ax2.legend(loc="best", fontsize=8.8)
+    elif 'grade_mse' in sub and 'pass_bce' in sub:
+        ax2.plot(epochs, sub['grade_mse'], '-', color='#1f77b4', lw=1.8, label='Train Grade MSE')
+        if 'val_grade_mse' in sub:
+            ax2.plot(epochs, sub['val_grade_mse'], '--', color='#1f77b4', lw=1.8, label='Val Grade MSE')
+        ax2.plot(epochs, sub['pass_bce'], '-', color='#ff7f0e', lw=1.8, label='Train Pass BCE')
+        if 'val_pass_bce' in sub:
+            ax2.plot(epochs, sub['val_pass_bce'], '--', color='#ff7f0e', lw=1.8, label='Val Pass BCE')
+        ax2.set_title("Dual-Head Teil-Losses (Note MSE & Pass BCE)", fontsize=10.5)
+        ax2.set_xlabel("Epoche")
+        ax2.set_ylabel("Teil-Loss")
+        ax2.grid(True, alpha=0.3)
+        ax2.legend(loc="best", fontsize=8.5)
+    elif summary["lr"] is not None:
+        ax2.plot(epochs, summary["lr"], 'o-', color='#6a3d9a', lw=1.8, ms=4, label='Learning Rate (LR)')
+        ax2.set_xlabel("Epoche")
+        ax2.set_ylabel("Learning Rate", color='#6a3d9a')
+        ax2.grid(True, alpha=0.3)
+        if val_loss is not None:
+            gaps = [v - t for t, v in zip(train_loss, val_loss)]
+            ax2b = ax2.twinx()
+            ax2b.plot(epochs, gaps, 'd--', color='#555555', lw=1.4, ms=3.5, label='Gap (Val − Train)')
+            ax2b.axhline(0.0, color='#888888', lw=0.8, linestyle=':')
+            ax2b.set_ylabel("Generalization Gap (Val − Train)", color='#555555')
+            lines1, labels1 = ax2.get_legend_handles_labels()
+            lines2, labels2 = ax2b.get_legend_handles_labels()
+            ax2.legend(lines1 + lines2, labels1 + labels2, loc="best", fontsize=8.5)
+        else:
+            ax2.legend(loc="best", fontsize=8.8)
+        ax2.set_title("Lernraten-Schedule & Generalisierungs-Gap", fontsize=10.5)
+    else:
+        if val_loss is not None:
+            gaps = [v - t for t, v in zip(train_loss, val_loss)]
+            ax2.plot(epochs, gaps, 'd-', color='#555555', lw=1.8, ms=4, label='Val Loss − Train Loss')
+            ax2.axhline(0.0, color='#888888', lw=1.0, linestyle='--')
+            ax2.set_title("Generalisierungs-Gap (Val − Train Loss)", fontsize=10.5)
+            ax2.set_ylabel("Val − Train")
+        else:
+            diffs = [0.0] + [train_loss[i - 1] - train_loss[i] for i in range(1, len(train_loss))]
+            ax2.bar(epochs, diffs, color='#1f77b4', alpha=0.75, label='Δ Train Loss')
+            ax2.set_title("Epochen-Fortschritt (Δ Train Loss)", fontsize=10.5)
+            ax2.set_ylabel("Δ Loss")
+        ax2.set_xlabel("Epoche")
+        ax2.grid(True, alpha=0.3)
+        ax2.legend(loc="best", fontsize=8.8)
+
+    fig.suptitle(f"Learning Curves: {file_stem}", fontsize=12, fontweight="bold")
+    fig.tight_layout()
+    plot_path = plots_dir / f"{file_stem}_learning_curve.png"
+    fig.savefig(plot_path, dpi=220, bbox_inches='tight')
+    plt.close(fig)
+    print(f"[INFO] Lernkurve für {file_stem} gespeichert: {plot_path}")
+    return plot_path
+
+def save_training_history(
+    history_dict,
+    model_name: str,
+    base_dir: Path,
+    mode: str | None = None,
+    temporal_type: str | None = None,
+    extra_meta: dict | None = None,
+) -> Path | None:
+    """
+    Persistiert das vollständige, ungefilterte Trainings-`history`-Dictionary lokal unter
+    `<base_dir>/histories/<stem>_history.json` (durch `.gitignore` vom Git-Tracking ausgeschlossen).
+    Unterstützt Keras-`History`-Objekte und PyTorch-History-Dictionaries.
+    """
+    if history_dict is None:
+        return None
+    raw = history_dict.history if hasattr(history_dict, 'history') else history_dict
+    if not isinstance(raw, dict) or len(raw) == 0:
+        return None
+
+    from datetime import datetime, timezone
+    histories_dir = get_histories_dir(base_dir)
+    stem = _resolve_artifact_stem(model_name, mode, temporal_type)
+    payload = {
+        "model_name": _strip_mode_temporal_suffix(model_name, mode or "", temporal_type or "") if (mode or temporal_type) else str(model_name),
+        "mode": mode,
+        "temporal_type": temporal_type,
+        "saved_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "summary": summarize_learning_curve(raw),
+        "history": {str(k): _clean_numeric(v) for k, v in raw.items()},
+    }
+    if extra_meta:
+        payload["meta"] = {str(k): _clean_numeric(v) for k, v in extra_meta.items()}
+
+    hist_path = histories_dir / f"{stem}_history.json"
+    with open(hist_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+    print(f"[INFO] Trainings-History lokal gespeichert: {hist_path}")
+    return hist_path
+
+
+def save_model_artifact(
+    model,
+    model_name: str,
+    base_dir: Path,
+    mode: str | None = None,
+    temporal_type: str | None = None,
+) -> Path | None:
+    """
+    Speichert ein trainiertes Modell lokal unter `<base_dir>/models/<stem>.<ext>`
+    (durch `.gitignore` vom Git-Tracking ausgeschlossen):
+      - Keras-Modelle: `.keras`
+      - PyTorch `nn.Module` (oder Dict von `nn.Module`s): `.pt`
+      - XGBoost-Estimatoren: `.ubj`
+      - Scikit-Learn / Lifelines / sonstige Python-Estimatoren (inkl. Dict-Bundles): `.joblib`
+    """
+    if model is None:
+        return None
     _, _, models_dir = get_output_dirs(base_dir)
-    if hasattr(model, 'save'):
-        model_path = models_dir / f"{model_name}.keras"
-        model.save(model_path)
-        print(f"[INFO] Modell {model_name} unter {model_path} gespeichert.")
-    elif hasattr(model, 'state_dict'):
-        import torch
-        model_path = models_dir / f"{model_name}.pt"
-        torch.save(model.state_dict(), model_path)
-        print(f"[INFO] PyTorch-Modell {model_name} unter {model_path} gespeichert.")
+    stem = _resolve_artifact_stem(model_name, mode, temporal_type)
+
+    try:
+        # 1. PyTorch nn.Module
+        if hasattr(model, 'state_dict') and callable(model.state_dict):
+            import torch
+            model_path = models_dir / f"{stem}.pt"
+            torch.save(model.state_dict(), model_path)
+            print(f"[INFO] PyTorch-Modell lokal gespeichert: {model_path}")
+            return model_path
+
+        # 2. Keras Model
+        if hasattr(model, 'save') and callable(model.save) and not hasattr(model, 'save_model'):
+            model_path = models_dir / f"{stem}.keras"
+            model.save(model_path)
+            print(f"[INFO] Keras-Modell lokal gespeichert: {model_path}")
+            return model_path
+
+        # 3. Dict-Bundle (z. B. G-Computation PyTorch-Submodelle oder Dual-Head GBDT-Bundle)
+        if isinstance(model, dict) and len(model) > 0:
+            def _has_torch_module(obj) -> bool:
+                if hasattr(obj, 'state_dict') and callable(obj.state_dict):
+                    return True
+                if isinstance(obj, (list, tuple)):
+                    return any(_has_torch_module(x) for x in obj)
+                return False
+
+            if any(_has_torch_module(v) for v in model.values()):
+                import torch
+                def _serialize_torch_item(obj):
+                    if hasattr(obj, 'state_dict') and callable(obj.state_dict):
+                        return obj.state_dict()
+                    if isinstance(obj, (list, tuple)):
+                        return [_serialize_torch_item(x) for x in obj]
+                    return obj
+                model_path = models_dir / f"{stem}.pt"
+                torch.save({str(k): _serialize_torch_item(v) for k, v in model.items()}, model_path)
+                print(f"[INFO] PyTorch-Modellbundle lokal gespeichert: {model_path}")
+                return model_path
+
+            import joblib
+            model_path = models_dir / f"{stem}.joblib"
+            joblib.dump(model, model_path, compress=3)
+            print(f"[INFO] Modellbundle lokal gespeichert: {model_path}")
+            return model_path
+
+        # 4. XGBoost (besitzt .save_model)
+        mod_cls_module = type(model).__module__.lower()
+        if hasattr(model, 'save_model') and callable(model.save_model) and 'xgboost' in mod_cls_module:
+            model_path = models_dir / f"{stem}.ubj"
+            model.save_model(str(model_path))
+            print(f"[INFO] XGBoost-Modell lokal gespeichert: {model_path}")
+            return model_path
+
+        # 5. Scikit-Learn / Lifelines / Scikit-Survival Fallback via joblib
+        import joblib
+        model_path = models_dir / f"{stem}.joblib"
+        joblib.dump(model, model_path, compress=3)
+        print(f"[INFO] Estimator lokal gespeichert: {model_path}")
+        return model_path
+    except Exception as exc:
+        print(f"[WARN] Lokale Modellspeicherung für {stem} fehlgeschlagen: {exc}")
+        return None
+
+
+def save_keras_model(
+    model,
+    model_name: str,
+    base_dir: Path,
+    mode: str | None = None,
+    temporal_type: str | None = None,
+) -> Path | None:
+    """Abwärtskompatibler Alias für `save_model_artifact`."""
+    return save_model_artifact(model, model_name, base_dir, mode=mode, temporal_type=temporal_type)
 
 def plot_parity_plot(y_true, y_pred, model_name: str, base_dir: Path):
     """Plottet und speichert einen Parity-Plot für Regressionsmodelle."""
@@ -435,16 +786,23 @@ class SurvivalEvaluator(_BaseEvaluator):
         if fit_time_s is not None:
             metrics_dict["training_time_s"] = _clean_numeric(fit_time_s)
 
+        k_hist = history if history is not None else kwargs.get('history')
+        k_model = model if model is not None else kwargs.get('keras_model')
+        lc_summary = summarize_learning_curve(k_hist)
+        if lc_summary is not None:
+            metrics_dict["learning_curve"] = lc_summary
+
         if extra_metrics:
             metrics_dict.update(extra_metrics)
 
         self._save(metrics_dict, mode, temporal_type)
         self._plot_roc(y_true, y_prob, roc_auc)
         self._plot_pr(y_true, y_prob, pr_auc_dropout, pr_auc_baseline)
-        if history is not None:
-            plot_learning_curve(history, self.model_name, self.base_dir)
-        if model is not None:
-            save_keras_model(model, self.model_name, self.base_dir)
+        if k_hist is not None:
+            save_training_history(k_hist, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
+            plot_learning_curve(k_hist, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
+        if k_model is not None:
+            save_model_artifact(k_model, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
 
         self._print_summary(metrics_dict)
         return metrics_dict
@@ -592,16 +950,23 @@ class RegressionEvaluator(_BaseEvaluator):
         if fit_time_s is not None:
             metrics_dict["training_time_s"] = _clean_numeric(fit_time_s)
 
+        k_hist = history if history is not None else kwargs.get('history')
+        k_model = model if model is not None else kwargs.get('keras_model')
+        lc_summary = summarize_learning_curve(k_hist)
+        if lc_summary is not None:
+            metrics_dict["learning_curve"] = lc_summary
+
         if extra_metrics:
             metrics_dict.update(extra_metrics)
 
         self._save(metrics_dict, mode, temporal_type)
         self._plot_parity(y_true, y_pred, r2, rmse)
         self._plot_residuals(y_true, y_pred)
-        if history is not None:
-            plot_learning_curve(history, self.model_name, self.base_dir)
-        if model is not None:
-            save_keras_model(model, self.model_name, self.base_dir)
+        if k_hist is not None:
+            save_training_history(k_hist, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
+            plot_learning_curve(k_hist, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
+        if k_model is not None:
+            save_model_artifact(k_model, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
 
         self._print_summary(metrics_dict)
         return metrics_dict
@@ -754,13 +1119,24 @@ class MulticlassEvaluator(_BaseEvaluator):
             "per_class_metrics": per_class,
         }
 
+        k_hist = kwargs.get('history')
+        k_model = model if model is not None else kwargs.get('keras_model')
+        if kwargs.get('fit_time_s') is not None:
+            metrics_dict["training_time_s"] = _clean_numeric(kwargs['fit_time_s'])
+        lc_summary = summarize_learning_curve(k_hist)
+        if lc_summary is not None:
+            metrics_dict["learning_curve"] = lc_summary
+
         if extra_metrics:
             metrics_dict.update(extra_metrics)
 
         self._save(metrics_dict, mode, temporal_type)
         self._plot_cm(y_true, y_pred, classes)
-        if model is not None:
-            save_keras_model(model, self.model_name, self.base_dir)
+        if k_hist is not None:
+            save_training_history(k_hist, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
+            plot_learning_curve(k_hist, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
+        if k_model is not None:
+            save_model_artifact(k_model, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
 
         self._print_summary(metrics_dict, per_class_pr_auc)
         return metrics_dict
@@ -898,19 +1274,24 @@ class CausalEvaluator(_BaseEvaluator):
                 metrics_dict[f"ci_boot_mean_{k}"] = _clean_numeric(float(np.mean(col)))
                 metrics_dict[f"ci_boot_std_{k}"] = _clean_numeric(float(np.std(col)))
 
+        k_hist = kwargs.get('history')
+        lc_summary = summarize_learning_curve(k_hist)
+        if lc_summary is not None:
+            metrics_dict["learning_curve"] = lc_summary
+
         if extra_metrics:
             metrics_dict.update(extra_metrics)
 
         self._save(metrics_dict, mode, temporal_type)
         self._plot_forest(hr_estimates, hr_se, bootstrap_samples, est_type=est_type, scale_mode=scale_mode)
 
-        # Optionale Keras-Artefakte
+        # Optionale Keras-/PyTorch-Artefakte (lokal unter models/ und histories/)
         k_model = kwargs.get('keras_model') or kwargs.get('model')
         if k_model is not None:
-            save_keras_model(k_model, self.model_name, self.base_dir)
-        k_hist = kwargs.get('history')
+            save_model_artifact(k_model, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
         if k_hist is not None:
-            plot_learning_curve(k_hist, self.model_name, self.base_dir)
+            save_training_history(k_hist, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
+            plot_learning_curve(k_hist, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
 
         self._print_summary(metrics_dict, hr_estimates)
         return metrics_dict
@@ -1041,13 +1422,13 @@ class DualHeadEvaluator(_BaseEvaluator):
         reg_metrics = self._reg.evaluate_and_log(
             y_grade_true, y_grade_pred,
             n_features=n_features_grade,
-            history=history,
+            history=None,
             mode=mode,
             temporal_type=temporal_type,
         )
         surv_metrics = self._surv.evaluate_and_log(
             y_pass_true, y_pass_prob,
-            history=history,
+            history=None,
             mode=mode,
             temporal_type=temporal_type,
         )
@@ -1071,14 +1452,24 @@ class DualHeadEvaluator(_BaseEvaluator):
         combined["pass_baseline_fail"] = surv_metrics.get("pr_auc_baseline_class_0")
         combined["pass_lift_fail"] = surv_metrics.get("pr_auc_lift_class_0")
 
+        k_hist = history if history is not None else kwargs.get('history')
+        k_model = model if model is not None else kwargs.get('keras_model')
+        lc_summary = summarize_learning_curve(k_hist)
+        if lc_summary is not None:
+            combined["learning_curve"] = lc_summary
+
         if extra_metrics:
             combined.update(extra_metrics)
 
         clean = {k: _clean_numeric(v) for k, v in combined.items()}
         path = self._write_merged_json(clean, mode, temporal_type)
 
-        if model is not None:
-            save_keras_model(model, self.model_name, self.base_dir)
+        if k_hist is not None:
+            save_training_history(k_hist, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
+            plot_learning_curve(k_hist, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
+
+        if k_model is not None:
+            save_model_artifact(k_model, self.model_name, self.base_dir, mode=mode, temporal_type=temporal_type)
 
         print(f"\n[OK] DualHeadEvaluator: Kombinierte Metriken gespeichert -> {path}")
         return combined

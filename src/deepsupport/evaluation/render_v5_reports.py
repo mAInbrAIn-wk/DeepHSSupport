@@ -2081,9 +2081,16 @@ def render_master_synopse_v5() -> Path:
         f"{_pv(_dl_single_metric('torch_semester_gru_standard_prev_metrics.json'), 'roc_auc')}) gleichauf. Einen konsistenten Vorteil zeigen 3D-Sequenzmodelle in zwei klar abgegrenzten Situationen: (a) im **notenblinden Modus (`gradeblind`)**, in dem `PyTorch Exam Transformer Regressor` ($R^2 = $ "
         f"{_pv(_dl_single_metric('torch_exam_transformer_regressor_gradeblind_prev_metrics.json'), 'r2')}) das statische `gradeblind`-`XGBoost` ($R^2 = $ "
         f"{_pv(_dl_single_metric('landmark_xgboost_regressor_gradeblind_flat_metrics.json'), 'r2')}) über die längere Belegungs- und Fehlversuchstrajektorie schlägt (DGP-V5.1-Multi-Seed-Mittel über $R=20$ Seeds: $\\Delta R^2 = $ "
-        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.delta_transformer_minus_xgb_r2.mean', signed=True)}), sowie (b) unter **verdoppeltem Einzelprüfungsrauschen (`S08_noise_double`)**, wo `PyTorch Exam-GRU` (`ROC-AUC` "
-        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_gru_prev_standard.roc_auc')}) gegenüber statischem `Landmark XGBoost` ("
-        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_standard.roc_auc')}) durch zeitliche Glättung stabil bleibt.",
+        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.delta_transformer_minus_xgb_r2.mean', signed=True)}), wobei sich dieser Vorsprung auf exakt derselben $t_0 = 2$-Kohorte unter **verdoppeltem Einzelprüfungsrauschen (`S08_noise_double`)** auf "
+        f"{_pc('tr - xgb', {'tr': (CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_transformer_reg_gradeblind.r2'), 'xgb': (CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_regressor_gradeblind.r2')}, decimals=4, signed=True)} mehr als verdoppelt (`Exam Transformer gradeblind` $R^2 = $ "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_transformer_reg_gradeblind.r2')} vs. `Landmark XGBoost gradeblind` "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_regressor_gradeblind.r2')}; bei `S07_noise_half`: "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S07_noise_half.torch_exam_transformer_reg_gradeblind.r2')} vs. "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S07_noise_half.landmark_xgboost_regressor_gradeblind.r2')}), sowie (b) auf dem **gleichen Prüfungs-Survival-Panel** unter `S08_noise_double`, wo `PyTorch Exam-GRU` (`Step ROC-AUC` "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_gru_prev_standard.roc_auc')}, Rückgang gegenüber `S07_noise_half` "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S07_noise_half.torch_exam_gru_prev_standard.roc_auc')}) durch zeitliche Glättung zu `Exam-Panel XGBoost` ("
+        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.exam_panel_xgboost.roc_auc')}, `S07_noise_half`: "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S07_noise_half.exam_panel_xgboost.roc_auc')}) aufschließt.",
         "",
         "### 3.3 Familie 4: Autoregressive Next-Exam Dual-Head Prognose ($w_{ik} = 1/K_i$)",
         "",
@@ -2968,9 +2975,12 @@ def render_readme() -> Path:
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_gru_roc_auc.mean')}). Einen klaren Vorsprung erzielen 3D-Sequenzmodelle hingegen dort, wo Einzelnoten fehlen (`gradeblind` Abschlussnoten-Regression: `PyTorch Exam Transformer` Ø $R^2 = $ "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.exam_transformer_r2.mean', bold=True)} vs. statisches `XGBoost` "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.xgboost_r2.mean')}, gepaarter Gewinn "
-        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.delta_transformer_minus_xgb_r2.mean', signed=True)}) oder verdoppeltes Prüfungsrauschen geglättet werden muss (`PyTorch Exam-GRU` `ROC-AUC` "
-        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_gru_prev_standard.roc_auc')} vs. `Landmark XGBoost` "
-        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_standard.roc_auc')}).",
+        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.delta_transformer_minus_xgb_r2.mean', signed=True)}; unter verdoppeltem Prüfungsrauschen `S08_noise_double` wächst dieser Vorsprung auf derselben $t_0 = 2$-Kohorte auf "
+        f"{_pc('tr - xgb', {'tr': (CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_transformer_reg_gradeblind.r2'), 'xgb': (CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_regressor_gradeblind.r2')}, decimals=4, signed=True)} mit $R^2 = $ "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_transformer_reg_gradeblind.r2')} vs. "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_regressor_gradeblind.r2')}, während `PyTorch Exam-GRU` auf dem Prüfungs-Survival-Panel mit `Step ROC-AUC` "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_gru_prev_standard.roc_auc')} zu `Exam-Panel XGBoost` "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.exam_panel_xgboost.roc_auc')} aufschließt).",
         "- **Kontrollierte Keras-3-vs.-PyTorch-2.x-Parität (`Strict Twin R12 vs. R13`) & LayerNorm-Ablation:** Im schicht- und parameteridentischen 5-Seed-Zwillingsvergleich auf `PythonLXC` (je exakt "
         f"{_pv(TWIN_V51_JSON, 'exact_param_count', decimals=0, thousand_sep=True)} Parameter, "
         f"{_pv(TWIN_V51_JSON, 'pinned_threads', decimals=0)} fixierte vCPU-Threads, `gather + post_ln + logits + adam_fix`, geprüft durch `tests/test_comparison_contracts.py`) erreichen Keras 3 (`R12` Ø `Pass ROC-AUC` "
@@ -3232,9 +3242,12 @@ def render_executive_summary_en() -> Path:
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.gru_pass_roc_auc.mean')} and "
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.gru_grade_r2.mean')}). 3D sequence models provide a clear gain when grades are withheld (`gradeblind` GPA $R^2$: `PyTorch Exam Transformer` "
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.exam_transformer_r2.mean')} vs. `XGBoost` "
-        f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.xgboost_r2.mean')}) or under doubled exam noise (`S08_noise_double`: `PyTorch Exam-GRU` `ROC-AUC` "
-        f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_gru_prev_standard.roc_auc')} vs. `Landmark XGBoost` "
-        f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_standard.roc_auc')}). In the parameter-identical 5-seed strict twin on `PythonLXC` ("
+        f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.xgboost_r2.mean')}; under doubled exam noise `S08_noise_double`, this same-cohort $t_0 = 2$ lead widens to "
+        f"{_pc_en('tr - xgb', {'tr': (CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_transformer_reg_gradeblind.r2'), 'xgb': (CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_regressor_gradeblind.r2')}, decimals=4, signed=True)} at $R^2 = $ "
+        f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_transformer_reg_gradeblind.r2')} vs. "
+        f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_regressor_gradeblind.r2')}, while `PyTorch Exam-GRU` catches up to `Exam-Panel XGBoost` on exam-step survival `ROC-AUC` at "
+        f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_gru_prev_standard.roc_auc')} vs. "
+        f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.exam_panel_xgboost.roc_auc')}). In the parameter-identical 5-seed strict twin on `PythonLXC` ("
         f"{_pv_en(TWIN_V51_JSON, 'exact_param_count', decimals=0, thousand_sep=True)} parameters, "
         f"{_pv_en(TWIN_V51_JSON, 'pinned_threads', decimals=0)} pinned CPU threads, `gather + post_ln + logits + adam_fix`), Keras 3 (`R12` mean `Pass ROC-AUC` "
         f"{_pv_en(TWIN_V51_JSON, 'keras_R12.pass_roc_auc.mean')}, `Grade R²` "

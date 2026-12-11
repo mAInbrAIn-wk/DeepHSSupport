@@ -82,11 +82,16 @@ class ModelTrainer:
         self.scheduler = scheduler
         self.loss_fn = loss_fn
         self.clip_grad_norm = clip_grad_norm
+        self._last_epoch_steps: int = 0
+        self._last_grad_norm_mean: float = 0.0
+        self._last_grad_norm_max: float = 0.0
 
     def train_epoch(self, train_loader: DataLoader) -> float:
         self.model.train()
         running_loss = 0.0
         n_samples = 0
+        n_steps = 0
+        grad_norms: List[float] = []
 
         for batch in train_loader:
             self.optimizer.zero_grad()
@@ -94,14 +99,19 @@ class ModelTrainer:
             batch_loss.backward()
 
             if self.clip_grad_norm > 0.0:
-                nn.utils.clip_grad_norm_(self.model.parameters(), self.clip_grad_norm)
+                gn = float(nn.utils.clip_grad_norm_(self.model.parameters(), self.clip_grad_norm))
+                grad_norms.append(gn)
 
             self.optimizer.step()
+            n_steps += 1
 
             batch_size = next(iter(batch.values())).size(0)
             running_loss += batch_loss.item() * batch_size
             n_samples += batch_size
 
+        self._last_epoch_steps = n_steps
+        self._last_grad_norm_mean = float(np.mean(grad_norms)) if grad_norms else 0.0
+        self._last_grad_norm_max = float(np.max(grad_norms)) if grad_norms else 0.0
         return running_loss / max(1, n_samples)
 
     @torch.no_grad()
@@ -150,7 +160,17 @@ class ModelTrainer:
         Führt vollständigen Trainingslauf mit Early Stopping durch.
         """
         early_stopping = EarlyStopping(patience=patience, mode="min")
-        history = {"loss": [], "val_loss": [], "epoch_time_s": []}
+        history: Dict[str, Any] = {
+            "loss": [],
+            "val_loss": [],
+            "lr": [],
+            "epoch_time_s": [],
+            "grad_norm_mean": [],
+            "grad_norm_max": [],
+            "max_epochs": int(epochs),
+        }
+        total_grad_steps = 0
+        stopped_early = False
 
         if verbose:
             print(f"[PyTorch Trainer] Training auf Gerät: {self.device} | Epochen: {epochs} | Patience: {patience}")
@@ -159,13 +179,18 @@ class ModelTrainer:
 
         for epoch in range(1, epochs + 1):
             t0 = time.time()
+            epoch_lr = float(self.optimizer.param_groups[0]["lr"])
             train_loss = self.train_epoch(train_loader)
+            total_grad_steps += int(self._last_epoch_steps)
             val_loss = self.evaluate(val_loader)
             dt = time.time() - t0
 
             history["loss"].append(train_loss)
             history["val_loss"].append(val_loss)
+            history["lr"].append(epoch_lr)
             history["epoch_time_s"].append(dt)
+            history["grad_norm_mean"].append(self._last_grad_norm_mean)
+            history["grad_norm_max"].append(self._last_grad_norm_max)
 
             # Learning Rate Scheduling
             if self.scheduler is not None:
@@ -179,6 +204,7 @@ class ModelTrainer:
                 print(f"  Epoch {epoch:03d}/{epochs:03d} | Train Loss: {train_loss:.5f} | Val Loss: {val_loss:.5f} | Zeit: {dt:.2f}s | LR: {current_lr:.2e}")
 
             if early_stopping(val_loss, self.model, epoch):
+                stopped_early = True
                 if verbose:
                     print(f"[PyTorch Trainer] Early Stopping in Epoche {epoch} (Beste Epoche: {early_stopping.best_epoch} mit Val Loss {early_stopping.best_score * -1:.5f})")
                 break
@@ -186,6 +212,9 @@ class ModelTrainer:
         early_stopping.restore_best_weights(self.model)
         total_time = time.time() - start_total
         history["total_time_s"] = total_time
+        history["best_epoch"] = int(early_stopping.best_epoch or len(history["loss"]))
+        history["stopped_early"] = bool(stopped_early)
+        history["total_grad_steps"] = int(total_grad_steps)
 
         if verbose:
             print(f"[PyTorch Trainer] Training beendet nach {len(history['loss'])} Epochen in {total_time:.2f}s.")

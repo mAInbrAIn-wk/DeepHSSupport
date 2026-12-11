@@ -169,7 +169,7 @@ def run_baseline_training(
             ev = SurvivalEvaluator(base_dir=base_dir, model_name=f"{slug}{task_suffix}", mode=mode)
             logged = ev.evaluate_and_log(
                 y_true=y_test, y_prob=y_proba, t_stop=t_test,
-                mode=mode, temporal_type="flat", fit_time_s=fit_s,
+                model=clf, mode=mode, temporal_type="flat", fit_time_s=fit_s,
                 extra_metrics={"accuracy": acc, "f1_weighted": f1_w},
             )
             results[display_name] = {
@@ -184,7 +184,7 @@ def run_baseline_training(
             ev_mc = MulticlassEvaluator(base_dir=base_dir, model_name=f"{slug}{task_suffix}", class_names=class_names, mode=mode)
             logged = ev_mc.evaluate_and_log(
                 y_true=y_test, y_pred=y_pred, y_prob_matrix=probs,
-                class_names=class_names, mode=mode, temporal_type="flat", fit_time_s=fit_s,
+                class_names=class_names, model=clf, mode=mode, temporal_type="flat", fit_time_s=fit_s,
             )
             results[display_name] = {
                 "accuracy": acc,

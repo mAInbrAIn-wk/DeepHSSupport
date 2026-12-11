@@ -115,7 +115,8 @@ class PyTorchGComputation:
         y_tr: np.ndarray,
         X_va: np.ndarray,
         y_va: np.ndarray,
-    ) -> PyTorchTransitionHazardNet:
+        return_history: bool = False,
+    ):
         in_dim = X_tr.shape[1]
         model = PyTorchTransitionHazardNet(in_dim=in_dim, hidden_dim=64).to(self.device)
         optimizer = torch.optim.AdamW(model.parameters(), lr=3e-3, weight_decay=1e-4)
@@ -127,9 +128,14 @@ class PyTorchGComputation:
         loader = DataLoader(TensorDataset(t_X_tr, t_y_tr), batch_size=self.batch_size, shuffle=True)
 
         best_loss = float("inf")
+        best_epoch = 1
         best_state = None
-        for _ in range(self.epochs):
+        total_steps = 0
+        hist = {"loss": [], "val_loss": [], "lr": [], "max_epochs": int(self.epochs)}
+        for ep in range(1, self.epochs + 1):
             model.train()
+            ep_loss = 0.0
+            n_b = 0
             for b_X, b_y in loader:
                 b_X, b_y = b_X.to(self.device), b_y.to(self.device)
                 optimizer.zero_grad()
@@ -137,17 +143,27 @@ class PyTorchGComputation:
                 loss = F.binary_cross_entropy_with_logits(logits, b_y)
                 loss.backward()
                 optimizer.step()
+                ep_loss += float(loss.item())
+                n_b += 1
+                total_steps += 1
 
             model.eval()
             with torch.no_grad():
                 v_loss = F.binary_cross_entropy_with_logits(model.forward_logits(t_X_va), t_y_va).item()
+            hist["loss"].append(ep_loss / max(1, n_b))
+            hist["val_loss"].append(float(v_loss))
+            hist["lr"].append(float(optimizer.param_groups[0]["lr"]))
             if v_loss < best_loss:
                 best_loss = v_loss
+                best_epoch = ep
                 best_state = {k: v.cpu().clone() for k, v in model.state_dict().items()}
 
+        hist["best_epoch"] = int(best_epoch)
+        hist["stopped_early"] = False
+        hist["total_grad_steps"] = int(total_steps)
         if best_state:
             model.load_state_dict({k: v.to(self.device) for k, v in best_state.items()})
-        return model
+        return (model, hist) if return_history else model
 
     def fit_and_evaluate(self) -> Dict[str, Any]:
         """Trainiert Übergangsmodelle, simuliert do(A=0) vs. do(A=1) (Step-Standardized & Sequential G-Formula) und loggt Metriken."""
@@ -202,7 +218,7 @@ class PyTorchGComputation:
 
         # 3. PyTorch Übergangsmodelle trainieren (Dropout-Hazard & Competing Graduation-Hazard)
         print(f"\n[Schritt 1] Trainiere Übergangshazard-Modelle h_drop(t | X, A) und h_grad(t | X, A) ...")
-        model = self._train_binary_transition_net(X_train, y_train, X_val, y_val)
+        model, drop_hist = self._train_binary_transition_net(X_train, y_train, X_val, y_val, return_history=True)
         grad_model = self._train_binary_transition_net(X_train, y_grad_train, X_val, y_grad_val)
 
         # Factual Evaluation
@@ -470,6 +486,12 @@ class PyTorchGComputation:
             extra_metrics=extra_info,
             estimand_type="RR",
             se_scale="natural",
+            history=drop_hist,
+            model={
+                "dropout_hazard_net": model,
+                "graduation_hazard_net": grad_model,
+                "propensity_nets": prop_models,
+            },
         )
 
         return metrics_dict

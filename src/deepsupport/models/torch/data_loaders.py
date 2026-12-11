@@ -748,6 +748,7 @@ def prepare_sequence_survival_dataloaders(
     batch_size: int = 256,
     seed: int = 42,
     max_samples: Optional[int] = None,
+    include_exam_step_index: bool = False,
 ) -> Dict[str, Any]:
     """
     Bereitet Daten für sequentielle Survival-Modelle (Semester- oder Prüfungssequenzen) vor:
@@ -763,7 +764,12 @@ def prepare_sequence_survival_dataloaders(
         )
     elif sequence_type == "exam":
         studis, X_seq, y_seq, studi_events, feat_names, _ = fb.build_exam_sequence_tensor(
-            data_path, max_exams=max_len, mode=mode, temporal=temporal, target_type="dropout"
+            data_path,
+            max_exams=max_len,
+            mode=mode,
+            temporal=temporal,
+            target_type="dropout",
+            include_exam_step_index=include_exam_step_index,
         )
     else:
         raise ValueError(f"Unbekannter sequence_type: {sequence_type}. Erwartet: 'semester' oder 'exam'.")
@@ -820,6 +826,9 @@ def prepare_sequence_survival_dataloaders(
     val_loader = FastSequenceBatchLoader(val_ds, batch_size=batch_size, shuffle=False, seed=seed)
     test_loader = FastSequenceBatchLoader(test_ds, batch_size=batch_size, shuffle=False, seed=seed)
 
+    vm_y_tr = (y_train != fb.PADDING_VALUE)
+    train_pi0 = float(np.mean(y_train[vm_y_tr])) if np.any(vm_y_tr) else 0.05
+
     return {
         "train_loader": train_loader,
         "val_loader": val_loader,
@@ -833,5 +842,6 @@ def prepare_sequence_survival_dataloaders(
         "max_len": max_len,
         "scaler": scaler,
         "n_students_test": len(test_idx),
+        "train_prevalence_pi0": train_pi0,
     }
 

@@ -389,9 +389,14 @@ class PyTorchDMLSurvival:
         dml_loader = DataLoader(TensorDataset(t_X_tr, t_y_tr), batch_size=self.batch_size, shuffle=True)
 
         best_loss = float("inf")
+        best_epoch = 1
         best_state = None
-        for epoch in range(self.epochs_dml):
+        total_dml_steps = 0
+        dml_hist = {"loss": [], "val_loss": [], "lr": [], "max_epochs": int(self.epochs_dml)}
+        for epoch in range(1, self.epochs_dml + 1):
             dml_net.train()
+            ep_loss = 0.0
+            n_b = 0
             for b_X, b_y in dml_loader:
                 b_X, b_y = b_X.to(self.device), b_y.to(self.device)
                 optimizer.zero_grad()
@@ -399,15 +404,25 @@ class PyTorchDMLSurvival:
                 loss = F.binary_cross_entropy_with_logits(logits, b_y)
                 loss.backward()
                 optimizer.step()
+                ep_loss += float(loss.item())
+                n_b += 1
+                total_dml_steps += 1
 
             dml_net.eval()
             with torch.no_grad():
                 v_logits = dml_net.forward_logits(t_X_va)
                 v_loss = F.binary_cross_entropy_with_logits(v_logits, t_y_va).item()
+            dml_hist["loss"].append(ep_loss / max(1, n_b))
+            dml_hist["val_loss"].append(float(v_loss))
+            dml_hist["lr"].append(float(optimizer.param_groups[0]["lr"]))
             if v_loss < best_loss:
                 best_loss = v_loss
+                best_epoch = epoch
                 best_state = {k: v.cpu().clone() for k, v in dml_net.state_dict().items()}
 
+        dml_hist["best_epoch"] = int(best_epoch)
+        dml_hist["stopped_early"] = False
+        dml_hist["total_grad_steps"] = int(total_dml_steps)
         if best_state:
             dml_net.load_state_dict({k: v.to(self.device) for k, v in best_state.items()})
 
@@ -533,6 +548,7 @@ class PyTorchDMLSurvival:
             extra_metrics=extra_info,
             estimand_type="RR_STEP",
             se_scale="natural",
+            history=dml_hist,
         )
 
         # PyTorch Modellgewichte speichern
