@@ -41,7 +41,7 @@ if str(SRC_DIR) not in sys.path:
 
 from deepsupport.data_engine.aggregate import aggregiere_daten
 from deepsupport.data_engine.config import CONFIG
-from deepsupport.evaluation.table_renderer import write_run_manifest
+from deepsupport.evaluation.table_renderer import repo_relative_posix, write_run_manifest
 from deepsupport.runners.run_multiseed_causal_validation import TeeFileLogger, _atomic_write_json
 from deepsupport.simulation.sensitivity_grid import (
     GRID_SCENARIOS,
@@ -547,7 +547,7 @@ def run_contrast_scenarios(
             "scenarios_executed": scenarios,
             "all_passed": not any_global_failure,
             "total_elapsed_seconds": round(time.time() - t0_all, 2),
-            "manifest_path": str(manifest).replace("\\", "/"),
+            "manifest_path": repo_relative_posix(manifest, PROJECT_ROOT),
             "scenarios": ckpt["scenario_summaries"],
         }
         summary_path = out_dir / "metrics" / "contrast_scenarios_v5_summary.json"
@@ -561,7 +561,7 @@ def run_contrast_scenarios(
                 "completed_steps": _count_done(),
                 "total_steps": total_steps,
                 "progress_pct": round(100.0 * _count_done() / max(1, total_steps), 1),
-                "summary_path": str(summary_path),
+                "summary_path": repo_relative_posix(summary_path, PROJECT_ROOT),
             },
         )
 

@@ -110,24 +110,50 @@ def test_estimand_contract_rejects_mismatched_bias_and_coverage():
 
 
 def test_published_multiseed_json_obeys_estimand_contract():
-    """Prüft das veröffentlichte Multi-Seed-JSON (`outputs/multiseed_v5/...`) gegen den Estimand-Vertrag."""
+    """Prüft die veröffentlichten Multi-Seed-JSONs (`multiseed_v51` / `multiseed_v5`) gegen den Estimand-Vertrag."""
     import json
     from pathlib import Path
 
-    ms_path = Path(__file__).resolve().parents[1] / "outputs" / "multiseed_v5" / "metrics" / "multiseed_ademp_summary.json"
-    if not ms_path.exists():
+    repo_root = Path(__file__).resolve().parents[1]
+    candidates = [
+        repo_root / "outputs" / "multiseed_v51" / "metrics" / "multiseed_ademp_summary.json",
+        repo_root / "outputs" / "multiseed_v5" / "metrics" / "multiseed_ademp_summary.json",
+    ]
+    existing = [p for p in candidates if p.exists()]
+    if not existing:
         pytest.skip("multiseed_ademp_summary.json nicht vorhanden")
-    data = json.loads(ms_path.read_text(encoding="utf-8"))
-    summary = data.get("ademp_summary", {})
-    checked = 0
-    for est_key, block in summary.items():
-        if est_key == "structural_paradox_summary" or not isinstance(block, dict):
-            continue
-        assert "estimand_card" in block, f"`estimand_card` fehlt für {est_key}"
-        assert "exact_estimand_match" in block, f"`exact_estimand_match` fehlt für {est_key}"
-        for dim in ("fachlich", "ueberfachlich", "psychosozial"):
-            if dim in block:
-                validate_estimand_evaluation_record(block[dim])
-                checked += 1
-    assert checked >= 27
+    for ms_path in existing:
+        data = json.loads(ms_path.read_text(encoding="utf-8"))
+        summary = data.get("ademp_summary", {})
+        checked = 0
+        for est_key, block in summary.items():
+            if est_key == "structural_paradox_summary" or not isinstance(block, dict):
+                continue
+            assert "estimand_card" in block, f"`estimand_card` fehlt für {est_key} ({ms_path})"
+            assert "exact_estimand_match" in block, f"`exact_estimand_match` fehlt für {est_key} ({ms_path})"
+            for dim in ("fachlich", "ueberfachlich", "psychosozial"):
+                if dim in block:
+                    validate_estimand_evaluation_record(block[dim])
+                    checked += 1
+        assert checked >= 27
+
+
+def test_published_strict_twin_v51_parameter_parity():
+    """Prüft, dass das veröffentlichte Strict-Twin-Artefakt (`R12` vs. `R13`) exakte Parameterparität aufweist."""
+    import json
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parents[1]
+    twin_path = repo_root / "outputs" / "ablation_twin_v51" / "strict_twin_multiseed_summary.json"
+    abl_path = repo_root / "outputs" / "ablation_twin_v51" / "ablation_benchmark_summary.json"
+    if not twin_path.exists() or not abl_path.exists():
+        pytest.skip("ablation_twin_v51-Artefakte nicht vorhanden")
+
+    twin = json.loads(twin_path.read_text(encoding="utf-8"))
+    abl = json.loads(abl_path.read_text(encoding="utf-8"))
+    assert twin["param_parity_verified"] is True
+    assert twin["exact_param_count"] == 37026
+    assert abl["R12"]["param_count"] == twin["exact_param_count"]
+    assert abl["R13"]["param_count"] == twin["exact_param_count"]
+    assert twin["n_seeds"] == 5
 

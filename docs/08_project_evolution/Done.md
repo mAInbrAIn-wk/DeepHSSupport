@@ -27,7 +27,7 @@ tags: [done, changelog, meilensteine, v4.2.5, v5.0, v5.1, v5.6, v5.7, provenance
 
 ## 2026-12-09: DeepSupport V5.5 (`AP 10`) — Simulator-Upgrade `DGP V5.1`, Zero-Leakage Feature-Builder & Strict Twin `R12/R13`
 - [x] **Simulator `DGP V5.1` (`SplitMix64`-CRN, `N1`-Fachbonus-Fix, BA/WP-Konsistenz) & Leckage-Härtung (`N3–N5`):**
-  - Schlüsseladressierte 64-Bit-Zufallssynchronisation, Beseitigung wirkungsloser First-Gen-Fachteilnahmen (`Welt I/A fachlich ~ 1,00`), strikte Prä-Semester-Verzögerung aller Panel-/Sequenz-Features, `36.930`-Parameter Strict Twin `R12/R13` und Core-Only-CI ohne `[dl]` ([`2026_12_09_V55_DGP_V51_Leakage_and_Sync_Hardening.md`](../07_conversation_logs/2026_12_09_V55_DGP_V51_Leakage_and_Sync_Hardening.md)).
+  - Schlüsseladressierte 64-Bit-Zufallssynchronisation, Beseitigung wirkungsloser First-Gen-Fachteilnahmen (`Welt I/A fachlich ~ 1,00`), strikte Prä-Semester-Verzögerung aller Panel-/Sequenz-Features, `37.026`-Parameter Strict Twin `R12/R13` (`S01_baseline`) und Core-Only-CI ohne `[dl]` ([`2026_12_09_V55_DGP_V51_Leakage_and_Sync_Hardening.md`](../07_conversation_logs/2026_12_09_V55_DGP_V51_Leakage_and_Sync_Hardening.md)).
 
 ## 2026-12-07: Konsolidierung DGP V5.2 (`AP 0 – AP 8`), 10-Welten-Grid, Multi-Seed-ADEMP, Falsifikation, IV-Brücke & Peer-Review-Härtung
 - [x] **Maschinenprüfbare Zahlen-Provenienz & Wissenschaftsprosa-Gate (`AP 0`):**

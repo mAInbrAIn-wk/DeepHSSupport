@@ -1,6 +1,6 @@
 ---
 created: 2026-12-10
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 status: abgeschlossen
 tags: [conversation-log, v5.7, dgp-v5.1, ap12, review6, competing-risks, cif, dml, golden-ci, splitmix64]
 ---
@@ -32,7 +32,8 @@ Dieses Protokoll dokumentiert die Prüfung des sechsten externen Code- und Metho
 
 ### E. Abwärtskompatibles 64-Bit-`SplitMix64`-Prüfungsrauschen & Skript-Kuratierung (`AP 12.5`)
 - **64-Bit-Prüfungsrauschen ohne Entwertung laufender `DGP V5.1`-Jobs:** Neuer optionaler Konfigurationsschalter `exam_noise_mode: "crc32_v51" | "splitmix64"` (Default `"crc32_v51"`, in `_OPTIONAL_NOOP_CONFIG_DEFAULTS` in [`export.py`](../../src/deepsupport/simulation/export.py) registriert, sodass `compute_effective_sim_config_sha256(CONFIG)` bit-identisch bleibt). Der Modus `"splitmix64"` in [`engine.py`](../../src/deepsupport/simulation/engine.py) nutzt eine 64-Bit-Bijektion über `_splitmix64_word` + 64-Bit-BLAKE2b-Modulschlüssel + Box-Muller ohne `default_rng`-Allokation pro Prüfung und ohne 32-Bit-Trunkierung.
-- **Kuratierung von `scripts/`:** Verschiebung überholter `V5.0`–`V5.4`-Zwischenskripte nach [`scripts/archive/`](../../scripts/archive/) und Übersicht der fünf aktiven `DGP V5.1`-Runner in [`scripts/README.md`](../../scripts/README.md).
+- **Kuratierung von `scripts/` & Git-/LFS-Index-Bereinigung (11.12.2026):** Verschiebung überholter `V5.0`–`V5.4`-Zwischenskripte nach [`scripts/archive/`](../../scripts/archive/), Übersicht der fünf aktiven `DGP V5.1`-Runner in [`scripts/README.md`](../../scripts/README.md) sowie Bereinigung des Git-Index (`git rm --cached`) um alle `.log`-Dateien (insb. `outputs/lxc_v51_overnight.log`, `64,27 MB`), binären Modellgewichte (`*.keras`, `*.pt`) und historischen V4-Rohsimulations-CSVs (`data_v4_grid/**/*.csv`, `outputs/output_LXC/**/*.csv`), während sämtliche `.json`-Metriken, `.md`-Berichte und Plots versioniert erhalten bleiben.
+- **Vollständige `DGP V5.1`-Berichtskonsolidierung (11.12.2026):** Nach Abschluss des lokalen 3-Stufen-Nachtlaufs (`131` Einzelmodell-Metriken in `outputs/S01_baseline_v51/metrics/`, `R = 30` `SplitMix64`-Audit, `R = 10` Neural-DML-Scharf-Null-Check, `R = 50` Policy-Multi-Seed) und des `PythonLXC`-Nachtlaufs (`outputs/ablation_twin_v51/` mit `R0–R13` + 5-Seed-Strict-Twin `R12 vs. R13` à `37.026` Parameter sowie `outputs/contrast_scenarios_v51/` mit `45/45` Schritten über `S07, S08, S11, S02, S03`) speisen sich sämtliche aktiven V5.7-Referenzberichte lückenlos aus `DGP V5.1`-Artefakten.
 
 ---
 
@@ -43,5 +44,5 @@ Dieses Protokoll dokumentiert die Prüfung des sechsten externen Code- und Metho
 | [Projektübersicht (`README.md`)](../../README.md) | Einstieg & Fallstudie | Startseite auf Release `v5.7.0` (`DGP V5.1`) |
 | [Master-Synopse V5.7 (DGP V5.1)](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Benchmark | Ergänzt um `AP 12.1` Competing-Risk-`CIF`-Kalibrierung und präzise `IRR`-Bezeichnung |
 | [Limitationen & Future Work](../../LIMITATIONEN_FUTURE_WORK.md) | Methodische Grenzen | Ergänzt um das empirische Erwerbs- und Semesterprofil der Horizont-Aktiven (`zeitueberschreitung`) |
-| [Revisions-Berichtsheft Zahlen & Prosa](../03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Qualitätssicherung | Prüfprotokoll der Einträge 1–25 (`0` offene Provenienz- oder Prosa-Befunde) |
+| [Revisions-Berichtsheft Zahlen & Prosa](../03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Qualitätssicherung | Prüfprotokoll der Einträge 1–26 (`0` offene Provenienz- oder Prosa-Befunde) |
 | [Vorgänger-Protokoll V5.6 (`AP 11`)](2026_12_10_V56_AP11_Review5_Endpoints_ExAnte_Resources_and_Mechanism.md) | Entwicklungsgeschichte | Drei-Zustands-Endpunktvertrag, `world_direct_only` (`R = 100`), Ex-ante-Obergrenze & Ressourcenbilanz |

@@ -233,6 +233,27 @@ def _pv_en(
         project_root=PROJECT_ROOT,
     )
 
+
+def _pc_en(
+    expr: str,
+    sources: Dict[str, tuple[Path, str]],
+    *,
+    decimals: int = 2,
+    signed: bool = False,
+    suffix: str = "",
+    bold: bool = False,
+) -> str:
+    return prov_calc(
+        expr,
+        sources,
+        decimals=decimals,
+        decimal_comma=False,
+        signed=signed,
+        suffix=suffix,
+        bold=bold,
+        project_root=PROJECT_ROOT,
+    )
+
 def render_policy_budget_crossover_svg() -> Optional[Path]:
     """
     Rendert `docs/assets/policy_budget_crossover_v5.svg` als zweigeteilte Vektorgrafik (`AP 11.7`):
@@ -1843,18 +1864,30 @@ def render_master_synopse_v5() -> Path:
     twin_v51_block = ""
     if TWIN_V51_JSON.exists():
         td = _load_json_dict(TWIN_V51_JSON)
-        if "R12_keras_strict_twin" in td and "R13_pytorch_strict_twin" in td:
+        k_key = "keras_R12" if "keras_R12" in td else "R12_keras_strict_twin"
+        t_key = "pytorch_R13" if "pytorch_R13" in td else "R13_pytorch_strict_twin"
+        if k_key in td and t_key in td:
             twin_v51_block = (
-                "\n- **5-Seed Strict-Twin-Replikation (`R12` Keras 3 vs. `R13` PyTorch 2.x auf DGP V5.1, je `36.930`<!-- @prov-const: architektur-parameteranzahl --> Parameter):** "
-                f"Über `5` Trainings-Seeds erzielen Keras (`R12` Grade $R^2$ = {_pv(TWIN_V51_JSON, 'R12_keras_strict_twin.grade_r2_score.mean')}, Pass ROC-AUC = {_pv(TWIN_V51_JSON, 'R12_keras_strict_twin.pass_roc_auc.mean')}) "
-                f"und PyTorch (`R13` Grade $R^2$ = {_pv(TWIN_V51_JSON, 'R13_pytorch_strict_twin.grade_r2_score.mean')}, Pass ROC-AUC = {_pv(TWIN_V51_JSON, 'R13_pytorch_strict_twin.pass_roc_auc.mean')}) nahezu identische Vorhersagegüten."
+                "\n- **5-Seed Strict-Twin-Replikation auf `PythonLXC` (`R12` Keras 3 vs. `R13` PyTorch 2.x auf DGP V5.1, je exakt "
+                f"{_pv(TWIN_V51_JSON, 'exact_param_count', decimals=0, thousand_sep=True)} Parameter, "
+                f"{_pv(TWIN_V51_JSON, 'pinned_threads', decimals=0)} fixierte vCPU-Threads):** "
+                f"Über $R = $ {_pv(TWIN_V51_JSON, 'n_seeds', decimals=0)} unabhängige Trainings-Seeds erreichen Keras (`R12` `Pass ROC-AUC` = "
+                f"{_pv(TWIN_V51_JSON, f'{k_key}.pass_roc_auc.mean')} $\\pm$ {_pv(TWIN_V51_JSON, f'{k_key}.pass_roc_auc.sd')}, `Grade R²` = "
+                f"{_pv(TWIN_V51_JSON, f'{k_key}.grade_r2_score.mean', bold=True)} $\\pm$ {_pv(TWIN_V51_JSON, f'{k_key}.grade_r2_score.sd')}) "
+                f"und PyTorch (`R13` `Pass ROC-AUC` = {_pv(TWIN_V51_JSON, f'{t_key}.pass_roc_auc.mean')} $\\pm$ {_pv(TWIN_V51_JSON, f'{t_key}.pass_roc_auc.sd')}, `Grade R²` = "
+                f"{_pv(TWIN_V51_JSON, f'{t_key}.grade_r2_score.mean', bold=True)} $\\pm$ {_pv(TWIN_V51_JSON, f'{t_key}.grade_r2_score.sd')}) "
+                "identische Bestehens-Diskrimination und eng benachbarte Notenvorhersagen, womit sich der Einzellauf-Abstand zwischen `R10` und `R11` als Kombination aus fehlender Eingangsprojektion in `R10` und Seed-Streuung erklärt. "
+                "Bei identischer Architektur und `7` fixierten CPU-Threads liegt die Steady-State-Epochenzeit (ohne Warm-up-Epoche 1) in PyTorch `2.13` bei "
+                f"{_pv(TWIN_V51_JSON, f'{t_key}.steady_state_epoch_time_s.mean', decimals=1, suffix=' s', bold=True)} gegenüber "
+                f"{_pv(TWIN_V51_JSON, f'{k_key}.steady_state_epoch_time_s.mean', decimals=1, suffix=' s')} in Keras `3.15` / TensorFlow `2.21` ("
+                f"{_pc('(1 - p / k) * 100', {'p': (TWIN_V51_JSON, f'{t_key}.steady_state_epoch_time_s.mean'), 'k': (TWIN_V51_JSON, f'{k_key}.steady_state_epoch_time_s.mean')}, decimals=1, suffix=' %')} kürzere Epochenlaufzeit)."
             )
     abl_dgp_label = "DGP V5.1 (`R0–R13`)" if ABL_IS_V51 else "DGP V5.0 (`R0–R11`, `stage1_ablation_v5`)"
 
     lines = [
         "---",
         "created: 2026-12-06",
-        "last_updated: 2026-12-10",
+        "last_updated: 2026-12-11",
         "status: abgeschlossen",
         "tags: [benchmark, dgp-v5.1, v5.7, synopse, causal-inference, keras, pytorch, gbdt, multiseed, policy-targeting, iv, ex-ante-oracle, provenance]",
         "---",
@@ -2061,9 +2094,9 @@ def render_master_synopse_v5() -> Path:
         f"{_pv(_dl_single_metric('next_exam_xgboost_grade_standard_prev_metrics.json'), 'r2')}) und `PyTorch Next-Exam GRU` (`Pass ROC-AUC` "
         f"{_pv(_dl_single_metric('torch_autoregressive_next_exam_gru_pass_standard_flat_metrics.json'), 'roc_auc')}, `Grade R²` "
         f"{_pv(_dl_single_metric('torch_autoregressive_next_exam_gru_grade_standard_flat_metrics.json'), 'r2')}) praktisch gleichauf (`XGBoost` liegt im DGP-V5.1-Multi-Seed-Vergleich über $R=20$ Seeds im Mittel um "
-        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.delta_gru_minus_xgb_r2.mean', signed=True)} in $R^2$ leicht vorn; erst bei halbiertem Prüfungsrauschen `S07_noise_half` zieht die GRU mit "
-        f"{_pv(CONTRAST_JSON, 'scenarios.S07_noise_half.torch_autoregressive_next_exam_gru.grade_r2')} knapp an `XGBoost` "
-        f"{_pv(CONTRAST_JSON, 'scenarios.S07_noise_half.next_exam_xgboost.grade_r2')} vorbei).",
+        f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.next_exam_dual_head.delta_gru_minus_xgb_r2.mean', signed=True)} in $R^2$ leicht vorn; auch bei halbiertem Prüfungsrauschen `S07_noise_half` liegen die GRU mit "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S07_noise_half.torch_autoregressive_next_exam_gru.grade_r2')} und `XGBoost` mit "
+        f"{_pv(CONTRAST_JSON, 'scenarios.S07_noise_half.next_exam_xgboost.grade_r2')} gleichauf).",
         "",
         "---",
         "",
@@ -2076,18 +2109,23 @@ def render_master_synopse_v5() -> Path:
         f"### 4.2 Gezielte faktorielle Teil-Ablation auf {abl_dgp_label} (`AP 8.3` & `AP 10.7`)",
         "",
         tbl_abl,
+        *(["", render_manifest_footer(ABL_V5_JSON.parent / "run_manifest.json", project_root=PROJECT_ROOT)] if (ABL_V5_JSON.parent / "run_manifest.json").exists() else []),
         "",
-        "- **Kontrollierte 4-Faktor-Paare & parameteridentischer Strict Twin (`tests/test_comparison_contracts.py`):** Die Läufe `R0–R11` bilden einen gezielten Pfad plus den $2 \\times 2 \\times 2$-Teilwürfel (`Framework × LayerNorm × Optimierer`) auf `gather + logits`. Auf dem 4-Faktor-Paar `R10` (Keras `post_ln + logits + adam_fix`, Grade $R^2 = $ "
-        f"{_pv(ABL_V5_JSON, 'R10.grade_r2_score')}) vs. `R11` (PyTorch `post_ln + logits + adam_fix`, Grade $R^2 = $ "
-        f"{_pv(ABL_V5_JSON, 'R11.grade_r2_score')}) liegen beide Frameworks bis auf "
+        "- **Kontrollierte 4-Faktor-Paare vs. parameteridentischer Strict Twin (`tests/test_comparison_contracts.py`):** Die Läufe `R0–R11` bilden einen gezielten Pfad plus den $2 \\times 2 \\times 2$-Teilwürfel (`Framework × LayerNorm × Optimierer`) auf `gather + logits`. Im Einzellauf (`seed = 42`) weichen `R10` (Keras `post_ln + logits + adam_fix`, "
+        f"{_pv(ABL_V5_JSON, 'R10.param_count', decimals=0, thousand_sep=True)} Parameter ohne `seq_proj`, Grade $R^2 = $ "
+        f"{_pv(ABL_V5_JSON, 'R10.grade_r2_score')}, `Pass ROC-AUC` "
+        f"{_pv(ABL_V5_JSON, 'R10.pass_roc_auc')}) und `R11` (PyTorch `post_ln + logits + adam_fix`, "
+        f"{_pv(ABL_V5_JSON, 'R11.param_count', decimals=0, thousand_sep=True)} Parameter mit `seq_proj`, Grade $R^2 = $ "
+        f"{_pv(ABL_V5_JSON, 'R11.grade_r2_score')}, `Pass ROC-AUC` "
+        f"{_pv(ABL_V5_JSON, 'R11.pass_roc_auc')}) in $R^2$ noch um "
         f"$\\Delta R^2 = $ {_pc('r11 - r10', {'r11': (ABL_V5_JSON, 'R11.grade_r2_score'), 'r10': (ABL_V5_JSON, 'R10.grade_r2_score')}, decimals=4, signed=True)} "
-        "beieinander (`Pass ROC-AUC`: "
-        f"{_pv(ABL_V5_JSON, 'R10.pass_roc_auc')} vs. {_pv(ABL_V5_JSON, 'R11.pass_roc_auc')}); da `R10` und `R11` sich noch in der Eingangsprojektion (`seq_proj`) und im internen GRU-Dropout unterschieden, stellt `run_architecture_ablation.py` zusätzlich das schicht- und parameteridentische Zwillingspaar `R12`/`R13` (je `36.930`<!-- @prov-const: architektur-parameteranzahl --> Parameter, symmetrisch fixierte CPU-Threads) bereit. "
-        "Ebenso zeigt sich innerhalb von PyTorch der deutliche lokale Effekt der Normalisierungsplatzierung zwischen `R7` (`post_ln`, "
+        "voneinander ab; erst das schicht- und parameteridentische Zwillingspaar `R12`/`R13` (je "
+        f"{_pv(ABL_V5_JSON, 'R12.param_count', decimals=0, thousand_sep=True)} Parameter, symmetrisch fixierte CPU-Threads) isoliert den reinen Framework-Unterschied. "
+        "Innerhalb von PyTorch zeigt sich zugleich der deutliche lokale Effekt der Normalisierungsplatzierung zwischen `R7` (`post_ln`, "
         f"{_pv(ABL_V5_JSON, 'R7.grade_r2_score')}) und `R5` (`pre_ln`, "
         f"{_pv(ABL_V5_JSON, 'R5.grade_r2_score')}, $\\Delta R^2 = $ "
         f"{_pc('r5 - r7', {'r5': (ABL_V5_JSON, 'R5.grade_r2_score'), 'r7': (ABL_V5_JSON, 'R7.grade_r2_score')}, decimals=4, signed=True)}), "
-        "wobei in `PyTorchAblationGRU` zusätzlich eine lineare Eingangsprojektion (`Linear(11 -> 64)`) vor der GRU liegt, die bei `pre_ln` (`R5`, `R8` vs. `R4`, `R3`) stärker dämpfend wirkt als der direkte GRU-Eingang in Keras."
+        "wobei die lineare Eingangsprojektion (`Linear -> 64`) vor der GRU bei `pre_ln` (`R5`, `R8` vs. `R4`, `R3`) stärker dämpfend wirkt als der direkte GRU-Eingang in Keras."
         + twin_v51_block,
         "",
         "---",
@@ -2933,13 +2971,18 @@ def render_readme() -> Path:
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.delta_transformer_minus_xgb_r2.mean', signed=True)}) oder verdoppeltes Prüfungsrauschen geglättet werden muss (`PyTorch Exam-GRU` `ROC-AUC` "
         f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_gru_prev_standard.roc_auc')} vs. `Landmark XGBoost` "
         f"{_pv(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_standard.roc_auc')}).",
-        "- **Kontrollierte Keras-3-vs.-PyTorch-2.x-Parität & LayerNorm-Ablation:** Bei angeglichener 4-Faktor-Konfiguration (`gather + post_ln + logits + adam_fix`, geprüft durch `tests/test_comparison_contracts.py`) liegen Keras 3 (Grade $R^2 = $ "
-        f"{_pv(ABL_V5_JSON, 'R10.grade_r2_score')}, `Pass ROC-AUC` "
-        f"{_pv(ABL_V5_JSON, 'R10.pass_roc_auc')}) und PyTorch 2.x (Grade $R^2 = $ "
-        f"{_pv(ABL_V5_JSON, 'R11.grade_r2_score')}, `Pass ROC-AUC` "
-        f"{_pv(ABL_V5_JSON, 'R11.pass_roc_auc')}) eng beieinander, während innerhalb von PyTorch der Wechsel von Nach- auf Vor-LayerNorm (`post_ln` "
+        "- **Kontrollierte Keras-3-vs.-PyTorch-2.x-Parität (`Strict Twin R12 vs. R13`) & LayerNorm-Ablation:** Im schicht- und parameteridentischen 5-Seed-Zwillingsvergleich auf `PythonLXC` (je exakt "
+        f"{_pv(TWIN_V51_JSON, 'exact_param_count', decimals=0, thousand_sep=True)} Parameter, "
+        f"{_pv(TWIN_V51_JSON, 'pinned_threads', decimals=0)} fixierte vCPU-Threads, `gather + post_ln + logits + adam_fix`, geprüft durch `tests/test_comparison_contracts.py`) erreichen Keras 3 (`R12` Ø `Pass ROC-AUC` "
+        f"{_pv(TWIN_V51_JSON, 'keras_R12.pass_roc_auc.mean')}, `Grade R²` "
+        f"{_pv(TWIN_V51_JSON, 'keras_R12.grade_r2_score.mean')}, Steady-State-Epoche "
+        f"{_pv(TWIN_V51_JSON, 'keras_R12.steady_state_epoch_time_s.mean', decimals=1, suffix=' s')}) und PyTorch 2.x (`R13` Ø `Pass ROC-AUC` "
+        f"{_pv(TWIN_V51_JSON, 'pytorch_R13.pass_roc_auc.mean')}, `Grade R²` "
+        f"{_pv(TWIN_V51_JSON, 'pytorch_R13.grade_r2_score.mean')}, Steady-State-Epoche "
+        f"{_pv(TWIN_V51_JSON, 'pytorch_R13.steady_state_epoch_time_s.mean', decimals=1, suffix=' s')}) identische Bestehens-Diskrimination und vergleichbare Notenvorhersagen bei rund "
+        f"{_pc('(1 - p / k) * 100', {'p': (TWIN_V51_JSON, 'pytorch_R13.steady_state_epoch_time_s.mean'), 'k': (TWIN_V51_JSON, 'keras_R12.steady_state_epoch_time_s.mean')}, decimals=1, suffix=' %')} kürzerer Epochenlaufzeit in PyTorch, während innerhalb von PyTorch der Wechsel von Nach- auf Vor-LayerNorm (`post_ln` "
         f"{_pv(ABL_V5_JSON, 'R7.grade_r2_score')} vs. `pre_ln` "
-        f"{_pv(ABL_V5_JSON, 'R5.grade_r2_score')}) den Hauptunterschied erklärt (vollständige Teil-Ablation und `36.930`<!-- @prov-const: architektur-parameteranzahl -->-Parameter-Strict-Twin in Abschnitt 4 der [`master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md)).",
+        f"{_pv(ABL_V5_JSON, 'R5.grade_r2_score')}) den Hauptunterschied erklärt (vollständige Teil-Ablation `R0–R13` in Abschnitt 4 der [`master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md)).",
         "",
         "### C. Drei dokumentierte Engineering-Entscheidungen (*Was wurde verworfen und warum?*)",
         "",
@@ -3123,7 +3166,7 @@ def render_executive_summary_en() -> Path:
     lines = [
         "---",
         "created: 2026-12-07",
-        "last_updated: 2026-12-10",
+        "last_updated: 2026-12-11",
         "status: abgeschlossen",
         "tags: [executive-summary, english, dgp-v5.1, v5.7, causal-inference, policy-targeting, survival-analysis, provenance]",
         "---",
@@ -3191,9 +3234,16 @@ def render_executive_summary_en() -> Path:
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.exam_transformer_r2.mean')} vs. `XGBoost` "
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.xgboost_r2.mean')}) or under doubled exam noise (`S08_noise_double`: `PyTorch Exam-GRU` `ROC-AUC` "
         f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_gru_prev_standard.roc_auc')} vs. `Landmark XGBoost` "
-        f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_standard.roc_auc')}). Under 4-factor configuration matching (`gather + post_ln + logits + adam_fix`), Keras 3 (Grade $R^2$ = "
-        f"{_pv_en(ABL_V5_JSON, 'R10.grade_r2_score')}) and PyTorch 2.x (Grade $R^2$ = "
-        f"{_pv_en(ABL_V5_JSON, 'R11.grade_r2_score')}) agree closely (including an exact parameter-matched `36,930`<!-- @prov-const: architecture-param-count -->-parameter strict twin).",
+        f"{_pv_en(CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_standard.roc_auc')}). In the parameter-identical 5-seed strict twin on `PythonLXC` ("
+        f"{_pv_en(TWIN_V51_JSON, 'exact_param_count', decimals=0, thousand_sep=True)} parameters, "
+        f"{_pv_en(TWIN_V51_JSON, 'pinned_threads', decimals=0)} pinned CPU threads, `gather + post_ln + logits + adam_fix`), Keras 3 (`R12` mean `Pass ROC-AUC` "
+        f"{_pv_en(TWIN_V51_JSON, 'keras_R12.pass_roc_auc.mean')}, `Grade R²` "
+        f"{_pv_en(TWIN_V51_JSON, 'keras_R12.grade_r2_score.mean')}, steady-state epoch "
+        f"{_pv_en(TWIN_V51_JSON, 'keras_R12.steady_state_epoch_time_s.mean', decimals=1, suffix=' s')}) and PyTorch 2.x (`R13` mean `Pass ROC-AUC` "
+        f"{_pv_en(TWIN_V51_JSON, 'pytorch_R13.pass_roc_auc.mean')}, `Grade R²` "
+        f"{_pv_en(TWIN_V51_JSON, 'pytorch_R13.grade_r2_score.mean')}, steady-state epoch "
+        f"{_pv_en(TWIN_V51_JSON, 'pytorch_R13.steady_state_epoch_time_s.mean', decimals=1, suffix=' s')}) achieve identical pass discrimination and close grade accuracy while PyTorch runs "
+        f"{_pc_en('(1 - p / k) * 100', {'p': (TWIN_V51_JSON, 'pytorch_R13.steady_state_epoch_time_s.mean'), 'k': (TWIN_V51_JSON, 'keras_R12.steady_state_epoch_time_s.mean')}, decimals=1, suffix=' %')} faster per epoch.",
         "",
         "---",
         "",
@@ -3292,7 +3342,7 @@ def render_limitations_md() -> Path:
     lines = [
         "---",
         "created: 2026-08-30",
-        "last_updated: 2026-12-10",
+        "last_updated: 2026-12-11",
         "status: abgeschlossen",
         "tags: [limitationen, future-work, dgp-v5.1, v5.7, kausalinferenz, methodik, realism-mode, provenance]",
         "---",
@@ -3492,7 +3542,7 @@ def render_selection_bias_overview_md() -> Path:
     lines = [
         "---",
         "created: 2026-12-07",
-        "last_updated: 2026-12-10",
+        "last_updated: 2026-12-11",
         "status: abgeschlossen",
         "tags: [selektionsbias, confounding, feature-engineering, dml, cox, msm, oracle, dgp-v5.1, v5.7, provenance]",
         "---",

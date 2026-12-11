@@ -298,6 +298,11 @@ def _rel_posix(path: Union[str, Path], project_root: Optional[Union[str, Path]])
     return str(p).replace("\\", "/")
 
 
+def repo_relative_posix(path: Union[str, Path], project_root: Optional[Union[str, Path]] = None) -> str:
+    """Gibt einen plattformunabhängigen POSIX-Relativpfad relativ zu `project_root` zurück."""
+    return _rel_posix(path, project_root)
+
+
 def format_number(
     val: Optional[Union[int, float]],
     *,

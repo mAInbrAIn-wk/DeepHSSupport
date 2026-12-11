@@ -1,6 +1,6 @@
 ---
 created: 2026-08-30
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 status: abgeschlossen
 tags: [limitationen, future-work, dgp-v5.1, v5.7, kausalinferenz, methodik, realism-mode, provenance]
 ---
