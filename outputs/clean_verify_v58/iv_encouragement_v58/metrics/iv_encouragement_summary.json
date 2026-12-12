@@ -1,0 +1,1777 @@
+{
+  "endpoint": "y_noncompletion_h16",
+  "horizon_sem": 16,
+  "manifest_path": "outputs/clean_verify_v58/iv_encouragement_v58/run_manifest.json",
+  "reference_run": {
+    "endpoint": "y_noncompletion_h16",
+    "horizon_sem": 16,
+    "n_students": 50000,
+    "population_seed": 99999,
+    "ground_truth": {
+      "endpoint": "y_noncompletion_h16",
+      "horizon_sem": 16,
+      "n_students": 50000,
+      "population_seed": 99999,
+      "target_angebot_id": "SUP10",
+      "exclusion_restriction_holds": true,
+      "uptake_boost_pp_config": 25.0,
+      "direct_dropout_delta_pp_config": 0.0,
+      "uptake_rate_z0_pct": 2.788,
+      "uptake_rate_z1_pct": 27.21,
+      "true_first_stage_pp": 24.422,
+      "strata_shares_pct": {
+        "compliers": 24.422,
+        "always_takers": 2.788,
+        "never_takers": 72.79,
+        "defiers": 0.0
+      },
+      "exclusion_noncomplier_max_abs_diff": 0.0,
+      "exclusion_noncomplier_mean_diff_pp": 0.0,
+      "dropout_rate_z0_pct": 25.052,
+      "dropout_rate_z1_pct": 21.584,
+      "true_itt_pp": -3.468,
+      "complier_assignment_effect_pp": -14.2003,
+      "direct_effect_compliers_pp": 0.0,
+      "true_treatment_late_pp": -14.2003,
+      "true_late_pp": -14.2003,
+      "wald_identity_ratio_pp": -14.2003,
+      "complier_baseline_dropout_y0_pct": 25.526,
+      "complier_direct_only_dropout_pct": null,
+      "complier_treated_dropout_y1_pct": 11.326,
+      "always_taker_dropout_pct": 12.769,
+      "never_taker_dropout_pct": 25.363,
+      "observed_dropout_only": {
+        "endpoint": "y_observed_dropout",
+        "dropout_rate_z0_pct": 24.984,
+        "dropout_rate_z1_pct": 21.528,
+        "true_itt_pp": -3.456,
+        "complier_assignment_effect_pp": -14.1512,
+        "true_treatment_late_pp": -14.1512
+      },
+      "endpoint_3state_counts": {
+        "world_z0": {
+          "overall": {
+            "n_total": 50000,
+            "abschluss": {
+              "n": 37474,
+              "pct": 74.948
+            },
+            "beobachteter_abbruch": {
+              "n": 12492,
+              "pct": 24.984
+            },
+            "aktiv_am_horizont": {
+              "n": 34,
+              "pct": 0.068
+            },
+            "sum_check_ok": true
+          },
+          "by_treatment": {
+            "a0_untreated": {
+              "n_total": 48606,
+              "abschluss": {
+                "n": 36258,
+                "pct": 74.596
+              },
+              "beobachteter_abbruch": {
+                "n": 12314,
+                "pct": 25.334
+              },
+              "aktiv_am_horizont": {
+                "n": 34,
+                "pct": 0.07
+              },
+              "sum_check_ok": true
+            },
+            "a1_treated": {
+              "n_total": 1394,
+              "abschluss": {
+                "n": 1216,
+                "pct": 87.231
+              },
+              "beobachteter_abbruch": {
+                "n": 178,
+                "pct": 12.769
+              },
+              "aktiv_am_horizont": {
+                "n": 0,
+                "pct": 0.0
+              },
+              "sum_check_ok": true
+            }
+          }
+        },
+        "world_z1": {
+          "overall": {
+            "n_total": 50000,
+            "abschluss": {
+              "n": 39208,
+              "pct": 78.416
+            },
+            "beobachteter_abbruch": {
+              "n": 10764,
+              "pct": 21.528
+            },
+            "aktiv_am_horizont": {
+              "n": 28,
+              "pct": 0.056
+            },
+            "sum_check_ok": true
+          },
+          "by_treatment": {
+            "a0_untreated": {
+              "n_total": 36395,
+              "abschluss": {
+                "n": 27164,
+                "pct": 74.637
+              },
+              "beobachteter_abbruch": {
+                "n": 9206,
+                "pct": 25.295
+              },
+              "aktiv_am_horizont": {
+                "n": 25,
+                "pct": 0.069
+              },
+              "sum_check_ok": true
+            },
+            "a1_treated": {
+              "n_total": 13605,
+              "abschluss": {
+                "n": 12044,
+                "pct": 88.526
+              },
+              "beobachteter_abbruch": {
+                "n": 1558,
+                "pct": 11.452
+              },
+              "aktiv_am_horizont": {
+                "n": 3,
+                "pct": 0.022
+              },
+              "sum_check_ok": true
+            }
+          }
+        },
+        "world_obs": {
+          "overall": {
+            "n_total": 50000,
+            "abschluss": {
+              "n": 38324,
+              "pct": 76.648
+            },
+            "beobachteter_abbruch": {
+              "n": 11644,
+              "pct": 23.288
+            },
+            "aktiv_am_horizont": {
+              "n": 32,
+              "pct": 0.064
+            },
+            "sum_check_ok": true
+          },
+          "by_treatment": {
+            "a0_untreated": {
+              "n_total": 42583,
+              "abschluss": {
+                "n": 31765,
+                "pct": 74.595
+              },
+              "beobachteter_abbruch": {
+                "n": 10787,
+                "pct": 25.332
+              },
+              "aktiv_am_horizont": {
+                "n": 31,
+                "pct": 0.073
+              },
+              "sum_check_ok": true
+            },
+            "a1_treated": {
+              "n_total": 7417,
+              "abschluss": {
+                "n": 6559,
+                "pct": 88.432
+              },
+              "beobachteter_abbruch": {
+                "n": 857,
+                "pct": 11.555
+              },
+              "aktiv_am_horizont": {
+                "n": 1,
+                "pct": 0.013
+              },
+              "sum_check_ok": true
+            }
+          },
+          "by_instrument": {
+            "z0_uninvited": {
+              "n_total": 25161,
+              "abschluss": {
+                "n": 18790,
+                "pct": 74.679
+              },
+              "beobachteter_abbruch": {
+                "n": 6350,
+                "pct": 25.237
+              },
+              "aktiv_am_horizont": {
+                "n": 21,
+                "pct": 0.083
+              },
+              "sum_check_ok": true
+            },
+            "z1_invited": {
+              "n_total": 24839,
+              "abschluss": {
+                "n": 19534,
+                "pct": 78.642
+              },
+              "beobachteter_abbruch": {
+                "n": 5294,
+                "pct": 21.313
+              },
+              "aktiv_am_horizont": {
+                "n": 11,
+                "pct": 0.044
+              },
+              "sum_check_ok": true
+            }
+          }
+        }
+      }
+    },
+    "estimates": {
+      "endpoint": "y_noncompletion_h16",
+      "endpoint_alias_used": false,
+      "identification_status": "ok",
+      "identification_diagnostic": "strong_first_stage",
+      "first_stage_deterministic": false,
+      "weak_iv_warning": false,
+      "first_stage_coeff_pp": 24.371,
+      "first_stage_se_pp": 0.299,
+      "first_stage_f_stat": 6631.92,
+      "naive_unadjusted_diff": {
+        "identification_status": "ok",
+        "identification_diagnostic": "ok",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -13.8365,
+        "se_pp": 0.4271,
+        "ci95_pp": [
+          -14.6736,
+          -12.9993
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)"
+      },
+      "observational_ols_standard": {
+        "identification_status": "ok",
+        "identification_diagnostic": "ok",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -13.7864,
+        "se_pp": 0.426,
+        "ci95_pp": [
+          -14.6215,
+          -12.9514
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)"
+      },
+      "wald_iv": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": 8.38,
+        "effect_pp": -16.2513,
+        "se_pp": 1.5408,
+        "ci95_pp": [
+          -19.2713,
+          -13.2314
+        ],
+        "exact_estimand_match_to_complier_late": true,
+        "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)]",
+        "anderson_rubin": {
+          "ci_type": "bounded_interval",
+          "ci95_pp": [
+            -19.2738,
+            -13.2321
+          ],
+          "unbounded_excluded_interval_pp": null,
+          "ar_stat_at_beta0": 109.7776,
+          "ar_p_value_beta0": 0.0
+        }
+      },
+      "twosls_adjusted": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": 9.55,
+        "effect_pp": -16.3842,
+        "se_pp": 1.3879,
+        "ci95_pp": [
+          -19.1046,
+          -13.6639
+        ],
+        "exact_estimand_match_to_complier_late": true,
+        "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers",
+        "anderson_rubin": {
+          "ci_type": "bounded_interval",
+          "ci95_pp": [
+            -19.1072,
+            -13.6648
+          ],
+          "unbounded_excluded_interval_pp": null,
+          "ar_stat_at_beta0": 137.131,
+          "ar_p_value_beta0": 0.0
+        }
+      },
+      "twosri_control_function": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -15.0143,
+        "se_pp": 0.9593,
+        "ci95_pp": [
+          -16.8945,
+          -13.134
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)"
+      }
+    },
+    "estimates_observed_dropout_only": {
+      "endpoint": "y_observed_dropout",
+      "endpoint_alias_used": false,
+      "identification_status": "ok",
+      "identification_diagnostic": "strong_first_stage",
+      "first_stage_deterministic": false,
+      "weak_iv_warning": false,
+      "first_stage_coeff_pp": 24.371,
+      "first_stage_se_pp": 0.299,
+      "first_stage_f_stat": 6631.92,
+      "naive_unadjusted_diff": {
+        "identification_status": "ok",
+        "identification_diagnostic": "ok",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -13.7772,
+        "se_pp": 0.4269,
+        "ci95_pp": [
+          -14.6138,
+          -12.9405
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)"
+      },
+      "observational_ols_standard": {
+        "identification_status": "ok",
+        "identification_diagnostic": "ok",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -13.7258,
+        "se_pp": 0.4258,
+        "ci95_pp": [
+          -14.5603,
+          -12.8914
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)"
+      },
+      "wald_iv": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": 8.38,
+        "effect_pp": -16.0907,
+        "se_pp": 1.5394,
+        "ci95_pp": [
+          -19.1078,
+          -13.0736
+        ],
+        "exact_estimand_match_to_complier_late": true,
+        "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)]",
+        "anderson_rubin": {
+          "ci_type": "bounded_interval",
+          "ci95_pp": [
+            -19.1103,
+            -13.0742
+          ],
+          "unbounded_excluded_interval_pp": null,
+          "ar_stat_at_beta0": 107.8233,
+          "ar_p_value_beta0": 0.0
+        }
+      },
+      "twosls_adjusted": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": 9.55,
+        "effect_pp": -16.2241,
+        "se_pp": 1.3884,
+        "ci95_pp": [
+          -18.9453,
+          -13.5029
+        ],
+        "exact_estimand_match_to_complier_late": true,
+        "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers",
+        "anderson_rubin": {
+          "ci_type": "bounded_interval",
+          "ci95_pp": [
+            -18.9478,
+            -13.5038
+          ],
+          "unbounded_excluded_interval_pp": null,
+          "ar_stat_at_beta0": 134.3969,
+          "ar_p_value_beta0": 0.0
+        }
+      },
+      "twosri_control_function": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -14.8939,
+        "se_pp": 0.9466,
+        "ci95_pp": [
+          -16.7491,
+          -13.0386
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)"
+      }
+    }
+  },
+  "multiseed": {
+    "endpoint": "y_noncompletion_h16",
+    "horizon_sem": 16,
+    "n_seeds": 100,
+    "n_students_per_seed": 20000,
+    "mean_first_stage_f_stat": 2676.19,
+    "mean_complier_share_pct": 24.556,
+    "max_defier_share_pct": 0.0,
+    "estimators": {
+      "naive_unadjusted_diff": {
+        "endpoint": "y_noncompletion_h16",
+        "exact_estimand_match": false,
+        "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)",
+        "n_identified_seeds": 100,
+        "mean_est_pp": -13.6703,
+        "mean_true_complier_late_pp": -13.835,
+        "emp_se_pp": 0.6579,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": null,
+        "rmse": null,
+        "coverage_95_pct": null,
+        "k_covered": null,
+        "n_valid_seeds": null,
+        "coverage_95_ci_clopper_pearson_pct": null,
+        "reference_gap": 0.1648
+      },
+      "observational_ols_standard": {
+        "endpoint": "y_noncompletion_h16",
+        "exact_estimand_match": false,
+        "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)",
+        "n_identified_seeds": 100,
+        "mean_est_pp": -13.4284,
+        "mean_true_complier_late_pp": -13.835,
+        "emp_se_pp": 0.6629,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": null,
+        "rmse": null,
+        "coverage_95_pct": null,
+        "k_covered": null,
+        "n_valid_seeds": null,
+        "coverage_95_ci_clopper_pearson_pct": null,
+        "reference_gap": 0.4066
+      },
+      "wald_iv": {
+        "endpoint": "y_noncompletion_h16",
+        "exact_estimand_match": true,
+        "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)]",
+        "n_identified_seeds": 100,
+        "mean_est_pp": -13.8512,
+        "mean_true_complier_late_pp": -13.835,
+        "emp_se_pp": 2.4717,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": -0.0162,
+        "rmse": 2.4389,
+        "coverage_95_pct": 96.0,
+        "k_covered": 96,
+        "n_valid_seeds": 100,
+        "coverage_95_ci_clopper_pearson_pct": [
+          90.07,
+          98.9
+        ]
+      },
+      "twosls_adjusted": {
+        "endpoint": "y_noncompletion_h16",
+        "exact_estimand_match": true,
+        "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers",
+        "n_identified_seeds": 100,
+        "mean_est_pp": -13.966,
+        "mean_true_complier_late_pp": -13.835,
+        "emp_se_pp": 2.1299,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": -0.1309,
+        "rmse": 2.0869,
+        "coverage_95_pct": 98.0,
+        "k_covered": 98,
+        "n_valid_seeds": 100,
+        "coverage_95_ci_clopper_pearson_pct": [
+          92.96,
+          99.76
+        ]
+      },
+      "twosri_control_function": {
+        "endpoint": "y_noncompletion_h16",
+        "exact_estimand_match": false,
+        "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)",
+        "n_identified_seeds": 100,
+        "mean_est_pp": -13.5554,
+        "mean_true_complier_late_pp": -13.835,
+        "emp_se_pp": 1.4665,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": null,
+        "rmse": null,
+        "coverage_95_pct": null,
+        "k_covered": null,
+        "n_valid_seeds": null,
+        "coverage_95_ci_clopper_pearson_pct": null,
+        "reference_gap": 0.2796
+      }
+    }
+  },
+  "reference_run_N50k": {
+    "endpoint": "y_noncompletion_h16",
+    "horizon_sem": 16,
+    "n_students": 50000,
+    "population_seed": 99999,
+    "ground_truth": {
+      "endpoint": "y_noncompletion_h16",
+      "horizon_sem": 16,
+      "n_students": 50000,
+      "population_seed": 99999,
+      "target_angebot_id": "SUP10",
+      "exclusion_restriction_holds": true,
+      "uptake_boost_pp_config": 25.0,
+      "direct_dropout_delta_pp_config": 0.0,
+      "uptake_rate_z0_pct": 2.788,
+      "uptake_rate_z1_pct": 27.21,
+      "true_first_stage_pp": 24.422,
+      "strata_shares_pct": {
+        "compliers": 24.422,
+        "always_takers": 2.788,
+        "never_takers": 72.79,
+        "defiers": 0.0
+      },
+      "exclusion_noncomplier_max_abs_diff": 0.0,
+      "exclusion_noncomplier_mean_diff_pp": 0.0,
+      "dropout_rate_z0_pct": 25.052,
+      "dropout_rate_z1_pct": 21.584,
+      "true_itt_pp": -3.468,
+      "complier_assignment_effect_pp": -14.2003,
+      "direct_effect_compliers_pp": 0.0,
+      "true_treatment_late_pp": -14.2003,
+      "true_late_pp": -14.2003,
+      "wald_identity_ratio_pp": -14.2003,
+      "complier_baseline_dropout_y0_pct": 25.526,
+      "complier_direct_only_dropout_pct": null,
+      "complier_treated_dropout_y1_pct": 11.326,
+      "always_taker_dropout_pct": 12.769,
+      "never_taker_dropout_pct": 25.363,
+      "observed_dropout_only": {
+        "endpoint": "y_observed_dropout",
+        "dropout_rate_z0_pct": 24.984,
+        "dropout_rate_z1_pct": 21.528,
+        "true_itt_pp": -3.456,
+        "complier_assignment_effect_pp": -14.1512,
+        "true_treatment_late_pp": -14.1512
+      },
+      "endpoint_3state_counts": {
+        "world_z0": {
+          "overall": {
+            "n_total": 50000,
+            "abschluss": {
+              "n": 37474,
+              "pct": 74.948
+            },
+            "beobachteter_abbruch": {
+              "n": 12492,
+              "pct": 24.984
+            },
+            "aktiv_am_horizont": {
+              "n": 34,
+              "pct": 0.068
+            },
+            "sum_check_ok": true
+          },
+          "by_treatment": {
+            "a0_untreated": {
+              "n_total": 48606,
+              "abschluss": {
+                "n": 36258,
+                "pct": 74.596
+              },
+              "beobachteter_abbruch": {
+                "n": 12314,
+                "pct": 25.334
+              },
+              "aktiv_am_horizont": {
+                "n": 34,
+                "pct": 0.07
+              },
+              "sum_check_ok": true
+            },
+            "a1_treated": {
+              "n_total": 1394,
+              "abschluss": {
+                "n": 1216,
+                "pct": 87.231
+              },
+              "beobachteter_abbruch": {
+                "n": 178,
+                "pct": 12.769
+              },
+              "aktiv_am_horizont": {
+                "n": 0,
+                "pct": 0.0
+              },
+              "sum_check_ok": true
+            }
+          }
+        },
+        "world_z1": {
+          "overall": {
+            "n_total": 50000,
+            "abschluss": {
+              "n": 39208,
+              "pct": 78.416
+            },
+            "beobachteter_abbruch": {
+              "n": 10764,
+              "pct": 21.528
+            },
+            "aktiv_am_horizont": {
+              "n": 28,
+              "pct": 0.056
+            },
+            "sum_check_ok": true
+          },
+          "by_treatment": {
+            "a0_untreated": {
+              "n_total": 36395,
+              "abschluss": {
+                "n": 27164,
+                "pct": 74.637
+              },
+              "beobachteter_abbruch": {
+                "n": 9206,
+                "pct": 25.295
+              },
+              "aktiv_am_horizont": {
+                "n": 25,
+                "pct": 0.069
+              },
+              "sum_check_ok": true
+            },
+            "a1_treated": {
+              "n_total": 13605,
+              "abschluss": {
+                "n": 12044,
+                "pct": 88.526
+              },
+              "beobachteter_abbruch": {
+                "n": 1558,
+                "pct": 11.452
+              },
+              "aktiv_am_horizont": {
+                "n": 3,
+                "pct": 0.022
+              },
+              "sum_check_ok": true
+            }
+          }
+        },
+        "world_obs": {
+          "overall": {
+            "n_total": 50000,
+            "abschluss": {
+              "n": 38324,
+              "pct": 76.648
+            },
+            "beobachteter_abbruch": {
+              "n": 11644,
+              "pct": 23.288
+            },
+            "aktiv_am_horizont": {
+              "n": 32,
+              "pct": 0.064
+            },
+            "sum_check_ok": true
+          },
+          "by_treatment": {
+            "a0_untreated": {
+              "n_total": 42583,
+              "abschluss": {
+                "n": 31765,
+                "pct": 74.595
+              },
+              "beobachteter_abbruch": {
+                "n": 10787,
+                "pct": 25.332
+              },
+              "aktiv_am_horizont": {
+                "n": 31,
+                "pct": 0.073
+              },
+              "sum_check_ok": true
+            },
+            "a1_treated": {
+              "n_total": 7417,
+              "abschluss": {
+                "n": 6559,
+                "pct": 88.432
+              },
+              "beobachteter_abbruch": {
+                "n": 857,
+                "pct": 11.555
+              },
+              "aktiv_am_horizont": {
+                "n": 1,
+                "pct": 0.013
+              },
+              "sum_check_ok": true
+            }
+          },
+          "by_instrument": {
+            "z0_uninvited": {
+              "n_total": 25161,
+              "abschluss": {
+                "n": 18790,
+                "pct": 74.679
+              },
+              "beobachteter_abbruch": {
+                "n": 6350,
+                "pct": 25.237
+              },
+              "aktiv_am_horizont": {
+                "n": 21,
+                "pct": 0.083
+              },
+              "sum_check_ok": true
+            },
+            "z1_invited": {
+              "n_total": 24839,
+              "abschluss": {
+                "n": 19534,
+                "pct": 78.642
+              },
+              "beobachteter_abbruch": {
+                "n": 5294,
+                "pct": 21.313
+              },
+              "aktiv_am_horizont": {
+                "n": 11,
+                "pct": 0.044
+              },
+              "sum_check_ok": true
+            }
+          }
+        }
+      }
+    },
+    "estimates": {
+      "endpoint": "y_noncompletion_h16",
+      "endpoint_alias_used": false,
+      "identification_status": "ok",
+      "identification_diagnostic": "strong_first_stage",
+      "first_stage_deterministic": false,
+      "weak_iv_warning": false,
+      "first_stage_coeff_pp": 24.371,
+      "first_stage_se_pp": 0.299,
+      "first_stage_f_stat": 6631.92,
+      "naive_unadjusted_diff": {
+        "identification_status": "ok",
+        "identification_diagnostic": "ok",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -13.8365,
+        "se_pp": 0.4271,
+        "ci95_pp": [
+          -14.6736,
+          -12.9993
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)"
+      },
+      "observational_ols_standard": {
+        "identification_status": "ok",
+        "identification_diagnostic": "ok",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -13.7864,
+        "se_pp": 0.426,
+        "ci95_pp": [
+          -14.6215,
+          -12.9514
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)"
+      },
+      "wald_iv": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": 8.38,
+        "effect_pp": -16.2513,
+        "se_pp": 1.5408,
+        "ci95_pp": [
+          -19.2713,
+          -13.2314
+        ],
+        "exact_estimand_match_to_complier_late": true,
+        "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)]",
+        "anderson_rubin": {
+          "ci_type": "bounded_interval",
+          "ci95_pp": [
+            -19.2738,
+            -13.2321
+          ],
+          "unbounded_excluded_interval_pp": null,
+          "ar_stat_at_beta0": 109.7776,
+          "ar_p_value_beta0": 0.0
+        }
+      },
+      "twosls_adjusted": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": 9.55,
+        "effect_pp": -16.3842,
+        "se_pp": 1.3879,
+        "ci95_pp": [
+          -19.1046,
+          -13.6639
+        ],
+        "exact_estimand_match_to_complier_late": true,
+        "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers",
+        "anderson_rubin": {
+          "ci_type": "bounded_interval",
+          "ci95_pp": [
+            -19.1072,
+            -13.6648
+          ],
+          "unbounded_excluded_interval_pp": null,
+          "ar_stat_at_beta0": 137.131,
+          "ar_p_value_beta0": 0.0
+        }
+      },
+      "twosri_control_function": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -15.0143,
+        "se_pp": 0.9593,
+        "ci95_pp": [
+          -16.8945,
+          -13.134
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)"
+      }
+    },
+    "estimates_observed_dropout_only": {
+      "endpoint": "y_observed_dropout",
+      "endpoint_alias_used": false,
+      "identification_status": "ok",
+      "identification_diagnostic": "strong_first_stage",
+      "first_stage_deterministic": false,
+      "weak_iv_warning": false,
+      "first_stage_coeff_pp": 24.371,
+      "first_stage_se_pp": 0.299,
+      "first_stage_f_stat": 6631.92,
+      "naive_unadjusted_diff": {
+        "identification_status": "ok",
+        "identification_diagnostic": "ok",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -13.7772,
+        "se_pp": 0.4269,
+        "ci95_pp": [
+          -14.6138,
+          -12.9405
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)"
+      },
+      "observational_ols_standard": {
+        "identification_status": "ok",
+        "identification_diagnostic": "ok",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -13.7258,
+        "se_pp": 0.4258,
+        "ci95_pp": [
+          -14.5603,
+          -12.8914
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)"
+      },
+      "wald_iv": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": 8.38,
+        "effect_pp": -16.0907,
+        "se_pp": 1.5394,
+        "ci95_pp": [
+          -19.1078,
+          -13.0736
+        ],
+        "exact_estimand_match_to_complier_late": true,
+        "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)]",
+        "anderson_rubin": {
+          "ci_type": "bounded_interval",
+          "ci95_pp": [
+            -19.1103,
+            -13.0742
+          ],
+          "unbounded_excluded_interval_pp": null,
+          "ar_stat_at_beta0": 107.8233,
+          "ar_p_value_beta0": 0.0
+        }
+      },
+      "twosls_adjusted": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": 9.55,
+        "effect_pp": -16.2241,
+        "se_pp": 1.3884,
+        "ci95_pp": [
+          -18.9453,
+          -13.5029
+        ],
+        "exact_estimand_match_to_complier_late": true,
+        "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers",
+        "anderson_rubin": {
+          "ci_type": "bounded_interval",
+          "ci95_pp": [
+            -18.9478,
+            -13.5038
+          ],
+          "unbounded_excluded_interval_pp": null,
+          "ar_stat_at_beta0": 134.3969,
+          "ar_p_value_beta0": 0.0
+        }
+      },
+      "twosri_control_function": {
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "weak_iv_warning": false,
+        "projected_condition_number": null,
+        "effect_pp": -14.8939,
+        "se_pp": 0.9466,
+        "ci95_pp": [
+          -16.7491,
+          -13.0386
+        ],
+        "exact_estimand_match_to_complier_late": false,
+        "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)"
+      }
+    }
+  },
+  "multiseed_ademp_R20": {
+    "endpoint": "y_noncompletion_h16",
+    "horizon_sem": 16,
+    "n_seeds": 100,
+    "n_students_per_seed": 20000,
+    "mean_first_stage_f_stat": 2676.19,
+    "mean_complier_share_pct": 24.556,
+    "max_defier_share_pct": 0.0,
+    "estimators": {
+      "naive_unadjusted_diff": {
+        "endpoint": "y_noncompletion_h16",
+        "exact_estimand_match": false,
+        "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)",
+        "n_identified_seeds": 100,
+        "mean_est_pp": -13.6703,
+        "mean_true_complier_late_pp": -13.835,
+        "emp_se_pp": 0.6579,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": null,
+        "rmse": null,
+        "coverage_95_pct": null,
+        "k_covered": null,
+        "n_valid_seeds": null,
+        "coverage_95_ci_clopper_pearson_pct": null,
+        "reference_gap": 0.1648
+      },
+      "observational_ols_standard": {
+        "endpoint": "y_noncompletion_h16",
+        "exact_estimand_match": false,
+        "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)",
+        "n_identified_seeds": 100,
+        "mean_est_pp": -13.4284,
+        "mean_true_complier_late_pp": -13.835,
+        "emp_se_pp": 0.6629,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": null,
+        "rmse": null,
+        "coverage_95_pct": null,
+        "k_covered": null,
+        "n_valid_seeds": null,
+        "coverage_95_ci_clopper_pearson_pct": null,
+        "reference_gap": 0.4066
+      },
+      "wald_iv": {
+        "endpoint": "y_noncompletion_h16",
+        "exact_estimand_match": true,
+        "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)]",
+        "n_identified_seeds": 100,
+        "mean_est_pp": -13.8512,
+        "mean_true_complier_late_pp": -13.835,
+        "emp_se_pp": 2.4717,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": -0.0162,
+        "rmse": 2.4389,
+        "coverage_95_pct": 96.0,
+        "k_covered": 96,
+        "n_valid_seeds": 100,
+        "coverage_95_ci_clopper_pearson_pct": [
+          90.07,
+          98.9
+        ]
+      },
+      "twosls_adjusted": {
+        "endpoint": "y_noncompletion_h16",
+        "exact_estimand_match": true,
+        "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers",
+        "n_identified_seeds": 100,
+        "mean_est_pp": -13.966,
+        "mean_true_complier_late_pp": -13.835,
+        "emp_se_pp": 2.1299,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": -0.1309,
+        "rmse": 2.0869,
+        "coverage_95_pct": 98.0,
+        "k_covered": 98,
+        "n_valid_seeds": 100,
+        "coverage_95_ci_clopper_pearson_pct": [
+          92.96,
+          99.76
+        ]
+      },
+      "twosri_control_function": {
+        "endpoint": "y_noncompletion_h16",
+        "exact_estimand_match": false,
+        "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)",
+        "n_identified_seeds": 100,
+        "mean_est_pp": -13.5554,
+        "mean_true_complier_late_pp": -13.835,
+        "emp_se_pp": 1.4665,
+        "share_protective_lt_0_pct": 100.0,
+        "bias": null,
+        "rmse": null,
+        "coverage_95_pct": null,
+        "k_covered": null,
+        "n_valid_seeds": null,
+        "coverage_95_ci_clopper_pearson_pct": null,
+        "reference_gap": 0.2796
+      }
+    }
+  },
+  "stress_regimes": {
+    "weak_instrument": {
+      "regime_note": "Schwaches Instrument (uptake_boost_pp=+2.5 pp, Ausschlussrestriktion erfüllt)",
+      "ground_truth": {
+        "endpoint": "y_noncompletion_h16",
+        "horizon_sem": 16,
+        "n_students": 20000,
+        "population_seed": 99999,
+        "target_angebot_id": "SUP10",
+        "exclusion_restriction_holds": true,
+        "uptake_boost_pp_config": 2.5,
+        "direct_dropout_delta_pp_config": 0.0,
+        "uptake_rate_z0_pct": 2.84,
+        "uptake_rate_z1_pct": 4.82,
+        "true_first_stage_pp": 1.98,
+        "strata_shares_pct": {
+          "compliers": 1.98,
+          "always_takers": 2.84,
+          "never_takers": 95.18,
+          "defiers": 0.0
+        },
+        "exclusion_noncomplier_max_abs_diff": 0.0,
+        "exclusion_noncomplier_mean_diff_pp": 0.0,
+        "dropout_rate_z0_pct": 24.78,
+        "dropout_rate_z1_pct": 24.455,
+        "true_itt_pp": -0.325,
+        "complier_assignment_effect_pp": -16.4141,
+        "direct_effect_compliers_pp": 0.0,
+        "true_treatment_late_pp": -16.4141,
+        "true_late_pp": -16.4141,
+        "wald_identity_ratio_pp": -16.4141,
+        "complier_baseline_dropout_y0_pct": 28.03,
+        "complier_direct_only_dropout_pct": null,
+        "complier_treated_dropout_y1_pct": 11.616,
+        "always_taker_dropout_pct": 13.908,
+        "never_taker_dropout_pct": 25.037,
+        "observed_dropout_only": {
+          "endpoint": "y_observed_dropout",
+          "dropout_rate_z0_pct": 24.7,
+          "dropout_rate_z1_pct": 24.375,
+          "true_itt_pp": -0.325,
+          "complier_assignment_effect_pp": -16.4141,
+          "true_treatment_late_pp": -16.4141
+        },
+        "endpoint_3state_counts": {
+          "world_z0": {
+            "overall": {
+              "n_total": 20000,
+              "abschluss": {
+                "n": 15044,
+                "pct": 75.22
+              },
+              "beobachteter_abbruch": {
+                "n": 4940,
+                "pct": 24.7
+              },
+              "aktiv_am_horizont": {
+                "n": 16,
+                "pct": 0.08
+              },
+              "sum_check_ok": true
+            },
+            "by_treatment": {
+              "a0_untreated": {
+                "n_total": 19432,
+                "abschluss": {
+                  "n": 14555,
+                  "pct": 74.902
+                },
+                "beobachteter_abbruch": {
+                  "n": 4861,
+                  "pct": 25.015
+                },
+                "aktiv_am_horizont": {
+                  "n": 16,
+                  "pct": 0.082
+                },
+                "sum_check_ok": true
+              },
+              "a1_treated": {
+                "n_total": 568,
+                "abschluss": {
+                  "n": 489,
+                  "pct": 86.092
+                },
+                "beobachteter_abbruch": {
+                  "n": 79,
+                  "pct": 13.908
+                },
+                "aktiv_am_horizont": {
+                  "n": 0,
+                  "pct": 0.0
+                },
+                "sum_check_ok": true
+              }
+            }
+          },
+          "world_z1": {
+            "overall": {
+              "n_total": 20000,
+              "abschluss": {
+                "n": 15109,
+                "pct": 75.545
+              },
+              "beobachteter_abbruch": {
+                "n": 4875,
+                "pct": 24.375
+              },
+              "aktiv_am_horizont": {
+                "n": 16,
+                "pct": 0.08
+              },
+              "sum_check_ok": true
+            },
+            "by_treatment": {
+              "a0_untreated": {
+                "n_total": 19036,
+                "abschluss": {
+                  "n": 14270,
+                  "pct": 74.963
+                },
+                "beobachteter_abbruch": {
+                  "n": 4750,
+                  "pct": 24.953
+                },
+                "aktiv_am_horizont": {
+                  "n": 16,
+                  "pct": 0.084
+                },
+                "sum_check_ok": true
+              },
+              "a1_treated": {
+                "n_total": 964,
+                "abschluss": {
+                  "n": 839,
+                  "pct": 87.033
+                },
+                "beobachteter_abbruch": {
+                  "n": 125,
+                  "pct": 12.967
+                },
+                "aktiv_am_horizont": {
+                  "n": 0,
+                  "pct": 0.0
+                },
+                "sum_check_ok": true
+              }
+            }
+          },
+          "world_obs": {
+            "overall": {
+              "n_total": 20000,
+              "abschluss": {
+                "n": 15077,
+                "pct": 75.385
+              },
+              "beobachteter_abbruch": {
+                "n": 4907,
+                "pct": 24.535
+              },
+              "aktiv_am_horizont": {
+                "n": 16,
+                "pct": 0.08
+              },
+              "sum_check_ok": true
+            },
+            "by_treatment": {
+              "a0_untreated": {
+                "n_total": 19240,
+                "abschluss": {
+                  "n": 14411,
+                  "pct": 74.901
+                },
+                "beobachteter_abbruch": {
+                  "n": 4813,
+                  "pct": 25.016
+                },
+                "aktiv_am_horizont": {
+                  "n": 16,
+                  "pct": 0.083
+                },
+                "sum_check_ok": true
+              },
+              "a1_treated": {
+                "n_total": 760,
+                "abschluss": {
+                  "n": 666,
+                  "pct": 87.632
+                },
+                "beobachteter_abbruch": {
+                  "n": 94,
+                  "pct": 12.368
+                },
+                "aktiv_am_horizont": {
+                  "n": 0,
+                  "pct": 0.0
+                },
+                "sum_check_ok": true
+              }
+            },
+            "by_instrument": {
+              "z0_uninvited": {
+                "n_total": 10045,
+                "abschluss": {
+                  "n": 7529,
+                  "pct": 74.953
+                },
+                "beobachteter_abbruch": {
+                  "n": 2508,
+                  "pct": 24.968
+                },
+                "aktiv_am_horizont": {
+                  "n": 8,
+                  "pct": 0.08
+                },
+                "sum_check_ok": true
+              },
+              "z1_invited": {
+                "n_total": 9955,
+                "abschluss": {
+                  "n": 7548,
+                  "pct": 75.821
+                },
+                "beobachteter_abbruch": {
+                  "n": 2399,
+                  "pct": 24.098
+                },
+                "aktiv_am_horizont": {
+                  "n": 8,
+                  "pct": 0.08
+                },
+                "sum_check_ok": true
+              }
+            }
+          }
+        }
+      },
+      "estimates": {
+        "endpoint": "y_noncompletion_h16",
+        "endpoint_alias_used": false,
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "first_stage_deterministic": false,
+        "weak_iv_warning": false,
+        "first_stage_coeff_pp": 2.202,
+        "first_stage_se_pp": 0.268,
+        "first_stage_f_stat": 67.33,
+        "naive_unadjusted_diff": {
+          "identification_status": "ok",
+          "identification_diagnostic": "ok",
+          "weak_iv_warning": false,
+          "projected_condition_number": null,
+          "effect_pp": -12.7303,
+          "se_pp": 1.2345,
+          "ci95_pp": [
+            -15.15,
+            -10.3107
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)"
+        },
+        "observational_ols_standard": {
+          "identification_status": "ok",
+          "identification_diagnostic": "ok",
+          "weak_iv_warning": false,
+          "projected_condition_number": null,
+          "effect_pp": -13.0024,
+          "se_pp": 1.2665,
+          "ci95_pp": [
+            -15.4848,
+            -10.5199
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)"
+        },
+        "wald_iv": {
+          "identification_status": "ok",
+          "identification_diagnostic": "strong_first_stage",
+          "weak_iv_warning": false,
+          "projected_condition_number": 92.98,
+          "effect_pp": -40.315,
+          "se_pp": 28.4455,
+          "ci95_pp": [
+            -96.0681,
+            15.4381
+          ],
+          "exact_estimand_match_to_complier_late": true,
+          "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)]",
+          "anderson_rubin": {
+            "ci_type": "bounded_interval",
+            "ci95_pp": [
+              -99.6478,
+              15.4564
+            ],
+            "unbounded_excluded_interval_pp": null,
+            "ar_stat_at_beta0": 2.0324,
+            "ar_p_value_beta0": 0.153981
+          }
+        },
+        "twosls_adjusted": {
+          "identification_status": "ok",
+          "identification_diagnostic": "strong_first_stage",
+          "weak_iv_warning": false,
+          "projected_condition_number": 104.6,
+          "effect_pp": -37.2734,
+          "se_pp": 24.7811,
+          "ci95_pp": [
+            -85.8443,
+            11.2975
+          ],
+          "exact_estimand_match_to_complier_late": true,
+          "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers",
+          "anderson_rubin": {
+            "ci_type": "bounded_interval",
+            "ci95_pp": [
+              -88.795,
+              11.2945
+            ],
+            "unbounded_excluded_interval_pp": null,
+            "ar_stat_at_beta0": 2.2858,
+            "ar_p_value_beta0": 0.130559
+          }
+        },
+        "twosri_control_function": {
+          "identification_status": "ok",
+          "identification_diagnostic": "strong_first_stage",
+          "weak_iv_warning": false,
+          "projected_condition_number": null,
+          "effect_pp": -7.7579,
+          "se_pp": 0.5996,
+          "ci95_pp": [
+            -8.9331,
+            -6.5827
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)"
+        }
+      }
+    },
+    "violated_exclusion_direct_effect": {
+      "regime_note": "Verletzte Ausschlussrestriktion (direkter Effekt Z -> Y von -1.5 pp auf Semester-1-Hazard; complier_assignment_effect_pp = direct_effect_compliers_pp + true_treatment_late_pp via world_direct_only)",
+      "ground_truth": {
+        "endpoint": "y_noncompletion_h16",
+        "horizon_sem": 16,
+        "n_students": 20000,
+        "population_seed": 99999,
+        "target_angebot_id": "SUP10",
+        "exclusion_restriction_holds": false,
+        "uptake_boost_pp_config": 25.0,
+        "direct_dropout_delta_pp_config": -1.5,
+        "uptake_rate_z0_pct": 2.84,
+        "uptake_rate_z1_pct": 27.41,
+        "true_first_stage_pp": 24.57,
+        "strata_shares_pct": {
+          "compliers": 24.57,
+          "always_takers": 2.84,
+          "never_takers": 72.59,
+          "defiers": 0.0
+        },
+        "exclusion_noncomplier_max_abs_diff": 1.0,
+        "exclusion_noncomplier_mean_diff_pp": -0.8418,
+        "dropout_rate_z0_pct": 24.78,
+        "dropout_rate_z1_pct": 20.575,
+        "true_itt_pp": -4.205,
+        "complier_assignment_effect_pp": -14.5299,
+        "direct_effect_compliers_pp": -0.5902,
+        "true_treatment_late_pp": -13.9398,
+        "true_late_pp": -13.9398,
+        "wald_identity_ratio_pp": -17.1144,
+        "complier_baseline_dropout_y0_pct": 25.051,
+        "complier_direct_only_dropout_pct": 24.461,
+        "complier_treated_dropout_y1_pct": 10.521,
+        "always_taker_dropout_pct": 13.908,
+        "never_taker_dropout_pct": 25.114,
+        "observed_dropout_only": {
+          "endpoint": "y_observed_dropout",
+          "dropout_rate_z0_pct": 24.7,
+          "dropout_rate_z1_pct": 20.5,
+          "true_itt_pp": -4.2,
+          "complier_assignment_effect_pp": -14.5096,
+          "true_treatment_late_pp": -13.9194
+        },
+        "endpoint_3state_counts": {
+          "world_z0": {
+            "overall": {
+              "n_total": 20000,
+              "abschluss": {
+                "n": 15044,
+                "pct": 75.22
+              },
+              "beobachteter_abbruch": {
+                "n": 4940,
+                "pct": 24.7
+              },
+              "aktiv_am_horizont": {
+                "n": 16,
+                "pct": 0.08
+              },
+              "sum_check_ok": true
+            },
+            "by_treatment": {
+              "a0_untreated": {
+                "n_total": 19432,
+                "abschluss": {
+                  "n": 14555,
+                  "pct": 74.902
+                },
+                "beobachteter_abbruch": {
+                  "n": 4861,
+                  "pct": 25.015
+                },
+                "aktiv_am_horizont": {
+                  "n": 16,
+                  "pct": 0.082
+                },
+                "sum_check_ok": true
+              },
+              "a1_treated": {
+                "n_total": 568,
+                "abschluss": {
+                  "n": 489,
+                  "pct": 86.092
+                },
+                "beobachteter_abbruch": {
+                  "n": 79,
+                  "pct": 13.908
+                },
+                "aktiv_am_horizont": {
+                  "n": 0,
+                  "pct": 0.0
+                },
+                "sum_check_ok": true
+              }
+            }
+          },
+          "world_z1": {
+            "overall": {
+              "n_total": 20000,
+              "abschluss": {
+                "n": 15885,
+                "pct": 79.425
+              },
+              "beobachteter_abbruch": {
+                "n": 4100,
+                "pct": 20.5
+              },
+              "aktiv_am_horizont": {
+                "n": 15,
+                "pct": 0.075
+              },
+              "sum_check_ok": true
+            },
+            "by_treatment": {
+              "a0_untreated": {
+                "n_total": 14518,
+                "abschluss": {
+                  "n": 10993,
+                  "pct": 75.72
+                },
+                "beobachteter_abbruch": {
+                  "n": 3511,
+                  "pct": 24.184
+                },
+                "aktiv_am_horizont": {
+                  "n": 14,
+                  "pct": 0.096
+                },
+                "sum_check_ok": true
+              },
+              "a1_treated": {
+                "n_total": 5482,
+                "abschluss": {
+                  "n": 4892,
+                  "pct": 89.238
+                },
+                "beobachteter_abbruch": {
+                  "n": 589,
+                  "pct": 10.744
+                },
+                "aktiv_am_horizont": {
+                  "n": 1,
+                  "pct": 0.018
+                },
+                "sum_check_ok": true
+              }
+            }
+          },
+          "world_obs": {
+            "overall": {
+              "n_total": 20000,
+              "abschluss": {
+                "n": 15435,
+                "pct": 77.175
+              },
+              "beobachteter_abbruch": {
+                "n": 4550,
+                "pct": 22.75
+              },
+              "aktiv_am_horizont": {
+                "n": 15,
+                "pct": 0.075
+              },
+              "sum_check_ok": true
+            },
+            "by_treatment": {
+              "a0_untreated": {
+                "n_total": 17004,
+                "abschluss": {
+                  "n": 12759,
+                  "pct": 75.035
+                },
+                "beobachteter_abbruch": {
+                  "n": 4231,
+                  "pct": 24.882
+                },
+                "aktiv_am_horizont": {
+                  "n": 14,
+                  "pct": 0.082
+                },
+                "sum_check_ok": true
+              },
+              "a1_treated": {
+                "n_total": 2996,
+                "abschluss": {
+                  "n": 2676,
+                  "pct": 89.319
+                },
+                "beobachteter_abbruch": {
+                  "n": 319,
+                  "pct": 10.648
+                },
+                "aktiv_am_horizont": {
+                  "n": 1,
+                  "pct": 0.033
+                },
+                "sum_check_ok": true
+              }
+            },
+            "by_instrument": {
+              "z0_uninvited": {
+                "n_total": 10045,
+                "abschluss": {
+                  "n": 7529,
+                  "pct": 74.953
+                },
+                "beobachteter_abbruch": {
+                  "n": 2508,
+                  "pct": 24.968
+                },
+                "aktiv_am_horizont": {
+                  "n": 8,
+                  "pct": 0.08
+                },
+                "sum_check_ok": true
+              },
+              "z1_invited": {
+                "n_total": 9955,
+                "abschluss": {
+                  "n": 7906,
+                  "pct": 79.417
+                },
+                "beobachteter_abbruch": {
+                  "n": 2042,
+                  "pct": 20.512
+                },
+                "aktiv_am_horizont": {
+                  "n": 7,
+                  "pct": 0.07
+                },
+                "sum_check_ok": true
+              }
+            }
+          }
+        }
+      },
+      "estimates": {
+        "endpoint": "y_noncompletion_h16",
+        "endpoint_alias_used": false,
+        "identification_status": "ok",
+        "identification_diagnostic": "strong_first_stage",
+        "first_stage_deterministic": false,
+        "weak_iv_warning": false,
+        "first_stage_coeff_pp": 24.651,
+        "first_stage_se_pp": 0.474,
+        "first_stage_f_stat": 2702.57,
+        "naive_unadjusted_diff": {
+          "identification_status": "ok",
+          "identification_diagnostic": "ok",
+          "weak_iv_warning": false,
+          "projected_condition_number": null,
+          "effect_pp": -14.2838,
+          "se_pp": 0.6547,
+          "ci95_pp": [
+            -15.567,
+            -13.0006
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Unbereinigte Risikodifferenz E[Y|A=1]-E[Y|A=0] (konfundiert durch Krisen-Selbstselektion)",
+          "bias": null,
+          "reference_gap": -0.344
+        },
+        "observational_ols_standard": {
+          "identification_status": "ok",
+          "identification_diagnostic": "ok",
+          "weak_iv_warning": false,
+          "projected_condition_number": null,
+          "effect_pp": -13.8703,
+          "se_pp": 0.6478,
+          "ci95_pp": [
+            -15.14,
+            -12.6005
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Bedingte Risikodifferenz auf beobachtbaren Merkmalen X_std (Rest-Confounding durch unbeobachtete soziale Integration)",
+          "bias": null,
+          "reference_gap": 0.0695
+        },
+        "wald_iv": {
+          "identification_status": "ok",
+          "identification_diagnostic": "strong_first_stage",
+          "weak_iv_warning": false,
+          "projected_condition_number": 8.31,
+          "effect_pp": -18.1378,
+          "se_pp": 2.394,
+          "ci95_pp": [
+            -22.8301,
+            -13.4454
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Local Average Treatment Effect (LATE) auf den Einladungs-Compliers E[Y(1)-Y(0) | A(1)>A(0)] (Ausschlussrestriktion verletzt: Z wirkt direkt auf Y)",
+          "anderson_rubin": {
+            "ci_type": "bounded_interval",
+            "ci95_pp": [
+              -22.8401,
+              -13.448
+            ],
+            "unbounded_excluded_interval_pp": null,
+            "ar_stat_at_beta0": 56.608,
+            "ar_p_value_beta0": 0.0
+          },
+          "bias": null,
+          "reference_gap": -4.198
+        },
+        "twosls_adjusted": {
+          "identification_status": "ok",
+          "identification_diagnostic": "strong_first_stage",
+          "weak_iv_warning": false,
+          "projected_condition_number": 9.44,
+          "effect_pp": -17.9538,
+          "se_pp": 2.1496,
+          "ci95_pp": [
+            -22.1669,
+            -13.7406
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Kovariaten-präzisierter LATE (2SLS) auf den Einladungs-Compliers (Ausschlussrestriktion verletzt: Z wirkt direkt auf Y)",
+          "anderson_rubin": {
+            "ci_type": "bounded_interval",
+            "ci95_pp": [
+              -22.1768,
+              -13.7438
+            ],
+            "unbounded_excluded_interval_pp": null,
+            "ar_stat_at_beta0": 68.6554,
+            "ar_p_value_beta0": 0.0
+          },
+          "bias": null,
+          "reference_gap": -4.014
+        },
+        "twosri_control_function": {
+          "identification_status": "ok",
+          "identification_diagnostic": "strong_first_stage",
+          "weak_iv_warning": false,
+          "projected_condition_number": null,
+          "effect_pp": -16.2092,
+          "se_pp": 1.0473,
+          "ci95_pp": [
+            -18.262,
+            -14.1564
+          ],
+          "exact_estimand_match_to_complier_late": false,
+          "estimand": "Nichtlinearer Control-Function Average Marginal Effect (2SRI, Terza et al. 2008)",
+          "bias": null,
+          "reference_gap": -2.2694
+        }
+      }
+    }
+  }
+}

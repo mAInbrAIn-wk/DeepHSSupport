@@ -1,0 +1,52 @@
+{
+  "s01_checks": {
+    "dropout_rate_A": {
+      "published": 0.27834,
+      "clean_verify": 0.27834,
+      "abs_diff": 0.0
+    },
+    "dropout_rate_B": {
+      "published": 0.35618,
+      "clean_verify": 0.35618,
+      "abs_diff": 0.0
+    },
+    "dropout_rate_I": {
+      "published": 0.30116,
+      "clean_verify": 0.30116,
+      "abs_diff": 0.0
+    }
+  },
+  "iv_checks": {
+    "ref_wald_iv_effect_pp": {
+      "published": -16.2513,
+      "clean_verify": -16.2513,
+      "abs_diff": 0.0,
+      "anderson_rubin": {
+        "ci_type": "bounded_interval",
+        "ci95_pp": [
+          -19.2738,
+          -13.2321
+        ],
+        "unbounded_excluded_interval_pp": null,
+        "ar_stat_at_beta0": 109.7776,
+        "ar_p_value_beta0": 0.0
+      }
+    },
+    "ref_twosls_adjusted_effect_pp": {
+      "published": -16.3842,
+      "clean_verify": -16.3842,
+      "abs_diff": 0.0,
+      "anderson_rubin": {
+        "ci_type": "bounded_interval",
+        "ci95_pp": [
+          -19.1072,
+          -13.6648
+        ],
+        "unbounded_excluded_interval_pp": null,
+        "ar_stat_at_beta0": 137.131,
+        "ar_p_value_beta0": 0.0
+      }
+    }
+  },
+  "all_matched": true
+}
