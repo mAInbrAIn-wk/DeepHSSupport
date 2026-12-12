@@ -236,9 +236,16 @@ def run_phase2_rule_stresstest(
     n_seeds: int,
     base_seed: int,
     require_clean_code: bool,
+    n_students_override: Optional[int] = None,
+    regime_filter: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
+    regimes_to_run = (
+        [r for r in PREREGISTERED_RULE_REGIMES if r["id"] in regime_filter]
+        if regime_filter
+        else PREREGISTERED_RULE_REGIMES
+    )
     print("\n" + "=" * 84)
-    print(f"  PHASE 2 (AP 14.12): VORREGISTRIERTER 2-VARIABLEN-REGEL-STRESSTEST (7 REGIME x R={n_seeds})")
+    print(f"  PHASE 2 (AP 14.12): VORREGISTRIERTER 2-VARIABLEN-REGEL-STRESSTEST ({len(regimes_to_run)} REGIME x R={n_seeds})")
     print("=" * 84, flush=True)
 
     p2_dir = out_root / "stress_test_2var_rule_v51"
@@ -247,12 +254,13 @@ def run_phase2_rule_stresstest(
     hb_path = p2_dir / "logs" / "rule_stresstest_heartbeat.json"
 
     t0_all = time.time()
-    total_steps = len(PREREGISTERED_RULE_REGIMES) * int(n_seeds)
+    total_steps = len(regimes_to_run) * int(n_seeds)
     done_steps = 0
     regime_summaries: Dict[str, Any] = {}
 
-    for reg_idx, reg in enumerate(PREREGISTERED_RULE_REGIMES):
+    for reg_idx, reg in enumerate(regimes_to_run):
         reg_id = reg["id"]
+        eff_n_students = int(n_students_override) if n_students_override is not None else int(reg["n_students"])
         reg_records: List[Dict[str, Any]] = []
         # Seed-Blöcke strikt disjunkt mit Sicherheitsabstand >> 100 (verhindert population_seed+100 Kollisionen!)
         reg_base_seed = int(base_seed) + reg_idx * 1000
@@ -269,8 +277,8 @@ def run_phase2_rule_stresstest(
             scen_tag = f"{reg_id}_s{s_idx:02d}_{pop_seed}"
             scen_dir = tmp_root / scen_tag
             cfg_r = copy.deepcopy(CONFIG)
-            cfg_r["n_studierende"] = int(reg["n_students"])
-            cfg_r["log_every_n_studis"] = max(100000, int(reg["n_students"]) + 1)
+            cfg_r["n_studierende"] = eff_n_students
+            cfg_r["log_every_n_studis"] = max(100000, eff_n_students + 1)
             cfg_r.update(reg["cfg_override"])
 
             _simulate_single_universe_worker((scen_tag, "A", UNIVERSES["A"], cfg_r, pop_seed, True, str(tmp_root)))
@@ -280,8 +288,8 @@ def run_phase2_rule_stresstest(
             pol = _evaluate_branched_t2_custom(
                 scen_dir,
                 budgets=RULE_STRESS_BUDGETS,
+                max_train_students=reg["max_train_n"],
                 seed=42 + s_idx,
-                max_train_n=reg["max_train_n"],
             )
             rec = {
                 "regime_id": reg_id,
@@ -292,9 +300,19 @@ def run_phase2_rule_stresstest(
             }
             for b_frac in RULE_STRESS_BUDGETS:
                 b_key = f"budget_{int(round(b_frac * 100))}pct"
-                b_blk = pol["budgets"][b_key]
-                strats = b_blk["strategies"]
-                p1k = {sk: float(strats[sk]["prevented_per_1000_eligible"]) for sk in ("random_lottery", "admin_rule_2var", "ml_risk_score", "t_learner_cate", "dr_aipw_cate", "pilot_regime_cate") if sk in strats}
+                b_blk = pol["policies_by_budget"][b_key]
+                p1k = {
+                    sk: float(b_blk[sk]["prevented_per_1000_eligible"])
+                    for sk in (
+                        "random_lottery",
+                        "admin_rule_2var",
+                        "ml_risk_score",
+                        "t_learner_cate",
+                        "dr_aipw_cate",
+                        "pilot_regime_cate",
+                    )
+                    if sk in b_blk and isinstance(b_blk[sk], dict)
+                }
                 rec["budgets"][b_key] = {
                     "prevented_per_1000": p1k,
                     "paired_deltas": {
@@ -388,6 +406,8 @@ def main() -> None:
     ap.add_argument("--skip_phase1", action="store_true")
     ap.add_argument("--skip_phase2", action="store_true")
     ap.add_argument("--n_seeds_rule", type=int, default=20)
+    ap.add_argument("--n_students_override", type=int, default=None, help="Optionales N-Override für schnelle Smoke-Tests")
+    ap.add_argument("--regimes", type=str, default=None, help="Optional: kommagetrennte Regime-IDs für Teil-/Smoke-Tests")
     ap.add_argument("--base_seed_rule", type=int, default=50000)
     ap.add_argument("--max_workers", type=int, default=5)
     ap.add_argument("--out_root", type=str, default="outputs")
@@ -403,7 +423,16 @@ def main() -> None:
     if not args.skip_phase1:
         run_phase1_clean_verification(out_root, tmp_root, max_workers=args.max_workers, require_clean_code=bool(args.require_clean_code))
     if not args.skip_phase2:
-        run_phase2_rule_stresstest(out_root, tmp_root, n_seeds=args.n_seeds_rule, base_seed=args.base_seed_rule, require_clean_code=bool(args.require_clean_code))
+        reg_filter = [x.strip() for x in args.regimes.split(",") if x.strip()] if args.regimes else None
+        run_phase2_rule_stresstest(
+            out_root,
+            tmp_root,
+            n_seeds=args.n_seeds_rule,
+            base_seed=args.base_seed_rule,
+            require_clean_code=bool(args.require_clean_code),
+            n_students_override=args.n_students_override,
+            regime_filter=reg_filter,
+        )
 
 
 if __name__ == "__main__":

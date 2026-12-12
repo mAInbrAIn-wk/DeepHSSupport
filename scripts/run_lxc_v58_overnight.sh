@@ -33,7 +33,8 @@ echo ">>> [1/2 & 2/2] Starte Clean-Code-Verifikation (S01 N=50k + IV R=100) & 2-
 "${PY_BIN}" scripts/run_v58_lxc_rule_stresstest_and_clean_verify.py \
     --require_clean_code \
     --n_seeds_rule 20 \
-    --max_workers 5
+    --max_workers 5 \
+    "$@"
 
 echo "=============================================================================="
 echo "  [OK] DEEPSUPPORT V5.8 PYTHONLXC OVERNIGHT SUITE ABGESCHLOSSEN"
