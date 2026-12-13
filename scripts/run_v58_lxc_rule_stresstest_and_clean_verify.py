@@ -78,7 +78,7 @@ PREREGISTERED_RULE_REGIMES: List[Dict[str, Any]] = [
         "hypothesis": "Bei hohem Notenrauschen bricht DR-AIPW ein, während Regel und ML-Risiko stabiler bleiben.",
         "n_students": 20000,
         "max_train_n": None,
-        "cfg_override": {"pruefungs_rauschen_std": float(CONFIG.get("pruefungs_rauschen_std", 0.35)) * 2.0},
+        "cfg_override": {"gewicht_rauschen": round(float(CONFIG["gewicht_rauschen"]) * 2.0, 6)},
     },
     {
         "id": "R2_noise_half_s07",
@@ -86,7 +86,7 @@ PREREGISTERED_RULE_REGIMES: List[Dict[str, Any]] = [
         "hypothesis": "Bei sauberem Notensignal wächst der Informationsgehalt der akademischen Historie für alle Lerner.",
         "n_students": 20000,
         "max_train_n": None,
-        "cfg_override": {"pruefungs_rauschen_std": float(CONFIG.get("pruefungs_rauschen_std", 0.35)) * 0.5},
+        "cfg_override": {"gewicht_rauschen": round(float(CONFIG["gewicht_rauschen"]) * 0.5, 6)},
     },
     {
         "id": "R3_supp_double_s03",
@@ -95,9 +95,9 @@ PREREGISTERED_RULE_REGIMES: List[Dict[str, Any]] = [
         "n_students": 20000,
         "max_train_n": None,
         "cfg_override": {
-            "gewicht_support_boost": float(CONFIG.get("gewicht_support_boost", 0.15)) * 2.0,
-            "support_boost_ueberfachlich_mot": float(CONFIG.get("support_boost_ueberfachlich_mot", 0.12)) * 2.0,
-            "support_boost_psychosozial_soz": float(CONFIG.get("support_boost_psychosozial_soz", 0.12)) * 2.0,
+            "gewicht_support_boost": round(float(CONFIG["gewicht_support_boost"]) * 2.0, 6),
+            "support_boost_ueberfachlich_mot": round(float(CONFIG["support_boost_ueberfachlich_mot"]) * 2.0, 6),
+            "support_boost_psychosozial_soz": round(float(CONFIG["support_boost_psychosozial_soz"]) * 2.0, 6),
         },
     },
     {
@@ -106,7 +106,7 @@ PREREGISTERED_RULE_REGIMES: List[Dict[str, Any]] = [
         "hypothesis": "Ohne Krisen-Selektion entfällt das Trainings-Confounding von DR-AIPW -> klarer Uplift-Vorsprung vor der Regel.",
         "n_students": 20000,
         "max_train_n": None,
-        "cfg_override": {"rct_uptake_override": True},
+        "cfg_override": {"rct_support_uptake": True},
     },
     {
         "id": "R5_small_train_N1200",
@@ -238,14 +238,23 @@ def run_phase2_rule_stresstest(
     require_clean_code: bool,
     n_students_override: Optional[int] = None,
     regime_filter: Optional[List[str]] = None,
+    merge_existing: bool = False,
 ) -> Dict[str, Any]:
-    regimes_to_run = (
-        [r for r in PREREGISTERED_RULE_REGIMES if r["id"] in regime_filter]
-        if regime_filter
-        else PREREGISTERED_RULE_REGIMES
-    )
+    from deepsupport.data_engine.config import validate_sim_config_keys
+
+    indexed_regimes = [
+        (idx, r)
+        for idx, r in enumerate(PREREGISTERED_RULE_REGIMES)
+        if (not regime_filter or r["id"] in regime_filter)
+    ]
+    # Fail-fast Validierung aller Regime-Overrides gegen den harten Config-Key-Vertrag (AP 15.1)
+    for _, r in indexed_regimes:
+        cfg_check = copy.deepcopy(CONFIG)
+        cfg_check.update(r["cfg_override"])
+        validate_sim_config_keys(cfg_check)
+
     print("\n" + "=" * 84)
-    print(f"  PHASE 2 (AP 14.12): VORREGISTRIERTER 2-VARIABLEN-REGEL-STRESSTEST ({len(regimes_to_run)} REGIME x R={n_seeds})")
+    print(f"  PHASE 2 (AP 14.12): VORREGISTRIERTER 2-VARIABLEN-REGEL-STRESSTEST ({len(indexed_regimes)} REGIME x R={n_seeds})")
     print("=" * 84, flush=True)
 
     p2_dir = out_root / "stress_test_2var_rule_v51"
@@ -254,11 +263,15 @@ def run_phase2_rule_stresstest(
     hb_path = p2_dir / "logs" / "rule_stresstest_heartbeat.json"
 
     t0_all = time.time()
-    total_steps = len(regimes_to_run) * int(n_seeds)
+    total_steps = len(indexed_regimes) * int(n_seeds)
     done_steps = 0
+    summary_file = p2_dir / "metrics" / "rule_stresstest_summary.json"
     regime_summaries: Dict[str, Any] = {}
+    if merge_existing and summary_file.exists():
+        prev_sum = json.loads(summary_file.read_text(encoding="utf-8"))
+        regime_summaries = dict(prev_sum.get("regimes") or {})
 
-    for reg_idx, reg in enumerate(regimes_to_run):
+    for reg_idx, reg in indexed_regimes:
         reg_id = reg["id"]
         eff_n_students = int(n_students_override) if n_students_override is not None else int(reg["n_students"])
         reg_records: List[Dict[str, Any]] = []
@@ -371,12 +384,18 @@ def run_phase2_rule_stresstest(
             "budgets": agg_budgets,
         }
 
+    # Kanonische Reihenfolge gemäß PREREGISTERED_RULE_REGIMES wahren
+    ordered_regimes = {
+        r["id"]: regime_summaries[r["id"]]
+        for r in PREREGISTERED_RULE_REGIMES
+        if r["id"] in regime_summaries
+    }
     summary = {
         "dgp_version": str(CONFIG.get("dgp_version", "5.1")),
         "endpoint": "y_noncompletion_h16",
         "n_seeds_per_regime": int(n_seeds),
         "total_elapsed_s": round(time.time() - t0_all, 2),
-        "regimes": regime_summaries,
+        "regimes": ordered_regimes,
     }
     _atomic_write_json(p2_dir / "metrics" / "rule_stresstest_summary.json", summary)
     _atomic_write_json(hb_path, {
@@ -408,6 +427,7 @@ def main() -> None:
     ap.add_argument("--n_seeds_rule", type=int, default=20)
     ap.add_argument("--n_students_override", type=int, default=None, help="Optionales N-Override für schnelle Smoke-Tests")
     ap.add_argument("--regimes", type=str, default=None, help="Optional: kommagetrennte Regime-IDs für Teil-/Smoke-Tests")
+    ap.add_argument("--merge_existing", action="store_true", help="Erhält bereits berechnete andere Regime im bestehenden summary-JSON")
     ap.add_argument("--base_seed_rule", type=int, default=50000)
     ap.add_argument("--max_workers", type=int, default=5)
     ap.add_argument("--out_root", type=str, default="outputs")
@@ -432,6 +452,7 @@ def main() -> None:
             require_clean_code=bool(args.require_clean_code),
             n_students_override=args.n_students_override,
             regime_filter=reg_filter,
+            merge_existing=bool(args.merge_existing),
         )
 
 

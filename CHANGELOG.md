@@ -3,7 +3,24 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
-## [V5.8.0 Peer-Review-Härtung #7 (`AP 14`): Harte IV-Verträge & Anderson-Rubin-KI, GFM-sicheres `@prov-calc`-Format (`;`), Clean-Code-Manifest (`--require_clean_code`) & Stresstest-Suite] - 2026-12-11
+## [V5.9.0 KI-gestütztes Code-/Methoden-Review #8 (`AP 15`): Harter Config-Key-Vertrag, Versions-Gate, Fairness-Tuning `XGBoost` vs. `Exam-GRU`, `CITATION.cff` & Python-3.11/3.12-CI] - 2026-12-12
+### Added
+- **Harter Konfigurations-Schlüsselvertrag (`AP 15.1` in `config.py`, `engine.py`, `tests/test_ap15_review8_contracts.py`):**
+  - `validate_sim_config_keys(cfg)` prüft am Eintritt von `generiere_studierende` und `simuliere_verlaeufe` jeden Schlüssel gegen `CONFIG.keys() | ALLOWED_SIM_RUNTIME_KEYS` und wirft bei unbekannten Override-Schlüsseln (z. B. Tippfehlern) sofort einen `KeyError` inkl. Vorschlagsliste statt still als Basislinie durchzulaufen.
+- **Zentrale Release-Version & `RELEASE_VERSION_MISMATCH`-Gate (`AP 15.3` in `table_renderer.py`, `provenance_auditor.py`, `render_v5_reports.py`):**
+  - `read_package_version()` liest die kanonische Paketversion direkt aus `pyproject.toml`; `provenance_auditor.py --strict` meldet jede Abweichung zwischen Dokument-Release-Angabe (`v5.x.y`) und `pyproject.toml` als `RELEASE_VERSION_MISMATCH`.
+- **Fairness-Tuning-Benchmark `Exam-Panel XGBoost` vs. `PyTorch Exam-GRU` (`AP 15.6` in `scripts/run_v59_fair_xgb_vs_gru_benchmark.py`):**
+  - Systematisches 36-Konfigurationen-Validierungs-Tuning (mit Early Stopping auf Val-Logloss) für `Exam-Panel XGBoost` auf demselben kanonischen Split (`S01_baseline 50k` lokal sowie `R = 20` Seeds auf `PythonLXC`).
+- **Zitierbarkeit, CI-Matrix & Packaging (`AP 15.2` & `AP 15.4`):**
+  - Neue `CITATION.cff` im Root, Python-Matrix `["3.11", "3.12"]` in `.github/workflows/ci.yml` (`core-contracts`), robuste `resolve_repo_root()`-Auflösung für Non-Editable-Installationen und konkretes Ex-ante-vs.-Ex-post-Einzelpersonen-Beispiel (`AP 14.8`).
+
+### Fixed
+- **Regime-Overrides im 2-Variablen-Regel-Stresstest (`AP 15.1` in `scripts/run_v58_lxc_rule_stresstest_and_clean_verify.py`):**
+  - Korrektur von `R1_noise_double_s08` (`gewicht_rauschen = 0.36`), `R2_noise_half_s07` (`gewicht_rauschen = 0.09`) und `R4_rct_uptake_s11` (`rct_support_uptake = True`) samt `--merge_existing` für den gezielten 3-Regime-Nachlauf auf dem `PythonLXC` (bei Erhalt der validen `R0/R3/R5/R6`-Ergebnisse).
+- **Code-Hygiene & Sprachklarheit (`AP 15.2` & `AP 15.4`):**
+  - Beseitigung der einzigen `SyntaxWarning` (`dml_orthogonal.py` -> Raw-Docstring `r"""`, abgesichert durch repo-weiten Compiler-Test), präzise Dokumentation der einseitigen `4,0`-Notengrenze in `_leistung_zu_note_fast` (`19.379` Fälle = `2,27 %` in `S01`, `100 %` bestanden), transparente Umbenennung der historischen Review-Überschriften im `CHANGELOG.md` in *„KI-gestütztes Code-/Methoden-Review“* und Klarstellung, dass `0` aktive `DGP-V5.1`-Artefakte an Git-LFS hängen.
+
+## [V5.8.0 KI-gestütztes Code-/Methoden-Review #7 (`AP 14`): Harte IV-Verträge & Anderson-Rubin-KI, GFM-sicheres `@prov-calc`-Format (`;`), Clean-Code-Manifest (`--require_clean_code`) & Stresstest-Suite] - 2026-12-11
 ### Added
 - **Schwach-instrument-robustes HC1-Anderson-Rubin-95-%-Konfidenzset (`AP 14.2 / E3` in `iv_encouragement.py`):**
   - Exakte geschlossene FWL-quadratische Inversion (`_anderson_rubin_ci_1d`) für `wald_iv` und `twosls_adjusted` mit expliziter Klassifikation (`bounded_interval`, `unbounded_complement`, `entire_real_line`, `not_identified`) sowie `ar_stat_at_beta0` / `ar_p_value_beta0`.
@@ -23,7 +40,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 - **Oberflächen-Präzisierung (`AP 14.8` & `AP 14.9` in `render_v5_reports.py`):**
   - Präzisierung der README-Einstiegsfrage (*„unter dem bestehenden freiwilligen Angebot (Status quo)“*), einheitlicher Estimand-Rahmen unter der Budgetgrafik, explizite gepaarte Differenz `2-Variablen-Regel − ml_risk_score` im README sowie transparente Kennzeichnung des Stage-2-`Exam-GRU`-Werts (`0,8260`) als Prä-`AP 13`-Kurzbudget-Ergebnis samt `@prov`-Verweis auf das `AP 13`-Audit (`0,9157` vs. `0,9083` auf `50k`).
 
-## [V5.7.0 Peer-Review-Härtung #6 (`AP 12`): Competing-Risk `Aalen-Johansen CIF` für `DeepSurv`, Nichtlineare DML-/R-Learner-Bereinigung, Golden-Number-CI, Strikte Join-Assertions & `SplitMix64`-Prüfungsrauschen] - 2026-12-10
+## [V5.7.0 KI-gestütztes Code-/Methoden-Review #6 (`AP 12`): Competing-Risk `Aalen-Johansen CIF` für `DeepSurv`, Nichtlineare DML-/R-Learner-Bereinigung, Golden-Number-CI, Strikte Join-Assertions & `SplitMix64`-Prüfungsrauschen] - 2026-12-10
 ### Added
 - **Competing-Risk Cumulative Incidence (`Aalen-Johansen CIF`) für `Landmark DeepSurv` (`AP 12.1` in `src/deepsupport/models/deep_survival.py`, `tests/test_survival_losses.py`):**
   - Neue Funktion `estimate_competing_risk_cif_tau` mit Cause-2-Abschluss-Hazard-Modell (`cif_drop + cif_grad + surv_all == 1.0`) behebt die systematische Wahrscheinlichkeits-Überschätzung der naiven Netto-Risikoformel $1 - \exp(-H_{0,\text{drop}}(16)\,e^{\eta_i})$ unter konkurrierendem Studienabschluss in Semester 6–9.
@@ -43,7 +60,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 - **Strikte Join-/Duplikat-Assertions, `IRR`-Terminologie & vierstellige deutsche Tausenderzahlen (`AP 12.4` in `causal_ground_truth_benchmark.py`, `sensitivity_grid.py`, `provenance_auditor.py`, `iv_encouragement.py`):**
   - Ersatz stiller `.drop_duplicates("studierenden_id")`-Aufrufe und stiller `inner`-Joins durch explizite `ValueError`-Prüfungen (`_assert_unique_student_ids`, `_assert_aligned_student_ids`); Einführung von `knockout_irr_person_sem` / `standalone_irr_person_sem` und konsequente Bezeichnung von `Quote / mittlere Dauer` als **Personen-Semester-Inzidenzratenverhältnis (`IRR`)**; kontextsensitives Parsen vierstelliger deutscher Tausenderzahlen (`6.918` bei `decimal_comma=True` vs. englische Dezimalzahlen); Kapselung aller `sys.path.insert`-Aufrufe hinter `if __package__ in (None, ""):` und Klarstellung des `zeitueberschreitung`-Profils (`studiendauer_semester = 16`, Ø `25,6 h/Woche` Erwerbstätigkeit) in `LIMITATIONEN_FUTURE_WORK.md`.
 
-## [V5.6.0 Peer-Review-Härtung #5 & Wissenschaftliche Erweiterungen (`AP 11`): Drei-Zustands-Endpunktvertrag, Exakte IV-Zerlegung (`world_direct_only`, `R = 100`), Ex-ante- vs. Ex-post-Obergrenze, Ressourcenbilanz & Psychosoziale Rückkopplung] - 2026-12-10
+## [V5.6.0 KI-gestütztes Code-/Methoden-Review #5 & Wissenschaftliche Erweiterungen (`AP 11`): Drei-Zustands-Endpunktvertrag, Exakte IV-Zerlegung (`world_direct_only`, `R = 100`), Ex-ante- vs. Ex-post-Obergrenze, Ressourcenbilanz & Psychosoziale Rückkopplung] - 2026-12-10
 ### Added
 - **Drei-Zustands-Endpunktvertrag & Dual-Endpunkt-Sensitivität (`AP 11.1` in `export.py`, `causal_ground_truth_benchmark.py`, `iv_encouragement.py`):**
   - Einheitliche disjunkte Zerlegung `derive_three_state_endpoints` in `abschluss`, `beobachteter_abbruch` (`abgebrochen | exmatrikuliert`) und `aktiv_am_horizont` (`zeitueberschreitung` an Semester 16) über alle Parallelwelten (`A, B, I, B_t2, C..H`) mit hartem Summenvertrag (`n_abschluss + n_beobachteter_abbruch + n_aktiv_am_horizont == N`).
@@ -65,7 +82,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 - **Fehlerzustands-Trennung im Quickstart & Entfernung veralteter Orakel-Aliase (`AP 11.3` & `AP 11.4` in `run_quickstart_demo.py`, `causal_ground_truth_benchmark.py`, `tests/test_review5_contracts.py`):**
   - Trennung der optionalen `[dl]`-Abhängigkeitsprüfung vom GRU-Trainingsaufruf (`gru_status in {"ok", "skipped_missing_dependency", "failed"}` + `gru_error` in `quickstart_summary.json` und nicht-null Exit bei Trainingsfehlern), Entfernung von `oracle_true_cate` / `oracle_feature_cate` aus neuen Policy-Ausgaben und fünf neue Vertragstests in `tests/test_review5_contracts.py`.
 
-## [V5.5.0 Peer-Review-Härtung #4 & Internes Fresh-Eyes-Audit (`AP 10`): Simulator `DGP V5.1` (SplitMix64-CRN, N1-Fachbonus-Fix, Curriculum-Konsistenz), Zero-Leakage Feature-Builder, Strict Twin `R12/R13` & Core-Only CI] - 2026-12-09
+## [V5.5.0 KI-gestütztes Code-/Methoden-Review #4 & Internes Fresh-Eyes-Audit (`AP 10`): Simulator `DGP V5.1` (SplitMix64-CRN, N1-Fachbonus-Fix, Curriculum-Konsistenz), Zero-Leakage Feature-Builder, Strict Twin `R12/R13` & Core-Only CI] - 2026-12-09
 ### Added
 - **Simulator-Upgrade auf `DGP V5.1` (`config.py`, `engine.py`, `export.py`, `sensitivity_grid.py`):**
   - Welt-invariante 64-Bit-SplitMix64-*Common Random Numbers* (`_keyed_uniform`, `_keyed_std_normal`) pro `(student, fachsemester, slot_key)` für Angebotsannahme, Zeitausnahmen, Modulabwurf, sozialen Drift und Semester-Dropout -> verhindert jegliche Desynchronisation bei unterschiedlicher Prüfungslast zwischen Parallelwelten (`N2`).
@@ -82,7 +99,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 - **DML-Cross-Fitting, semesterweise MSM-Trunkierung & Zero-Imputation-Bereinigung (`torch_dml.py`, `torch_msm.py`, `causal_ground_truth_benchmark.py`):**
   - Getrennter innerer `GroupShuffleSplit` für Nuisance-Early-Stopping in `torch_dml.py`, semesterweise `[1%, 99%]`-Trunkierung stabilisierter IPTW-Gewichte inkl. ESS-Diagnostik, zufälliges Tie-Breaking bei identischen Policy-Scores und konsequenter Ersatz degenerierter `0.0`-Fallbacks durch `None`.
 
-## [V5.4.0 Peer-Review-Härtung #3 (`AP 9`): Kryptografische Branch-Cache-Validierung, Mehrsemester-Regime-Pilot, Exakte Hypergeometrische Lotterie & Budget-Crossover-SVG] - 2026-12-07
+## [V5.4.0 KI-gestütztes Code-/Methoden-Review #3 (`AP 9`): Kryptografische Branch-Cache-Validierung, Mehrsemester-Regime-Pilot, Exakte Hypergeometrische Lotterie & Budget-Crossover-SVG] - 2026-12-07
 ### Added
 - **Kryptografische Kohorten- & Konfigurations-Validierung für `branched_landmark_t{t0}` (`export.py`, `sensitivity_grid.py`, `tests/test_review3_contracts.py`):**
   - `generation_metadata.json` (Schema `1.1`) speichert nun deterministische SHA-256-Fingerabdrücke über die simulierte Startkohorte (`cohort_sha256` über `studierenden_id`, `studiengang_id`, `hzb_note`, `erwerbstaetigkeit_std`, `motivation_initial`), die wirksamen Simulationsparameter (`config_sha256`), `population_seed` sowie sanitisierte relative Skriptpfade.
@@ -99,7 +116,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 - **Token-genauer `@prov-const`-Scope & dynamische Quickstart-Selbstbeschreibung (`provenance_auditor.py`, `run_quickstart_demo.py`):**
   - `<!-- @prov-const: ... -->` maskiert nur noch das unmittelbar davorstehende Zahl-/Code-Token statt der gesamten Zeile (`@prov-const-line` bleibt historischen Fehlerzitaten im Berichtsheft vorbehalten); `demo_note` in `run_quickstart_demo.py` übernimmt `n_students` und `pop_seed` dynamisch und schreibt `quickstart_summary.json`.
 
-## [V5.3.0 & V5.2.0 Peer-Review-Härtung #1 & #2, Ganzzahl-Provenienz, 10-Welten-Grid, Falsifikation & Encouragement-IV] - 2026-12-07
+## [V5.3.0 & V5.2.0 KI-gestützte Code-/Methoden-Reviews #1 & #2, Ganzzahl-Provenienz, 10-Welten-Grid, Falsifikation & Encouragement-IV] - 2026-12-07
 ### Added
 - **Erweiterung des Zahlen-Provenienz-Auditors auf empirische Ganzzahlen & Fallzahlen (`src/deepsupport/evaluation/provenance_auditor.py`, `tests/test_provenance_and_prose_audit.py`):**
   - Prüft neben Dezimalzahlen nun auch 3- bis 7-stellige empirische Anzahlen sowie explizite Stichprobenzuweisungen (`N = ...`, `N_test = ...`, `n = ...`) gegen JSON-Artefakte und erkennt fehlerhafte Fallzahlen (wie den hartcodierten Alt-Header `$N_{\text{test}}=7721$` statt `6918`) deterministisch als `MISSING_PROVENANCE`.

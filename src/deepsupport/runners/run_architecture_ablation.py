@@ -69,7 +69,7 @@ else:
         import tensorflow as tf
         from tensorflow.keras import layers, models, optimizers, losses
         HAS_TF = True
-    except ImportError:
+    except (ImportError, OSError, RuntimeError):
         tf = None  # type: ignore[assignment]
         layers = models = optimizers = losses = None  # type: ignore[assignment]
         HAS_TF = False

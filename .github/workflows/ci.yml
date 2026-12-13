@@ -8,20 +8,24 @@ on:
 
 jobs:
   core-contracts:
-    name: Core Simulator, Causal & Audit Suite (No DL Extra)
+    name: Core Simulator, Causal & Audit Suite (Python ${{ matrix.python-version }}, No DL)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
 
     steps:
-      - name: Checkout repository without Git-LFS blobs
+      - name: Checkout repository without Git-LFS blobs (0 active DGP-V5.1 artifacts use LFS)
         uses: actions/checkout@v4
         with:
           lfs: false
 
-      - name: Set up Python 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
           cache: "pip"
 
       - name: Install lightweight core + dev extras only (verifies pip install -e ".[dev]")

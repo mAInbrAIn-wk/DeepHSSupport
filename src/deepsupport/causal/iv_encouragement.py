@@ -52,6 +52,7 @@ from deepsupport.evaluation.alignment import (
 )
 from deepsupport.evaluation.table_renderer import (
     assert_clean_code_if_required,
+    resolve_repo_root,
     write_run_manifest,
 )
 from deepsupport.simulation.engine import (
@@ -60,7 +61,7 @@ from deepsupport.simulation.engine import (
     simuliere_verlaeufe,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = resolve_repo_root(__file__)
 ALLOWED_IV_ENDPOINTS: Tuple[str, ...] = ("y_noncompletion_h16", "y_observed_dropout")
 REQUIRED_HORIZON_SEM: int = 16
 IV_PRE_TREATMENT_COVARIATES: Tuple[str, ...] = (

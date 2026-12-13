@@ -1,0 +1,139 @@
+{
+  "dgp_version": "5.1",
+  "experiment": "AP_15_6_fair_xgboost_tuning_vs_calibrated_exam_gru_s01_50k",
+  "data_dir": "data_v51_grid/S01_baseline/universe_A",
+  "n_students": 50000,
+  "population_seed": 99999,
+  "split_seed": 42,
+  "selection_protocol": "36-Config-Grid auf Train(70%), Early Stopping & Selektion strikt auf Val(15%, Logloss), einmalige Test-Evaluation(15%)",
+  "n_train_rows": 597041,
+  "n_val_rows": 128599,
+  "n_test_rows": 128104,
+  "n_features": 24,
+  "tuning_grid_size": 36,
+  "tuning_elapsed_s": 916.92,
+  "best_config": {
+    "config_id": "md8_lr006_mcw1_l210",
+    "max_depth": 8,
+    "learning_rate": 0.06,
+    "min_child_weight": 1,
+    "reg_lambda": 10.0,
+    "subsample": 0.85,
+    "colsample_bytree": 0.85,
+    "n_estimators": 800,
+    "early_stopping_rounds": 40,
+    "best_n_trees": 318,
+    "val_logloss": 0.05938
+  },
+  "default_xgb": {
+    "val_logloss": 0.060428,
+    "step_roc_auc": 0.908328,
+    "step_pr_auc": 0.210922,
+    "step_brier_score": 0.014234,
+    "step_bss": 0.111804,
+    "student_roc_auc": 0.875851,
+    "fit_time_s": 6.04
+  },
+  "tuned_xgb": {
+    "val_logloss": 0.05938,
+    "step_roc_auc": 0.913473,
+    "step_pr_auc": 0.216456,
+    "step_brier_score": 0.014177,
+    "step_bss": 0.115373,
+    "student_roc_auc": 0.875494,
+    "best_n_trees": 318,
+    "best_fit_time_s": 15.11
+  },
+  "top5_val_configs": [
+    {
+      "config_id": "md8_lr006_mcw1_l210",
+      "max_depth": 8,
+      "learning_rate": 0.06,
+      "min_child_weight": 1,
+      "reg_lambda": 10.0,
+      "best_n_trees": 318,
+      "val_logloss": 0.05938,
+      "fit_time_s": 15.11
+    },
+    {
+      "config_id": "md8_lr003_mcw1_l210",
+      "max_depth": 8,
+      "learning_rate": 0.03,
+      "min_child_weight": 1,
+      "reg_lambda": 10.0,
+      "best_n_trees": 580,
+      "val_logloss": 0.059387,
+      "fit_time_s": 30.74
+    },
+    {
+      "config_id": "md8_lr003_mcw1_l21",
+      "max_depth": 8,
+      "learning_rate": 0.03,
+      "min_child_weight": 1,
+      "reg_lambda": 1.0,
+      "best_n_trees": 480,
+      "val_logloss": 0.059476,
+      "fit_time_s": 24.06
+    },
+    {
+      "config_id": "md6_lr006_mcw1_l210",
+      "max_depth": 6,
+      "learning_rate": 0.06,
+      "min_child_weight": 1,
+      "reg_lambda": 10.0,
+      "best_n_trees": 520,
+      "val_logloss": 0.0595,
+      "fit_time_s": 19.86
+    },
+    {
+      "config_id": "md8_lr003_mcw20_l21",
+      "max_depth": 8,
+      "learning_rate": 0.03,
+      "min_child_weight": 20,
+      "reg_lambda": 1.0,
+      "best_n_trees": 575,
+      "val_logloss": 0.059518,
+      "fit_time_s": 27.3
+    }
+  ],
+  "worst_val_config": {
+    "config_id": "md4_lr003_mcw60_l210",
+    "max_depth": 4,
+    "learning_rate": 0.03,
+    "min_child_weight": 60,
+    "reg_lambda": 10.0,
+    "best_n_trees": 800,
+    "val_logloss": 0.061712,
+    "fit_time_s": 23.53
+  },
+  "comparison": {
+    "delta_tuned_minus_default_xgb": {
+      "step_roc_auc": 0.005145,
+      "step_pr_auc": 0.005534,
+      "step_bss": 0.003569,
+      "student_roc_auc": -0.000357,
+      "val_logloss": -0.001048
+    },
+    "calibrated_exam_gru_50k": {
+      "source_json": "outputs/learning_curves_v51/metrics/torch_exam_gru_optimized_50k_standard_prev_metrics.json",
+      "step_roc_auc": 0.915653,
+      "step_pr_auc": 0.248677,
+      "step_brier_score": 0.013806,
+      "step_bss": 0.138555,
+      "student_roc_auc": 0.875156,
+      "training_time_s": 102.39
+    },
+    "delta_gru_minus_tuned_xgb": {
+      "step_roc_auc": 0.00218,
+      "step_pr_auc": 0.032221,
+      "step_bss": 0.023182,
+      "student_roc_auc": -0.000338
+    },
+    "delta_gru_minus_default_xgb": {
+      "step_roc_auc": 0.007325,
+      "step_pr_auc": 0.037755,
+      "step_bss": 0.026751,
+      "student_roc_auc": -0.000695
+    }
+  }
+}

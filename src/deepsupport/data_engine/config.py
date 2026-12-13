@@ -11,6 +11,8 @@ Magic Numbers sowie die empirische Rekalibrierung der Startverteilungen gemäß:
 """
 
 from copy import deepcopy
+import difflib
+from typing import Any, Dict, FrozenSet
 
 CONFIG = {
     # --- 1. Populations- & Simulationssteuerung ---
@@ -151,6 +153,46 @@ CONFIG = {
     'dropout_global_skalierer': 0.5,
     'dropout_max_p': 0.45,
 }
+
+# Zulässige dynamische Laufzeit-Schalter, die Parallelwelten/Interventionen zusätzlich zu CONFIG setzen dürfen (AP 15.1)
+ALLOWED_SIM_RUNTIME_KEYS: FrozenSet[str] = frozenset({
+    "block_fach",
+    "block_uebf",
+    "block_psych",
+    "block_after_fachsem",
+    "block_support_after_fachsem",
+    "calibrated_rct_rates",
+    "rct_volume_matched",
+    "encouragement_nudge",
+    "step_intervention",
+    "post_t0_replicate_after_fachsem",
+    "post_t0_replicate_salt",
+    "label",
+})
+
+ALLOWED_SIM_CONFIG_KEYS: FrozenSet[str] = frozenset(CONFIG.keys()) | ALLOWED_SIM_RUNTIME_KEYS
+
+
+def validate_sim_config_keys(cfg: Dict[str, Any]) -> None:
+    """
+    Harter Konfigurations-Schlüsselvertrag (`AP 15.1`):
+    Verhindert stille No-Op-Szenarien durch vertippte Override-Schlüssel (wie z. B.
+    `'pruefungs_rauschen_std'` statt `'gewicht_rauschen'`), indem jeder unbekannte Schlüssel
+    sofort mit einem `KeyError` inkl. nächstgelegenem gültigem Schlüssel abgebrochen wird.
+    """
+    if not isinstance(cfg, dict):
+        raise TypeError(f"Simulationskonfiguration muss ein dict sein, erhalten: {type(cfg).__name__}")
+    unknown = sorted(str(k) for k in cfg.keys() if str(k) not in ALLOWED_SIM_CONFIG_KEYS)
+    if unknown:
+        hints = []
+        valid_sorted = sorted(ALLOWED_SIM_CONFIG_KEYS)
+        for u in unknown:
+            close = difflib.get_close_matches(u, valid_sorted, n=2, cutoff=0.45)
+            hints.append(f"{u!r} (gemeint: {close}?)" if close else repr(u))
+        raise KeyError(
+            "Unbekannte(r) Simulations-Konfigurationsschlüssel erkannt (kein stiller No-Op erlaubt): "
+            + ", ".join(hints)
+        )
 
 
 def get_v41_legacy_config() -> dict:

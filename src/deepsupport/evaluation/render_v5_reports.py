@@ -1,6 +1,6 @@
 """
-Deterministischer Berichts-Renderer für DeepSupport V5.7 (Simulator DGP V5.1).
-==============================================================================
+Deterministischer Berichts-Renderer für DeepSupport (Simulator DGP V5.1).
+=========================================================================
 Erzeugt ausschließlich aus versionierten JSON-Artefakten (`outputs/`) über
 `table_renderer.py` die zweigeteilte Startseiten-Vektorgrafik
 `docs/assets/policy_budget_crossover_v5.svg` (inkl. `p2,5–p97,5`-Seed-Bändern
@@ -32,6 +32,7 @@ from deepsupport.data_engine.config import CONFIG
 from deepsupport.evaluation.table_renderer import (
     prov_calc,
     prov_val,
+    read_package_version,
     render_keras_vs_pytorch_table,
     render_manifest_footer,
     render_markdown_table,
@@ -39,8 +40,11 @@ from deepsupport.evaluation.table_renderer import (
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PKG_VERSION = read_package_version(PROJECT_ROOT)
+PKG_MAJOR_MINOR = ".".join(PKG_VERSION.split(".")[:2])
+PKG_TAG_LOWER = f"v{PKG_MAJOR_MINOR}"
 
-# Primäre DGP-V5.1-Artefaktpfade (Release V5.7)
+# Primäre DGP-V5.1-Artefaktpfade (Release dynamisch aus pyproject.toml)
 V51_OUT = PROJECT_ROOT / "outputs" / "S01_baseline_v51"
 V51_M = V51_OUT / "metrics"
 V50_OUT = PROJECT_ROOT / "outputs" / "S01_baseline_v5"
@@ -86,6 +90,13 @@ SPLITMIX64_AUDIT_JSON = OVERNIGHT_V57_DIR / "exam_noise_splitmix64_audit.json"
 NEURAL_DML_NULL_JSON = OVERNIGHT_V57_DIR / "neural_dml_sharp_null_audit.json"
 POLICY_R50_V51_JSON = OVERNIGHT_V57_DIR / "policy_multiseed_R50_v51" / "policy_R50_summary.json"
 LC_AUDIT_JSON = PROJECT_ROOT / "outputs" / "learning_curves_v51" / "metrics" / "learning_curve_audit_summary.json"
+STAGE2_GRU_V57_JSON = PROJECT_ROOT / "outputs" / "overnight_v51_extensions" / "stage2_multiseed_dl_v57" / "stage2_exam_gru_v57_summary.json"
+CLEAN_VERIFY_DIFF_JSON = PROJECT_ROOT / "outputs" / "clean_verify_v58" / "clean_verification_diff.json"
+CLEAN_VERIFY_IV_JSON = PROJECT_ROOT / "outputs" / "clean_verify_v58" / "iv_encouragement_v58" / "metrics" / "iv_encouragement_summary.json"
+RULE_STRESS_JSON = PROJECT_ROOT / "outputs" / "stress_test_2var_rule_v51" / "metrics" / "rule_stresstest_summary.json"
+EXANTE_CASE_JSON = V51_M / "exante_vs_expost_case_example.json"
+FAIR_XGB_50K_JSON = PROJECT_ROOT / "outputs" / "fair_xgb_vs_gru_v51" / "metrics" / "fair_xgb_tuning_50k_summary.json"
+FAIR_XGB_R20_JSON = PROJECT_ROOT / "outputs" / "fair_xgb_vs_gru_v51" / "metrics" / "fair_xgb_tuning_R20_summary.json"
 
 
 def _refresh_paths() -> None:
@@ -795,6 +806,30 @@ def render_master_synopse_v5() -> Path:
                 f"{_pv(gt_json, f'{vk_base}.irreducible_post_t0_noise_variance_share_pct', decimals=1, suffix=' %', bold=True)} der individuellen Effektvarianz auf nach $t_0 = 2$ eintretendes Prüfungs- und Verlaufsrauschen und nur "
                 f"{_pv(gt_json, f'{vk_base}.exante_explainable_variance_share_pct', decimals=1, suffix=' %')} auf zum Vergabezeitpunkt prinzipiell erklärbare Heterogenität — der Abstand zwischen Ex-ante- und Ex-post-Grenze ist damit **nicht** durch besseres Machine Learning aufholbar."
             )
+            if EXANTE_CASE_JSON.exists():
+                ec_d = _load_json_dict(EXANTE_CASE_JSON)
+                sid_a = ec_d["case_A_high_exante_realized_miss"]["studierenden_id"]
+                sid_b = ec_d["case_B_low_exante_realized_lucky_rescue"]["studierenden_id"]
+                exante_line += (
+                    "\n- **Konkretes Einzelpersonen-Fallbeispiel für Ex-ante vs. Ex-post (`AP 14.8`, `exante_vs_expost_case_example.json`):** "
+                    f"Unter den {_pv(EXANTE_CASE_JSON, 'cohort_luck_diagnostics.n_realized_rescued_g_pos1', decimals=0, thousand_sep=False)} im Referenzlauf (`rep = 0`) realisiert geretteten Test-Studierenden ($g_i = +1$) hatten "
+                    f"{_pv(EXANTE_CASE_JSON, 'cohort_luck_diagnostics.share_rescued_with_exante_cate_le_15pct_pct', decimals=1, suffix=' %')} an $t_0 = 2$ lediglich eine erwartete Rettungschance $\\le 15\\,\\%$, und "
+                    f"{_pv(EXANTE_CASE_JSON, 'cohort_luck_diagnostics.share_rescued_missed_by_exante_top10_pct', decimals=1, suffix=' %')} lagen außerhalb der Ex-ante-Top-`10 %`, während umgekehrt "
+                    f"{_pv(EXANTE_CASE_JSON, 'cohort_luck_diagnostics.share_exante_top10_without_realized_rescue_pct', decimals=1, suffix=' %')} der "
+                    f"{_pv(EXANTE_CASE_JSON, 'budget_10pct_slots', decimals=0, thousand_sep=False)} rational ausgewählten Ex-ante-Top-Plätze im einzelnen Referenzlauf ohne realisierte Rettung blieben. Zwei reale Test-Fälle verdeutlichen beide Seiten: "
+                    f"(1) **`{sid_a}`** (`Ex-ante`-Rang {_pv(EXANTE_CASE_JSON, 'case_A_high_exante_realized_miss.exante_oracle_rank', decimals=0)}, `gpa_s1s2` "
+                    f"{_pv(EXANTE_CASE_JSON, 'case_A_high_exante_realized_miss.gpa_s1s2', decimals=2)}, "
+                    f"{_pv(EXANTE_CASE_JSON, 'case_A_high_exante_realized_miss.fails_s1s2', decimals=0)} Fehlversuche, Motivation "
+                    f"{_pv(EXANTE_CASE_JSON, 'case_A_high_exante_realized_miss.hidden_motivation_t2', decimals=3)}) wird in "
+                    f"{_pv(EXANTE_CASE_JSON, 'case_A_high_exante_realized_miss.expected_rescues_out_of_K', decimals=0)} von `20` unabhängigen Zukünften gerettet (`exante_cate` = "
+                    f"{_pv(EXANTE_CASE_JSON, 'case_A_high_exante_realized_miss.exante_cate_pp', decimals=1, suffix=' %', bold=True)}), bricht im Referenzlauf aber in beiden Zweigen ab ($g_i = 0$) und wird vom Ex-post-Orakel nur per Rückschau übersprungen; "
+                    f"(2) **`{sid_b}`** (`Ex-ante`-Rang {_pv(EXANTE_CASE_JSON, 'case_B_low_exante_realized_lucky_rescue.exante_oracle_rank', decimals=0, thousand_sep=False)}, `gpa_s1s2` "
+                    f"{_pv(EXANTE_CASE_JSON, 'case_B_low_exante_realized_lucky_rescue.gpa_s1s2', decimals=2)}, "
+                    f"{_pv(EXANTE_CASE_JSON, 'case_B_low_exante_realized_lucky_rescue.fails_s1s2', decimals=0)} Fehlversuch) erreicht ex ante nur "
+                    f"{_pv(EXANTE_CASE_JSON, 'case_B_low_exante_realized_lucky_rescue.exante_cate_pp', decimals=1, suffix=' %')} (`1` von `20` Zukünften), trifft im Referenzlauf aber zufällig eine Rettung ($g_i = +1$, Abschluss Sem. "
+                    f"{_pv(EXANTE_CASE_JSON, 'case_B_low_exante_realized_lucky_rescue.realized_dur_A_sem', decimals=0)} vs. Abbruch Sem. "
+                    f"{_pv(EXANTE_CASE_JSON, 'case_B_low_exante_realized_lucky_rescue.realized_dur_B_sem', decimals=0)})."
+                )
         obs_pol_line = ""
         if "observed_dropout_only_policy" in gt_pol_d:
             ok_b10 = "policy_targeting_showcase.t2_branched_landmark.observed_dropout_only_policy.policies_by_budget.budget_10pct"
@@ -1569,6 +1604,79 @@ def render_master_synopse_v5() -> Path:
             + f"[{_pv(STAGE3_JSON, 'policy_stress_test_summary.P3_small_train_N1200.budget_10pct.delta_dr_aipw_minus_admin_2var_per_1000.p2_5', decimals=1, signed=True)}; {_pv(STAGE3_JSON, 'policy_stress_test_summary.P3_small_train_N1200.budget_10pct.delta_dr_aipw_minus_admin_2var_per_1000.p97_5', decimals=1, signed=True)}]); und bei schwacher, homogenerer Wirkung ohne Selbstselektion (`P4_weak_homogeneous_rct`) schneidet `dr_aipw_cate` nicht besser ab als die 2-Variablen-Regel (`DR − 2-Var.` = "
             + f"{_pv(STAGE3_JSON, 'policy_stress_test_summary.P4_weak_homogeneous_rct.budget_10pct.delta_dr_aipw_minus_admin_2var_per_1000.mean', decimals=1, signed=True)} pro `1.000`).\n"
         )
+    if RULE_STRESS_JSON.exists():
+        rs_d = _load_json_dict(RULE_STRESS_JSON)
+        rs_regs = rs_d.get("regimes", {})
+        rs_order = [
+            "R0_baseline_s01",
+            "R1_noise_double_s08",
+            "R2_noise_half_s07",
+            "R3_supp_double_s03",
+            "R4_rct_uptake_s11",
+            "R5_small_train_N1200",
+            "R6_psychosocial_dominant",
+        ]
+        rs_label_map = {
+            "R0_baseline_s01": "Basislinie DGP V5.1 (Referenz)",
+            "R1_noise_double_s08": "Verdoppeltes Prüfungsrauschen (`S08`)",
+            "R2_noise_half_s07": "Halbiertes Prüfungsrauschen (`S07`)",
+            "R3_supp_double_s03": "Verdoppelte Förderwirkung (`S03`)",
+            "R4_rct_uptake_s11": "Zufallsteilnahme ohne Krisen-Selektion (`S11`)",
+            "R5_small_train_N1200": "Kleine Trainingskohorte (`N_train = 1.200`)",
+            "R6_psychosocial_dominant": "Adversariell: Psychosozial-dominant (`fachlich ×0.25`, `psychosozial ×2.5`)",
+        }
+        rs_rows: List[List[str]] = []
+        for rid in rs_order:
+            if rid not in rs_regs:
+                continue
+            r_meta = rs_regs[rid]
+            b10p = f"regimes.{rid}.budgets.budget_10pct"
+            b20p = f"regimes.{rid}.budgets.budget_20pct"
+            rs_rows.append([
+                f"`{rid}` ({rs_label_map.get(rid, r_meta.get('label', rid))})",
+                _pv(RULE_STRESS_JSON, f"{b10p}.strategies_prevented_per_1000.admin_rule_2var.mean", decimals=1, bold=(rid == "R6_psychosocial_dominant")),
+                _pv(RULE_STRESS_JSON, f"{b10p}.strategies_prevented_per_1000.ml_risk_score.mean", decimals=1),
+                _pv(RULE_STRESS_JSON, f"{b10p}.strategies_prevented_per_1000.dr_aipw_cate.mean", decimals=1, bold=(rid == "R6_psychosocial_dominant")),
+                _pv(RULE_STRESS_JSON, f"{b10p}.strategies_prevented_per_1000.pilot_regime_cate.mean", decimals=1, bold=(rid == "R6_psychosocial_dominant")),
+                f"{_pv(RULE_STRESS_JSON, f'{b10p}.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True, bold=(rid == 'R6_psychosocial_dominant'))} "
+                f"{_ci_pair(RULE_STRESS_JSON, f'{b10p}.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.0', f'{b10p}.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.1', decimals=1, signed=True)}",
+                _pv(RULE_STRESS_JSON, f"{b20p}.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean", decimals=1, signed=True),
+            ])
+        if rs_rows:
+            n_val_regs = len(rs_rows)
+            pending_regs = rs_d.get("pending_regimes_for_v59_rerun") or []
+            pending_note = (
+                f" *(Hinweis `AP 15.1`: Die drei Regime `{'`, `'.join(pending_regs)}` werden nach Härtung des Konfigurations-Schlüsselvertrags `validate_sim_config_keys` im nächsten `PythonLXC`-Lauf über `--merge_existing` ergänzt.)*"
+                if pending_regs
+                else ""
+            )
+            sec_13_stress += (
+                f"\n**Vorregistrierter Falsifikations-Stresstest der 2-Variablen-Regel (`AP 14.12`, $R = $ "
+                + f"{_pv(RULE_STRESS_JSON, 'n_seeds_per_regime', decimals=0)} Seeds auf `PythonLXC`, `{n_val_regs}` validierte Regime):**\n\n"
+                + render_markdown_table(
+                    [
+                        "Regime (`10 %` Kontingent, verhinderte Nicht-Abschlüsse / `1.000`)",
+                        "2-Var.-Regel",
+                        "ML-Risiko",
+                        "DR-AIPW",
+                        "Pilot-Regime",
+                        "$\\Delta$ `DR − 2-Var.` (`10 %`, 95%-KI)",
+                        "$\\Delta$ `DR − 2-Var.` (`20 %`)",
+                    ],
+                    rs_rows,
+                    alignments=["left", "right", "right", "right", "right", "right", "right"],
+                )
+                + "\n\n- **Symmetrische Falsifikation der 2-Variablen-Regel (`R6_psychosocial_dominant`):** Während die einfache akademische 2-Variablen-Regel bei doppelter Förderung (`R3`: "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R3_supp_double_s03.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1)} vs. `DR-AIPW` "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R3_supp_double_s03.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1)}) und kleinem Training (`R5`: "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R5_small_train_N1200.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1)} vs. `DR-AIPW` "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R5_small_train_N1200.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1)}) führt, bricht sie im adversariellen psychosozial-dominanten Regime **`R6_psychosocial_dominant`** auf "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1, bold=True)} pro `1.000` ein, während `DR-AIPW` "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1, bold=True)} ("
+                + f"{_pc('(dr / adm - 1) * 100', {'dr': (RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean'), 'adm': (RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean')}, decimals=1, signed=True, suffix=' %')} relativ) und `Pilot-Regime` "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.pilot_regime_cate.mean', decimals=1, bold=True)} erreichen — auch bei `20 %` Budget bleibt `DR-AIPW` in `R6` vorn ("
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_20pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} pro `1.000`).{pending_note}\n"
+            )
 
     sec_22_gcomp = ""
     if STAGE2_JSON.exists():
@@ -1742,6 +1850,36 @@ def render_master_synopse_v5() -> Path:
                 f"`true_treatment_late_pp` = {_pv(IV_JSON, f'{ex_k}.ground_truth.true_treatment_late_pp', decimals=2, signed=True, suffix=' pp', bold=True)}); `2SLS` ("
                 f"{_pv(IV_JSON, f'{ex_k}.estimates.twosls_adjusted.effect_pp', decimals=2, signed=True, suffix=' pp')}) überschätzt den Teilnahmeeffekt in diesem Verletzungsregime systematisch (`exact_estimand_match_to_complier_late = False`)."
                 + iv_obs_clause
+                + (
+                    "\n- **Clean-Code-Verifikation (`git_dirty_code = false`, `AP 14.10`) & schwach-instrument-robuste Anderson-Rubin-Konfidenzmengen (`AP 14.2`):** "
+                    "Die unabhängige Nachrechnung auf `PythonLXC` (`outputs/clean_verify_v58/clean_verification_diff.json`, Commit `d8a378c`) reproduziert sowohl `S01_baseline` (`Welt A/B/I`: `abs_diff` = "
+                    f"{_pv(CLEAN_VERIFY_DIFF_JSON, 's01_checks.dropout_rate_A.abs_diff', decimals=1)} / "
+                    f"{_pv(CLEAN_VERIFY_DIFF_JSON, 's01_checks.dropout_rate_B.abs_diff', decimals=1)} / "
+                    f"{_pv(CLEAN_VERIFY_DIFF_JSON, 's01_checks.dropout_rate_I.abs_diff', decimals=1)}) als auch die IV-Referenzwerte (`Wald-IV`: "
+                    f"{_pv(CLEAN_VERIFY_DIFF_JSON, 'iv_checks.ref_wald_iv_effect_pp.clean_verify', decimals=2, signed=True, suffix=' pp')}, `2SLS`: "
+                    f"{_pv(CLEAN_VERIFY_DIFF_JSON, 'iv_checks.ref_twosls_adjusted_effect_pp.clean_verify', decimals=2, signed=True, suffix=' pp')}, `abs_diff` = "
+                    f"{_pv(CLEAN_VERIFY_DIFF_JSON, 'iv_checks.ref_twosls_adjusted_effect_pp.abs_diff', decimals=1)}) numerisch identisch. "
+                    "Die HC1-**Anderson-Rubin-95%-Konfidenzintervalle** decken sich im starken Referenzlauf eng mit den asymptotischen Wald-/2SLS-Intervallen (`Wald-IV AR`: "
+                    f"{_ci_pair(CLEAN_VERIFY_DIFF_JSON, 'iv_checks.ref_wald_iv_effect_pp.anderson_rubin.ci95_pp.0', 'iv_checks.ref_wald_iv_effect_pp.anderson_rubin.ci95_pp.1', decimals=2, signed=True, suffix=' pp')}; `2SLS AR`: "
+                    f"{_ci_pair(CLEAN_VERIFY_DIFF_JSON, 'iv_checks.ref_twosls_adjusted_effect_pp.anderson_rubin.ci95_pp.0', 'iv_checks.ref_twosls_adjusted_effect_pp.anderson_rubin.ci95_pp.1', decimals=2, signed=True, suffix=' pp')})"
+                    + (
+                        " und zeigen im Schwach-Instrument-Stresstest erwartungsgemäß die asymmetrische Unsicherheitsaufweitung (`Wald-IV AR`: "
+                        f"{_ci_pair(CLEAN_VERIFY_IV_JSON, 'stress_regimes.weak_instrument_5pp_boost.estimates.wald_iv.anderson_rubin.ci95_pp.0', 'stress_regimes.weak_instrument_5pp_boost.estimates.wald_iv.anderson_rubin.ci95_pp.1', decimals=2, signed=True, suffix=' pp')}, "
+                        f"$p_{{\\text{{AR}}}}(\\beta=0) = $ {_pv(CLEAN_VERIFY_IV_JSON, 'stress_regimes.weak_instrument_5pp_boost.estimates.wald_iv.anderson_rubin.ar_p_value_beta0', decimals=3)}; `2SLS AR`: "
+                        f"{_ci_pair(CLEAN_VERIFY_IV_JSON, 'stress_regimes.weak_instrument_5pp_boost.estimates.twosls_adjusted.anderson_rubin.ci95_pp.0', 'stress_regimes.weak_instrument_5pp_boost.estimates.twosls_adjusted.anderson_rubin.ci95_pp.1', decimals=2, signed=True, suffix=' pp')})."
+                        if CLEAN_VERIFY_IV_JSON.exists() and "weak_instrument_5pp_boost" in _load_json_dict(CLEAN_VERIFY_IV_JSON).get("stress_regimes", {})
+                        else (
+                            " und zeigen im Schwach-Instrument-Stresstest erwartungsgemäß die asymmetrische Unsicherheitsaufweitung (`Wald-IV AR`: "
+                            f"{_ci_pair(CLEAN_VERIFY_IV_JSON, 'stress_regimes.weak_instrument.estimates.wald_iv.anderson_rubin.ci95_pp.0', 'stress_regimes.weak_instrument.estimates.wald_iv.anderson_rubin.ci95_pp.1', decimals=2, signed=True, suffix=' pp')}, "
+                            f"$p_{{\\text{{AR}}}}(\\beta=0) = $ {_pv(CLEAN_VERIFY_IV_JSON, 'stress_regimes.weak_instrument.estimates.wald_iv.anderson_rubin.ar_p_value_beta0', decimals=3)}; `2SLS AR`: "
+                            f"{_ci_pair(CLEAN_VERIFY_IV_JSON, 'stress_regimes.weak_instrument.estimates.twosls_adjusted.anderson_rubin.ci95_pp.0', 'stress_regimes.weak_instrument.estimates.twosls_adjusted.anderson_rubin.ci95_pp.1', decimals=2, signed=True, suffix=' pp')})."
+                            if CLEAN_VERIFY_IV_JSON.exists() and "weak_instrument" in _load_json_dict(CLEAN_VERIFY_IV_JSON).get("stress_regimes", {})
+                            else "."
+                        )
+                    )
+                    if CLEAN_VERIFY_DIFF_JSON.exists()
+                    else ""
+                )
                 + "\n"
             )
         sec_23_fals_iv += (
@@ -1888,16 +2026,16 @@ def render_master_synopse_v5() -> Path:
     lines = [
         "---",
         "created: 2026-12-06",
-        "last_updated: 2026-12-11",
+        "last_updated: 2026-12-12",
         "status: abgeschlossen",
-        "tags: [benchmark, dgp-v5.1, v5.7, synopse, causal-inference, keras, pytorch, gbdt, multiseed, policy-targeting, iv, ex-ante-oracle, provenance]",
+        f"tags: [benchmark, dgp-v5.1, {PKG_TAG_LOWER}, synopse, causal-inference, keras, pytorch, gbdt, multiseed, policy-targeting, iv, ex-ante-oracle, provenance]",
         "---",
         "",
-        "# Master-Synopse DeepSupport V5.7 (DGP V5.1): Kausale Parallelwelten, Multi-Seed-ADEMP & Systematischer Modell-Benchmark",
+        f"# Master-Synopse DeepSupport V{PKG_MAJOR_MINOR} (DGP V5.1): Kausale Parallelwelten, Multi-Seed-ADEMP & Systematischer Modell-Benchmark",
         "",
         "> [!IMPORTANT]",
-        "> **Synthetischer Geltungsbereich & Maschinenprüfbare Zahlen-Provenienz (`AP 0` – `AP 12`):**  ",
-        "> Sämtliche Ergebnisse dieses Berichts entstammen dem **synthetischen Studierendensimulator DeepSupport (DGP V5.1, Release `v5.7.0`)**. Sie belegen ausschließlich methodische Eigenschaften von Vorhersage-, Kausal- und Allokationsverfahren unter kontrolliert bekannten Datengenerierungsregeln im Simulator und erlauben **keine** unmittelbaren kausalen Aussagen über reale Hochschulen oder reale Förderprogramme. Jede empirische Kennzahl in diesem Dokument ist direkt aus versionierten JSON-Artefakten gerendert und wird durch `provenance_auditor.py --strict` sowie `prose_auditor.py --strict` gegen das [Revisions-Berichtsheft](audit_berichtsheft_zahlen_und_prosa.md) geprüft.",
+        "> **Synthetischer Geltungsbereich & Maschinenprüfbare Zahlen-Provenienz (`AP 0` – `AP 15`):**  ",
+        f"> Sämtliche Ergebnisse dieses Berichts entstammen dem **synthetischen Studierendensimulator DeepSupport (DGP V5.1, Release `v{PKG_VERSION}`)**. Sie belegen ausschließlich methodische Eigenschaften von Vorhersage-, Kausal- und Allokationsverfahren unter kontrolliert bekannten Datengenerierungsregeln im Simulator und erlauben **keine** unmittelbaren kausalen Aussagen über reale Hochschulen oder reale Förderprogramme. Jede empirische Kennzahl in diesem Dokument ist direkt aus versionierten JSON-Artefakten gerendert und wird durch `provenance_auditor.py --strict` sowie `prose_auditor.py --strict` gegen das [Revisions-Berichtsheft](audit_berichtsheft_zahlen_und_prosa.md) geprüft.",
         "",
         "---",
         "",
@@ -2041,6 +2179,62 @@ def render_master_synopse_v5() -> Path:
             if (tbl_s2_pred and LC_AUDIT_JSON.exists())
             else []
         ),
+        *(
+            [
+                "- **Gepaarter Multi-Seed-Nachlauf des kalibrierten `AP 13`-`Exam-GRU` (`AP 14.9`, $R = $ "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'n_completed_seeds', decimals=0)} identische Stage-2-Seeds `20000..20019`, `stage2_exam_gru_v57_summary.json`):** "
+                + "Auf denselben `20` Populationen kehrt der kalibrierte `PyTorch Exam-GRU` (`0` Undertraining-Warnungen) den Rückstand gegenüber Default-`Exam-Panel XGBoost` in sämtlichen Schritt-Metriken um: `Step ROC-AUC` "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_gru_roc_auc.mean', bold=True)} vs. "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_xgboost_roc_auc.mean')} ($\\Delta = $ "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.delta_gru_minus_xgb_auc.mean', signed=True)}, positiv in "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.delta_gru_minus_xgb_auc.share_gt_0_pct', decimals=0, suffix=' %')} der Seeds), `Step PR-AUC` "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_gru_pr_auc.mean', bold=True)} vs. "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_xgboost_pr_auc.mean')} ($\\Delta = $ "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.delta_gru_minus_xgb_pr_auc.mean', signed=True, bold=True)}, positiv in "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.delta_gru_minus_xgb_pr_auc.share_gt_0_pct', decimals=0, suffix=' %')} der Seeds) und `Step BSS` "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_gru_bss.mean', bold=True)} vs. "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_xgboost_bss.mean')} ($\\Delta = $ "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.delta_gru_minus_xgb_bss.mean', signed=True)}, positiv in "
+                + f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.delta_gru_minus_xgb_bss.share_gt_0_pct', decimals=0, suffix=' %')}).",
+            ]
+            if STAGE2_GRU_V57_JSON.exists()
+            else []
+        ),
+        *(
+            [
+                "- **Fairness-Kontrolle mit symmetrischem Hyperparameter-Tuning für `Exam-Panel XGBoost` (`AP 15.6`, "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'tuning_grid_size', decimals=0)}-Config-Grid mit Val-Early-Stopping auf `S01_baseline`, `N = 50.000`):** "
+                + "Um zu prüfen, ob der `Exam-GRU`-Vorsprung aus echter Sequenzmodellierung oder primär aus stärkerem Rezept-Tuning stammt, wurde `Exam-Panel XGBoost` auf demselben `70/15/15`-Split über "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'tuning_grid_size', decimals=0)} Konfigurationen strikt nach `Val-Logloss` selektiert (`fair_xgb_tuning_50k_summary.json`): Das Val-Tuning verbessert `XGBoost` von Default (`Step ROC-AUC` "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'default_xgb.step_roc_auc')}, `Step PR-AUC` "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'default_xgb.step_pr_auc')}, `Step BSS` "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'default_xgb.step_bss')}) auf `Step ROC-AUC` "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'tuned_xgb.step_roc_auc', bold=True)}, `Step PR-AUC` "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'tuned_xgb.step_pr_auc', bold=True)} und `Step BSS` "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'tuned_xgb.step_bss', bold=True)} (`best_n_trees` = "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'tuned_xgb.best_n_trees', decimals=0)}). Gegenüber dem kalibrierten `50k`-`Exam-GRU` (`Step ROC-AUC` "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'comparison.calibrated_exam_gru_50k.step_roc_auc')}, `Step PR-AUC` "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'comparison.calibrated_exam_gru_50k.step_pr_auc')}, `Step BSS` "
+                + f"{_pv(FAIR_XGB_50K_JSON, 'comparison.calibrated_exam_gru_50k.step_bss')}) verbleibt eine Differenz `GRU − Tuned-XGB` von "
+                + f"$\\Delta\\text{{ROC}} = $ {_pv(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_roc_auc', signed=True)}, "
+                + f"$\\Delta\\text{{PR}} = $ {_pv(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_pr_auc', signed=True, bold=True)} und "
+                + f"$\\Delta\\text{{BSS}} = $ {_pv(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_bss', signed=True)}."
+                + (
+                    " Im gepaarten Multi-Seed-Vergleich über $R = $ "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'n_paired_seeds_with_gru', decimals=0)} identische Seeds (`fair_xgb_tuning_R20_summary.json`) liegt `Tuned-XGBoost` bei `Step ROC-AUC` "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.tuned_xgb_roc_auc.mean')} / `PR-AUC` "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.tuned_xgb_pr_auc.mean')} / `BSS` "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.tuned_xgb_bss.mean')} vs. `GRU − Tuned-XGB` $\\Delta\\text{{ROC}} = $ "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_roc_auc.mean', signed=True)}, $\\Delta\\text{{PR}} = $ "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.mean', signed=True, bold=True)} (95%-KI "
+                    + f"{_ci_pair(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.ci95_mean.0', 'metrics.delta_gru_minus_tuned_xgb_pr_auc.ci95_mean.1', decimals=4, signed=True)})."
+                    if FAIR_XGB_R20_JSON.exists()
+                    else ""
+                ),
+            ]
+            if FAIR_XGB_50K_JSON.exists()
+            else []
+        ),
         *([ "\n" + single_dl_note ] if single_dl_note else []),
         "",
         "### 3.1 Familie 1 & 5: Statische Landmark-Prognose ($t_0 = 2$) & 3-Wege-Repräsentationsvergleich",
@@ -2178,7 +2372,7 @@ def render_master_synopse_v5() -> Path:
         "",
         "## Verwandte Dokumente",
         "",
-        "| Dokument | Themenbereich | Bezug zur V5.7-Gesamtsynopse |",
+        f"| Dokument | Themenbereich | Bezug zur V{PKG_MAJOR_MINOR}-Gesamtsynopse |",
         "| :--- | :--- | :--- |",
         "| [Kausalarchitektur & Rückkopplungslogik DGP V5.1](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Simulator-Theorie | Strukturelle Rolle und Rückkopplung der drei Förderkanäle (`fachlich`, `ueberfachlich`, `psychosozial`) |",
         "| [Übersicht Selektionsbias-Kontrolle & Feature-Experimente](../04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | Kausale Diagnose | 7-stufiger Vergleich von statischen, zeitgleichen, verzögerten und `oracle`-Features auf `S00` und `S01` |",
@@ -2544,6 +2738,16 @@ def render_readme() -> Path:
             f"{_pv(STAGE3_JSON, 'policy_stress_test_summary.P3_small_train_N1200.budget_10pct.ml_risk_score_per_1000.mean', decimals=1)} des Risikomodells) sowie "
             "(d) bei halbierter, homogenerer Wirkung ohne Selbstselektion (Differenz `DR − 2-Var.` = "
             f"{_pv(STAGE3_JSON, 'policy_stress_test_summary.P4_weak_homogeneous_rct.budget_10pct.delta_dr_aipw_minus_admin_2var_per_1000.mean', decimals=1, signed=True)} pro `1.000`)."
+            + (
+                " **Symmetrische Gegenprobe — wo versagt umgekehrt die 2-Variablen-Regel (`R6_psychosocial_dominant`, `AP 14.12`, $R = $ "
+                + f"{_pv(RULE_STRESS_JSON, 'n_seeds_per_regime', decimals=0)} Seeds):** Dominiert der psychosoziale Kanal gegenüber Noten-Tutorien, bricht die reine Noten-/Fehlversuchs-Regel bei `10 %` Budget auf "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1, bold=True)} pro `1.000` ein, während `dr_aipw_cate` "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1, bold=True)} ("
+                + f"{_pc('(dr / adm - 1) * 100', {'dr': (RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean'), 'adm': (RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean')}, decimals=1, signed=True, suffix=' %')}) und `pilot_regime_cate` "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.pilot_regime_cate.mean', decimals=1, bold=True)} erreichen."
+                if RULE_STRESS_JSON.exists() and "R6_psychosocial_dominant" in _load_json_dict(RULE_STRESS_JSON).get("regimes", {})
+                else ""
+            )
         )
 
     # --- 1.2 Strukturvergleich der drei Förderkanäle & Rückkopplungsschleifen ---
@@ -2738,7 +2942,13 @@ def render_readme() -> Path:
             f"{_pv(IV_JSON, f'{iv_rk_r}.estimates.twosls_adjusted.effect_pp', decimals=2, signed=True, suffix=' pp', bold=True)} "
             f"(Multi-Seed-Bias {_pv(IV_JSON, f'{iv_mk_r}.estimators.twosls_adjusted.bias', decimals=2, signed=True, suffix=' pp')}, "
             f"95%-Coverage {_pv(IV_JSON, f'{iv_mk_r}.estimators.twosls_adjusted.coverage_95_pct', decimals=1, suffix=' %')}{cp_iv_txt}; "
-            "bei verletzter Ausschlussrestriktion trennt `world_direct_only` den direkten Einladungseffekt exakt vom Teilnahme-LATE)."
+            + (
+                "Clean-Code-Verifikation `git_dirty_code = false` numerisch identisch mit HC1-Anderson-Rubin-95%-KI "
+                f"{_ci_pair(CLEAN_VERIFY_DIFF_JSON, 'iv_checks.ref_twosls_adjusted_effect_pp.anderson_rubin.ci95_pp.0', 'iv_checks.ref_twosls_adjusted_effect_pp.anderson_rubin.ci95_pp.1', decimals=2, signed=True, suffix=' pp')}; "
+                if CLEAN_VERIFY_DIFF_JSON.exists()
+                else ""
+            )
+            + "bei verletzter Ausschlussrestriktion trennt `world_direct_only` den direkten Einladungseffekt sauber vom Teilnahme-LATE)."
         )
 
     repro_tiers = render_markdown_table(
@@ -2806,7 +3016,7 @@ def render_readme() -> Path:
         "> 2. **Kausale Identifikation (*Wirkung*):** *Hilft ein freiwilliges Förderangebot tatsächlich – oder sehen wir in Beobachtungsdaten vor allem, wer in einer akuten Krise Hilfe sucht?*  ",
         "> 3. **Allokation (*Knappe Plätze*):** *Wem sollte man einen begrenzten Förderplatz anbieten, und wann genügt eine einfache 2-Variablen-Regel statt komplexer Uplift-Modelle?*  ",
         ">",
-        "> DeepSupport (`v5.8.0`) untersucht diese drei Ebenen in **zehn deterministisch synchronisierten Parallelwelten** (**DGP V5.1**) mit bekannter kontrafaktischer Referenz ([English Executive Summary](docs/EXECUTIVE_SUMMARY_EN.md) · [Limitationen & Future Work](LIMITATIONEN_FUTURE_WORK.md)).",
+        f"> DeepSupport (`v{PKG_VERSION}`) untersucht diese drei Ebenen in **zehn deterministisch synchronisierten Parallelwelten** (**DGP V5.1**) mit bekannter kontrafaktischer Referenz ([English Executive Summary](docs/EXECUTIVE_SUMMARY_EN.md) · [Limitationen & Future Work](LIMITATIONEN_FUTURE_WORK.md)).",
         "",
         "> [!IMPORTANT]",
         "> **Epistemische Abgrenzung (Synthetischer Simulator vs. Hochschulrealität):** Sämtliche Zahlen in diesem Repository beschreiben den synthetischen Datengenerator **DGP V5.1**. Sie stellen **keine** empirische Studie über reale Hochschulen dar, sondern prüfen unter kontrollierten Bedingungen, wo Vorhersagemodelle, Beobachtungsschätzer und Vergaberegeln unter Selbstselektion, Kompositionseffekten, Prüfungsrauschen oder kleinen Stichproben tragen – und wo sie versagen.",
@@ -2942,7 +3152,7 @@ def render_readme() -> Path:
         "",
         "## 2. Ohne Git-LFS reproduzieren (Quickstart, Tests & 5-Stufen-Matrix)",
         "",
-        "`pyproject.toml` trennt den leichtgewichtigen Tabular-/Kausal-Kern von den optionalen Deep-Learning-Abhängigkeiten (`[dl]`: Keras 3 / TensorFlow & PyTorch) sowie den Testwerkzeugen (`[dev]`): `requirements-lock.txt` dokumentiert die exakt gepinnte Referenzumgebung.",
+        "`pyproject.toml` trennt den leichtgewichtigen Tabular-/Kausal-Kern von den optionalen Deep-Learning-Abhängigkeiten (`[dl]`: Keras 3 / TensorFlow & PyTorch) sowie den Testwerkzeugen (`[dev]`): `requirements-lock.txt` dokumentiert die gepinnte Referenzumgebung. **Alle aktiven `DGP V5.1`-Ergebnis-JSONs und Audits liegen regulär im Git-Repository (`0` aktive V5.1-Dateien über Git-LFS; LFS betrifft nur `4` historische V4-Archiv-CSVs unter `outputs/legacy_artifacts/`).**",
         "",
         "**Linux / macOS (Bash):**",
         "```bash",
@@ -3005,7 +3215,27 @@ def render_readme() -> Path:
         f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.optimized_exam_gru_50k_step_roc_auc', bold=True)} vs. `Exam-Panel XGBoost` "
         f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.exam_panel_xgboost_50k_step_roc_auc')}, `Step PR-AUC` "
         f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.optimized_exam_gru_50k_step_pr_auc', bold=True)} vs. "
-        f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.exam_panel_xgboost_50k_step_pr_auc')}, vgl. `outputs/learning_curves_v51/`). Einen klaren Vorsprung erzielen 3D-Sequenzmodelle hingegen dort, wo Einzelnoten fehlen (`gradeblind` Abschlussnoten-Regression: `PyTorch Exam Transformer` Ø $R^2 = $ "
+        f"{_pv(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.exam_panel_xgboost_50k_step_pr_auc')}, vgl. `outputs/learning_curves_v51/`"
+        + (
+            f"; im gepaarten $R = $ {_pv(STAGE2_GRU_V57_JSON, 'n_completed_seeds', decimals=0)}-Multi-Seed-Nachlauf erreicht der kalibrierte `Exam-GRU` `Step ROC-AUC` "
+            f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_gru_roc_auc.mean', bold=True)} vs. Default-`XGBoost` "
+            f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_xgboost_roc_auc.mean')} und `Step PR-AUC` "
+            f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_gru_pr_auc.mean', bold=True)} vs. "
+            f"{_pv(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_xgboost_pr_auc.mean')}"
+            if STAGE2_GRU_V57_JSON.exists()
+            else ""
+        )
+        + (
+            f"; auch nach symmetrischem {_pv(FAIR_XGB_50K_JSON, 'tuning_grid_size', decimals=0)}-Config-Val-Tuning für `Exam-Panel XGBoost` auf `N = 50.000` (`Step ROC-AUC` "
+            f"{_pv(FAIR_XGB_50K_JSON, 'tuned_xgb.step_roc_auc')}, `Step PR-AUC` "
+            f"{_pv(FAIR_XGB_50K_JSON, 'tuned_xgb.step_pr_auc')}, `BSS` "
+            f"{_pv(FAIR_XGB_50K_JSON, 'tuned_xgb.step_bss')}) beträgt die Differenz `GRU − Tuned-XGB` "
+            f"$\\Delta\\text{{ROC}} = $ {_pv(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_roc_auc', signed=True)}, "
+            f"$\\Delta\\text{{PR}} = $ {_pv(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_pr_auc', signed=True)}"
+            if FAIR_XGB_50K_JSON.exists()
+            else ""
+        )
+        + "). Einen klaren Vorsprung erzielen 3D-Sequenzmodelle hingegen dort, wo Einzelnoten fehlen (`gradeblind` Abschlussnoten-Regression: `PyTorch Exam Transformer` Ø $R^2 = $ "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.exam_transformer_r2.mean', bold=True)} vs. statisches `XGBoost` "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.xgboost_r2.mean')}, gepaarter Gewinn "
         f"{_pv(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.delta_transformer_minus_xgb_r2.mean', signed=True)}; unter verdoppeltem Prüfungsrauschen `S08_noise_double` wächst dieser Vorsprung auf derselben $t_0 = 2$-Kohorte auf "
@@ -3040,7 +3270,7 @@ def render_readme() -> Path:
         "",
         "| Bereich | Pfad | Inhalt |",
         "| :--- | :--- | :--- |",
-        "| **Master-Synopse V5.7 (DGP V5.1)** | [`docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Referenzbericht (10 Welten, 3-Zustands-Endpunkte, Ex-ante/Ex-post-Grenzen, Ressourcenbilanz, `R = 50` ADEMP, `R = 100` IV, `AP 11.8`, Competing-Risk `CIF`, 16 Szenarien) |",
+        f"| **Master-Synopse V{PKG_MAJOR_MINOR} (DGP V5.1)** | [`docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Referenzbericht (10 Welten, 3-Zustands-Endpunkte, Ex-ante/Ex-post-Grenzen & Einzelbeispiel, Ressourcenbilanz, `R = 50` ADEMP, `R = 100` IV + Anderson-Rubin-KI, `AP 14.12` Stresstest, Fair-XGBoost vs. GRU, 16 Szenarien) |",
         "| **Limitationen & Future Work** | [`LIMITATIONEN_FUTURE_WORK.md`](LIMITATIONEN_FUTURE_WORK.md) | Methodische Grenzen, Rolle der Ground Truth, `Welt I_vol`, Sem.-16-Zensierung und `Realism-Mode` (soziales Peer-Netzwerk) |",
         "| **Selektionsbias-Kontrolle** | [`docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | 7-stufige Konditionierungsleiter (statisch, zeitgleich, verzögert, kumulativ, `oracle`, Rollout & IV) auf `S00` und `S01` |",
         "| **3-Kanal-Kausalarchitektur** | [`docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Mathematische Spezifikation, DAG und Rückkopplungslogik von `fachlich`, `ueberfachlich` und `psychosozial` |",
@@ -3209,15 +3439,15 @@ def render_executive_summary_en() -> Path:
     lines = [
         "---",
         "created: 2026-12-07",
-        "last_updated: 2026-12-11",
+        "last_updated: 2026-12-12",
         "status: abgeschlossen",
-        "tags: [executive-summary, english, dgp-v5.1, v5.7, causal-inference, policy-targeting, survival-analysis, provenance]",
+        f"tags: [executive-summary, english, dgp-v5.1, {PKG_TAG_LOWER}, causal-inference, policy-targeting, survival-analysis, provenance]",
         "---",
         "",
-        "# DeepSupport V5.7 (DGP V5.1): Executive Summary — Counterfactual Parallel Worlds for Academic Support Evaluation",
+        f"# DeepSupport V{PKG_MAJOR_MINOR} (DGP V5.1): Executive Summary — Counterfactual Parallel Worlds for Academic Support Evaluation",
         "",
         "> [!IMPORTANT]",
-        "> **Synthetic Simulator Scope & Machine-Verified Provenance:** All quantitative results in this summary describe the **synthetic student trajectory generator DeepSupport (DGP V5.1, release `v5.8.0`)**. They do not constitute empirical findings about real universities; instead, they benchmark where predictive models, observational causal estimators, and resource allocation policies succeed or fail under controlled self-selection, latent confounding, and capacity constraints. Every empirical figure (decimals and integer counts alike) carries a machine-checked `<!-- @prov: ... -->` tag verified against committed JSON artifacts.",
+        f"> **Synthetic Simulator Scope & Machine-Verified Provenance:** All quantitative results in this summary describe the **synthetic student trajectory generator DeepSupport (DGP V5.1, release `v{PKG_VERSION}`)**. They do not constitute empirical findings about real universities; instead, they benchmark where predictive models, observational causal estimators, and resource allocation policies succeed or fail under controlled self-selection, latent confounding, and capacity constraints. Every empirical figure (decimals and integer counts alike) carries a machine-checked `<!-- @prov: ... -->` tag verified against committed JSON artifacts.",
         "",
         "---",
         "",
@@ -3257,7 +3487,7 @@ def render_executive_summary_en() -> Path:
         "",
         tbl_pol_en,
         "",
-        *([f"- **Noise, Small-Sample & Homogeneity Failure Boundaries:** Under doubled exam noise at `10%` budget, the 2-variable academic rule ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.admin_rule_2var_per_1000.mean', decimals=1)} prevented per `1,000`) and single-model `ml_risk_score` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.ml_risk_score_per_1000.mean', decimals=1)}) outperform `dr_aipw_cate` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.dr_aipw_cate_per_1000.mean', decimals=1)}); when training size drops to `N_train = 1,200`, IPW variance reduces `dr_aipw_cate` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P3_small_train_N1200.budget_10pct.dr_aipw_cate_per_1000.mean', decimals=1)}) below the 2-variable rule ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P3_small_train_N1200.budget_10pct.admin_rule_2var_per_1000.mean', decimals=1)}); and under weak homogeneous RCT effects, `dr_aipw_cate` offers no gain over the 2-variable rule (`delta` = {_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P4_weak_homogeneous_rct.budget_10pct.delta_dr_aipw_minus_admin_2var_per_1000.mean', decimals=1, signed=True)} per `1,000`)."] if STAGE3_JSON.exists() else []),
+        *([f"- **Noise, Small-Sample, Homogeneity & Adversarial Psychosocial Boundaries:** Under doubled exam noise at `10%` budget, the 2-variable academic rule ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.admin_rule_2var_per_1000.mean', decimals=1)} prevented per `1,000`) and single-model `ml_risk_score` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.ml_risk_score_per_1000.mean', decimals=1)}) outperform `dr_aipw_cate` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.dr_aipw_cate_per_1000.mean', decimals=1)}); when training size drops to `N_train = 1,200`, IPW variance reduces `dr_aipw_cate` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P3_small_train_N1200.budget_10pct.dr_aipw_cate_per_1000.mean', decimals=1)}) below the 2-variable rule ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P3_small_train_N1200.budget_10pct.admin_rule_2var_per_1000.mean', decimals=1)}); and under weak homogeneous RCT effects, `dr_aipw_cate` offers no gain over the 2-variable rule (`delta` = {_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P4_weak_homogeneous_rct.budget_10pct.delta_dr_aipw_minus_admin_2var_per_1000.mean', decimals=1, signed=True)} per `1,000`)." + (f" Conversely, in the adversarial psychosocial-dominant stress regime (`R6_psychosocial_dominant`, $R = $ {_pv_en(RULE_STRESS_JSON, 'n_seeds_per_regime', decimals=0)} seeds), the academic 2-variable rule drops to {_pv_en(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1)} per `1,000` whereas `dr_aipw_cate` achieves {_pv_en(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1)} and `pilot_regime_cate` reaches {_pv_en(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.pilot_regime_cate.mean', decimals=1)}." if RULE_STRESS_JSON.exists() and "R6_psychosocial_dominant" in _load_json_dict(RULE_STRESS_JSON).get("regimes", {}) else "")] if STAGE3_JSON.exists() else []),
         "",
         "---",
         "",
@@ -3278,7 +3508,18 @@ def render_executive_summary_en() -> Path:
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.exam_panel_survival.exam_xgboost_roc_auc.mean')} reflected pre-`AP 13` undertraining at "
         f"{_pv_en(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n20k_stage2_legacy.total_grad_steps', decimals=0)} updates, whereas the calibrated `AP 13` recipe reaches "
         f"{_pv_en(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.optimized_exam_gru_50k_step_roc_auc')} vs. "
-        f"{_pv_en(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.exam_panel_xgboost_50k_step_roc_auc')} on `N = 50,000`). 3D sequence models provide a clear gain when grades are withheld (`gradeblind` GPA $R^2$: `PyTorch Exam Transformer` "
+        f"{_pv_en(LC_AUDIT_JSON, 'exam_gru_recipe_ablation.n50k_full_comparison.exam_panel_xgboost_50k_step_roc_auc')} on `N = 50,000`"
+        + (
+            f" and {_pv_en(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_gru_roc_auc.mean')} vs. {_pv_en(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_xgboost_roc_auc.mean')} (`PR-AUC` {_pv_en(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_gru_pr_auc.mean')} vs. {_pv_en(STAGE2_GRU_V57_JSON, 'exam_panel_survival_v57.exam_xgboost_pr_auc.mean')}) across the same $R = $ {_pv_en(STAGE2_GRU_V57_JSON, 'n_completed_seeds', decimals=0)} seeds"
+            if STAGE2_GRU_V57_JSON.exists()
+            else ""
+        )
+        + (
+            f"; after symmetric {_pv_en(FAIR_XGB_50K_JSON, 'tuning_grid_size', decimals=0)}-config validation tuning for `Exam-Panel XGBoost` on `N = 50,000` (`ROC-AUC` {_pv_en(FAIR_XGB_50K_JSON, 'tuned_xgb.step_roc_auc')}, `PR-AUC` {_pv_en(FAIR_XGB_50K_JSON, 'tuned_xgb.step_pr_auc')}), the `GRU − Tuned-XGB` delta is {_pv_en(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_roc_auc', signed=True)} `ROC-AUC` / {_pv_en(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_pr_auc', signed=True)} `PR-AUC`"
+            if FAIR_XGB_50K_JSON.exists()
+            else ""
+        )
+        + "). 3D sequence models provide a clear gain when grades are withheld (`gradeblind` GPA $R^2$: `PyTorch Exam Transformer` "
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.exam_transformer_r2.mean')} vs. `XGBoost` "
         f"{_pv_en(STAGE2_JSON, 'predictive_gbdt_vs_dl_summary.landmark_gradeblind_gpa.xgboost_r2.mean')}; under doubled exam noise `S08_noise_double`, this same-cohort $t_0 = 2$ lead widens to "
         f"{_pc_en('tr - xgb', {'tr': (CONTRAST_JSON, 'scenarios.S08_noise_double.torch_exam_transformer_reg_gradeblind.r2'), 'xgb': (CONTRAST_JSON, 'scenarios.S08_noise_double.landmark_xgboost_regressor_gradeblind.r2')}, decimals=4, signed=True)} at $R^2 = $ "
@@ -3393,15 +3634,15 @@ def render_limitations_md() -> Path:
     lines = [
         "---",
         "created: 2026-08-30",
-        "last_updated: 2026-12-11",
+        "last_updated: 2026-12-12",
         "status: abgeschlossen",
-        "tags: [limitationen, future-work, dgp-v5.1, v5.7, kausalinferenz, methodik, realism-mode, provenance]",
+        f"tags: [limitationen, future-work, dgp-v5.1, {PKG_TAG_LOWER}, kausalinferenz, methodik, realism-mode, provenance]",
         "---",
         "",
-        "# Limitationen & Future Work (DeepSupport V5.7 / DGP V5.1)",
+        f"# Limitationen & Future Work (DeepSupport V{PKG_MAJOR_MINOR} / DGP V5.1)",
         "",
         "> [!IMPORTANT]",
-        "> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v5.7.0`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.",
+        f"> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v{PKG_VERSION}`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.",
         "",
         "---",
         "",
@@ -3471,7 +3712,7 @@ def render_limitations_md() -> Path:
         "",
         "### D. Reale Encouragement-Designs, Seed-Streams & interaktives Beratungs-Cockpit",
         "- Übertragung der Instrumentvariablen-Pipeline ([`iv_encouragement.py`](src/deepsupport/causal/iv_encouragement.py)) auf datenschutzkonforme, randomisierte Einladungs-Interventionen (E-Mail-/Portal-Nudges zu freiwilligen Brücken- oder Coaching-Angeboten) sowie Anbindung der kalibrierten Risiko-, Uplift- und 2-Variablen-Scores an ein transparentes Entscheidungs-Cockpit für Studienberatungen.",
-        "- **RNG-Stream-Ableitung bei nächstem DGP-Versionssprung (`DGP V6.0`):** Ablösung der linearen Verlaufs-Seed-Ableitung `population_seed + 100` durch `numpy.random.SeedSequence.spawn` (in `DGP V5.1` aus Bit-Kompatibilitätsgründen unverändert und über den Seed-Kollisions-Vertragstest in `tests/test_ap14_review7_contracts.py` gegen Überlappung abgesichert).",
+        "- **RNG-Stream- & Hash-Ablösung bei nächstem DGP-Versionssprung (`DGP V6.0`):** Ablösung der linearen Verlaufs-Seed-Ableitung `population_seed + 100` durch `numpy.random.SeedSequence.spawn` sowie Umstellung des Standard-Prüfungsrauschens von `crc32_v51` auf `splitmix64` (beides in `DGP V5.1` aus Bit-Kompatibilitätsgründen unverändert, durch `validate_sim_config_keys` und Seed-Kollisions-Vertragstests in `tests/test_ap15_review8_contracts.py` abgesichert).",
         "",
         "---",
         "",
@@ -3594,9 +3835,9 @@ def render_selection_bias_overview_md() -> Path:
     lines = [
         "---",
         "created: 2026-12-07",
-        "last_updated: 2026-12-11",
+        "last_updated: 2026-12-12",
         "status: abgeschlossen",
-        "tags: [selektionsbias, confounding, feature-engineering, dml, cox, msm, oracle, dgp-v5.1, v5.7, provenance]",
+        f"tags: [selektionsbias, confounding, feature-engineering, dml, cox, msm, oracle, dgp-v5.1, {PKG_TAG_LOWER}, provenance]",
         "---",
         "",
         "# Dynamischer Selektionsbias & Feature-Kontrollexperimente (DGP V5.1): Was funktioniert auf welchem Förderkanal?",

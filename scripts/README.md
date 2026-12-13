@@ -1,9 +1,12 @@
 # Ausführungs- und Verifikationsskripte (`scripts/`)
 
-Dieses Verzeichnis bündelt die aktiven reproduzierbaren Batch- und Overnight-Runner auf **`DGP V5.1` (`DeepSupport V5.8.0`)**:
+Dieses Verzeichnis bündelt die aktiven reproduzierbaren Batch- und Overnight-Runner auf **`DGP V5.1` (`DeepSupport v5.9.0`)**:
 
 | Skript | Zweck & Ziel-Artefakte |
 | :--- | :--- |
+| `run_v59_fair_xgb_vs_gru_benchmark.py` | Fairer, leckagefreier 36-Config-Val-Tuning-Benchmark (`AP 15.6`) für `Exam-Panel XGBoost` vs. kalibriertes `PyTorch Exam-GRU` (`--mode s01_50k` lokal & `--mode multiseed_r20` über `Seeds 20000..20019` für `PythonLXC`, `outputs/fair_xgb_vs_gru_v51/`). |
+| `run_v59_exante_vs_expost_case.py` | Extrahiert aus `S01_baseline` (`K = 20` Post-Sem.-2-Replikate) zwei reale Einzelpersonen-Fallbeispiele (`STUD002180` & `STUD049921`) sowie Kohorten-Zufallsanteile zur Erklärung der Ex-ante-vs.-Ex-post-Lücke (`AP 14.8`, `outputs/S01_baseline_v51/metrics/exante_vs_expost_case_example.json`). |
+| `run_lxc_v59_overnight.sh` | Linux-Shell-Starter für die `PythonLXC`-V5.9-Overnight-Suite (`AP 15`): AP-15-Tests, `--merge_existing`-Nachlauf der 3 korrigierten Stresstest-Regime (`R1`, `R2`, `R4`) und `R = 20` Fair-XGBoost-Tuning-Benchmark (`--require_clean_code`). |
 | `run_v58_local_stage2_exam_gru_rerun.py` | Zerstörungsfreier lokaler `R = 20`-Multi-Seed-Nachlauf (`AP 14.9`) für `Exam-Panel XGBoost` vs. `PyTorch Exam-GRU` mit dem kalibrierten `AP 13`-Standardrezept auf exakt den 20 Stage-2-Seeds (`20000..20019`, `outputs/overnight_v51_extensions/stage2_multiseed_dl_v57/`). |
 | `run_v58_lxc_rule_stresstest_and_clean_verify.py` | Zerstörungsfreie `PythonLXC`-Suite (`AP 14.10` & `AP 14.12`): Clean-Code-Verifikation (`--require_clean_code`, `S01 N=50k` + `IV R=100` inkl. Anderson-Rubin-KI) und vorregistrierter 7-Regime-Stresstest der 2-Variablen-Regel (`outputs/stress_test_2var_rule_v51/`). |
 | `run_lxc_v58_overnight.sh` | Linux-Shell-Starter für die `PythonLXC`-V5.8-Overnight-Suite (`AP 14.10` & `AP 14.12`) inkl. vorgeschalteter Vertragstests. |

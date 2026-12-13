@@ -1,14 +1,14 @@
 ---
 created: 2026-08-30
-last_updated: 2026-12-11
+last_updated: 2026-12-12
 status: abgeschlossen
-tags: [limitationen, future-work, dgp-v5.1, v5.7, kausalinferenz, methodik, realism-mode, provenance]
+tags: [limitationen, future-work, dgp-v5.1, v5.9, kausalinferenz, methodik, realism-mode, provenance]
 ---
 
-# Limitationen & Future Work (DeepSupport V5.7 / DGP V5.1)
+# Limitationen & Future Work (DeepSupport V5.9 / DGP V5.1)
 
 > [!IMPORTANT]
-> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v5.7.0`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.
+> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v5.9.0`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.
 
 ---
 
@@ -57,7 +57,7 @@ tags: [limitationen, future-work, dgp-v5.1, v5.7, kausalinferenz, methodik, real
 
 ### D. Reale Encouragement-Designs, Seed-Streams & interaktives Beratungs-Cockpit
 - Übertragung der Instrumentvariablen-Pipeline ([`iv_encouragement.py`](src/deepsupport/causal/iv_encouragement.py)) auf datenschutzkonforme, randomisierte Einladungs-Interventionen (E-Mail-/Portal-Nudges zu freiwilligen Brücken- oder Coaching-Angeboten) sowie Anbindung der kalibrierten Risiko-, Uplift- und 2-Variablen-Scores an ein transparentes Entscheidungs-Cockpit für Studienberatungen.
-- **RNG-Stream-Ableitung bei nächstem DGP-Versionssprung (`DGP V6.0`):** Ablösung der linearen Verlaufs-Seed-Ableitung `population_seed + 100` durch `numpy.random.SeedSequence.spawn` (in `DGP V5.1` aus Bit-Kompatibilitätsgründen unverändert und über den Seed-Kollisions-Vertragstest in `tests/test_ap14_review7_contracts.py` gegen Überlappung abgesichert).
+- **RNG-Stream- & Hash-Ablösung bei nächstem DGP-Versionssprung (`DGP V6.0`):** Ablösung der linearen Verlaufs-Seed-Ableitung `population_seed + 100` durch `numpy.random.SeedSequence.spawn` sowie Umstellung des Standard-Prüfungsrauschens von `crc32_v51` auf `splitmix64` (beides in `DGP V5.1` aus Bit-Kompatibilitätsgründen unverändert, durch `validate_sim_config_keys` und Seed-Kollisions-Vertragstests in `tests/test_ap15_review8_contracts.py` abgesichert).
 
 ---
 

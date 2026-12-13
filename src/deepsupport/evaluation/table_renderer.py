@@ -27,6 +27,37 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 # 1. Run-Manifest (Ausweis auf Lauf-Ebene)
 # =============================================================================
 
+def resolve_repo_root(anchor_file: Optional[Union[str, Path]] = None) -> Path:
+    """
+    Ermittelt das Repository-Wurzelverzeichnis robust sowohl bei editierbarer Entwicklung
+    (`pip install -e .`) als auch bei regulärer Paketinstallation (`site-packages`, `AP 15.2`).
+    """
+    start = Path(anchor_file).resolve().parent if anchor_file else Path(__file__).resolve().parent
+    for cand in (start, *start.parents):
+        if (cand / "pyproject.toml").exists():
+            return cand
+    cwd = Path.cwd().resolve()
+    for cand in (cwd, *cwd.parents):
+        if (cand / "pyproject.toml").exists():
+            return cand
+    return cwd
+
+
+def read_package_version(project_root: Optional[Union[str, Path]] = None) -> str:
+    """Liest die kanonische Release-Version zentral aus `pyproject.toml` (Fallback: `importlib.metadata`, `AP 15.3`)."""
+    root = Path(project_root) if project_root else resolve_repo_root()
+    pyproj = root / "pyproject.toml"
+    if pyproj.exists():
+        import re as _re
+        m = _re.search(r'(?m)^version\s*=\s*"([^"]+)"', pyproj.read_text(encoding="utf-8"))
+        if m:
+            return m.group(1).strip()
+    try:
+        return importlib.metadata.version("deepsupport")
+    except Exception:
+        return "0.0.0"
+
+
 def _git_short_commit(project_root: Path) -> str:
     try:
         res = subprocess.run(
@@ -207,7 +238,7 @@ def assert_clean_code_if_required(
     Prüft optional bereits beim Start eines kanonischen Laufs (`fail-fast`), ob
     uncommittete Code-Änderungen in `src/`, `scripts/` oder `pyproject.toml` vorliegen (`AP 14.10`).
     """
-    root = Path(project_root) if project_root else Path(__file__).resolve().parents[3]
+    root = Path(project_root) if project_root else resolve_repo_root(__file__)
     dirty_info = _inspect_git_dirty_status(root)
     if require_clean_code and dirty_info.get("git_dirty_code"):
         raise RuntimeError(
@@ -239,7 +270,7 @@ def write_run_manifest(
     `run_manifest.code_diff.patch` samt SHA-256 neben dem Manifest archiviert.
     """
     out_path = Path(output_dir)
-    root = Path(project_root) if project_root else Path(__file__).resolve().parents[3]
+    root = Path(project_root) if project_root else resolve_repo_root(__file__)
     dirty_info = assert_clean_code_if_required(root, require_clean_code=require_clean_code)
 
     out_path.mkdir(parents=True, exist_ok=True)

@@ -6,7 +6,16 @@ import pandas as pd
 from typing import List, Dict, Tuple
 from pathlib import Path
 from deepsupport.simulation.models import Student, ModulState, PruefungsErgebnis
-from deepsupport.data_engine.config import CONFIG, MODULE_CURRICULA, STUDIENGAENGE, SUPPORT_ANGEBOTE, SUPPORT_KEYWORDS, HZB_TYPEN, HZB_GEWICHTE
+from deepsupport.data_engine.config import (
+    CONFIG,
+    HZB_GEWICHTE,
+    HZB_TYPEN,
+    MODULE_CURRICULA,
+    STUDIENGAENGE,
+    SUPPORT_ANGEBOTE,
+    SUPPORT_KEYWORDS,
+    validate_sim_config_keys,
+)
 
 # DGP V5.1: Deterministische, schlüsseladressierte Zufallssynchronisation (Keyed Common Random Numbers)
 #
@@ -75,6 +84,13 @@ def _clip_float(val: float, lo: float, hi: float) -> float:
 
 
 def _leistung_zu_note_fast(l: float) -> float:
+    """
+    Bildet latente Prüfungsleistung `l` auf die deutsche Drittelnotenskala `_GUELTIGE_NOTEN` ab.
+    Bewusste einseitige Bestehensgrenze (`DGP V5.1`):
+      - `note_raw in (3.85, 4.0)` rundet auf `4.0` (bestanden; empirisch ~2,3 % aller Prüfungen in S01).
+      - `note_raw >= 4.0` springt direkt auf `5.0` (nicht bestanden; verhindert unplausibles
+        Abrunden einer rechnerisch nicht bestandenen Leistung > 4,0 auf 4,0).
+    """
     note_raw = _clip_float(5.0 - l * 4.0, 1.0, 5.0)
     if note_raw >= 4.0:
         return 5.0
@@ -193,6 +209,7 @@ def generiere_stammdaten(cfg: Dict = None) -> Dict[str, pd.DataFrame]:
 def generiere_studierende(stammdaten: Dict[str, pd.DataFrame], rng: np.random.Generator, cfg: Dict = None) -> List[Student]:
     if cfg is None:
         cfg = CONFIG
+    validate_sim_config_keys(cfg)
     n = cfg["n_studierende"]
     studiengaenge = stammdaten["studiengaenge_df"]
     semester_df = stammdaten["semester_df"]
@@ -396,6 +413,7 @@ def berechne_dropout(motivation: float, soz_int: float, cp_rueckstand: float, du
 
 def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.DataFrame], rng: np.random.Generator, cfg: Dict = None, population_seed: int = 12345):
     if cfg is None: cfg = CONFIG
+    validate_sim_config_keys(cfg)
     module_df = stammdaten["module_df"]
     modul_sg_df = stammdaten["modul_studiengang_df"]
     support_df = stammdaten["support_angebote_df"]

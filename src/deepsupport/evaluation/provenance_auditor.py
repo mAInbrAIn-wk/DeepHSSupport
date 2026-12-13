@@ -26,7 +26,11 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from deepsupport.evaluation.table_renderer import resolve_json_keypath, safe_eval_arith
+from deepsupport.evaluation.table_renderer import (
+    read_package_version,
+    resolve_json_keypath,
+    safe_eval_arith,
+)
 
 
 # =============================================================================
@@ -50,6 +54,8 @@ class ProvenanceFinding:
 
 HTML_COMMENT_RE = re.compile(r"<!--(.*?)-->")
 STALE_V50_PATH_RE = re.compile(r"outputs/(?!quickstart_demo_v5/)[A-Za-z0-9_]+_v5/")
+RELEASE_VER_RE = re.compile(r"(?<![A-Za-z0-9_/.-])[vV](5\.\d+\.\d+)(?![A-Za-z0-9_.-])")
+RELEASE_VERSION_SKIP_FILES = {"CHANGELOG.md", "audit_berichtsheft_zahlen_und_prosa.md"}
 
 # Erfasst optional formatierte Zahl unmittelbar vor einem @prov / @prov-calc Kommentar:
 # z.B. **+1,60 pp**<!-- @prov: ... --> oder 0,7843<!-- @prov: ... --> oder null<!-- @prov: ... -->
@@ -227,8 +233,9 @@ def audit_markdown_file(
     *,
     project_root: Path,
     check_untagged: bool = True,
+    expected_release_version: Optional[str] = None,
 ) -> List[ProvenanceFinding]:
-    """Prüft eine einzelne Markdown-Datei auf `@prov`-Korrektheit und unbelegte Zahlen."""
+    """Prüft eine einzelne Markdown-Datei auf `@prov`-Korrektheit, Release-Version und unbelegte Zahlen."""
     findings: List[ProvenanceFinding] = []
     rel_md = str(md_path.resolve().relative_to(project_root.resolve())).replace("\\", "/") \
         if md_path.resolve().is_relative_to(project_root.resolve()) else str(md_path)
@@ -236,6 +243,10 @@ def audit_markdown_file(
     text = md_path.read_text(encoding="utf-8")
     doc_decimal_comma = _detect_markdown_decimal_comma(md_path, text)
     lines = text.splitlines()
+
+    resolved_release_ver = expected_release_version
+    if resolved_release_ver is None and (project_root / "pyproject.toml").exists():
+        resolved_release_ver = read_package_version(project_root)
 
     json_cache: Dict[Path, Any] = {}
 
@@ -250,7 +261,12 @@ def audit_markdown_file(
 
     in_frontmatter = False
     in_code_block = False
-    is_historical_doc = ("<!-- @prov-historical-doc" in text)
+    is_historical_doc = ("<!-- @prov-historical-doc" in text) or ("<!-- @prov-version-archive" in text)
+    check_release_ver = (
+        resolved_release_ver is not None
+        and not is_historical_doc
+        and md_path.name not in RELEASE_VERSION_SKIP_FILES
+    )
 
     for idx, line in enumerate(lines, start=1):
         stripped = line.strip()
@@ -278,12 +294,32 @@ def audit_markdown_file(
                         line_no=idx,
                         finding_type="TABLE_COMMENT_PIPE_BREAKS_RENDERING",
                         text_value_raw=cm.group(0)[:60],
-                        source_spec=None,
+                        source_spec="(GFM-Tabelle)",
                         expected_json_value=None,
                         message="HTML-Kommentar in Markdown-Tabellenzeile enthält '|' (bricht GFM-Spalten; ';' verwenden).",
                     ))
 
         line_is_historical = is_historical_doc or ("@prov-historical" in line)
+
+        # 0b. Zentrales Release-Versions-Gate (AP 15.3): Verhindert Drift zwischen
+        # pyproject.toml (z.B. 5.9.0) und aktiven Markdown-Dokumenten (z.B. v5.7.0).
+        if check_release_ver and not line_is_historical:
+            ver_scan = re.sub(r"<!--.*?-->", " ", re.sub(r"\]\([^)]*\)", "]", line))
+            for vm in RELEASE_VER_RE.finditer(ver_scan):
+                found_ver = vm.group(1)
+                if found_ver != resolved_release_ver:
+                    findings.append(ProvenanceFinding(
+                        file_path=rel_md,
+                        line_no=idx,
+                        finding_type="RELEASE_VERSION_MISMATCH",
+                        text_value_raw=vm.group(0),
+                        source_spec="pyproject.toml::project.version",
+                        expected_json_value=None,
+                        message=(
+                            f"Veraltete Release-Version {vm.group(0)!r} in aktivem Dokument "
+                            f"(pyproject.toml: v{resolved_release_ver})."
+                        ),
+                    ))
 
         # 1. Prüfe alle expliziten @prov und @prov-calc Ausweise in dieser Zeile
         for m in PROV_TAG_RE.finditer(line):
@@ -472,7 +508,7 @@ def append_findings_to_ledger(
     new_rows: List[str] = []
     for f in findings:
         ist_str = "—" if f.expected_json_value is None else f"{f.expected_json_value:.4f}"
-        safe_src = f.source_spec.replace("|", "\\|")
+        safe_src = str(f.source_spec or "").replace("|", "\\|")
         safe_msg = f.message.replace("|", "\\|")
         new_rows.append(
             f"| {next_id} | {today_str} | `{f.file_path}:{f.line_no}` | "
