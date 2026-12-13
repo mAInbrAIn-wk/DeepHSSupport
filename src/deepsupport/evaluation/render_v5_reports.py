@@ -1666,16 +1666,35 @@ def render_master_synopse_v5() -> Path:
                     rs_rows,
                     alignments=["left", "right", "right", "right", "right", "right", "right"],
                 )
-                + "\n\n- **Symmetrische Falsifikation der 2-Variablen-Regel (`R6_psychosocial_dominant`):** Während die einfache akademische 2-Variablen-Regel bei doppelter Förderung (`R3`: "
-                + f"{_pv(RULE_STRESS_JSON, 'regimes.R3_supp_double_s03.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1)} vs. `DR-AIPW` "
-                + f"{_pv(RULE_STRESS_JSON, 'regimes.R3_supp_double_s03.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1)}) und kleinem Training (`R5`: "
-                + f"{_pv(RULE_STRESS_JSON, 'regimes.R5_small_train_N1200.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1)} vs. `DR-AIPW` "
-                + f"{_pv(RULE_STRESS_JSON, 'regimes.R5_small_train_N1200.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1)}) führt, bricht sie im adversariellen psychosozial-dominanten Regime **`R6_psychosocial_dominant`** auf "
-                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1, bold=True)} pro `1.000` ein, während `DR-AIPW` "
+                + "\n\n"
+                + (
+                    render_manifest_footer(RULE_STRESS_JSON.parent.parent / "run_manifest.json", project_root=PROJECT_ROOT) + "\n\n"
+                    if (RULE_STRESS_JSON.parent.parent / "run_manifest.json").exists()
+                    else ""
+                )
+                + "- **Symmetrisches Einsatzprofil über alle 7 Regime (`R0–R6`):** Bei knappem `10 %`-Kontingent übertrifft `DR-AIPW` die 2-Variablen-Regel in vier Regimen — am stärksten bei **halbiertem Prüfungsrauschen** (`R2`: "
+                + (
+                    f"{_pv(RULE_STRESS_JSON, 'regimes.R2_noise_half_s07.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True, bold=True)} pro `1.000`), bei **randomisierter Teilnahme ohne Confounding** (`R4`: "
+                    f"{_pv(RULE_STRESS_JSON, 'regimes.R4_rct_uptake_s11.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)}), in der Basislinie (`R0`: "
+                    if ("R2_noise_half_s07" in rs_regs and "R4_rct_uptake_s11" in rs_regs)
+                    else "in der Basislinie (`R0`: "
+                )
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R0_baseline_s01.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)}) sowie im **adversariellen psychosozial-dominanten Regime `R6`**, wo die reine Noten-/Fehlversuchs-Regel auf "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1, bold=True)} pro `1.000` einbricht, während `DR-AIPW` "
                 + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1, bold=True)} ("
                 + f"{_pc('(dr / adm - 1) * 100', {'dr': (RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean'), 'adm': (RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean')}, decimals=1, signed=True, suffix=' %')} relativ) und `Pilot-Regime` "
-                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.pilot_regime_cate.mean', decimals=1, bold=True)} erreichen — auch bei `20 %` Budget bleibt `DR-AIPW` in `R6` vorn ("
-                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_20pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} pro `1.000`).{pending_note}\n"
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.pilot_regime_cate.mean', decimals=1, bold=True)} erreichen. "
+                + "Umgekehrt liegt die 2-Variablen-Regel bei `10 %` klar vorn unter **verdoppeltem Rauschen** ("
+                + (
+                    f"`R1`: `DR − 2-Var.` = {_pv(RULE_STRESS_JSON, 'regimes.R1_noise_double_s08.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)}), bei **doppelter Förderung** (`R3`: "
+                    if "R1_noise_double_s08" in rs_regs
+                    else "bei **doppelter Förderung** (`R3`: "
+                )
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R3_supp_double_s03.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)}) und bei **kleiner Stichprobe** (`R5`: "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R5_small_train_N1200.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)}). "
+                + "Bei breitem `20 %`-Budget fällt `DR-AIPW` in sämtlichen sieben Regimen hinter die 2-Variablen-Regel zurück (auch in `R6`: "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_20pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)}), während der direkte Mehrsemester-**`Pilot-Regime`**-Lerner in `R6` auch bei `20 %` vorn bleibt (`Pilot − 2-Var.` = "
+                + f"{_pv(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_20pct.paired_deltas_per_1000.pilot_regime_minus_admin_2var.mean', decimals=1, signed=True)} pro `1.000`).{pending_note}\n"
             )
 
     sec_22_gcomp = ""
@@ -2221,13 +2240,21 @@ def render_master_synopse_v5() -> Path:
                 + f"$\\Delta\\text{{BSS}} = $ {_pv(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_bss', signed=True)}."
                 + (
                     " Im gepaarten Multi-Seed-Vergleich über $R = $ "
-                    + f"{_pv(FAIR_XGB_R20_JSON, 'n_paired_seeds_with_gru', decimals=0)} identische Seeds (`fair_xgb_tuning_R20_summary.json`) liegt `Tuned-XGBoost` bei `Step ROC-AUC` "
-                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.tuned_xgb_roc_auc.mean')} / `PR-AUC` "
-                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.tuned_xgb_pr_auc.mean')} / `BSS` "
-                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.tuned_xgb_bss.mean')} vs. `GRU − Tuned-XGB` $\\Delta\\text{{ROC}} = $ "
-                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_roc_auc.mean', signed=True)}, $\\Delta\\text{{PR}} = $ "
-                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.mean', signed=True, bold=True)} (95%-KI "
-                    + f"{_ci_pair(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.ci95_mean.0', 'metrics.delta_gru_minus_tuned_xgb_pr_auc.ci95_mean.1', decimals=4, signed=True)})."
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'n_paired_seeds_with_gru', decimals=0)} identische Seeds (`fair_xgb_tuning_R20_summary.json`, `git_dirty_code = false`) schließt das `36`-Config-Val-Tuning den Abstand in `Step ROC-AUC` bis zum statistischen Gleichstand (`Tuned-XGB` "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.tuned_xgb_roc_auc.mean')} vs. `GRU` "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.calibrated_gru_roc_auc.mean')}, $\\Delta = $ "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_roc_auc.mean', signed=True)}, 95%-KI "
+                    + f"{_ci_pair(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_roc_auc.ci95_mean.0', 'metrics.delta_gru_minus_tuned_xgb_roc_auc.ci95_mean.1', decimals=4, signed=True)}), während der rekurrente `Exam-GRU` auf der seltenen Ereignis-Präzision und Kalibrierung konsistent vorn bleibt: `Step PR-AUC` "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.calibrated_gru_pr_auc.mean', bold=True)} vs. `Tuned-XGB` "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.tuned_xgb_pr_auc.mean')} ($\\Delta = $ "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.mean', signed=True, bold=True)}, 95%-KI "
+                    + f"{_ci_pair(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.ci95_mean.0', 'metrics.delta_gru_minus_tuned_xgb_pr_auc.ci95_mean.1', decimals=4, signed=True)}, positiv in "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.share_gt_0_pct', decimals=0, suffix=' %')} der Seeds) und `Step BSS` "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.calibrated_gru_bss.mean', bold=True)} vs. "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.tuned_xgb_bss.mean')} ($\\Delta = $ "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_bss.mean', signed=True, bold=True)}, 95%-KI "
+                    + f"{_ci_pair(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_bss.ci95_mean.0', 'metrics.delta_gru_minus_tuned_xgb_bss.ci95_mean.1', decimals=4, signed=True)}, positiv in "
+                    + f"{_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_bss.share_gt_0_pct', decimals=0, suffix=' %')})."
                     if FAIR_XGB_R20_JSON.exists()
                     else ""
                 ),
@@ -3232,6 +3259,17 @@ def render_readme() -> Path:
             f"{_pv(FAIR_XGB_50K_JSON, 'tuned_xgb.step_bss')}) beträgt die Differenz `GRU − Tuned-XGB` "
             f"$\\Delta\\text{{ROC}} = $ {_pv(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_roc_auc', signed=True)}, "
             f"$\\Delta\\text{{PR}} = $ {_pv(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_pr_auc', signed=True)}"
+            + (
+                f" — und über $R = $ {_pv(FAIR_XGB_R20_JSON, 'n_paired_seeds_with_gru', decimals=0)} identische Seeds liegt `ROC-AUC` im statistischen Gleichstand ($\\Delta = $ "
+                f"{_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_roc_auc.mean', signed=True)} "
+                f"{_ci_pair(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_roc_auc.ci95_mean.0', 'metrics.delta_gru_minus_tuned_xgb_roc_auc.ci95_mean.1', decimals=4, signed=True)}), "
+                f"während `Exam-GRU` in `Step PR-AUC` ({_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.mean', signed=True, bold=True)} "
+                f"{_ci_pair(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.ci95_mean.0', 'metrics.delta_gru_minus_tuned_xgb_pr_auc.ci95_mean.1', decimals=4, signed=True)}, "
+                f"positiv in {_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.share_gt_0_pct', decimals=0, suffix=' %')} der Seeds) und `Step BSS` "
+                f"({_pv(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_bss.mean', signed=True, bold=True)}) klar vorn bleibt"
+                if FAIR_XGB_R20_JSON.exists()
+                else ""
+            )
             if FAIR_XGB_50K_JSON.exists()
             else ""
         )
@@ -3516,6 +3554,11 @@ def render_executive_summary_en() -> Path:
         )
         + (
             f"; after symmetric {_pv_en(FAIR_XGB_50K_JSON, 'tuning_grid_size', decimals=0)}-config validation tuning for `Exam-Panel XGBoost` on `N = 50,000` (`ROC-AUC` {_pv_en(FAIR_XGB_50K_JSON, 'tuned_xgb.step_roc_auc')}, `PR-AUC` {_pv_en(FAIR_XGB_50K_JSON, 'tuned_xgb.step_pr_auc')}), the `GRU − Tuned-XGB` delta is {_pv_en(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_roc_auc', signed=True)} `ROC-AUC` / {_pv_en(FAIR_XGB_50K_JSON, 'comparison.delta_gru_minus_tuned_xgb.step_pr_auc', signed=True)} `PR-AUC`"
+            + (
+                f", and across all $R = $ {_pv_en(FAIR_XGB_R20_JSON, 'n_paired_seeds_with_gru', decimals=0)} paired seeds `Step ROC-AUC` ties statistically ({_pv_en(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_roc_auc.mean', signed=True)} [{_pv_en(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_roc_auc.ci95_mean.0', signed=True)}; {_pv_en(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_roc_auc.ci95_mean.1', signed=True)}]) while `Exam-GRU` retains a consistent lead in `Step PR-AUC` ({_pv_en(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.mean', signed=True)} [{_pv_en(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.ci95_mean.0', signed=True)}; {_pv_en(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.ci95_mean.1', signed=True)}], positive in {_pv_en(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_pr_auc.share_gt_0_pct', decimals=0, suffix='%')}) and `Step BSS` ({_pv_en(FAIR_XGB_R20_JSON, 'metrics.delta_gru_minus_tuned_xgb_bss.mean', signed=True)})"
+                if FAIR_XGB_R20_JSON.exists()
+                else ""
+            )
             if FAIR_XGB_50K_JSON.exists()
             else ""
         )
