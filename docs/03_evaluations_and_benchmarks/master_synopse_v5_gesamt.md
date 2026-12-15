@@ -491,6 +491,7 @@ Auf dem kanonischen Test-Split ($N_{\text{test}} = $ 6929<!-- @prov: outputs/S01
 | :--- | :--- | :--- |
 | [Kausalarchitektur & Rückkopplungslogik DGP V5.1](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Simulator-Theorie | Strukturelle Rolle und Rückkopplung der drei Förderkanäle (`fachlich`, `ueberfachlich`, `psychosozial`) |
 | [Übersicht Selektionsbias-Kontrolle & Feature-Experimente](../04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | Kausale Diagnose | 7-stufiger Vergleich von statischen, zeitgleichen, verzögerten und `oracle`-Features auf `S00` und `S01` |
+| [DeepSurv, Competing Risks (`CIF`) & `PyCox`](../04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) | Survival-Methodik | Mathematische Herleitung der `Aalen-Johansen CIF`-Kalibrierung gegenüber naivem Breslow-Risiko und `PyCox`-Vergleich |
 | [Limitationen & Future Work](../../LIMITATIONEN_FUTURE_WORK.md) | Methodische Grenzen & Ausblick | Simulator-Grenzen, 3-Zustands-Endpunkte, Ex-ante/Ex-post-Grenzen, `Welt I_vol` und `Realism-Mode`-Netzwerkausblick |
 | [Revisions-Berichtsheft Zahlen & Prosa](audit_berichtsheft_zahlen_und_prosa.md) | Qualitätssicherung (`AP 0` – `AP 16`) | Zentrales Prüfprotokoll aller `@prov`-Ausweise, Estimand-Verträge und Prosa-Korrekturen |
 | [Modell-Gegenüberstellung DGP V4.1 vs. DGP V5.0](modell_gegenueberstellung_v41_vs_v50.md) | Versionsvergleich | Historischer Direktvergleich der Simulator- und Modellmetriken zwischen V4.1 und V5.0 |

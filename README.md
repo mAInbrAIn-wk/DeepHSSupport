@@ -8,10 +8,10 @@
   <a href="docs/EXECUTIVE_SUMMARY_EN.md"><img src="https://img.shields.io/badge/Summary-English_Brief-0EA5E9?style=flat-square" height="20" alt="English Executive Summary"></a>
 </p>
 
-> **Drei Fragen auseinanderhalten, die in der Bildungs- und Interventionsanalytik leicht verwechselt werden:**  
+> **Drei aufeinander aufbauende Fragen systematisch auseinanderhalten:**  
 > 1. **Prognose (*Risiko*):** *Wer bricht das Studium unter dem bestehenden freiwilligen Angebot (Status quo) wahrscheinlich ab?*  
-> 2. **Kausale Identifikation (*Wirkung*):** *Hilft ein freiwilliges Förderangebot tatsächlich – oder sehen wir in Beobachtungsdaten vor allem, wer in einer akuten Krise Hilfe sucht?*  
-> 3. **Allokation (*Knappe Plätze*):** *Wem sollte man einen begrenzten Förderplatz anbieten, und wann genügt eine einfache 2-Variablen-Regel statt komplexer Uplift-Modelle?*  
+> 2. **Kausale Identifikation (*Wirkung*):** *Wie lässt sich aus Beobachtungsdaten feststellen, ob ein Förderangebot hilft – gegeben, dass sinnvollerweise vor allem Studierende mit akutem Bedarf teilnehmen?*  
+> 3. **Allokation (*Knappe Plätze & Studierendenzeit*):** *Wem sollte man einen begrenzten Förderplatz anbieten – und wann genügt eine einfache 2-Variablen-Regel statt komplexer Uplift-Modelle?*  
 >
 > DeepSupport (`v5.10.0`) untersucht diese drei Ebenen in **zehn deterministisch synchronisierten Parallelwelten** (**DGP V5.1**) mit bekannter kontrafaktischer Referenz ([English Executive Summary](docs/EXECUTIVE_SUMMARY_EN.md) · [Limitationen & Future Work](LIMITATIONEN_FUTURE_WORK.md)).
 
@@ -82,8 +82,9 @@ flowchart LR
     Note -->|"Folge-Semester"| CP
     Note -->|"Prüfungserfolg/-misserfolg"| Mot
     U["Überfachlicher Support"] -->|"direkt"| Mot
-    Mot -->|"Lernaufwand"| Note
-    P["Psychosozialer Support"] -->|"direkt (keine Noten-Rückkopplung)"| Soz
+    Mot -->|"Lernaufwand (0,5)"| Note
+    P["Psychosozialer Support"] -->|"direkt (keine Rückwirkung Note -> Soz)"| Soz
+    Soz -.->|"schwach (0,2)"| Note
     CP -->|"indirekt"| Drop["Studienabbruch"]
     Mot -->|"direkt"| Drop
     Soz -->|"direkt"| Drop
@@ -91,9 +92,9 @@ flowchart LR
 
 | Förderkanal | Selektions-Treiber (Wer sucht Hilfe?) | Wirkungspfad im DGP V5.1 | Dynamische Rückkopplung | Konsequenz für Kausalschätzer |
 | :--- | :--- | :--- | :--- | :--- |
-| **`fachlich`** (`SUP01–SUP06`: Tutorien, Repetitorium, Schreibwerkstatt, `30 h`) | Überwiegend **beobachtbar**: Fehlversuche (`versuche > 0`) & Prüfungsnoten | **Direkt auf Prüfungsnote** (`gewicht_support_boost`), **nur indirekt** über Folge-Semester (Noten/CP/Fehlversuche) auf Abbruch | Endogene Noten-CP-Kette (`A_fach -> Note -> CP/Fails -> Dropout`) | Verzögerte `standard`-Features kontrollieren Selektion gut; 1-Sem.-Effekt klein, volle Wirkung erst über mehrsemestrigen Rollout |
-| **`ueberfachlich`** (`SUP07–SUP09`: Zeitmanagement, Lerncoaching, Mentoring, `10 h`) | Gemischt: **latente** `motivation` + beobachtbarer CP-Rückstand | **Direkt auf latente `motivation`** (`support_boost_ueberfachlich_mot`) -> unmittelbar im selben Semester auf Abbruch | **Geschlossene Rückkopplung** (`A_uebf -> motivation -> Prüfungserfolg -> motivation`) | Mittlere `standard`–`oracle`-Lücke: frühere Noten tragen ein verrauschtes Teil-Proxy für `motivation` |
-| **`psychosozial`** (`SUP10–SUP12`: Psychologische & Studienberatung, Peer-Gruppe, `5–15 h`) | Stark **unbeobachtet**: latente `soziale_integration` (+ `motivation`) | **Direkt auf `soziale_integration`** (`support_boost_psychosozial_soz`) -> unmittelbar auf Abbruch | **Keine Noten-Rückkopplung** im DGP-V5.1-Basismodus (exogener Random Walk, `soziale_integration_drift_std = 0,05`) | Noten enthalten kaum Proxy-Signal -> Rest-Confounding in `standard`; identifizierbar über `oracle` oder Encouragement-IV (`Z -> A -> Y`) |
+| **`fachlich`** (`SUP01–SUP06`: Tutorien, Repetitorium, Schreibwerkstatt, `30 h`) | Überwiegend **beobachtbar**: vorangegangene Fehlversuche (`versuche > 0`) & erwartete Note | **Direkt auf Prüfungsnote im selben Sem.** (+ Teil-Carry-over in Folgesem.), **nur indirekt** über bestandene Prüfungen/CP auf Abbruch | Endogene Noten-CP-Kette (`A_fach,t -> Note_t -> CP/Fails -> Dropout`) | Verzögerte `standard`-Features ($t-1$) kontrollieren den Auslöser; zeitgleiche `Note_t` darf nicht kontrolliert werden (Post-Treatment-Mediator) |
+| **`ueberfachlich`** (`SUP07–SUP09`: Zeitmanagement, Lerncoaching, Mentoring, `10 h`) | Gemischt: **latente** `motivation` + beobachtbarer CP-Rückstand | **Direkt auf latente `motivation` im selben Sem.** (`support_boost_ueberfachlich_mot`) -> unmittelbar auf Abbruch & Note | **Wechselseitige Rückkopplung** (`A_uebf -> motivation <-> Prüfungserfolg`) | Mittlere `standard`–`oracle`-Lücke: frühere Noten tragen ein verrauschtes Teil-Proxy für `motivation` |
+| **`psychosozial`** (`SUP10–SUP12`: Psychologische & Studienberatung, Peer-Gruppe, `5–15 h`) | Stark **unbeobachtet**: latente `soziale_integration` (+ `motivation`) | **Direkt auf `soziale_integration`** -> wirkt unmittelbar auf Abbruch (und schwach auf Note, Gewicht `0,2`) | **Keine Rückwirkung von Prüfungsnoten auf `soziale_integration`** im Basismodus (exogener Random Walk, Drift `0,05`) | Stilisierter Confounding-Stresstest: Vornoten verraten akute Isolation kaum -> Rest-Confounding in `standard`, lösbar via Encouragement-IV (`Z -> A -> Y`) |
 
 - **Kausale Mechanismus-Gegenprobe auf `psychosozial` (`AP 11.8`, $R = $ 20<!-- @prov: outputs/S01_baseline_v51/metrics/psychosocial_feedback_mechanism_experiment.json :: n_seeds --> Seeds unter scharfer Nullwirkung `S00_placebo_null`):** Schaltet man im Simulator gezielt eine Rückkopplung von Prüfungsnoten auf `soziale_integration` frei (`M1`) und dämpft die exogene Random-Walk-Drift zugunsten dieser beobachtbaren Leistungsspur (`M2`), sinkt die `standard − oracle`-Lücke von `Robinson-DML` auf `psychosozial` von +0,0583<!-- @prov: outputs/S01_baseline_v51/metrics/psychosocial_feedback_mechanism_experiment.json :: psychosozial_gap_reduction_summary.m0_baseline_std_minus_ora_gap --> auf **+0,0281**<!-- @prov: outputs/S01_baseline_v51/metrics/psychosocial_feedback_mechanism_experiment.json :: psychosozial_gap_reduction_summary.m2_coupled_trace_std_minus_ora_gap --> (Reduktion um **51,8 %**<!-- @prov: outputs/S01_baseline_v51/metrics/psychosocial_feedback_mechanism_experiment.json :: psychosozial_gap_reduction_summary.gap_reduction_m2_vs_m0_pct -->), während `fachlich` bei 1,0450<!-- @prov: outputs/S01_baseline_v51/metrics/psychosocial_feedback_mechanism_experiment.json :: placebo_null_multiseed_regimes.M2_coupled_transcript_trace.fachlich.mean_dml_std_rr --> nahe `1,0000`<!-- @prov-const: scharfe-null --> invariant bleibt.
 
@@ -189,6 +190,7 @@ python -m deepsupport.runners.run_quickstart_demo
 | **Limitationen & Future Work** | [`LIMITATIONEN_FUTURE_WORK.md`](LIMITATIONEN_FUTURE_WORK.md) | Methodische Grenzen, Rolle der Ground Truth, `Welt I_vol`, Sem.-16-Zensierung und `Realism-Mode` (soziales Peer-Netzwerk) |
 | **Selektionsbias-Kontrolle** | [`docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | 7-stufige Konditionierungsleiter (statisch, zeitgleich, verzögert, kumulativ, `oracle`, Rollout & IV) auf `S00` und `S01` |
 | **3-Kanal-Kausalarchitektur** | [`docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Mathematische Spezifikation, DAG und Rückkopplungslogik von `fachlich`, `ueberfachlich` und `psychosozial` |
+| **DeepSurv, Competing Risks & PyCox** | [`docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md`](docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) | Warum `DeepSurv` unter konkurrierendem Abschluss die `Aalen-Johansen CIF` benötigt und wie `PyCox` einzuordnen ist |
 | **Executive Summary (EN)** | [`docs/EXECUTIVE_SUMMARY_EN.md`](docs/EXECUTIVE_SUMMARY_EN.md) | Zweiseitige englischsprachige Kurzfassung der Methodik, Befunde und Einsatzgrenzen (`@prov`-verifiziert) |
 | **Provenienz-Berichtsheft** | [`docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md`](docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Systematisches Prüfprotokoll von `provenance_auditor.py` (inkl. Ganzzahlen) & `prose_auditor.py` |
 | **Python-Paket & Tests** | [`src/deepsupport/`](src/deepsupport/) · [`tests/`](tests/) · [`docs/README.md`](docs/README.md) | Modulares Paket (`simulation`, `data_engine`, `models`, `causal`, `evaluation`, `runners`), Vertrags-Tests & Gesamtindex |
