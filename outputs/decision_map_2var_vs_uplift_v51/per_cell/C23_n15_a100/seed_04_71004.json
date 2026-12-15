@@ -1,0 +1,76 @@
+{
+  "cell_id": "C23_n15_a100",
+  "cell_idx": 11,
+  "noise_scale": 1.5,
+  "channel_mix_alpha": 1.0,
+  "seed_idx": 4,
+  "population_seed": 71004,
+  "n_students": 20000,
+  "elapsed_s": 204.07,
+  "budgets": {
+    "budget_5pct": {
+      "prevented_per_1000": {
+        "random_lottery": 1.6,
+        "admin_rule_2var": 1.8,
+        "ml_risk_score": 0.7,
+        "t_learner_cate": 6.2,
+        "dr_aipw_cate": 3.3,
+        "pilot_regime_cate": 7.3
+      },
+      "paired_deltas": {
+        "admin_2var_minus_ml_risk": 1.1,
+        "dr_aipw_minus_admin_2var": 1.5,
+        "t_learner_minus_admin_2var": 4.4,
+        "pilot_regime_minus_admin_2var": 5.5
+      }
+    },
+    "budget_10pct": {
+      "prevented_per_1000": {
+        "random_lottery": 3.2,
+        "admin_rule_2var": 6.2,
+        "ml_risk_score": 4.4,
+        "t_learner_cate": 9.9,
+        "dr_aipw_cate": 6.2,
+        "pilot_regime_cate": 13.6
+      },
+      "paired_deltas": {
+        "admin_2var_minus_ml_risk": 1.8,
+        "dr_aipw_minus_admin_2var": 0.0,
+        "t_learner_minus_admin_2var": 3.7,
+        "pilot_regime_minus_admin_2var": 7.4
+      }
+    },
+    "budget_15pct": {
+      "prevented_per_1000": {
+        "random_lottery": 4.7,
+        "admin_rule_2var": 13.9,
+        "ml_risk_score": 11.0,
+        "t_learner_cate": 11.4,
+        "dr_aipw_cate": 9.9,
+        "pilot_regime_cate": 17.6
+      },
+      "paired_deltas": {
+        "admin_2var_minus_ml_risk": 2.9,
+        "dr_aipw_minus_admin_2var": -4.0,
+        "t_learner_minus_admin_2var": -2.5,
+        "pilot_regime_minus_admin_2var": 3.7
+      }
+    },
+    "budget_20pct": {
+      "prevented_per_1000": {
+        "random_lottery": 6.3,
+        "admin_rule_2var": 18.0,
+        "ml_risk_score": 16.9,
+        "t_learner_cate": 12.8,
+        "dr_aipw_cate": 13.2,
+        "pilot_regime_cate": 19.8
+      },
+      "paired_deltas": {
+        "admin_2var_minus_ml_risk": 1.1,
+        "dr_aipw_minus_admin_2var": -4.8,
+        "t_learner_minus_admin_2var": -5.2,
+        "pilot_regime_minus_admin_2var": 1.8
+      }
+    }
+  }
+}
