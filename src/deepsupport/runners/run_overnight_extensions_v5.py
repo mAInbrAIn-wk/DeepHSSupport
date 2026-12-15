@@ -913,8 +913,10 @@ def run_overnight_chain(
                 },
             )
 
+        from deepsupport.evaluation.table_renderer import read_package_version
+        pkg_v = read_package_version(REPO_ROOT)
         print("=" * 90)
-        print("  DEEPSUPPORT V5.0 — LOKALE ÜBER-NACHT-KETTE (1 -> 2 -> 3, ZERSTÖRUNGSFREI)")
+        print(f"  DEEPSUPPORT v{pkg_v} (DGP V{CONFIG.get('dgp_version', '5.1')}) — LOKALE ÜBER-NACHT-KETTE (1 -> 2 -> 3, ZERSTÖRUNGSFREI)")
         print(f"  Output-Pfad : {_rel_posix(out_root)}")
         print(f"  Umfang      : Stage1={len(ablation_runs)} Ablations-Läufe | Stage2={n_seeds_stage2} Seeds | Stage3={n_seeds_stage3} Seeds (N={n_students:,})")
         print("=" * 90)

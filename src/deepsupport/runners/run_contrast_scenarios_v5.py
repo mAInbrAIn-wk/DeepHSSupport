@@ -348,8 +348,10 @@ def run_contrast_scenarios(
     proc = psutil.Process(os.getpid())
 
     try:
+        from deepsupport.evaluation.table_renderer import read_package_version
+        pkg_v = read_package_version(PROJECT_ROOT)
         print("=" * 92)
-        print("  DEEPSUPPORT V5.0 — SUBPROCESS-ISOLIERTE LXC SUITE (4-GB-CGROUP SAFE)")
+        print(f"  DEEPSUPPORT v{pkg_v} (DGP V{CONFIG.get('dgp_version', '5.1')}) — SUBPROCESS-ISOLIERTE LXC SUITE (4-GB-CGROUP SAFE)")
         print(f"  Startzeit    : {time.strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"  Szenarien    : {scenarios}")
         print(f"  Population   : N = {n_students:,} | Pop-Seed = {population_seed} | Kerne = {cpu_cores}")

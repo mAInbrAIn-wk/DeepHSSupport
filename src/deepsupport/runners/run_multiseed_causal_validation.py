@@ -449,8 +449,10 @@ def run_multiseed_study(
     proc = psutil.Process(os.getpid())
 
     try:
+        from deepsupport.evaluation.table_renderer import read_package_version
+        pkg_v = read_package_version()
         print("=" * 88)
-        print("  DEEPSUPPORT V5.0 — MULTI-SEED ADEMP KAUSAL-VALIDIERUNG")
+        print(f"  DEEPSUPPORT v{pkg_v} (DGP V{CONFIG.get('dgp_version', '5.1')}) — MULTI-SEED ADEMP KAUSAL-VALIDIERUNG")
         print(f"  Startzeit    : {time.strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"  Konfiguration: R = {n_seeds} Seeds | N = {n_students:,} Studierende/Seed | Workers = {max_workers}/{cpu_cores}")
         print(f"  Ziel-JSON    : {out_json}")

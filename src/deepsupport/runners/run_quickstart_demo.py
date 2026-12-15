@@ -36,11 +36,15 @@ from deepsupport.evaluation.causal_ground_truth_benchmark import (
     run_policy_targeting_showcase,
     write_markdown_report,
 )
-from deepsupport.evaluation.table_renderer import write_run_manifest
+from deepsupport.evaluation.table_renderer import (
+    read_package_version,
+    resolve_repo_root,
+    write_run_manifest,
+)
 from deepsupport.models.longitudinal_gbdt_baselines import run_panel_gbdt_baselines
 from deepsupport.simulation.sensitivity_grid import simulate_scenario_universes
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = resolve_repo_root(__file__)
 
 
 def _rel_posix(p: Path) -> str:
@@ -75,9 +79,10 @@ def run_demo(
     scen_dir = sim_root / scen_id
     out_dir.mkdir(parents=True, exist_ok=True)
     dgp_ver = str(CONFIG.get("dgp_version", "5.1"))
+    pkg_ver = read_package_version(REPO_ROOT)
 
     print("=" * 80)
-    print(f"  DEEPSUPPORT V5.6 (DGP V{dgp_ver}) — CPU QUICKSTART DEMO (N = {n_students:,}, OHNE GIT-LFS)")
+    print(f"  DEEPSUPPORT v{pkg_ver} (DGP V{dgp_ver}) — CPU QUICKSTART DEMO (N = {n_students:,}, OHNE GIT-LFS)")
     print("=" * 80)
 
     # 1. Synchronisierte Parallelwelten A (Support verfügbar) & B (Kein Support) simulieren
@@ -99,10 +104,18 @@ def run_demo(
     universes = load_universe_outcomes(scen_dir)
     gt = compute_simulator_ground_truth(scen_dir, universes)
     ps = gt["principal_stratification_A_vs_B"]
-    print(f"  -> Dropout Welt B (kein Support) : {gt['dropout_rates']['B']*100:.2f}%")
-    print(f"  -> Dropout Welt A (voller Zugang): {gt['dropout_rates']['A']*100:.2f}% (ARR = {gt['knockout_arr_pp']['total_A_vs_B']:+.2f} pp)")
+    nc_rates = gt.get("noncompletion_rates_h16", gt["dropout_rates"])
+    obs_sens = gt.get("observed_dropout_sensitivity", {})
+    obs_rates = obs_sens.get("observed_dropout_rates", obs_sens.get("dropout_rates", {}))
+    print(f"  -> Nicht-Abschluss H16 (Abbruch + Exmatrikulation + am Horizont aktiv):")
+    print(f"     Welt B (kein Support) : {nc_rates['B']*100:.2f}% | Welt A (voller Zugang): {nc_rates['A']*100:.2f}% (ARR = {gt['knockout_arr_pp']['total_A_vs_B']:+.2f} pp)")
+    if "A" in obs_rates and "B" in obs_rates:
+        obs_arr = obs_sens.get("knockout_arr_pp", {}).get("total_A_vs_B")
+        obs_arr_str = f" (ARR = {obs_arr:+.2f} pp)" if obs_arr is not None else ""
+        print(f"  -> Beobachteter Abbruch (y_observed_dropout, ohne Horizont-Aktive):")
+        print(f"     Welt B (kein Support) : {obs_rates['B']*100:.2f}% | Welt A (voller Zugang): {obs_rates['A']*100:.2f}%{obs_arr_str}")
     print(
-        f"  -> Always-Dropouts (n={ps['strata']['always_dropouts']['n']}): "
+        f"  -> Always-Noncompleters (n={ps['strata']['always_dropouts']['n']}): "
         f"Dauer Welt A = {ps['strata']['always_dropouts']['mean_duration_A']:.2f} Sem. "
         f"vs. Welt B = {ps['strata']['always_dropouts']['mean_duration_B']:.2f} Sem. "
         f"(Delta = {ps['strata']['always_dropouts']['mean_delta_A_minus_B']:+.2f} Sem.)"
@@ -185,7 +198,7 @@ def run_demo(
     manifest_p = write_run_manifest(
         out_dir,
         run_id="quickstart_demo_v5",
-        dgp_version=str(CONFIG.get("dgp_version", "5.0")),
+        dgp_version=dgp_ver,
         config=cfg_demo,
         population_seed=pop_seed,
         split_seed=42,

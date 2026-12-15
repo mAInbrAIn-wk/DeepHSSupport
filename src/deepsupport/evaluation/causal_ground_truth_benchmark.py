@@ -41,8 +41,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-import statsmodels.api as sm
-import statsmodels.formula.api as smf
+from statsmodels.duration.hazard_regression import PHReg, PHRegResults
+from statsmodels.genmod import families as sm_families
+from statsmodels.genmod.generalized_linear_model import GLM as sm_GLM
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold, StratifiedKFold
@@ -54,9 +55,15 @@ if __package__ in (None, "") and str(SRC_DIR) not in sys.path:
 
 from deepsupport.data_engine.config import CONFIG
 import deepsupport.data_engine.feature_builder as fb
+from deepsupport.evaluation.allocation import (
+    allocate_under_hour_budget,
+    compute_prospective_hour_budget,
+    evaluate_hour_allocation,
+)
 from deepsupport.evaluation.table_renderer import (
     assert_clean_code_if_required,
     prov_val,
+    read_package_version,
     write_run_manifest,
 )
 from deepsupport.simulation.export import (
@@ -363,7 +370,9 @@ def compute_simulator_ground_truth(
 
     observed_dropout_sensitivity = {
         "endpoint": ENDPOINT_OBSERVED_DROPOUT,
-        "dropout_rates": obs_rate,
+        "observed_dropout_rates": obs_rate,
+        "dropout_rates": obs_rate,  # Legacy-Kompatibilitätsalias
+        "_compat_aliases": {"dropout_rates": "observed_dropout_rates"},
         "knockout_rr": {
             "fachlich": _ratio("A", "C", obs_rate),
             "ueberfachlich": _ratio("A", "D", obs_rate),
@@ -397,7 +406,9 @@ def compute_simulator_ground_truth(
 
     return {
         "endpoint": ENDPOINT_PRIMARY,
-        "dropout_rates": rate,
+        "noncompletion_rates_h16": rate,
+        "dropout_rates": rate,  # Legacy-Kompatibilitätsalias für y_noncompletion_h16
+        "_compat_aliases": {"dropout_rates": "noncompletion_rates_h16"},
         "status_breakdown": status_breakdown,
         "three_state_breakdown": three_state_breakdown,
         "observed_dropout_sensitivity": observed_dropout_sensitivity,
@@ -426,12 +437,10 @@ def compute_simulator_ground_truth(
 
 def _fit_phreg_damped_newton(train_df: pd.DataFrame, valid_cols: List[str], target_col: str = "event"):
     """Exakt derselbe gedämpfte Newton-Raphson-PHReg-Löser (`strata=t_stop`) wie in `extended_cox.py`."""
-    from statsmodels.duration.hazard_regression import PHRegResults
-
     pure_time = {"is_first_semester", "first_sem_indicator", "fachsemester", "t_start", "t_stop"}
     cols = [c for c in valid_cols if c in train_df.columns and c not in pure_time and train_df[c].nunique(dropna=True) > 1]
     formel = f"t_stop ~ {' + '.join(cols)}"
-    cox_mod = smf.phreg(
+    cox_mod = PHReg.from_formula(
         formula=formel,
         data=train_df,
         status=train_df[target_col].values,
@@ -600,14 +609,14 @@ def run_causal_estimators_on_panel(
         X_msm = np.column_stack([np.ones(len(panel)), a_bin.astype(float), cum_a_prev, co_mat, V_mat, sem_dummies.values])
         Y_msm = panel["event"].values.astype(float)
 
-        glm_cll = sm.GLM(
+        glm_cll = sm_GLM(
             Y_msm, X_msm,
-            family=sm.families.Binomial(link=sm.families.links.CLogLog()),
+            family=sm_families.Binomial(link=sm_families.links.CLogLog()),
             freq_weights=sw_trunc,
         ).fit()
-        glm_log = sm.GLM(
+        glm_log = sm_GLM(
             Y_msm, X_msm,
-            family=sm.families.Binomial(link=sm.families.links.Logit()),
+            family=sm_families.Binomial(link=sm_families.links.Logit()),
             freq_weights=sw_trunc,
         ).fit()
 
@@ -1116,6 +1125,50 @@ def _evaluate_policy_strategies_on_test(
     }
 
 
+def build_policy_design_card(
+    *,
+    horizon: str,
+    n_boot_primary: int,
+    n_boot_observed_dropout: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Erzeugt den laufzeitkonsistenten Policy-Design-Steckbrief (`AP 16.2` & `AP 16.3`)."""
+    n_b = int(n_boot_primary)
+    n_b_obs = int(n_boot_observed_dropout) if n_boot_observed_dropout is not None else None
+    if horizon == "t0":
+        return {
+            "population": "Alle Studienanfänger zu Beginn von Semester 1",
+            "decision_time": "t0 = 0 (vor Semester 1)",
+            "training_treatment_obs_learners": "Beobachtete freiwillige Teilnahme in Semester 1 (treat_s1 in Welt A, konfundiert)",
+            "training_treatment_pilot_learner": "50/50-randomisierter Mehrsemester-Angebotszugang (Welt A vs. Welt B, 1 beobachtetes Outcome je Trainingsperson, nur Standard-Features)",
+            "evaluated_intervention": "Offener Förderzugang in Semester 1..16 (Welt A) vs. kein Förderzugang (Welt B)",
+            "primary_endpoint": ENDPOINT_PRIMARY,
+            "primary_estimand": "Intention-to-Offer Kohorten-Risikoreduktion (ARR in Prozentpunkten bzw. verhinderte Nicht-Abschlüsse H16 pro 1.000 Berechtigte)",
+            "n_boot_primary": n_b,
+            "ci95_uncertainty_scope": (
+                f"Bedingter Test-Set-Bootstrap (n_boot={n_b}) bei fixierten trainierten Modellen und festen Auswahlmasken"
+            ),
+        }
+    obs_suffix = (
+        f"; Sensitivität y_observed_dropout mit n_boot={n_b_obs}"
+        if n_b_obs is not None
+        else ""
+    )
+    return {
+        "population": "Aktive Studierende nach Ende Semester 2 (T_i > 2)",
+        "decision_time": "t0 = 2 (vor Beginn von Semester 3)",
+        "training_treatment_obs_learners": "Beobachtete freiwillige Teilnahme in Semester 3 (treat_s3 in Welt A, konfundiert; spätere Nutzung in Sem. 4..16 bleibt in Welt A offen)",
+        "training_treatment_pilot_learner": "50/50-randomisierter Mehrsemester-Angebotszugang (Welt A_>2 vs. Welt B_>2, je 1 beobachtetes Trainings-Outcome, nur Standard-Features X_<=2)",
+        "evaluated_intervention": "Offener Förderzugang in Semester 3..16 (Welt A_>2) vs. kein Förderzugang ab Semester 3 (Welt B_>2)",
+        "primary_endpoint": ENDPOINT_PRIMARY,
+        "primary_estimand": "Intention-to-Offer Kohorten-Risikoreduktion (ARR in Prozentpunkten bzw. verhinderte Nicht-Abschlüsse H16 pro 1.000 Berechtigte)",
+        "n_boot_primary": n_b,
+        "n_boot_observed_dropout_sensitivity": n_b_obs,
+        "ci95_uncertainty_scope": (
+            f"Bedingter Test-Set-Bootstrap (n_boot={n_b}{obs_suffix}) bei fixierten trainierten Modellen und festen Auswahlmasken"
+        ),
+    }
+
+
 def _extract_semester_uptake_ids(u_a_dir: Path, target_fachsem: int) -> set:
     """Liefert die Menge aller Studierenden-IDs mit aktiver Support-Teilnahme exakt in `target_fachsem` (ohne Immortal-Time-Bias!)."""
     st_p = u_a_dir / "support_teilnahmen.csv"
@@ -1235,15 +1288,7 @@ def run_policy_targeting_showcase(
     )
     res_t0["decision_point"] = "t0 = 0 (Immatrikulation, vor Semester 1)"
     res_t0["counterfactual_worlds"] = "Universe A (Support Sem. 1..16) vs. Universe B (Kein Support Sem. 1..16)"
-    res_t0["design_card"] = {
-        "population": "Alle Studienanfänger zu Beginn von Semester 1",
-        "decision_time": "t0 = 0 (vor Semester 1)",
-        "training_treatment_obs_learners": "Beobachtete freiwillige Teilnahme in Semester 1 (treat_s1 in Welt A, konfundiert)",
-        "training_treatment_pilot_learner": "50/50-randomisierter Mehrsemester-Angebotszugang (Welt A vs. Welt B, 1 beobachtetes Outcome je Trainingsperson, nur Standard-Features)",
-        "evaluated_intervention": "Offener Förderzugang in Semester 1..16 (Welt A) vs. kein Förderzugang (Welt B)",
-        "primary_estimand": "Intention-to-Offer Kohorten-Risikoreduktion (ARR in Prozentpunkten)",
-        "ci95_uncertainty_scope": "Bedingter Test-Set-Bootstrap bei fixierten trainierten Modellen und festen Auswahlmasken",
-    }
+    res_t0["design_card"] = build_policy_design_card(horizon="t0", n_boot_primary=int(n_boot))
 
     # -------------------------------------------------------------------------
     # Experiment 3B: Reaktive Verzweigungs-Vergabe am Landmark Ende Semester 2 (T_i > 2)
@@ -1381,10 +1426,10 @@ def run_policy_targeting_showcase(
         if exante_var_decomp is not None:
             res_t2["exante_vs_expost_variance_decomposition"] = exante_var_decomp
 
-        # AP 11.5 (Optional): Leckagefreie Ex-ante-Stunden-Budget-Allokation
-        # Erwarteter ITO-Nutzen je Angebot = P_hat(H > 0 | X) * max(0, tau_DR(X));
-        # Erwartete Stundenkosten je Angebot = P_hat(H > 0 | X) * E_hat[H | H > 0, X].
-        # Die Auswahl stoppt strikt ex-ante auf Basis vorhergesagter Stunden (kein Zugriff auf real_h_te!).
+        # AP 16.1: Getrennte Stunden-Budget-Experimente über `deepsupport.evaluation.allocation`
+        #   (1) `prospective_training_based`: Stundenbudget rein aus Trainingskohorte * k_10pct abgeleitet (0 Testdaten)
+        #   (2) `retrospective_matched_to_realized_dr_hours`: nachträglicher Ressourcenabgleich auf realisierte 10%-DR-Stunden
+        # Beide Modi nutzen die strikte Funktion `allocate_under_hour_budget` (kein Budget-Bypass für die 1. Person!).
         res_vec_tr2 = _extract_post_t0_resource_vectors(
             u_a_dir, df_t2_tr["studierenden_id"].values, after_fachsem=2
         )
@@ -1412,48 +1457,100 @@ def run_policy_targeting_showcase(
                 )
                 exp_h_te = np.maximum(5.0, reg_hrs.predict(X2_te_std))
 
+            y_a_te = df_t2_te["y_drop_A_branch"].values.astype(float)
+            y_b_te = df_t2_te["y_drop_B_branch"].values.astype(float)
+            real_h_te = res_vec_t2["hours"].astype(float)
+            exp_ito_gain_te = p_use_te * np.maximum(0.0, dr_aipw_t2)
+            eff_per_hr = exp_ito_gain_te / np.maximum(10.0, exp_h_te)
+
+            # Experiment A: Rein prospektives Stundenbudget (nur aus Trainingskohorte + n_test)
+            prosp_spec = compute_prospective_hour_budget(h_tr, len(df_t2_te), budget_frac=0.10)
+            prosp_bud = float(prosp_spec["target_hour_budget_h"])
+            alloc_prosp_score = allocate_under_hour_budget(dr_aipw_t2, exp_h_te, prosp_bud)
+            alloc_prosp_ratio = allocate_under_hour_budget(eff_per_hr, exp_h_te, prosp_bud)
+            prosp_block = {
+                "budget_derivation": prosp_spec,
+                "rank_by_dr_score": evaluate_hour_allocation(
+                    alloc_prosp_score.selected_mask,
+                    y_full=y_a_te,
+                    y_no=y_b_te,
+                    realized_hours=real_h_te,
+                    expected_hours=exp_h_te,
+                    target_budget_h=prosp_bud,
+                ),
+                "rank_by_benefit_per_hour": evaluate_hour_allocation(
+                    alloc_prosp_ratio.selected_mask,
+                    y_full=y_a_te,
+                    y_no=y_b_te,
+                    realized_hours=real_h_te,
+                    expected_hours=exp_h_te,
+                    target_budget_h=prosp_bud,
+                ),
+            }
+
+            # Experiment B: Retrospektiver Ressourcenabgleich auf die nachträglich beobachteten 10%-DR-Stunden
             dr_b10 = res_t2["policies_by_budget"]["budget_10pct"]["dr_aipw_cate"]
-            target_hour_budget = float(dr_b10.get("realized_support_hours") or 0.0)
-            if target_hour_budget > 0.0:
-                exp_ito_gain_te = p_use_te * np.maximum(0.0, dr_aipw_t2)
-                eff_per_hr = exp_ito_gain_te / np.maximum(10.0, exp_h_te)
-                order_hr = np.argsort(-eff_per_hr, kind="mergesort")
-                m_greedy = np.zeros(len(df_t2_te), dtype=bool)
-                cum_exp_h = 0.0
-                for ix in order_hr:
-                    if eff_per_hr[ix] <= 0.0:
-                        break
-                    eh_i = float(exp_h_te[ix])
-                    if cum_exp_h + eh_i <= target_hour_budget or not np.any(m_greedy):
-                        m_greedy[ix] = True
-                        cum_exp_h += eh_i
-                real_h_te = res_vec_t2["hours"]
-                real_cum_h = float(np.sum(real_h_te[m_greedy]))
-                g_te = df_t2_te["y_drop_B_branch"].values.astype(float) - df_t2_te["y_drop_A_branch"].values.astype(float)
-                prev_greedy = float(np.sum(g_te[m_greedy]))
-                arr_greedy_pp = 100.0 * prev_greedy / float(len(df_t2_te))
+            retro_bud = float(dr_b10.get("realized_support_hours") or 0.0)
+            retro_block: Optional[Dict[str, Any]] = None
+            if retro_bud > 0.0:
+                alloc_retro_score = allocate_under_hour_budget(dr_aipw_t2, exp_h_te, retro_bud)
+                alloc_retro_ratio = allocate_under_hour_budget(eff_per_hr, exp_h_te, retro_bud)
+                k10_hc = max(1, int(round(0.10 * len(df_t2_te))))
+                m_hc_10 = np.zeros(len(df_t2_te), dtype=bool)
+                m_hc_10[np.argsort(-dr_aipw_t2, kind="mergesort")[:k10_hc]] = True
+                hc_eval = evaluate_hour_allocation(
+                    m_hc_10,
+                    y_full=y_a_te,
+                    y_no=y_b_te,
+                    realized_hours=real_h_te,
+                    expected_hours=exp_h_te,
+                    target_budget_h=retro_bud,
+                )
+                retro_score_eval = evaluate_hour_allocation(
+                    alloc_retro_score.selected_mask,
+                    y_full=y_a_te,
+                    y_no=y_b_te,
+                    realized_hours=real_h_te,
+                    expected_hours=exp_h_te,
+                    target_budget_h=retro_bud,
+                )
+                retro_ratio_eval = evaluate_hour_allocation(
+                    alloc_retro_ratio.selected_mask,
+                    y_full=y_a_te,
+                    y_no=y_b_te,
+                    realized_hours=real_h_te,
+                    expected_hours=exp_h_te,
+                    target_budget_h=retro_bud,
+                )
+                retro_block = {
+                    "budget_derivation": {
+                        "budget_mode": "retrospective_matched_to_realized_dr_hours",
+                        "source": "Nachträglich beobachtete realisierte Stunden der 10-%-Kopfzahl-DR-Vergabe im Testset (kein Ex-ante-Budget!)",
+                        "target_hour_budget_h": round(retro_bud, 2),
+                    },
+                    "headcount_10pct_dr_aipw": hc_eval,
+                    "rank_by_dr_score": retro_score_eval,
+                    "rank_by_benefit_per_hour": retro_ratio_eval,
+                }
+                # Abwärtskompatible Sicht (korrekt als retrospektiv beschriftet!)
                 res_t2["hour_budget_greedy_comparison_at_10pct_hours"] = {
-                    "matched_hour_budget_h": round(target_hour_budget, 2),
-                    "Allocation_budget_mode": "ex_ante_predicted_expected_hours_no_test_leakage",
-                    "headcount_10pct_dr_aipw": {
-                        "n_offered_access": dr_b10.get("n_offered_access"),
-                        "realized_support_hours": dr_b10.get("realized_support_hours"),
-                        "cohort_arr_pp": dr_b10.get("cohort_arr_pp"),
-                        "prevented_per_1000_eligible": dr_b10.get("prevented_per_1000_eligible"),
-                        "prevented_per_1000_hours": dr_b10.get("prevented_per_1000_hours"),
-                    },
-                    "benefit_per_hour_greedy_dr_aipw": {
-                        "n_offered_access": int(np.sum(m_greedy)),
-                        "expected_support_hours_exante": round(cum_exp_h, 2),
-                        "realized_support_hours": round(real_cum_h, 2),
-                        "cohort_arr_pp": round(arr_greedy_pp, 2),
-                        "prevented_per_1000_eligible": round(arr_greedy_pp * 10.0, 2),
-                        "prevented_per_1000_hours": round(1000.0 * prev_greedy / max(real_cum_h, 1e-6), 2),
-                    },
+                    "matched_hour_budget_h": round(retro_bud, 2),
+                    "budget_mode": "retrospective_matched_to_realized_dr_hours",
+                    "headcount_10pct_dr_aipw": hc_eval,
+                    "rank_by_dr_score_dr_aipw": retro_score_eval,
+                    "benefit_per_hour_greedy_dr_aipw": retro_ratio_eval,
                 }
 
+            res_t2["hour_budget_allocation_experiments"] = {
+                "endpoint": ENDPOINT_PRIMARY,
+                "prospective_training_based": prosp_block,
+                "retrospective_matched_to_realized_dr_hours": retro_block,
+            }
+
         # AP 11.1: Parallele Policy-Auswertung für den strikt beobachteten Studienabbruch (`y_observed_dropout`, ohne Horizont-Aktive)
+        n_boot_obs: Optional[int] = None
         if {"y_obs_drop_A_branch", "y_obs_drop_B_branch"}.issubset(df_t2_te.columns):
+            n_boot_obs = min(int(n_boot), 200)
             obs_scores_map = dict(t2_scores_map)
             if exante_obs_scores_te is not None:
                 obs_scores_map["exante_conditional_oracle_bound"] = exante_obs_scores_te
@@ -1462,22 +1559,18 @@ def run_policy_targeting_showcase(
                 y_no_te=df_t2_te["y_obs_drop_B_branch"].values.astype(float),
                 strategy_scores=obs_scores_map,
                 budgets=(0.10, 0.20),
-                n_boot=min(int(n_boot), 200),
+                n_boot=n_boot_obs,
                 seed=42,
                 resource_vectors=res_vec_t2,
                 endpoint=ENDPOINT_OBSERVED_DROPOUT,
             )
         res_t2["decision_point"] = "t0 = 2 (Ende Semester 2, nur aktive Studierende T_i > 2)"
         res_t2["counterfactual_worlds"] = "Branched Universe A_{>2} (Support ab Sem. 3) vs. Branched Universe B_{>2} (Kein Support ab Sem. 3)"
-        res_t2["design_card"] = {
-            "population": "Aktive Studierende nach Ende Semester 2 (T_i > 2)",
-            "decision_time": "t0 = 2 (vor Beginn von Semester 3)",
-            "training_treatment_obs_learners": "Beobachtete freiwillige Teilnahme in Semester 3 (treat_s3 in Welt A, konfundiert; spätere Nutzung in Sem. 4..16 bleibt in Welt A offen)",
-            "training_treatment_pilot_learner": "50/50-randomisierter Mehrsemester-Angebotszugang (Welt A_>2 vs. Welt B_>2, je 1 beobachtetes Trainings-Outcome, nur Standard-Features X_<=2)",
-            "evaluated_intervention": "Offener Förderzugang in Semester 3..16 (Welt A_>2) vs. kein Förderzugang ab Semester 3 (Welt B_>2)",
-            "primary_estimand": "Intention-to-Offer Kohorten-Risikoreduktion (ARR in Prozentpunkten bzw. verhinderte Abbrüche pro 1.000 Berechtigte)",
-            "ci95_uncertainty_scope": "Bedingter Test-Set-Bootstrap (n_boot=500) bei fixierten trainierten Modellen und festen Auswahlmasken",
-        }
+        res_t2["design_card"] = build_policy_design_card(
+            horizon="t2",
+            n_boot_primary=int(n_boot),
+            n_boot_observed_dropout=n_boot_obs,
+        )
 
     # Abwärtskompatible Top-Level-Felder verweisen auf das verzweigte Landmark-Experiment (bzw. t0 falls deaktiviert)
     primary = res_t2 if res_t2 is not None else res_t0
@@ -1732,6 +1825,8 @@ def main(
 
     payload = {
         "scenario": scenario_dir.name,
+        "dgp_version": str(CONFIG.get("dgp_version", "5.1")),
+        "endpoint": "y_noncompletion_h16",
         "scenario_dir": _rel(scenario_dir),
         "manifest_path": _rel(manifest_path),
         "elapsed_seconds": elapsed,

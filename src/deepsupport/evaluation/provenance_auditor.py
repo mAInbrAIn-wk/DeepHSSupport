@@ -57,6 +57,32 @@ STALE_V50_PATH_RE = re.compile(r"outputs/(?!quickstart_demo_v5/)[A-Za-z0-9_]+_v5
 RELEASE_VER_RE = re.compile(r"(?<![A-Za-z0-9_/.-])[vV](5\.\d+\.\d+)(?![A-Za-z0-9_.-])")
 RELEASE_VERSION_SKIP_FILES = {"CHANGELOG.md", "audit_berichtsheft_zahlen_und_prosa.md"}
 
+# Richtungs-Gate (AP 16.4): prüft Vorzeichenkonsistenz von "steigt/sinkt von X auf Y" bzw. "rises/drops from X to Y"
+_UP_VERBS = r"steigt|ansteigt|wächst|erhöht\s+sich|nimmt\s+zu|klettert|rises|increases|grows|climbs"
+_DOWN_VERBS = r"sinkt|fällt|abfällt|schrumpft|reduziert\s+sich|verringert\s+sich|nimmt\s+ab|drops|falls|decreases|declines|shrinks"
+_UP_VERB_SET = {
+    "steigt", "ansteigt", "wächst", "erhöht sich", "nimmt zu", "klettert",
+    "rises", "increases", "grows", "climbs",
+}
+DIRECTION_VF_RE = re.compile(
+    rf"\b(?P<verb>{_UP_VERBS}|{_DOWN_VERBS})\b"
+    r"[^,.;:\x00()]{0,95}?\b(?:von|from)\s+(?:[^,.;:\x00()]{0,25}?\s+)?"
+    r"\x00P(?P<x>\d+)\x00"
+    r"(?:\s+(?:über|via)\s+[^,.;:]{0,110}?)?"
+    r"\s+(?:auf|to)\s+(?:[^,.;:\x00()]{0,25}?\s+)?"
+    r"\x00P(?P<y>\d+)\x00",
+    re.IGNORECASE,
+)
+DIRECTION_VL_RE = re.compile(
+    r"\bvon\s+(?:[^,.;:\x00()]{0,25}?\s+)?"
+    r"\x00P(?P<x>\d+)\x00"
+    r"(?:\s+über\s+[^,.;:]{0,110}?)?"
+    r"\s+auf\s+(?:[^,.;:\x00()]{0,25}?\s+)?"
+    r"\x00P(?P<y>\d+)\x00"
+    rf"[^,.;:\x00()]{{0,65}}?\b(?P<verb>{_UP_VERBS}|{_DOWN_VERBS})\b",
+    re.IGNORECASE,
+)
+
 # Erfasst optional formatierte Zahl unmittelbar vor einem @prov / @prov-calc Kommentar:
 # z.B. **+1,60 pp**<!-- @prov: ... --> oder 0,7843<!-- @prov: ... --> oder null<!-- @prov: ... -->
 PROV_TAG_RE = re.compile(
@@ -429,6 +455,62 @@ def audit_markdown_file(
                         f"{expected_val:.6f} ab (Toleranz ±{tol:.6f})."
                     ),
                 ))
+
+        # 1b. Richtungs-Gate (AP 16.4): Prüft Vorzeichenkonsistenz ("steigt/sinkt von X auf Y")
+        if not line_is_historical and not PROV_CONST_LINE_RE.search(line) and "<!--" in line:
+            prov_vals: List[Tuple[str, Optional[float]]] = []
+
+            def _repl_prov(pm: re.Match) -> str:
+                p_idx = len(prov_vals)
+                rn = pm.group("num")
+                try:
+                    pv_f, _ = parse_localized_number(rn, decimal_comma=doc_decimal_comma)
+                except Exception:
+                    pv_f = None
+                prov_vals.append((rn, pv_f))
+                return f"\x00P{p_idx}\x00"
+
+            norm_line = HTML_COMMENT_RE.sub(" ", PROV_TAG_RE.sub(_repl_prov, line))
+            checked_pairs = set()
+            for pat in (DIRECTION_VF_RE, DIRECTION_VL_RE):
+                for dm in pat.finditer(norm_line):
+                    xi = int(dm.group("x"))
+                    yi = int(dm.group("y"))
+                    if (xi, yi) in checked_pairs or xi >= len(prov_vals) or yi >= len(prov_vals):
+                        continue
+                    checked_pairs.add((xi, yi))
+                    x_raw, x_val = prov_vals[xi]
+                    y_raw, y_val = prov_vals[yi]
+                    if x_val is None or y_val is None:
+                        continue
+                    verb_norm = re.sub(r"\s+", " ", dm.group("verb").strip().lower())
+                    is_up = verb_norm in _UP_VERB_SET
+                    if is_up and y_val < x_val - 1e-9:
+                        findings.append(ProvenanceFinding(
+                            file_path=rel_md,
+                            line_no=idx,
+                            finding_type="DIRECTION_MISMATCH",
+                            text_value_raw=f"{dm.group('verb')}: {x_raw} -> {y_raw}",
+                            source_spec="(Richtungsprüfung)",
+                            expected_json_value=y_val - x_val,
+                            message=(
+                                f"Widersprüchliche Richtung: '{dm.group('verb')}' behauptet Anstieg, "
+                                f"aber Wert fällt von {x_raw} ({x_val}) auf {y_raw} ({y_val})."
+                            ),
+                        ))
+                    elif (not is_up) and y_val > x_val + 1e-9:
+                        findings.append(ProvenanceFinding(
+                            file_path=rel_md,
+                            line_no=idx,
+                            finding_type="DIRECTION_MISMATCH",
+                            text_value_raw=f"{dm.group('verb')}: {x_raw} -> {y_raw}",
+                            source_spec="(Richtungsprüfung)",
+                            expected_json_value=y_val - x_val,
+                            message=(
+                                f"Widersprüchliche Richtung: '{dm.group('verb')}' behauptet Rückgang, "
+                                f"aber Wert steigt von {x_raw} ({x_val}) auf {y_raw} ({y_val})."
+                            ),
+                        ))
 
         # 2. Suche nach unausgewiesenen empirischen Dezimalzahlen
         if not check_untagged:

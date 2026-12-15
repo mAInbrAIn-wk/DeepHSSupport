@@ -16,8 +16,7 @@ import pandas as pd
 import numpy as np
 from sklearn.metrics import roc_auc_score
 
-import statsmodels.api as sm
-import statsmodels.formula.api as smf
+from statsmodels.duration.hazard_regression import PHReg, PHRegResults
 import warnings
 warnings.filterwarnings('ignore', category=FutureWarning)
 
@@ -78,8 +77,7 @@ def fit_extended_cox_model(panel_df: pd.DataFrame,
         # katastrophale Gleitkomma-Auslöschung (xp0 += ...; xp0 -= ...).
         # Zudem verhindert gedämpftes Newton-Raphson mit Backtracking-Line-Search ein Überschießen im 1. Schritt
         # bei seltenen Zählvariablen (wie n_drittversuche).
-        from statsmodels.duration.hazard_regression import PHRegResults
-        cox_mod = smf.phreg(
+        cox_mod = PHReg.from_formula(
             formula=formel,
             data=train_df,
             status=train_df[target_col].values,

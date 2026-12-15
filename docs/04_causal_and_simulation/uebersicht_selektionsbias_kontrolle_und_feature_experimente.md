@@ -1,8 +1,8 @@
 ---
 created: 2026-12-07
-last_updated: 2026-12-12
+last_updated: 2026-12-15
 status: abgeschlossen
-tags: [selektionsbias, confounding, feature-engineering, dml, cox, msm, oracle, dgp-v5.1, v5.9, provenance]
+tags: [selektionsbias, confounding, feature-engineering, dml, cox, msm, oracle, dgp-v5.1, v5.10, provenance]
 ---
 
 # Dynamischer Selektionsbias & Feature-Kontrollexperimente (DGP V5.1): Was funktioniert auf welchem Förderkanal?

@@ -1,9 +1,11 @@
 # Ausführungs- und Verifikationsskripte (`scripts/`)
 
-Dieses Verzeichnis bündelt die aktiven reproduzierbaren Batch- und Overnight-Runner auf **`DGP V5.1` (`DeepSupport v5.9.0`)**:
+Dieses Verzeichnis bündelt die aktiven reproduzierbaren Batch- und Overnight-Runner auf **`DGP V5.1` (`DeepSupport v5.10.0`)**:
 
 | Skript | Zweck & Ziel-Artefakte |
 | :--- | :--- |
+| `run_v510_lxc_decision_map.py` | 2D-Entscheidungskarte (`AP 16.9`): `16` Zellen (`4` Prüfungsrausch-Stufen `×{0,5; 1,0; 1,5; 2,0}` × `4` Kanal-Mix-Stufen `R0 -> R6`) à `R = 10` Seeds (`outputs/decision_map_2var_vs_uplift_v51/`, `docs/assets/decision_map_2var_vs_uplift_v51.svg`). |
+| `run_lxc_v510_overnight.sh` | Linux-Shell-Starter für die `PythonLXC`-V5.10-Overnight-Suite (`AP 16.9`): AP-14/15/16/Golden-Tests, `16 × 10`-Entscheidungskarte (`--require_clean_code`) und abschließendes Berichts-Rendering samt strengen Audits. |
 | `run_v59_fair_xgb_vs_gru_benchmark.py` | Fairer, leckagefreier 36-Config-Val-Tuning-Benchmark (`AP 15.6`) für `Exam-Panel XGBoost` vs. kalibriertes `PyTorch Exam-GRU` (`--mode s01_50k` lokal & `--mode multiseed_r20` über `Seeds 20000..20019` für `PythonLXC`, `outputs/fair_xgb_vs_gru_v51/`). |
 | `run_v59_exante_vs_expost_case.py` | Extrahiert aus `S01_baseline` (`K = 20` Post-Sem.-2-Replikate) zwei reale Einzelpersonen-Fallbeispiele (`STUD002180` & `STUD049921`) sowie Kohorten-Zufallsanteile zur Erklärung der Ex-ante-vs.-Ex-post-Lücke (`AP 14.8`, `outputs/S01_baseline_v51/metrics/exante_vs_expost_case_example.json`). |
 | `run_lxc_v59_overnight.sh` | Linux-Shell-Starter für die `PythonLXC`-V5.9-Overnight-Suite (`AP 15`): AP-15-Tests, `--merge_existing`-Nachlauf der 3 korrigierten Stresstest-Regime (`R1`, `R2`, `R4`) und `R = 20` Fair-XGBoost-Tuning-Benchmark (`--require_clean_code`). |

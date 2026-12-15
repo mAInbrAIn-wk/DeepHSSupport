@@ -120,12 +120,15 @@ def test_ap15_2_zero_syntax_warnings_across_repository():
 
 
 def test_ap15_2_repo_root_and_package_version_resolution():
+    import re as _re
     root = resolve_repo_root(__file__)
-    assert (root / "pyproject.toml").exists()
+    pyproj = root / "pyproject.toml"
+    assert pyproj.exists()
     ver = read_package_version(root)
     parts = ver.split(".")
     assert len(parts) == 3 and all(p.isdigit() for p in parts)
-    assert ver == "5.9.0"
+    m = _re.search(r'(?m)^version\s*=\s*"([^"]+)"', pyproj.read_text(encoding="utf-8"))
+    assert m is not None and ver == m.group(1)
 
 
 def test_ap15_3_release_version_mismatch_gate(tmp_path: Path):

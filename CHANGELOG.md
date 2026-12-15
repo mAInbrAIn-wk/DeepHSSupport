@@ -3,6 +3,26 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.10.0 KI-gestütztes Code-/Methoden-Review #9 (`AP 16`): Reine Stundenbudget-Allokation (`prospective` vs. `retrospective`), Kanonische Endpunktnamen, `DIRECTION_MISMATCH`-Gate, GFM-Parser-CI & 2D-Entscheidungskarte] - 2026-12-15
+### Added
+- **Reines Stundenbudget-Allokationsmodul (`AP 16.1` in `src/deepsupport/evaluation/allocation.py`, `causal_ground_truth_benchmark.py`):**
+  - Trennung der Stundenbudget-Experimente in zwei sauber deklarierte Modi (`hour_budget_allocation_experiments`):
+    1. **`prospective_training_based`**: Vorab planbares Stundenbudget ausschließlich aus der Trainingskohorte (`k_10pct × Ø erwartete Stunden je Angebot im Training`, null Testset-Leckage).
+    2. **`retrospective_matched_to_realized_dr_hours`**: Explizit retrospektiver Effizienzvergleich auf den später realisierten Gesamtstunden der `10 %`-DR-Kopfzahlvergabe.
+  - Beide Modi vergleichen `rank_by_dr_score` und `rank_by_benefit_per_hour` unter strikter Budgetschranke (`cum_expected_hours + h_i <= budget`) ohne Erstpersonen-Ausnahme und belegen als Simulator-Eigenschaft, weshalb der 1-Semester-Proxy-Score `DR / erwartete Stunden` bei hoher akademischer Krisentiefe schlechter abschneidet als `rank_by_dr_score` (flachere Spreizung des 1-Sem.-Scores gegenüber dem 14-Sem.-Stundenbedarf).
+- **Strikte Richtungs- & GFM-Tabellen-Gates (`AP 16.4` & `AP 16.7` in `provenance_auditor.py`, `pyproject.toml`, `tests/test_ap16_review9_contracts.py`):**
+  - Neue strict-Regel `DIRECTION_MISMATCH` im Provenienz-Auditor erkennt widersprüchliche Richtungsverben (*„steigt von `2,92` auf `2,42`“*) automatisch.
+  - Aufnahme von `markdown-it-py>=3.0` in `[project.optional-dependencies] dev` und realer GFM-Parser-Vertragstest über alle 7 CI-Dokumente (einheitliche Spaltenanzahl, null durchgesickerte `@prov`-Fragmente).
+- **2D-Entscheidungskarte für `PythonLXC` (`AP 16.9` in `scripts/run_v510_lxc_decision_map.py`, `scripts/run_lxc_v510_overnight.sh`):**
+  - `16`-Zellen-Gitter (`4` Prüfungsrausch-Stufen `×{0.5, 1.0, 1.5, 2.0}` × `4` Kanal-Mix-Stufen `R0 -> R6`) à `R = 10` Seeds (`160` Läufe, `--require_clean_code`, atomares Checkpointing, SVG-Heatmap `docs/assets/decision_map_2var_vs_uplift_v51.svg`) mit automatischer Einbindung in `render_v5_reports.py`.
+
+### Fixed
+- **Budget-Durchbruch der Erstperson & prospektive Budget-Deklaration (`AP 16.1`):** Entfernung der Sonderbedingung `n_selected == 0`, wodurch eine einzelne Person das vorgegebene Stundenbudget nicht mehr überschreiten kann (abgesichert durch Zwei-Personen-Gegenbeispiel und 100-fach randomisierte Invarianztests in `tests/test_ap16_review9_contracts.py`).
+- **Kanonische Endpunktnamen bis in JSON, Design-Card & Quickstart (`AP 16.2`):** Einführung von `simulator_ground_truth.noncompletion_rates_h16` und `observed_dropout_sensitivity.observed_dropout_rates` (mit `dropout_rates` als dokumentiertem `_compat_aliases`), konsistente Kennzeichnung als *„Nicht-Abschlüsse bis Sem. 16 (`y_noncompletion_h16`)“* in `build_policy_design_card` sowie getrennte Konsolenausgabe von `y_noncompletion_h16` und `y_observed_dropout` in `run_quickstart_demo.py`.
+- **Dynamische Laufzeit-Metadaten (`AP 16.3`):** Ablösung aller hartcodierten Versionsbanner (`V5.0`/`V5.6`) durch `read_package_version()`, Korrektur des Fallback-`dgp_version` auf `"5.1"` im Quickstart sowie dynamische Übergabe von `n_boot_primary` und `n_boot_observed_dropout_sensitivity` an `build_policy_design_card`.
+- **Sprach- und Tabellenpräzision (`AP 16.4`–`AP 16.6` in `render_v5_reports.py`):** Behebung des Richtungsfehlers in der README-Stunden-Effizienz-Aussage über datengetriebene Verbauswahl, vorsichtigere öffentliche Bezeichnungen für beobachtungsbasierte Priorisierungsscores (`t_learner_cate`, `dr_aipw_cate`, `pilot_regime_cate`), gepaarte `R = 50`-Differenzspalte vs. 2-Variablen-Regel direkt in der README-Haupttabelle sowie Orientierungsbox zu `+7,78 pp` (ab Sem. 1) vs. `+4,26 pp` (ab Sem. 3).
+- **Windows-WDAC-Kompatibilität in `statsmodels`-Importen:** Direkte Submodul-Importe (`PHReg`, `GLM`, `families`) statt eager `statsmodels.api` in `causal_ground_truth_benchmark.py` und `extended_cox.py`.
+
 ## [V5.9.0 KI-gestütztes Code-/Methoden-Review #8 (`AP 15`): Harter Config-Key-Vertrag, Versions-Gate, Fairness-Tuning `XGBoost` vs. `Exam-GRU`, `CITATION.cff` & Python-3.11/3.12-CI] - 2026-12-12
 ### Added
 - **Harter Konfigurations-Schlüsselvertrag (`AP 15.1` in `config.py`, `engine.py`, `tests/test_ap15_review8_contracts.py`):**

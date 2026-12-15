@@ -1,10 +1,33 @@
 {
-  "run_id": "causal_benchmark_S01_baseline_v51_ap11",
-  "created_utc": "2026-12-10T14:06:20Z",
-  "git_commit": "7379322",
+  "run_id": "causal_benchmark_S01_baseline",
+  "created_utc": "2026-12-15T14:09:37Z",
+  "git_commit": "62775be",
   "git_dirty": true,
+  "git_dirty_code": true,
+  "git_dirty_docs": true,
+  "git_dirty_files": [
+    "CHANGELOG.md",
+    "docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md",
+    "pyproject.toml",
+    "scripts/README.md",
+    "scripts/run_lxc_v510_overnight.sh",
+    "scripts/run_v510_lxc_decision_map.py",
+    "src/deepsupport/evaluation/allocation.py",
+    "src/deepsupport/evaluation/causal_ground_truth_benchmark.py",
+    "src/deepsupport/evaluation/provenance_auditor.py",
+    "src/deepsupport/evaluation/render_v5_reports.py",
+    "src/deepsupport/models/extended_cox.py",
+    "src/deepsupport/runners/run_contrast_scenarios_v5.py",
+    "src/deepsupport/runners/run_multiseed_causal_validation.py",
+    "src/deepsupport/runners/run_overnight_extensions_v5.py",
+    "src/deepsupport/runners/run_quickstart_demo.py",
+    "tests/test_ap15_review8_contracts.py",
+    "tests/test_ap16_review9_contracts.py"
+  ],
+  "git_code_diff_sha256": "1d9805b7a29d62e576743d1f2c022e8f72c4344836d4cdd7d78ca77da847047d",
+  "git_code_diff_patch": "run_manifest.code_diff.patch",
   "dgp_version": "5.1",
-  "config_sha256": "ffe7018ff6c7764c22ba05720ddcaef35b5cb991ccd71cad3e7ca1313375fcd2",
+  "config_sha256": "e669eaee415fcebc6c8d7e6489068d208857b02a117bb5d0805bc3f046415da1",
   "population_seed": 99999,
   "split_seed": 42,
   "n_students": 50000,
@@ -30,9 +53,5 @@
       "tensorflow": "2.21.0",
       "keras": "3.15.0"
     }
-  },
-  "extra": {
-    "exante_replicates_K": 20,
-    "endpoint": "y_noncompletion_h16"
   }
 }

@@ -1,14 +1,14 @@
 ---
 created: 2026-08-30
-last_updated: 2026-12-12
+last_updated: 2026-12-15
 status: abgeschlossen
-tags: [limitationen, future-work, dgp-v5.1, v5.9, kausalinferenz, methodik, realism-mode, provenance]
+tags: [limitationen, future-work, dgp-v5.1, v5.10, kausalinferenz, methodik, realism-mode, provenance]
 ---
 
-# Limitationen & Future Work (DeepSupport V5.9 / DGP V5.1)
+# Limitationen & Future Work (DeepSupport V5.10 / DGP V5.1)
 
 > [!IMPORTANT]
-> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v5.9.0`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.
+> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v5.10.0`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.
 
 ---
 
