@@ -1,9 +1,10 @@
 # Ausführungs- und Verifikationsskripte (`scripts/`)
 
-Dieses Verzeichnis bündelt die aktiven reproduzierbaren Batch- und Overnight-Runner auf **`DGP V5.1` (`DeepSupport v5.10.0`)**:
+Dieses Verzeichnis bündelt die aktiven reproduzierbaren Batch- und Overnight-Runner auf **`DGP V5.1` (`DeepSupport v5.11.0`)**:
 
 | Skript | Zweck & Ziel-Artefakte |
 | :--- | :--- |
+| `python -m deepsupport.evaluation.student_time_scarcity_benchmark` | Studierendenzeit als knappe Ressource (`AP 17`): Kontrafaktische Modulabwurf- & Schadens-Anatomie (`5` Welten, `N = 50.000`), 3-Stufen-Ex-ante-Vorhersagbarkeit (`realistic`/DSGVO ohne Erwerbsstunden vs. `standard` vs. `oracle`, `K = 20` Replikate) und `R = 20` Multi-Seed-Evaluation proaktiver Empfehlungs-Policies bei offenem Zugang (`outputs/student_time_scarcity_v51/`, `docs/assets/student_time_recommender_tradeoff_v51.svg`). |
 | `run_v510_lxc_decision_map.py` | 2D-Entscheidungskarte (`AP 16.9`): `16` Zellen (`4` Prüfungsrausch-Stufen `×{0,5; 1,0; 1,5; 2,0}` × `4` Kanal-Mix-Stufen `R0 -> R6`) à `R = 10` Seeds (`outputs/decision_map_2var_vs_uplift_v51/`, `docs/assets/decision_map_2var_vs_uplift_v51.svg`). |
 | `run_lxc_v510_overnight.sh` | Linux-Shell-Starter für die `PythonLXC`-V5.10-Overnight-Suite (`AP 16.9`): AP-14/15/16/Golden-Tests, `16 × 10`-Entscheidungskarte (`--require_clean_code`) und abschließendes Berichts-Rendering samt strengen Audits. |
 | `run_v59_fair_xgb_vs_gru_benchmark.py` | Fairer, leckagefreier 36-Config-Val-Tuning-Benchmark (`AP 15.6`) für `Exam-Panel XGBoost` vs. kalibriertes `PyTorch Exam-GRU` (`--mode s01_50k` lokal & `--mode multiseed_r20` über `Seeds 20000..20019` für `PythonLXC`, `outputs/fair_xgb_vs_gru_v51/`). |

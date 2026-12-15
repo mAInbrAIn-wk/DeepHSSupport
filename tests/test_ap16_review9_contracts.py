@@ -46,6 +46,7 @@ CI_DOCS = (
     "docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md",
     "docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md",
     "docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md",
+    "docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md",
     "docs/EXECUTIVE_SUMMARY_EN.md",
 )
 

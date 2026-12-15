@@ -3,6 +3,23 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.11.0 Studierendenzeit als knappe Ressource (`AP 17`: Modulabwurf-Telemetrie, DSGVO-vs.-Standard-Schadensprognose & Offene Nudge-Policies), `DeepSurv`/`CIF`/`PyCox`-Leitfaden & `PythonLXC`-Entscheidungskarte] - 2026-12-15
+### Added
+- **Hash-invariante Zeitbudget- & Modulabwurf-Telemetrie (`AP 17.1` in `models.py`, `engine.py`, `export.py`):**
+  - Exportiert `modules_dropped_total`, `overload_semesters_count`, `support_hours_total` und `max_semester_overload_h` in `abschluesse.csv` sowie semesterweise `modules_dropped_sem`, `support_hours_sem` und `overload_h_sem` in `einschreibungen.csv` bei `0` zusätzlichen RNG-Ziehungen (`config_sha256` und alle `DGP V5.1`-Referenzzahlen bleiben 100 % bit-identisch).
+  - Deterministische Per-Student-Empfehlungssteuerung (`per_student_z`, `per_student_target_typ`) unter `encouragement_nudge` mit exakter Common-Random-Numbers-Synchronisation für Nicht-Adressierte (`Z_i = 0`).
+- **Studierendenzeit-Knappheits- & Nudge-Benchmark (`AP 17.2`–`AP 17.4` in `src/deepsupport/evaluation/student_time_scarcity_benchmark.py`, `tests/test_ap17_student_time_contracts.py`):**
+  - Kontrafaktische Modulabwurf- und Schadens-Anatomie über Erwerbstätigkeits-Klassen (`0 h`, `1–14 h`, `15–24 h`, `>= 25 h/Woche`) für `30 h`-Fachsupport (`Welt F`) vs. `10 h`-Überfachlich-Support (`Welt G`) auf `N = 50.000`.
+  - Ex-ante-Vorhersagbarkeit (`K = 20` Post-Sem.-2-Replikate) von Support-induziertem Modulabwurf, Überlastungs-Schadensanfälligkeit und Rettungschance über drei Informationsregime: **`realistic` (DSGVO / reine Prüfungsamtsdaten ohne `erwerbstaetigkeit_std`)**, **`standard`** und **`oracle`** (inkl. `hidden_zeit_puffer`), ausgewertet über `SurvivalEvaluator` (beidseitige `PR-AUC` + $\pi_0$) und `RegressionEvaluator`.
+  - Multi-Seed-Vergleich (`R = 20` Seeds à `N = 20.000`) proaktiver Empfehlungs-Policies bei offenem Zugang ohne Platzsperre (`blanket_fachlich_nudge`, `risk_top20_fachlich_nudge`, `harm_aware_fachlich_realistic`, `harm_aware_fachlich_standard`, `time_aware_channel_routing`) inkl. Trade-off-Grafik `docs/assets/student_time_recommender_tradeoff_v51.svg`.
+- **Eigenständiges Methodik-Erklärdokument zu `DeepSurv`, Competing Risks (`Aalen-Johansen CIF`) & `PyCox` (`docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md`):**
+  - Mathematische Herleitung des `+7,14 pp`-Kalibrierungsfehlers der Einzel-Ereignis-Breslow-Formel unter konkurrierendem Studienabschluss, Lösung über die diskrete `Aalen-Johansen CIF` (`BSS` `+0,0469`) und Einordnung aller vier `pycox`-Modellfamilien (`CoxPH`, `CoxTime`, `LogisticHazard`, `DeepHit`).
+- **Abgeschlossene `16 × 10`-Entscheidungskarte vom `PythonLXC` (`AP 16.9`, `outputs/decision_map_2var_vs_uplift_v51/`, `git_dirty_code = false`) & Projekt-Archivierung (`AP 17.5` in `docs/07_conversation_logs/`, `docs/08_project_evolution/`).**
+
+### Fixed
+- **Konzeptionelle & sprachliche Präzisierung in `render_v5_reports.py` (`README.md`, `EXECUTIVE_SUMMARY_EN.md`):**
+  - Beseitigung des falschen „oder“-Kontrasts in Leitfrage 2 sowie Verzicht auf pauschale Abgrenzungen gegenüber anderen Forschungsarbeiten; explizite Darstellung des schwachen Wirkungspfads `soziale_integration -> Note` (`0,2`) bei fehlender Rückwirkung `Note -> soziale_integration` im Basismodus.
+
 ## [V5.10.0 KI-gestütztes Code-/Methoden-Review #9 (`AP 16`): Reine Stundenbudget-Allokation (`prospective` vs. `retrospective`), Kanonische Endpunktnamen, `DIRECTION_MISMATCH`-Gate, GFM-Parser-CI & 2D-Entscheidungskarte] - 2026-12-15
 ### Added
 - **Reines Stundenbudget-Allokationsmodul (`AP 16.1` in `src/deepsupport/evaluation/allocation.py`, `causal_ground_truth_benchmark.py`):**

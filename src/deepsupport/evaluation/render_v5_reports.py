@@ -98,6 +98,7 @@ EXANTE_CASE_JSON = V51_M / "exante_vs_expost_case_example.json"
 FAIR_XGB_50K_JSON = PROJECT_ROOT / "outputs" / "fair_xgb_vs_gru_v51" / "metrics" / "fair_xgb_tuning_50k_summary.json"
 FAIR_XGB_R20_JSON = PROJECT_ROOT / "outputs" / "fair_xgb_vs_gru_v51" / "metrics" / "fair_xgb_tuning_R20_summary.json"
 DECISION_MAP_JSON = PROJECT_ROOT / "outputs" / "decision_map_2var_vs_uplift_v51" / "metrics" / "decision_map_summary.json"
+STUDENT_TIME_JSON = PROJECT_ROOT / "outputs" / "student_time_scarcity_v51" / "metrics" / "student_time_scarcity_summary.json"
 
 
 def _refresh_paths() -> None:
@@ -1784,7 +1785,7 @@ def render_master_synopse_v5() -> Path:
             b10_dm = f"cells.{cid}.budgets.budget_10pct"
             b20_dm = f"cells.{cid}.budgets.budget_20pct"
             dm_rows.append([
-                f"`{cid}` (`×{cmeta['noise_scale']:.1f}`, $\\alpha = {cmeta['channel_mix_alpha']:.2f}$)",
+                f"`{cid}` (`×`{_pv(DECISION_MAP_JSON, f'cells.{cid}.noise_scale', decimals=1)}, $\\alpha = $ {_pv(DECISION_MAP_JSON, f'cells.{cid}.channel_mix_alpha', decimals=2)})",
                 _pv(DECISION_MAP_JSON, f"{b10_dm}.strategies_prevented_per_1000.admin_rule_2var.mean", decimals=1),
                 _pv(DECISION_MAP_JSON, f"{b10_dm}.strategies_prevented_per_1000.dr_aipw_cate.mean", decimals=1),
                 _pv(DECISION_MAP_JSON, f"{b10_dm}.strategies_prevented_per_1000.pilot_regime_cate.mean", decimals=1),
@@ -1817,8 +1818,187 @@ def render_master_synopse_v5() -> Path:
                     dm_rows,
                     alignments=["left", "right", "right", "right", "right", "right", "right"],
                 )
-                + "\n"
+                + "\n\n"
+                + (
+                    render_manifest_footer(DECISION_MAP_JSON.parent.parent / "run_manifest.json", project_root=PROJECT_ROOT) + "\n\n"
+                    if (DECISION_MAP_JSON.parent.parent / "run_manifest.json").exists()
+                    else ""
+                )
+                + "- **Zweidimensionale Regimegrenze über `16 × 10 = 160` Läufe:** Bei `10 %` Kontingent bildet das **Prüfungsrauschen** die primäre Kippgrenze für beobachtungsbasiertes `DR-AIPW`: Unter halbiertem (`0,5×`: `C00` "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C00_n05_a000.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True, bold=True)} bis `C01` "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C01_n05_a033.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True, bold=True)} pro `1.000`) und regulärem Rauschen (`1,0×`: `C10` "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C10_n10_a000.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} bis `C13` "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C13_n10_a100.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)}) liegt `DR-AIPW` über alle vier Kanal-Mischungen vor der 2-Variablen-Regel, pendelt bei `1,5×` um den Gleichstand und fällt bei verdoppeltem Rauschen (`2,0×`: `C30` "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C30_n20_a000.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} bis `C32` "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C32_n20_a067.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)}) in allen vier Kanal-Mischungen hinter die 2-Variablen-Regel zurück. Der auf einem `50/50`-Mehrsemester-Zugangspiloten trainierte `pilot_regime_cate` behält dagegen bei `10 %` über alle 16 Zellen einen positiven Mittelwert-Vorsprung (`C01`: "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C01_n05_a033.budgets.budget_10pct.paired_deltas_per_1000.pilot_regime_minus_admin_2var.mean', decimals=1, signed=True, bold=True)}; `C13`: "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C13_n10_a100.budgets.budget_10pct.paired_deltas_per_1000.pilot_regime_minus_admin_2var.mean', decimals=1, signed=True)}), während `DR-AIPW` bei `20 %` Budget in allen 16 Zellen hinter der einfachen 2-Variablen-Regel bleibt.\n"
             )
+
+    sec_14_student_time = ""
+    if STUDENT_TIME_JSON.exists():
+        st_svg_rel = "../assets/student_time_recommender_tradeoff_v51.svg"
+        st_svg_blk = (
+            f"\n![Studierendenzeit als knappe Ressource: Überlastungs-Prognose & Nudge-Trade-off]({st_svg_rel})\n\n"
+            if (PROJECT_ROOT / "docs" / "assets" / "student_time_recommender_tradeoff_v51.svg").exists()
+            else ""
+        )
+        emp_rows: List[List[str]] = []
+        for ek in ("erwerb_0h", "erwerb_1_14h", "erwerb_15_24h", "erwerb_ge_25h"):
+            eb = f"counterfactual_time_anatomy.by_employment_bracket_A_vs_B.{ek}"
+            emp_rows.append([
+                _load_json_dict(STUDENT_TIME_JSON)["counterfactual_time_anatomy"]["by_employment_bracket_A_vs_B"][ek]["label"],
+                _pv(STUDENT_TIME_JSON, f"{eb}.n_students", decimals=0, thousand_sep=False),
+                _pv(STUDENT_TIME_JSON, f"{eb}.arr_A_vs_B_pp", decimals=2, signed=True, suffix=" pp"),
+                _pv(STUDENT_TIME_JSON, f"{eb}.rescued_per_1000", decimals=1),
+                _pv(STUDENT_TIME_JSON, f"{eb}.harmed_per_1000", decimals=2, bold=(ek in ("erwerb_15_24h", "erwerb_ge_25h"))),
+                _pv(STUDENT_TIME_JSON, f"{eb}.share_extra_module_drop_A_pct", decimals=2, suffix=" %", bold=(ek == "erwerb_ge_25h")),
+                _pv(STUDENT_TIME_JSON, f"{eb}.always_graduates_delayed_share_pct", decimals=2, suffix=" %"),
+            ])
+        tbl_emp_time = render_markdown_table(
+            [
+                "Erwerbstätigkeits-Gruppe (`S01_baseline`, `N = 50.000`)",
+                "$n$",
+                "ARR (`A vs. B`)",
+                "Gerettet / `1.000`",
+                "Geschädigt / `1.000`",
+                "Zusatz-Modulabwurf (`A > B`)",
+                "Verzögerte Absolventen (`A > B`)",
+            ],
+            emp_rows,
+            alignments=["left", "right", "right", "right", "right", "right", "right"],
+        )
+
+        pred_rows: List[List[str]] = []
+        for mk, mlab in [
+            ("realistic", "**`realistic` (DSGVO / Prüfungsamt, ohne Erwerbsstd.)**"),
+            ("standard", "**`standard` (mit Erwerbsstd., ohne `hidden_*`)**"),
+            ("oracle", "*`oracle` (inkl. latentem `hidden_zeit_puffer`)*"),
+        ]:
+            mb = f"exante_predictability_t2.modes.{mk}"
+            sc = f"exante_predictability_t2.scarce_10pct_allocation_by_visibility_mode.{mk}"
+            pred_rows.append([
+                mlab,
+                f"{_pv(STUDENT_TIME_JSON, f'{mb}.binary_tasks.ap17_extra_module_drop_rep0.roc_auc')} (PR {_pv(STUDENT_TIME_JSON, f'{mb}.binary_tasks.ap17_extra_module_drop_rep0.pr_auc_pos')})",
+                f"{_pv(STUDENT_TIME_JSON, f'{mb}.binary_tasks.ap17_harm_vulnerability_gt0.roc_auc')} (PR {_pv(STUDENT_TIME_JSON, f'{mb}.binary_tasks.ap17_harm_vulnerability_gt0.pr_auc_pos')})",
+                f"{_pv(STUDENT_TIME_JSON, f'{mb}.binary_tasks.ap17_realized_rescue_rep0.roc_auc')} (PR {_pv(STUDENT_TIME_JSON, f'{mb}.binary_tasks.ap17_realized_rescue_rep0.pr_auc_pos')})",
+                _pv(STUDENT_TIME_JSON, f"{mb}.continuous_exante_tasks.ap17_exante_extra_mod_drops.r2"),
+                _pv(STUDENT_TIME_JSON, f"{sc}.observational_dr_score.net_prevented_per_1000_eligible", decimals=1),
+                _pv(STUDENT_TIME_JSON, f"{sc}.paired_harm_averse_lambda3.net_prevented_per_1000_eligible", decimals=1),
+            ])
+        tbl_pred_time = render_markdown_table(
+            [
+                "Informationsregime an $t_0 = 2$ (`K = 20` Replikate)",
+                "Support-Modulabwurf ROC (PR $y=1$)",
+                "Schadens-Anfälligkeit ROC (PR $y=1$)",
+                "Rettung ROC (PR $y=1$)",
+                "$R^2$ ($\\mathbb{E}[\\Delta M]$)",
+                "`10 %`-Platzvergabe Beob.-DR / `1.000`",
+                "`10 %`-Platzvergabe Harm-Averse / `1.000`",
+            ],
+            pred_rows,
+            alignments=["left", "right", "right", "right", "right", "right", "right"],
+        )
+
+        nudge_rows: List[List[str]] = []
+        for pk, plab in [
+            ("open_access_no_nudge", "Offener Zugang ohne Nudge (Referenz)"),
+            ("blanket_fachlich_nudge", "Pauschale `30 h`-Fachempfehlung an alle (*Gießkanne*)"),
+            ("risk_top20_fachlich_nudge", "Risiko-Fachempfehlung (`Top 20 %` Abbruchrisiko, `30 h`)"),
+            ("harm_aware_fachlich_realistic", "**Zeitbewusste `30 h`-Fachempfehlung (`realistic` / DSGVO, ohne Erwerbsstd.)**"),
+            ("harm_aware_fachlich_standard", "**Zeitbewusste `30 h`-Fachempfehlung (`standard`, mit Erwerbsstd.)**"),
+            ("time_aware_channel_routing", "**Zeitbewusstes Kanal-Routing (`30 h` Fach vs. `10 h` Beratung)**"),
+        ]:
+            nb = f"open_access_proactive_nudge_multiseed.policies.{pk}"
+            eff_h_mean = (
+                _load_json_dict(STUDENT_TIME_JSON)["open_access_proactive_nudge_multiseed"]["policies"][pk]
+                .get("net_prevented_per_1000_extra_hours", {})
+                .get("mean")
+            )
+            eff_h = (
+                "—"
+                if (pk == "open_access_no_nudge" or eff_h_mean is None)
+                else _pv(STUDENT_TIME_JSON, f"{nb}.net_prevented_per_1000_extra_hours.mean", decimals=2)
+            )
+            nudge_rows.append([
+                plab,
+                _pv(STUDENT_TIME_JSON, f"{nb}.nudged_share_pct.mean", decimals=1, suffix=" %"),
+                _pv(STUDENT_TIME_JSON, f"{nb}.net_prevented_vs_open_per_1000.mean", decimals=2, signed=(pk != "open_access_no_nudge"), bold=("harm_aware" in pk or "routing" in pk)),
+                _pv(STUDENT_TIME_JSON, f"{nb}.newly_rescued_vs_open_per_1000.mean", decimals=2),
+                _pv(STUDENT_TIME_JSON, f"{nb}.newly_harmed_vs_open_per_1000.mean", decimals=2),
+                _pv(STUDENT_TIME_JSON, f"{nb}.extra_module_drops_vs_open_per_1000.mean", decimals=1, signed=(pk != "open_access_no_nudge")),
+                eff_h,
+            ])
+        tbl_nudge_time = render_markdown_table(
+            [
+                "Proaktive Empfehlungs-Policy bei offenem Zugang ($R = $ "
+                + _pv(STUDENT_TIME_JSON, "open_access_proactive_nudge_multiseed.n_seeds", decimals=0)
+                + " Seeds)",
+                "Empfohlen (`%`)",
+                "Netto verhindert / `1.000`",
+                "Neu gerettet / `1.000`",
+                "Neu geschädigt / `1.000`",
+                "Zusatz-Modulabwürfe / `1.000`",
+                "Netto / `1.000` Zusatz-Std.",
+            ],
+            nudge_rows,
+            alignments=["left", "right", "right", "right", "right", "right", "right"],
+        )
+
+        sec_14_student_time = (
+            "\n### 1.4 Studierendenzeit als knappe Ressource: Modulabwurf, 3-Stufen-Vorhersagbarkeit (`realistic` / `standard` / `oracle`) & proaktive Empfehlungen (`AP 17`)\n\n"
+            "Während Abschnitt `1.3` knappe **institutionelle Förderplätze** untersucht, betrachtet `AP 17` (`student_time_scarcity_summary.json`) den komplementären Fall **offenen Angebotszugangs unter knapper Studierendenzeit**: Über alle 16 Semester sinkt die Gesamtzahl verschobener Modulprüfungen im Simulator zwar netto von "
+            f"{_pv(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.total_modules_dropped_by_world.B_no_support', decimals=0, thousand_sep=False)} in `Welt B` auf "
+            f"{_pv(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.total_modules_dropped_by_world.A_full_support', decimals=0, thousand_sep=False)} in `Welt A` (Differenz "
+            f"{_pv(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.total_modules_dropped_by_world.extra_A_minus_B', decimals=0, signed=True, thousand_sep=False)}, da bestandene Prüfungen spätere Wiederholungsstaus verhindern), doch hinter diesem Aggregat verbirgt sich eine deutliche Belastungsschere zuungunsten stark erwerbstätiger Studierender sowie nicht geretteter Dauer-Abbrecher (`mean_extra_modules_dropped_post_t2` = "
+            f"{_pv(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.branched_t2_strata_profiles.always_noncompleters.mean_extra_modules_dropped_post_t2', decimals=3, signed=True)} Module bei `always_noncompleters`):\n"
+            + st_svg_blk
+            + "**1. Kontrafaktische Modulabwurf- und Schadens-Anatomie nach Erwerbstätigkeit (`Welt A` vs. `Welt B`):**\n\n"
+            + tbl_emp_time
+            + "\n\n**2. Können wir Modulabwurf, Überlastungs-Schaden und Rettung ex ante vorhersagen (`realistic`/DSGVO ohne Erwerbsstunden vs. `standard` vs. `oracle`)?**\n\n"
+            + tbl_pred_time
+            + "\n\n**3. Proaktive Empfehlungsnachrichten (Encouragement-Nudge `+20 pp` in Sem. 3–4) bei offenem Zugang ohne Platzsperre:**\n\n"
+            + tbl_nudge_time
+            + "\n\n"
+            + (
+                render_manifest_footer(STUDENT_TIME_JSON.parent.parent / "run_manifest.json", project_root=PROJECT_ROOT) + "\n\n"
+                if (STUDENT_TIME_JSON.parent.parent / "run_manifest.json").exists()
+                else ""
+            )
+            + "- **Belastungsschere nach Erwerbsumfang:** Der Anteil Studierender mit zusätzlichen supportbedingten Modulverschiebungen (`Welt A > Welt B`) steigt von "
+            + f"{_pv(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_0h.share_extra_module_drop_A_pct', decimals=2, suffix=' %')} (`0 h/Woche`) auf "
+            + f"{_pv(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_15_24h.share_extra_module_drop_A_pct', decimals=2, suffix=' %')} (`15–24 h/Woche`) und "
+            + f"{_pv(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_ge_25h.share_extra_module_drop_A_pct', decimals=2, suffix=' %', bold=True)} (`>= 25 h/Woche`); die Überlastungs-Schadensrate steigt von "
+            + f"{_pv(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_0h.harmed_per_1000', decimals=2)} auf "
+            + f"{_pv(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_15_24h.harmed_per_1000', decimals=2, bold=True)} pro `1.000` (`15–24 h/Woche`; ab `25 h/Woche` blockiert die harte Zeitbudgetschranke bereits zahlreiche `30 h`-Tutorien).\n"
+            + "- **DSGVO-Sichtbarkeitsleiter (`realistic` ohne Erwerbsstunden vs. `standard` vs. `oracle`):** Reine Prüfungsamtsdaten (`realistic`, ohne `erwerbstaetigkeit_std`, Basisrate $\\pi_0 = $ "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.test_base_rates.extra_module_drop_rep0_pi0', decimals=2, scale=100.0, suffix=' %')}) sagen supportbedingte Modulabwürfe bereits mit `ROC-AUC` "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.realistic.binary_tasks.ap17_extra_module_drop_rep0.roc_auc', bold=True)} (`PR-AUC` $y=1$: "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.realistic.binary_tasks.ap17_extra_module_drop_rep0.pr_auc_pos')}, $y=0$: "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.realistic.binary_tasks.ap17_extra_module_drop_rep0.pr_auc_neg')}) und strukturelle Schadens-Anfälligkeit ($\\pi_0 = $ "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.test_base_rates.harm_vulnerability_gt0_pi0', decimals=2, scale=100.0, suffix=' %')}) mit `ROC-AUC` "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.realistic.binary_tasks.ap17_harm_vulnerability_gt0.roc_auc')} (`standard`: "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.standard.binary_tasks.ap17_harm_vulnerability_gt0.roc_auc')}, `oracle`: "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.oracle.binary_tasks.ap17_harm_vulnerability_gt0.roc_auc')}) voraus, weil ein früher CP-Rückstand ohne proportionale Fehlversuche (`cp_rueckstand_s1s2` vs. `fails_s1s2`) im Simulator bereits als indirekter Fingerabdruck knapper Studierendenzeit wirkt. Welcher einzelne Verlauf tatsächlich in einen Netto-Abbruchschaden kippt ($\\pi_0 = $ "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.test_base_rates.realized_harm_pi0', decimals=3, scale=100.0, suffix=' %')}), bleibt dagegen selbst für `oracle` stark durch Nach-$t_0$-Prüfungsrauschen geprägt (`ROC-AUC` "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.oracle.binary_tasks.ap17_realized_harm_rep0.roc_auc')}, Ex-ante-$R^2 = $ "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.oracle.continuous_exante_tasks.ap17_exante_harm_rate.r2')}). Bei knapper `10 %`-Platzvergabe steigert die Kenntnis von `erwerbstaetigkeit_std` (`standard` vs. `realistic`) den Beobachtungs-`DR-AIPW` von "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.scarce_10pct_allocation_by_visibility_mode.realistic.observational_dr_score.net_prevented_per_1000_eligible', decimals=2)} auf "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.scarce_10pct_allocation_by_visibility_mode.standard.observational_dr_score.net_prevented_per_1000_eligible', decimals=2)} pro `1.000` und dreht die Zusatz-Modulabwürfe von "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.scarce_10pct_allocation_by_visibility_mode.realistic.observational_dr_score.extra_module_drops_per_1000_eligible', decimals=2, signed=True)} auf "
+            + f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.scarce_10pct_allocation_by_visibility_mode.standard.observational_dr_score.extra_module_drops_per_1000_eligible', decimals=2, signed=True)}.\n"
+            + "- **Offener Zugang & zeitbewusstes Kanal-Routing ($R = 20$ Seeds):** Pauschale `30 h`-Fachempfehlungen (`blanket_fachlich_nudge`: "
+            + f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.blanket_fachlich_nudge.net_prevented_vs_open_per_1000.mean', decimals=2, signed=True)} netto, aber "
+            + f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.blanket_fachlich_nudge.newly_harmed_vs_open_per_1000.mean', decimals=2)} neu Geschädigte pro `1.000` und nur "
+            + f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.blanket_fachlich_nudge.net_prevented_per_1000_extra_hours.mean', decimals=2)} Netto-Rettungen je `1.000` Zusatz-Stunden) erzeugen unnötige Überlastung; bloßes Weglassen der `30 h`-Empfehlung bei Zeitknappheit (`harm_aware_fachlich_realistic`: "
+            + f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.harm_aware_fachlich_realistic.newly_harmed_vs_open_per_1000.mean', decimals=2)} Geschädigte, "
+            + f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.harm_aware_fachlich_realistic.net_prevented_vs_open_per_1000.mean', decimals=2, signed=True)} netto) vermeidet Schäden fast ganz, lässt Zeitknappe aber unversorgt. Erst die **Umleitung zeitknapper Gefährdeter auf zeitarme `10 h`-Beratung** (`time_aware_channel_routing`) verbindet hohe Reichweite ("
+            + f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.time_aware_channel_routing.net_prevented_vs_open_per_1000.mean', decimals=2, signed=True, bold=True)} netto verhindert pro `1.000`, Vorsprung gegenüber Pauschale "
+            + f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.paired_deltas_per_1000.channel_routing_minus_blanket_net_prevented.mean', decimals=2, signed=True)} in "
+            + f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.paired_deltas_per_1000.channel_routing_minus_blanket_net_prevented.share_gt_0_pct', decimals=0, suffix=' %')} der Seeds) mit gesenkten Modulabwürfen ("
+            + f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.time_aware_channel_routing.extra_module_drops_vs_open_per_1000.mean', decimals=1, signed=True)} / `1.000`) und hoher Studierendenzeit-Effizienz ("
+            + f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.time_aware_channel_routing.net_prevented_per_1000_extra_hours.mean', decimals=2, bold=True)} je `1.000` Zusatz-Stunden).\n"
+        )
 
     sec_22_gcomp = ""
     if STAGE2_JSON.exists():
@@ -2176,7 +2356,7 @@ def render_master_synopse_v5() -> Path:
         f"# Master-Synopse DeepSupport V{PKG_MAJOR_MINOR} (DGP V5.1): Kausale Parallelwelten, Multi-Seed-ADEMP & Systematischer Modell-Benchmark",
         "",
         "> [!IMPORTANT]",
-        "> **Synthetischer Geltungsbereich & Maschinenprüfbare Zahlen-Provenienz (`AP 0` – `AP 16`):**  ",
+        "> **Synthetischer Geltungsbereich & Maschinenprüfbare Zahlen-Provenienz (`AP 0` – `AP 17`):**  ",
         f"> Sämtliche Ergebnisse dieses Berichts entstammen dem **synthetischen Studierendensimulator DeepSupport (DGP V5.1, Release `v{PKG_VERSION}`)**. Sie belegen ausschließlich methodische Eigenschaften von Vorhersage-, Kausal- und Allokationsverfahren unter kontrolliert bekannten Datengenerierungsregeln im Simulator und erlauben **keine** unmittelbaren kausalen Aussagen über reale Hochschulen oder reale Förderprogramme. Jede empirische Kennzahl in diesem Dokument ist direkt aus versionierten JSON-Artefakten gerendert und wird durch `provenance_auditor.py --strict` sowie `prose_auditor.py --strict` gegen das [Revisions-Berichtsheft](audit_berichtsheft_zahlen_und_prosa.md) geprüft.",
         "",
         "---",
@@ -2265,6 +2445,7 @@ def render_master_synopse_v5() -> Path:
         *([sec_13_res_and_exante] if sec_13_res_and_exante else []),
         *([sec_13_multibudget] if sec_13_multibudget else []),
         *([sec_13_stress] if sec_13_stress else []),
+        *([sec_14_student_time] if sec_14_student_time else []),
         "",
         "---",
         "",
@@ -2528,7 +2709,7 @@ def render_master_synopse_v5() -> Path:
         "| [Übersicht Selektionsbias-Kontrolle & Feature-Experimente](../04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | Kausale Diagnose | 7-stufiger Vergleich von statischen, zeitgleichen, verzögerten und `oracle`-Features auf `S00` und `S01` |",
         "| [DeepSurv, Competing Risks (`CIF`) & `PyCox`](../04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) | Survival-Methodik | Mathematische Herleitung der `Aalen-Johansen CIF`-Kalibrierung gegenüber naivem Breslow-Risiko und `PyCox`-Vergleich |",
         "| [Limitationen & Future Work](../../LIMITATIONEN_FUTURE_WORK.md) | Methodische Grenzen & Ausblick | Simulator-Grenzen, 3-Zustands-Endpunkte, Ex-ante/Ex-post-Grenzen, `Welt I_vol` und `Realism-Mode`-Netzwerkausblick |",
-        "| [Revisions-Berichtsheft Zahlen & Prosa](audit_berichtsheft_zahlen_und_prosa.md) | Qualitätssicherung (`AP 0` – `AP 16`) | Zentrales Prüfprotokoll aller `@prov`-Ausweise, Estimand-Verträge und Prosa-Korrekturen |",
+        "| [Revisions-Berichtsheft Zahlen & Prosa](audit_berichtsheft_zahlen_und_prosa.md) | Qualitätssicherung (`AP 0` – `AP 17`) | Zentrales Prüfprotokoll aller `@prov`-Ausweise, Estimand-Verträge und Prosa-Korrekturen |",
         "| [Modell-Gegenüberstellung DGP V4.1 vs. DGP V5.0](modell_gegenueberstellung_v41_vs_v50.md) | Versionsvergleich | Historischer Direktvergleich der Simulator- und Modellmetriken zwischen V4.1 und V5.0 |",
         "| [Executive Summary (EN)](../EXECUTIVE_SUMMARY_EN.md) | Kurzfassung (Englisch) | Kompakte englischsprachige Synthese der Kausal-, Policy- und Benchmark-Befunde |",
         "| [Master-Synopse V4.2 (Archiv)](master_synopse_v4_gesamt.md) | Projektgeschichte | Historischer Archivstand der V4.1/V4.2-Sensitivitätsanalyse |",
@@ -2961,6 +3142,41 @@ def render_readme() -> Path:
                 if RULE_STRESS_JSON.exists() and "R6_psychosocial_dominant" in _load_json_dict(RULE_STRESS_JSON).get("regimes", {})
                 else ""
             )
+            + (
+                " In der zweidimensionalen **`16 × 10`-Entscheidungskarte** (`AP 16.9`, `decision_map_summary.json`) bildet das Prüfungsrauschen über alle vier Kanal-Mischungen die primäre Kippgrenze für `DR-AIPW` bei `10 %` Budget (`0,5×`: "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C00_n05_a000.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} bis "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C01_n05_a033.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} vs. `2,0×`: "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C30_n20_a000.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} bis "
+                + f"{_pv(DECISION_MAP_JSON, 'cells.C32_n20_a067.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} pro `1.000`), während `pilot_regime_cate` bei `10 %` in allen `16`<!-- @prov: outputs/decision_map_2var_vs_uplift_v51/metrics/decision_map_summary.json :: n_cells --> Zellen einen positiven Mittelwert-Vorsprung hält."
+                if DECISION_MAP_JSON.exists()
+                else ""
+            )
+        )
+
+    student_time_readme_bullet = ""
+    if STUDENT_TIME_JSON.exists():
+        student_time_readme_bullet = (
+            "- **Studierendenzeit als knappe Ressource, DSGVO-Sichtbarkeitsleiter & proaktive Empfehlungen bei offenem Zugang (`AP 17`):** "
+            "Wo nicht Förderplätze, sondern die **Zeit der Studierenden** knapp ist, steigt der Anteil mit zusätzlichen supportbedingten Modulabwürfen (`Welt A > Welt B`) von "
+            f"{_pv(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_0h.share_extra_module_drop_A_pct', decimals=2, suffix=' %')} (`0 h/Woche` Erwerb) auf "
+            f"{_pv(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_ge_25h.share_extra_module_drop_A_pct', decimals=2, suffix=' %', bold=True)} (`>= 25 h/Woche`). "
+            "Selbst unter strengen Prüfungsamtsdaten ohne Kenntnis der Erwerbstätigkeit (**`realistic`/DSGVO**) lassen sich supportbedingte Modulabwürfe (`ROC-AUC` "
+            f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.realistic.binary_tasks.ap17_extra_module_drop_rep0.roc_auc')} vs. `standard` "
+            f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.standard.binary_tasks.ap17_extra_module_drop_rep0.roc_auc')} und `oracle` "
+            f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.oracle.binary_tasks.ap17_extra_module_drop_rep0.roc_auc')}) und strukturelle Schadens-Anfälligkeit (`ROC-AUC` "
+            f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.realistic.binary_tasks.ap17_harm_vulnerability_gt0.roc_auc')} vs. `standard` "
+            f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.standard.binary_tasks.ap17_harm_vulnerability_gt0.roc_auc')}) über frühen unverschuldeten CP-Rückstand gut eingrenzen, während einzelne realisierte Schadensfälle ($\\pi_0 = $ "
+            f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.test_base_rates.realized_harm_pi0', decimals=3, scale=100.0, suffix=' %')}) auch im `oracle`-Modus rauschdominiert bleiben (`ROC-AUC` "
+            f"{_pv(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.oracle.binary_tasks.ap17_realized_harm_rep0.roc_auc')}). "
+            "Bei offenem Zugang ($R = $ "
+            f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.n_seeds', decimals=0)} Seeds) löst pauschales `30 h`-Nudging "
+            f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.blanket_fachlich_nudge.newly_harmed_vs_open_per_1000.mean', decimals=2)} neu Geschädigte pro `1.000` aus ("
+            f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.blanket_fachlich_nudge.net_prevented_vs_open_per_1000.mean', decimals=2, signed=True)} netto, "
+            f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.blanket_fachlich_nudge.net_prevented_per_1000_extra_hours.mean', decimals=2)} je `1.000 h`), reines Weglassen bei Zeitknappheit senkt Schäden auf "
+            f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.harm_aware_fachlich_realistic.newly_harmed_vs_open_per_1000.mean', decimals=2)} (`realistic`, netto "
+            f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.harm_aware_fachlich_realistic.net_prevented_vs_open_per_1000.mean', decimals=2, signed=True)}), und **zeitbewusstes Kanal-Routing** (`30 h` Fach vs. `10 h` Beratung) erreicht "
+            f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.time_aware_channel_routing.net_prevented_vs_open_per_1000.mean', decimals=2, signed=True, bold=True)} verhinderte Nicht-Abschlüsse pro `1.000` ("
+            f"{_pv(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.time_aware_channel_routing.net_prevented_per_1000_extra_hours.mean', decimals=2, bold=True)} je `1.000` Zusatz-Stunden; Abschnitt `1.4` der [`master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md))."
         )
 
     # --- 1.2 Strukturvergleich der drei Förderkanäle & Rückkopplungsschleifen ---
@@ -3307,6 +3523,7 @@ def render_readme() -> Path:
         ),
         *([exante_readme_bullet] if exante_readme_bullet else []),
         *([stress_bullet] if stress_bullet else []),
+        *([student_time_readme_bullet] if student_time_readme_bullet else []),
         "",
         "### 1.2 Logische Rolle & Rückkopplung der drei Förderarten",
         "",
@@ -3504,7 +3721,7 @@ def render_readme() -> Path:
         "",
         "| Bereich | Pfad | Inhalt |",
         "| :--- | :--- | :--- |",
-        f"| **Master-Synopse V{PKG_MAJOR_MINOR} (DGP V5.1)** | [`docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Referenzbericht (10 Welten, 3-Zustands-Endpunkte, Ex-ante/Ex-post-Grenzen & Einzelbeispiel, Ressourcenbilanz, `R = 50` ADEMP, `R = 100` IV + Anderson-Rubin-KI, `AP 14.12` Stresstest, Fair-XGBoost vs. GRU, 16 Szenarien) |",
+        f"| **Master-Synopse V{PKG_MAJOR_MINOR} (DGP V5.1)** | [`docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Referenzbericht (10 Welten, 3-Zustands-Endpunkte, Ex-ante/Ex-post-Grenzen, `16 × 10`-Entscheidungskarte, `AP 17` Studierendenzeit & Nudges, `R = 50` ADEMP, `R = 100` IV + AR-KI, Fair-XGBoost vs. GRU, 16 Szenarien) |",
         "| **Limitationen & Future Work** | [`LIMITATIONEN_FUTURE_WORK.md`](LIMITATIONEN_FUTURE_WORK.md) | Methodische Grenzen, Rolle der Ground Truth, `Welt I_vol`, Sem.-16-Zensierung und `Realism-Mode` (soziales Peer-Netzwerk) |",
         "| **Selektionsbias-Kontrolle** | [`docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | 7-stufige Konditionierungsleiter (statisch, zeitgleich, verzögert, kumulativ, `oracle`, Rollout & IV) auf `S00` und `S01` |",
         "| **3-Kanal-Kausalarchitektur** | [`docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Mathematische Spezifikation, DAG und Rückkopplungslogik von `fachlich`, `ueberfachlich` und `psychosozial` |",
@@ -3724,7 +3941,8 @@ def render_executive_summary_en() -> Path:
         "",
         tbl_pol_en,
         "",
-        *([f"- **Noise, Small-Sample, Homogeneity & Adversarial Psychosocial Boundaries:** Under doubled exam noise at `10%` budget, the 2-variable academic rule ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.admin_rule_2var_per_1000.mean', decimals=1)} prevented per `1,000`) and single-model `ml_risk_score` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.ml_risk_score_per_1000.mean', decimals=1)}) outperform `dr_aipw_cate` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.dr_aipw_cate_per_1000.mean', decimals=1)}); when training size drops to `N_train = 1,200`, IPW variance reduces `dr_aipw_cate` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P3_small_train_N1200.budget_10pct.dr_aipw_cate_per_1000.mean', decimals=1)}) below the 2-variable rule ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P3_small_train_N1200.budget_10pct.admin_rule_2var_per_1000.mean', decimals=1)}); and under weak homogeneous RCT effects, `dr_aipw_cate` offers no gain over the 2-variable rule (`delta` = {_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P4_weak_homogeneous_rct.budget_10pct.delta_dr_aipw_minus_admin_2var_per_1000.mean', decimals=1, signed=True)} per `1,000`)." + (f" Conversely, in the adversarial psychosocial-dominant stress regime (`R6_psychosocial_dominant`, $R = $ {_pv_en(RULE_STRESS_JSON, 'n_seeds_per_regime', decimals=0)} seeds), the academic 2-variable rule drops to {_pv_en(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1)} per `1,000` whereas `dr_aipw_cate` achieves {_pv_en(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1)} and `pilot_regime_cate` reaches {_pv_en(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.pilot_regime_cate.mean', decimals=1)}." if RULE_STRESS_JSON.exists() and "R6_psychosocial_dominant" in _load_json_dict(RULE_STRESS_JSON).get("regimes", {}) else "")] if STAGE3_JSON.exists() else []),
+        *([f"- **Noise, Small-Sample, Homogeneity & Adversarial Psychosocial Boundaries:** Under doubled exam noise at `10%` budget, the 2-variable academic rule ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.admin_rule_2var_per_1000.mean', decimals=1)} prevented per `1,000`) and single-model `ml_risk_score` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.ml_risk_score_per_1000.mean', decimals=1)}) outperform `dr_aipw_cate` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P2_high_exam_noise.budget_10pct.dr_aipw_cate_per_1000.mean', decimals=1)}); when training size drops to `N_train = 1,200`, IPW variance reduces `dr_aipw_cate` ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P3_small_train_N1200.budget_10pct.dr_aipw_cate_per_1000.mean', decimals=1)}) below the 2-variable rule ({_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P3_small_train_N1200.budget_10pct.admin_rule_2var_per_1000.mean', decimals=1)}); and under weak homogeneous RCT effects, `dr_aipw_cate` offers no gain over the 2-variable rule (`delta` = {_pv_en(STAGE3_JSON, 'policy_stress_test_summary.P4_weak_homogeneous_rct.budget_10pct.delta_dr_aipw_minus_admin_2var_per_1000.mean', decimals=1, signed=True)} per `1,000`)." + (f" Conversely, in the adversarial psychosocial-dominant stress regime (`R6_psychosocial_dominant`, $R = $ {_pv_en(RULE_STRESS_JSON, 'n_seeds_per_regime', decimals=0)} seeds), the academic 2-variable rule drops to {_pv_en(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1)} per `1,000` whereas `dr_aipw_cate` achieves {_pv_en(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1)} and `pilot_regime_cate` reaches {_pv_en(RULE_STRESS_JSON, 'regimes.R6_psychosocial_dominant.budgets.budget_10pct.strategies_prevented_per_1000.pilot_regime_cate.mean', decimals=1)}." if RULE_STRESS_JSON.exists() and "R6_psychosocial_dominant" in _load_json_dict(RULE_STRESS_JSON).get("regimes", {}) else "") + (f" Across the 2D `16 x 10` decision map (`AP 16.9`, {_pv_en(DECISION_MAP_JSON, 'n_cells', decimals=0)} cells), exam noise forms the primary switching boundary for `dr_aipw_cate` at `10%` budget (`0.5x`: {_pv_en(DECISION_MAP_JSON, 'cells.C00_n05_a000.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} to {_pv_en(DECISION_MAP_JSON, 'cells.C01_n05_a033.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} vs. `2.0x`: {_pv_en(DECISION_MAP_JSON, 'cells.C30_n20_a000.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} to {_pv_en(DECISION_MAP_JSON, 'cells.C32_n20_a067.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} per `1,000`), whereas `pilot_regime_cate` keeps a positive mean lead across all 16<!-- @prov: outputs/decision_map_2var_vs_uplift_v51/metrics/decision_map_summary.json :: n_cells --> cells." if DECISION_MAP_JSON.exists() else "")] if STAGE3_JSON.exists() else []),
+        *([f"4. **Student Time as a Scarce Resource, GDPR Visibility Ladder & Open-Access Nudges (`AP 17`):** Under open access, support-induced extra module deferrals (`World A > World B`) rise from {_pv_en(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_0h.share_extra_module_drop_A_pct', decimals=2, suffix='%')} (`0h/week` employment) to {_pv_en(STUDENT_TIME_JSON, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_ge_25h.share_extra_module_drop_A_pct', decimals=2, suffix='%')} (`>=25h/week`). Pure transcript records without employment hours (**`realistic`/GDPR**) already predict support-induced module deferral (`ROC-AUC` {_pv_en(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.realistic.binary_tasks.ap17_extra_module_drop_rep0.roc_auc')} vs. `standard` {_pv_en(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.standard.binary_tasks.ap17_extra_module_drop_rep0.roc_auc')} and `oracle` {_pv_en(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.oracle.binary_tasks.ap17_extra_module_drop_rep0.roc_auc')}) and structural harm vulnerability ({_pv_en(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.realistic.binary_tasks.ap17_harm_vulnerability_gt0.roc_auc')} vs. {_pv_en(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.standard.binary_tasks.ap17_harm_vulnerability_gt0.roc_auc')}) via unfailed early credit backlog, whereas single-trajectory realized harm ($\\pi_0 = $ {_pv_en(STUDENT_TIME_JSON, 'exante_predictability_t2.test_base_rates.realized_harm_pi0', decimals=3, scale=100.0, suffix='%')}) stays noise-dominated even for `oracle` (`ROC-AUC` {_pv_en(STUDENT_TIME_JSON, 'exante_predictability_t2.modes.oracle.binary_tasks.ap17_realized_harm_rep0.roc_auc')}). Across $R = $ {_pv_en(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.n_seeds', decimals=0)} open-access seeds, blanket `30h` tutoring nudges cause {_pv_en(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.blanket_fachlich_nudge.newly_harmed_vs_open_per_1000.mean', decimals=2)} newly harmed per `1,000` ({_pv_en(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.blanket_fachlich_nudge.net_prevented_per_1000_extra_hours.mean', decimals=2)} net prevented per `1,000` extra hours), pure harm-aware abstention lowers new harm to {_pv_en(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.harm_aware_fachlich_realistic.newly_harmed_vs_open_per_1000.mean', decimals=2)} (`realistic`, net {_pv_en(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.harm_aware_fachlich_realistic.net_prevented_vs_open_per_1000.mean', decimals=2, signed=True)}), and **time-aware channel routing** (`30h` academic vs. `10h` study-skills consultation) achieves {_pv_en(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.time_aware_channel_routing.net_prevented_vs_open_per_1000.mean', decimals=2, signed=True, bold=True)} net prevented per `1,000` ({_pv_en(STUDENT_TIME_JSON, 'open_access_proactive_nudge_multiseed.policies.time_aware_channel_routing.net_prevented_per_1000_extra_hours.mean', decimals=2, bold=True)} per `1,000` extra hours)."] if STUDENT_TIME_JSON.exists() else []),
         "",
         "---",
         "",
@@ -3790,6 +4008,7 @@ def render_executive_summary_en() -> Path:
         "| Selection-Bias Control Ladder (DE) | 7-rung conditioning & feature synthesis across `S00` and `S01` | [`04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) |",
         "| Master Synopsis DGP V5.1 (DE) | Full empirical tables across 10 worlds, `R = 50` ADEMP, `R = 100` IV, stress tests | [`03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) |",
         "| DGP V5.1 Causal & Feedback Architecture (DE) | Structural equations and feedback loops of the three support channels | [`04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) |",
+        "| DeepSurv, Competing Risks & PyCox (DE) | Why `DeepSurv` requires discrete `Aalen-Johansen CIF` under competing graduation | [`04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md`](04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) |",
         "| Provenance & Prose Audit Ledger (DE) | Machine-verified audit history (`0` open findings) | [`03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md`](03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) |",
         "",
     ]
@@ -3972,6 +4191,7 @@ def render_limitations_md() -> Path:
         "| [Master-Synopse DGP V5.1](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Benchmark | Alle 10 Parallelwelten, Multi-Seed-ADEMP, `R = 100` IV, Stresstests und 16 Szenarien |",
         "| [Übersicht Selektionsbias-Kontrolle](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | Kausale Diagnose | 7-stufiger Vergleich aller erprobten Kontroll-Features auf `S00` und `S01` |",
         "| [3-Kanal-Kausalarchitektur DGP V5.1](docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Simulator-Theorie | Strukturelle Gleichungen und Rückkopplungspfade im aktuellen Basismodus |",
+        "| [DeepSurv, Competing Risks (`CIF`) & `PyCox`](docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) | Survival-Kalibrierung | Mathematische Herleitung der `Aalen-Johansen CIF` unter konkurrierendem Abschluss |",
         "| [Config-Audit & V5-Roadmap](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md) | Parameter-Herkunft | Dokumentation der DGP-V5.0-Rekalibrierung und bereinigter V4.1-Altlasten |",
         "| [Revisions-Berichtsheft Zahlen & Prosa](docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Qualitätssicherung | Systematisches Protokoll aller behobenen Review- und Audit-Befunde |",
         "",

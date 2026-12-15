@@ -265,7 +265,11 @@ def as_dataframe(studierende: List[Student], stammdaten: Dict[str, pd.DataFrame]
             "studiendauer_semester": letztes_sem["fachsemester"] if letztes_sem else 0,
             "abschlussnote": abschlussnote,
             "bachelorarbeitsnote": bachelorarbeitsnote,
-            "anomalie_typ": s.anomalie_typ
+            "anomalie_typ": s.anomalie_typ,
+            "modules_dropped_total": int(getattr(s, "stat_modules_dropped", 0)),
+            "overload_semesters_count": int(getattr(s, "stat_overload_semesters", 0)),
+            "support_hours_total": round(float(getattr(s, "stat_support_hours_total", 0.0)), 1),
+            "max_semester_overload_h": round(float(getattr(s, "stat_max_overload_h", 0.0)), 1),
         })
 
     return {

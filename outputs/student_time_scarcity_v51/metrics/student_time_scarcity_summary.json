@@ -1,0 +1,1151 @@
+{
+  "dgp_version": "5.1",
+  "package_version": "5.11.0",
+  "endpoint": "y_noncompletion_h16",
+  "reference_cohort": {
+    "n_students": 50000,
+    "population_seed": 99999,
+    "n_post_t0_replicates_K": 20
+  },
+  "counterfactual_time_anatomy": {
+    "n_cohort": 50000,
+    "total_modules_dropped_by_world": {
+      "B_no_support": 126630,
+      "A_full_support": 120541,
+      "F_fachlich_30h_only": 124538,
+      "G_ueberfachlich_10h_only": 124243,
+      "extra_A_minus_B": -6089,
+      "extra_F_minus_B": -2092,
+      "extra_G_minus_B": -2387
+    },
+    "by_employment_bracket_A_vs_B": {
+      "erwerb_0h": {
+        "label": "Keine Erwerbstätigkeit (`0 h/Woche`)",
+        "n_students": 18634,
+        "share_cohort_pct": 37.27,
+        "noncompletion_rate_B_pct": 26.17,
+        "noncompletion_rate_A_pct": 18.97,
+        "arr_A_vs_B_pp": 7.21,
+        "rescued_n": 1345,
+        "rescued_per_1000": 72.18,
+        "harmed_n": 2,
+        "harmed_per_1000": 0.11,
+        "harm_to_rescue_ratio_pct": 0.15,
+        "mean_modules_dropped_B": 0.453,
+        "mean_modules_dropped_A": 0.343,
+        "mean_extra_modules_dropped_A_minus_B": -0.11,
+        "mean_extra_modules_dropped_F_fachlich_30h": -0.057,
+        "mean_extra_modules_dropped_G_ueberfachlich_10h": -0.035,
+        "share_extra_module_drop_A_pct": 1.99,
+        "always_graduates_delayed_share_pct": 0.06,
+        "always_graduates_mean_delta_sem": -0.1594
+      },
+      "erwerb_1_14h": {
+        "label": "Geringe Erwerbstätigkeit (`1–14 h/Woche`)",
+        "n_students": 15335,
+        "share_cohort_pct": 30.67,
+        "noncompletion_rate_B_pct": 31.87,
+        "noncompletion_rate_A_pct": 24.18,
+        "arr_A_vs_B_pp": 7.69,
+        "rescued_n": 1192,
+        "rescued_per_1000": 77.73,
+        "harmed_n": 12,
+        "harmed_per_1000": 0.78,
+        "harm_to_rescue_ratio_pct": 1.01,
+        "mean_modules_dropped_B": 1.514,
+        "mean_modules_dropped_A": 1.358,
+        "mean_extra_modules_dropped_A_minus_B": -0.155,
+        "mean_extra_modules_dropped_F_fachlich_30h": -0.057,
+        "mean_extra_modules_dropped_G_ueberfachlich_10h": -0.062,
+        "share_extra_module_drop_A_pct": 5.91,
+        "always_graduates_delayed_share_pct": 0.62,
+        "always_graduates_mean_delta_sem": -0.2087
+      },
+      "erwerb_15_24h": {
+        "label": "Mittlere Erwerbstätigkeit (`15–24 h/Woche`)",
+        "n_students": 14246,
+        "share_cohort_pct": 28.49,
+        "noncompletion_rate_B_pct": 48.01,
+        "noncompletion_rate_A_pct": 39.55,
+        "arr_A_vs_B_pp": 8.46,
+        "rescued_n": 1236,
+        "rescued_per_1000": 86.76,
+        "harmed_n": 31,
+        "harmed_per_1000": 2.18,
+        "harm_to_rescue_ratio_pct": 2.51,
+        "mean_modules_dropped_B": 5.261,
+        "mean_modules_dropped_A": 5.147,
+        "mean_extra_modules_dropped_A_minus_B": -0.114,
+        "mean_extra_modules_dropped_F_fachlich_30h": -0.01,
+        "mean_extra_modules_dropped_G_ueberfachlich_10h": -0.063,
+        "share_extra_module_drop_A_pct": 10.8,
+        "always_graduates_delayed_share_pct": 2.02,
+        "always_graduates_mean_delta_sem": -0.2904
+      },
+      "erwerb_ge_25h": {
+        "label": "Hohe Erwerbstätigkeit (`>= 25 h/Woche`)",
+        "n_students": 1785,
+        "share_cohort_pct": 3.57,
+        "noncompletion_rate_B_pct": 67.51,
+        "noncompletion_rate_A_pct": 58.32,
+        "arr_A_vs_B_pp": 9.19,
+        "rescued_n": 167,
+        "rescued_per_1000": 93.56,
+        "harmed_n": 3,
+        "harmed_per_1000": 1.68,
+        "harm_to_rescue_ratio_pct": 1.8,
+        "mean_modules_dropped_B": 11.218,
+        "mean_modules_dropped_A": 11.208,
+        "mean_extra_modules_dropped_A_minus_B": -0.01,
+        "mean_extra_modules_dropped_F_fachlich_30h": -0.017,
+        "mean_extra_modules_dropped_G_ueberfachlich_10h": 0.055,
+        "share_extra_module_drop_A_pct": 13.11,
+        "always_graduates_delayed_share_pct": 2.95,
+        "always_graduates_mean_delta_sem": -0.3744
+      }
+    },
+    "branched_t2_active_n": 46176,
+    "branched_t2_strata_profiles": {
+      "always_graduates": {
+        "n": 34105,
+        "share_active_pct": 73.86,
+        "mean_erwerb_h_week": 8.01,
+        "mean_hidden_zeit_puffer_h": 59.51,
+        "mean_cp_rueckstand_s1s2": 3.27,
+        "mean_fails_s1s2": 0.31,
+        "mean_gpa_s1s2": 2.4,
+        "mean_support_hours_post_t2_A": 22.95,
+        "mean_extra_modules_dropped_post_t2": -0.02
+      },
+      "rescued_post_t2": {
+        "n": 1978,
+        "share_active_pct": 4.28,
+        "mean_erwerb_h_week": 10.78,
+        "mean_hidden_zeit_puffer_h": 60.51,
+        "mean_cp_rueckstand_s1s2": 17.0,
+        "mean_fails_s1s2": 2.19,
+        "mean_gpa_s1s2": 3.94,
+        "mean_support_hours_post_t2_A": 97.46,
+        "mean_extra_modules_dropped_post_t2": -0.079
+      },
+      "always_noncompleters": {
+        "n": 10054,
+        "share_active_pct": 21.77,
+        "mean_erwerb_h_week": 12.73,
+        "mean_hidden_zeit_puffer_h": 58.72,
+        "mean_cp_rueckstand_s1s2": 19.27,
+        "mean_fails_s1s2": 2.39,
+        "mean_gpa_s1s2": 3.8,
+        "mean_support_hours_post_t2_A": 33.58,
+        "mean_extra_modules_dropped_post_t2": 0.17
+      },
+      "harmed_by_overload_post_t2": {
+        "n": 39,
+        "share_active_pct": 0.08,
+        "mean_erwerb_h_week": 14.67,
+        "mean_hidden_zeit_puffer_h": 57.43,
+        "mean_cp_rueckstand_s1s2": 13.12,
+        "mean_fails_s1s2": 1.46,
+        "mean_gpa_s1s2": 3.37,
+        "mean_support_hours_post_t2_A": 51.15,
+        "mean_extra_modules_dropped_post_t2": -0.051
+      }
+    }
+  },
+  "exante_predictability_t2": {
+    "n_active_t2": 46176,
+    "n_train_val": 39249,
+    "n_test": 6927,
+    "n_post_t0_replicates_K": 20,
+    "test_base_rates": {
+      "realized_rescue_pi0": 0.0423,
+      "realized_harm_pi0": 0.00014,
+      "harm_vulnerability_gt0_pi0": 0.02238,
+      "extra_module_drop_rep0_pi0": 0.04937
+    },
+    "modes": {
+      "realistic": {
+        "n_features": 14,
+        "feature_columns": [
+          "hzb_note",
+          "hzb_typ_ord",
+          "stg_Informatik",
+          "stg_BWL",
+          "stg_Maschinenbau",
+          "stg_Psychologie",
+          "stg_Soziale_Arbeit",
+          "cp_s1s2",
+          "cp_rueckstand_s1s2",
+          "exams_attempted_s1s2",
+          "fails_s1s2",
+          "gpa_s1s2",
+          "fach_supp_s1s2",
+          "uebf_supp_s1s2"
+        ],
+        "includes_erwerbstaetigkeit_std": false,
+        "includes_hidden_zeit_puffer": false,
+        "binary_tasks": {
+          "ap17_extra_module_drop_rep0": {
+            "roc_auc": 0.826,
+            "pr_auc_pos": 0.1777,
+            "pr_auc_neg": 0.9889,
+            "prevalence_pi0": 0.04937,
+            "brier_score": 0.04337,
+            "brier_skill_score": 0.076,
+            "top10pct_concentration_rate": 0.17893,
+            "top10pct_lift_vs_pi0": 3.62
+          },
+          "ap17_harm_vulnerability_gt0": {
+            "roc_auc": 0.7647,
+            "pr_auc_pos": 0.052,
+            "pr_auc_neg": 0.9928,
+            "prevalence_pi0": 0.02238,
+            "brier_score": 0.02147,
+            "brier_skill_score": 0.0187,
+            "top10pct_concentration_rate": 0.05628,
+            "top10pct_lift_vs_pi0": 2.52
+          },
+          "ap17_realized_harm_rep0": {
+            "roc_auc": 0.626,
+            "pr_auc_pos": 0.0004,
+            "pr_auc_neg": 0.9999,
+            "prevalence_pi0": 0.00014,
+            "brier_score": 0.00015,
+            "brier_skill_score": -0.0089,
+            "top10pct_concentration_rate": 0.0,
+            "top10pct_lift_vs_pi0": 0.0
+          },
+          "ap17_realized_rescue_rep0": {
+            "roc_auc": 0.8728,
+            "pr_auc_pos": 0.1943,
+            "pr_auc_neg": 0.993,
+            "prevalence_pi0": 0.0423,
+            "brier_score": 0.03624,
+            "brier_skill_score": 0.1054,
+            "top10pct_concentration_rate": 0.20635,
+            "top10pct_lift_vs_pi0": 4.88
+          }
+        },
+        "continuous_exante_tasks": {
+          "ap17_exante_extra_mod_drops": {
+            "r2": 0.219,
+            "rmse": 0.30162,
+            "mae": 0.12603
+          },
+          "ap17_exante_rescue_rate": {
+            "r2": 0.5463,
+            "rmse": 0.05942,
+            "mae": 0.03035
+          },
+          "ap17_exante_harm_rate": {
+            "r2": 0.0165,
+            "rmse": 0.00786,
+            "mae": 0.00211
+          },
+          "ap17_exante_net_cate": {
+            "r2": 0.5394,
+            "rmse": 0.05998,
+            "mae": 0.03059
+          }
+        }
+      },
+      "standard": {
+        "n_features": 18,
+        "feature_columns": [
+          "hzb_note",
+          "hzb_typ_ord",
+          "stg_Informatik",
+          "stg_BWL",
+          "stg_Maschinenbau",
+          "stg_Psychologie",
+          "stg_Soziale_Arbeit",
+          "cp_s1s2",
+          "cp_rueckstand_s1s2",
+          "exams_attempted_s1s2",
+          "fails_s1s2",
+          "gpa_s1s2",
+          "fach_supp_s1s2",
+          "uebf_supp_s1s2",
+          "migrationshintergrund",
+          "erstakademiker",
+          "erwerbstaetigkeit_std",
+          "psych_supp_s1s2"
+        ],
+        "includes_erwerbstaetigkeit_std": true,
+        "includes_hidden_zeit_puffer": false,
+        "binary_tasks": {
+          "ap17_extra_module_drop_rep0": {
+            "roc_auc": 0.8462,
+            "pr_auc_pos": 0.1857,
+            "pr_auc_neg": 0.991,
+            "prevalence_pi0": 0.04937,
+            "brier_score": 0.04282,
+            "brier_skill_score": 0.0876,
+            "top10pct_concentration_rate": 0.18615,
+            "top10pct_lift_vs_pi0": 3.77
+          },
+          "ap17_harm_vulnerability_gt0": {
+            "roc_auc": 0.7973,
+            "pr_auc_pos": 0.0579,
+            "pr_auc_neg": 0.9944,
+            "prevalence_pi0": 0.02238,
+            "brier_score": 0.02137,
+            "brier_skill_score": 0.0231,
+            "top10pct_concentration_rate": 0.06349,
+            "top10pct_lift_vs_pi0": 2.84
+          },
+          "ap17_realized_harm_rep0": {
+            "roc_auc": 0.6529,
+            "pr_auc_pos": 0.0004,
+            "pr_auc_neg": 0.9999,
+            "prevalence_pi0": 0.00014,
+            "brier_score": 0.00015,
+            "brier_skill_score": -0.0101,
+            "top10pct_concentration_rate": 0.0,
+            "top10pct_lift_vs_pi0": 0.0
+          },
+          "ap17_realized_rescue_rep0": {
+            "roc_auc": 0.8761,
+            "pr_auc_pos": 0.2044,
+            "pr_auc_neg": 0.9937,
+            "prevalence_pi0": 0.0423,
+            "brier_score": 0.03614,
+            "brier_skill_score": 0.1078,
+            "top10pct_concentration_rate": 0.20058,
+            "top10pct_lift_vs_pi0": 4.74
+          }
+        },
+        "continuous_exante_tasks": {
+          "ap17_exante_extra_mod_drops": {
+            "r2": 0.2573,
+            "rmse": 0.29413,
+            "mae": 0.12273
+          },
+          "ap17_exante_rescue_rate": {
+            "r2": 0.572,
+            "rmse": 0.05771,
+            "mae": 0.02974
+          },
+          "ap17_exante_harm_rate": {
+            "r2": 0.0213,
+            "rmse": 0.00784,
+            "mae": 0.0021
+          },
+          "ap17_exante_net_cate": {
+            "r2": 0.5626,
+            "rmse": 0.05845,
+            "mae": 0.03014
+          }
+        }
+      },
+      "oracle": {
+        "n_features": 23,
+        "feature_columns": [
+          "hzb_note",
+          "hzb_typ_ord",
+          "stg_Informatik",
+          "stg_BWL",
+          "stg_Maschinenbau",
+          "stg_Psychologie",
+          "stg_Soziale_Arbeit",
+          "cp_s1s2",
+          "cp_rueckstand_s1s2",
+          "exams_attempted_s1s2",
+          "fails_s1s2",
+          "gpa_s1s2",
+          "fach_supp_s1s2",
+          "uebf_supp_s1s2",
+          "migrationshintergrund",
+          "erstakademiker",
+          "erwerbstaetigkeit_std",
+          "psych_supp_s1s2",
+          "hidden_motivation_s1s2",
+          "hidden_soziale_integration_s1s2",
+          "hidden_erwartete_note_s1s2",
+          "hidden_overload_s1s2",
+          "hidden_zeit_puffer"
+        ],
+        "includes_erwerbstaetigkeit_std": true,
+        "includes_hidden_zeit_puffer": true,
+        "binary_tasks": {
+          "ap17_extra_module_drop_rep0": {
+            "roc_auc": 0.8469,
+            "pr_auc_pos": 0.1936,
+            "pr_auc_neg": 0.991,
+            "prevalence_pi0": 0.04937,
+            "brier_score": 0.04276,
+            "brier_skill_score": 0.0889,
+            "top10pct_concentration_rate": 0.1847,
+            "top10pct_lift_vs_pi0": 3.74
+          },
+          "ap17_harm_vulnerability_gt0": {
+            "roc_auc": 0.8009,
+            "pr_auc_pos": 0.0682,
+            "pr_auc_neg": 0.9945,
+            "prevalence_pi0": 0.02238,
+            "brier_score": 0.02131,
+            "brier_skill_score": 0.0256,
+            "top10pct_concentration_rate": 0.07792,
+            "top10pct_lift_vs_pi0": 3.48
+          },
+          "ap17_realized_harm_rep0": {
+            "roc_auc": 0.6575,
+            "pr_auc_pos": 0.0004,
+            "pr_auc_neg": 0.9999,
+            "prevalence_pi0": 0.00014,
+            "brier_score": 0.00015,
+            "brier_skill_score": -0.01,
+            "top10pct_concentration_rate": 0.0,
+            "top10pct_lift_vs_pi0": 0.0
+          },
+          "ap17_realized_rescue_rep0": {
+            "roc_auc": 0.8887,
+            "pr_auc_pos": 0.2262,
+            "pr_auc_neg": 0.9942,
+            "prevalence_pi0": 0.0423,
+            "brier_score": 0.03551,
+            "brier_skill_score": 0.1233,
+            "top10pct_concentration_rate": 0.21934,
+            "top10pct_lift_vs_pi0": 5.19
+          }
+        },
+        "continuous_exante_tasks": {
+          "ap17_exante_extra_mod_drops": {
+            "r2": 0.2536,
+            "rmse": 0.29485,
+            "mae": 0.1232
+          },
+          "ap17_exante_rescue_rate": {
+            "r2": 0.6369,
+            "rmse": 0.05315,
+            "mae": 0.02758
+          },
+          "ap17_exante_harm_rate": {
+            "r2": 0.0224,
+            "rmse": 0.00784,
+            "mae": 0.00209
+          },
+          "ap17_exante_net_cate": {
+            "r2": 0.6307,
+            "rmse": 0.05371,
+            "mae": 0.02788
+          }
+        }
+      }
+    },
+    "scarce_10pct_allocation_by_visibility_mode": {
+      "realistic": {
+        "observational_dr_score": {
+          "n_offered": 693,
+          "rescued_n": 92,
+          "harmed_n": 0,
+          "net_prevented_per_1000_eligible": 13.28,
+          "extra_module_drops_per_1000_eligible": 5.34
+        },
+        "paired_net_benefit_lambda1": {
+          "n_offered": 693,
+          "rescued_n": 143,
+          "harmed_n": 0,
+          "net_prevented_per_1000_eligible": 20.64,
+          "extra_module_drops_per_1000_eligible": -2.89
+        },
+        "paired_harm_averse_lambda3": {
+          "n_offered": 693,
+          "rescued_n": 142,
+          "harmed_n": 0,
+          "net_prevented_per_1000_eligible": 20.5,
+          "extra_module_drops_per_1000_eligible": -3.61
+        }
+      },
+      "standard": {
+        "observational_dr_score": {
+          "n_offered": 693,
+          "rescued_n": 99,
+          "harmed_n": 0,
+          "net_prevented_per_1000_eligible": 14.29,
+          "extra_module_drops_per_1000_eligible": -4.76
+        },
+        "paired_net_benefit_lambda1": {
+          "n_offered": 693,
+          "rescued_n": 138,
+          "harmed_n": 0,
+          "net_prevented_per_1000_eligible": 19.92,
+          "extra_module_drops_per_1000_eligible": -5.49
+        },
+        "paired_harm_averse_lambda3": {
+          "n_offered": 693,
+          "rescued_n": 139,
+          "harmed_n": 0,
+          "net_prevented_per_1000_eligible": 20.07,
+          "extra_module_drops_per_1000_eligible": -5.92
+        }
+      },
+      "oracle": {
+        "observational_dr_score": {
+          "n_offered": 693,
+          "rescued_n": 85,
+          "harmed_n": 0,
+          "net_prevented_per_1000_eligible": 12.27,
+          "extra_module_drops_per_1000_eligible": -3.46
+        },
+        "paired_net_benefit_lambda1": {
+          "n_offered": 693,
+          "rescued_n": 152,
+          "harmed_n": 0,
+          "net_prevented_per_1000_eligible": 21.94,
+          "extra_module_drops_per_1000_eligible": -1.88
+        },
+        "paired_harm_averse_lambda3": {
+          "n_offered": 693,
+          "rescued_n": 152,
+          "harmed_n": 0,
+          "net_prevented_per_1000_eligible": 21.94,
+          "extra_module_drops_per_1000_eligible": -2.17
+        }
+      }
+    }
+  },
+  "open_access_proactive_nudge_multiseed": {
+    "n_seeds": 20,
+    "n_students_per_seed": 20000,
+    "base_seed": 78000,
+    "nudge_uptake_boost_pp": 0.2,
+    "nudge_target_fachsemester": [
+      3,
+      4
+    ],
+    "policies": {
+      "open_access_no_nudge": {
+        "nudged_share_pct": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "p2_5": 0.0,
+          "p97_5": 0.0,
+          "ci95_mean": [
+            0.0,
+            0.0
+          ],
+          "share_gt_0_pct": 0.0,
+          "n": 20
+        },
+        "noncompletion_rate_pct": {
+          "mean": 21.781,
+          "sd": 0.92,
+          "p2_5": 20.65,
+          "p97_5": 23.844,
+          "ci95_mean": [
+            21.378,
+            22.184
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "net_prevented_vs_open_per_1000": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "p2_5": 0.0,
+          "p97_5": 0.0,
+          "ci95_mean": [
+            0.0,
+            0.0
+          ],
+          "share_gt_0_pct": 0.0,
+          "n": 20
+        },
+        "newly_rescued_vs_open_per_1000": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "p2_5": 0.0,
+          "p97_5": 0.0,
+          "ci95_mean": [
+            0.0,
+            0.0
+          ],
+          "share_gt_0_pct": 0.0,
+          "n": 20
+        },
+        "newly_harmed_vs_open_per_1000": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "p2_5": 0.0,
+          "p97_5": 0.0,
+          "ci95_mean": [
+            0.0,
+            0.0
+          ],
+          "share_gt_0_pct": 0.0,
+          "n": 20
+        },
+        "extra_module_drops_vs_open_per_1000": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "p2_5": 0.0,
+          "p97_5": 0.0,
+          "ci95_mean": [
+            0.0,
+            0.0
+          ],
+          "share_gt_0_pct": 0.0,
+          "n": 20
+        },
+        "extra_support_hours_vs_open_per_1000": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "p2_5": 0.0,
+          "p97_5": 0.0,
+          "ci95_mean": [
+            0.0,
+            0.0
+          ],
+          "share_gt_0_pct": 0.0,
+          "n": 20
+        },
+        "net_prevented_per_1000_extra_hours": {
+          "mean": null,
+          "n": 0
+        }
+      },
+      "blanket_fachlich_nudge": {
+        "nudged_share_pct": {
+          "mean": 100.0,
+          "sd": 0.0,
+          "p2_5": 100.0,
+          "p97_5": 100.0,
+          "ci95_mean": [
+            100.0,
+            100.0
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "noncompletion_rate_pct": {
+          "mean": 21.298,
+          "sd": 0.908,
+          "p2_5": 20.168,
+          "p97_5": 23.287,
+          "ci95_mean": [
+            20.9,
+            21.696
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "net_prevented_vs_open_per_1000": {
+          "mean": 4.83,
+          "sd": 1.652,
+          "p2_5": 2.144,
+          "p97_5": 7.782,
+          "ci95_mean": [
+            4.106,
+            5.554
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "newly_rescued_vs_open_per_1000": {
+          "mean": 6.2,
+          "sd": 1.524,
+          "p2_5": 3.601,
+          "p97_5": 8.864,
+          "ci95_mean": [
+            5.532,
+            6.868
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "newly_harmed_vs_open_per_1000": {
+          "mean": 1.37,
+          "sd": 0.647,
+          "p2_5": 0.36,
+          "p97_5": 2.527,
+          "ci95_mean": [
+            1.086,
+            1.653
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "extra_module_drops_vs_open_per_1000": {
+          "mean": -0.969,
+          "sd": 10.188,
+          "p2_5": -14.974,
+          "p97_5": 20.867,
+          "ci95_mean": [
+            -5.435,
+            3.496
+          ],
+          "share_gt_0_pct": 30.0,
+          "n": 20
+        },
+        "extra_support_hours_vs_open_per_1000": {
+          "mean": 10245.455,
+          "sd": 319.87,
+          "p2_5": 9670.205,
+          "p97_5": 10802.465,
+          "ci95_mean": [
+            10105.266,
+            10385.644
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "net_prevented_per_1000_extra_hours": {
+          "mean": 0.471,
+          "sd": 0.16,
+          "p2_5": 0.209,
+          "p97_5": 0.756,
+          "ci95_mean": [
+            0.401,
+            0.541
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        }
+      },
+      "risk_top20_fachlich_nudge": {
+        "nudged_share_pct": {
+          "mean": 20.002,
+          "sd": 0.008,
+          "p2_5": 19.99,
+          "p97_5": 20.01,
+          "ci95_mean": [
+            19.999,
+            20.006
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "noncompletion_rate_pct": {
+          "mean": 21.453,
+          "sd": 0.896,
+          "p2_5": 20.331,
+          "p97_5": 23.426,
+          "ci95_mean": [
+            21.061,
+            21.846
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "net_prevented_vs_open_per_1000": {
+          "mean": 3.28,
+          "sd": 1.323,
+          "p2_5": 1.247,
+          "p97_5": 5.991,
+          "ci95_mean": [
+            2.701,
+            3.86
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "newly_rescued_vs_open_per_1000": {
+          "mean": 4.001,
+          "sd": 1.17,
+          "p2_5": 2.332,
+          "p97_5": 6.378,
+          "ci95_mean": [
+            3.488,
+            4.514
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "newly_harmed_vs_open_per_1000": {
+          "mean": 0.721,
+          "sd": 0.467,
+          "p2_5": 0.0,
+          "p97_5": 1.444,
+          "ci95_mean": [
+            0.516,
+            0.925
+          ],
+          "share_gt_0_pct": 90.0,
+          "n": 20
+        },
+        "extra_module_drops_vs_open_per_1000": {
+          "mean": -7.838,
+          "sd": 10.203,
+          "p2_5": -18.781,
+          "p97_5": 15.571,
+          "ci95_mean": [
+            -12.309,
+            -3.366
+          ],
+          "share_gt_0_pct": 20.0,
+          "n": 20
+        },
+        "extra_support_hours_vs_open_per_1000": {
+          "mean": 2736.045,
+          "sd": 183.191,
+          "p2_5": 2447.965,
+          "p97_5": 3035.43,
+          "ci95_mean": [
+            2655.758,
+            2816.332
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "net_prevented_per_1000_extra_hours": {
+          "mean": 1.194,
+          "sd": 0.445,
+          "p2_5": 0.445,
+          "p97_5": 2.058,
+          "ci95_mean": [
+            0.998,
+            1.389
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        }
+      },
+      "harm_aware_fachlich_realistic": {
+        "nudged_share_pct": {
+          "mean": 5.244,
+          "sd": 3.585,
+          "p2_5": 0.444,
+          "p97_5": 12.157,
+          "ci95_mean": [
+            3.673,
+            6.815
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "noncompletion_rate_pct": {
+          "mean": 21.736,
+          "sd": 0.9,
+          "p2_5": 20.65,
+          "p97_5": 23.79,
+          "ci95_mean": [
+            21.342,
+            22.13
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "net_prevented_vs_open_per_1000": {
+          "mean": 0.451,
+          "sd": 0.508,
+          "p2_5": 0.0,
+          "p97_5": 1.461,
+          "ci95_mean": [
+            0.228,
+            0.673
+          ],
+          "share_gt_0_pct": 60.0,
+          "n": 20
+        },
+        "newly_rescued_vs_open_per_1000": {
+          "mean": 0.451,
+          "sd": 0.508,
+          "p2_5": 0.0,
+          "p97_5": 1.461,
+          "ci95_mean": [
+            0.228,
+            0.673
+          ],
+          "share_gt_0_pct": 60.0,
+          "n": 20
+        },
+        "newly_harmed_vs_open_per_1000": {
+          "mean": 0.0,
+          "sd": 0.0,
+          "p2_5": 0.0,
+          "p97_5": 0.0,
+          "ci95_mean": [
+            0.0,
+            0.0
+          ],
+          "share_gt_0_pct": 0.0,
+          "n": 20
+        },
+        "extra_module_drops_vs_open_per_1000": {
+          "mean": -0.631,
+          "sd": 1.441,
+          "p2_5": -3.812,
+          "p97_5": 0.909,
+          "ci95_mean": [
+            -1.262,
+            0.001
+          ],
+          "share_gt_0_pct": 30.0,
+          "n": 20
+        },
+        "extra_support_hours_vs_open_per_1000": {
+          "mean": 479.785,
+          "sd": 314.231,
+          "p2_5": 53.995,
+          "p97_5": 1043.87,
+          "ci95_mean": [
+            342.067,
+            617.503
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "net_prevented_per_1000_extra_hours": {
+          "mean": 1.015,
+          "sd": 1.529,
+          "p2_5": 0.0,
+          "p97_5": 4.556,
+          "ci95_mean": [
+            0.345,
+            1.685
+          ],
+          "share_gt_0_pct": 60.0,
+          "n": 20
+        }
+      },
+      "harm_aware_fachlich_standard": {
+        "nudged_share_pct": {
+          "mean": 7.001,
+          "sd": 4.741,
+          "p2_5": 0.244,
+          "p97_5": 14.91,
+          "ci95_mean": [
+            4.923,
+            9.079
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "noncompletion_rate_pct": {
+          "mean": 21.722,
+          "sd": 0.921,
+          "p2_5": 20.614,
+          "p97_5": 23.825,
+          "ci95_mean": [
+            21.318,
+            22.125
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "net_prevented_vs_open_per_1000": {
+          "mean": 0.595,
+          "sd": 0.664,
+          "p2_5": 0.0,
+          "p97_5": 1.993,
+          "ci95_mean": [
+            0.303,
+            0.886
+          ],
+          "share_gt_0_pct": 65.0,
+          "n": 20
+        },
+        "newly_rescued_vs_open_per_1000": {
+          "mean": 0.631,
+          "sd": 0.681,
+          "p2_5": 0.0,
+          "p97_5": 1.993,
+          "ci95_mean": [
+            0.332,
+            0.929
+          ],
+          "share_gt_0_pct": 70.0,
+          "n": 20
+        },
+        "newly_harmed_vs_open_per_1000": {
+          "mean": 0.036,
+          "sd": 0.111,
+          "p2_5": 0.0,
+          "p97_5": 0.361,
+          "ci95_mean": [
+            -0.013,
+            0.085
+          ],
+          "share_gt_0_pct": 10.0,
+          "n": 20
+        },
+        "extra_module_drops_vs_open_per_1000": {
+          "mean": -0.541,
+          "sd": 1.163,
+          "p2_5": -2.913,
+          "p97_5": 1.458,
+          "ci95_mean": [
+            -1.051,
+            -0.032
+          ],
+          "share_gt_0_pct": 20.0,
+          "n": 20
+        },
+        "extra_support_hours_vs_open_per_1000": {
+          "mean": 669.585,
+          "sd": 436.189,
+          "p2_5": 20.473,
+          "p97_5": 1399.24,
+          "ci95_mean": [
+            478.417,
+            860.753
+          ],
+          "share_gt_0_pct": 95.0,
+          "n": 20
+        },
+        "net_prevented_per_1000_extra_hours": {
+          "mean": 1.212,
+          "sd": 1.905,
+          "p2_5": 0.0,
+          "p97_5": 5.915,
+          "ci95_mean": [
+            0.355,
+            2.068
+          ],
+          "share_gt_0_pct": 68.4,
+          "n": 19
+        }
+      },
+      "time_aware_channel_routing": {
+        "nudged_share_pct": {
+          "mean": 40.416,
+          "sd": 4.957,
+          "p2_5": 33.23,
+          "p97_5": 49.031,
+          "ci95_mean": [
+            38.244,
+            42.589
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "noncompletion_rate_pct": {
+          "mean": 19.713,
+          "sd": 0.835,
+          "p2_5": 18.672,
+          "p97_5": 21.499,
+          "ci95_mean": [
+            19.347,
+            20.079
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "net_prevented_vs_open_per_1000": {
+          "mean": 20.688,
+          "sd": 2.965,
+          "p2_5": 16.003,
+          "p97_5": 25.962,
+          "ci95_mean": [
+            19.388,
+            21.987
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "newly_rescued_vs_open_per_1000": {
+          "mean": 21.337,
+          "sd": 3.118,
+          "p2_5": 16.363,
+          "p97_5": 26.682,
+          "ci95_mean": [
+            19.97,
+            22.703
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "newly_harmed_vs_open_per_1000": {
+          "mean": 0.649,
+          "sd": 0.556,
+          "p2_5": 0.0,
+          "p97_5": 1.823,
+          "ci95_mean": [
+            0.405,
+            0.893
+          ],
+          "share_gt_0_pct": 80.0,
+          "n": 20
+        },
+        "extra_module_drops_vs_open_per_1000": {
+          "mean": -36.157,
+          "sd": 22.274,
+          "p2_5": -68.351,
+          "p97_5": -5.387,
+          "ci95_mean": [
+            -45.92,
+            -26.395
+          ],
+          "share_gt_0_pct": 0.0,
+          "n": 20
+        },
+        "extra_support_hours_vs_open_per_1000": {
+          "mean": 3841.685,
+          "sd": 566.415,
+          "p2_5": 2917.35,
+          "p97_5": 4732.74,
+          "ci95_mean": [
+            3593.443,
+            4089.927
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        },
+        "net_prevented_per_1000_extra_hours": {
+          "mean": 5.435,
+          "sd": 0.755,
+          "p2_5": 4.55,
+          "p97_5": 7.08,
+          "ci95_mean": [
+            5.104,
+            5.766
+          ],
+          "share_gt_0_pct": 100.0,
+          "n": 20
+        }
+      }
+    },
+    "paired_deltas_per_1000": {
+      "harm_aware_standard_minus_risk_top20_net_prevented": {
+        "mean": -2.686,
+        "sd": 1.426,
+        "p2_5": -5.82,
+        "p97_5": -0.889,
+        "ci95_mean": [
+          -3.311,
+          -2.061
+        ],
+        "share_gt_0_pct": 0.0,
+        "n": 20
+      },
+      "harm_aware_realistic_minus_risk_top20_net_prevented": {
+        "mean": -2.83,
+        "sd": 1.361,
+        "p2_5": -5.82,
+        "p97_5": -1.059,
+        "ci95_mean": [
+          -3.427,
+          -2.233
+        ],
+        "share_gt_0_pct": 0.0,
+        "n": 20
+      },
+      "channel_routing_minus_blanket_net_prevented": {
+        "mean": 15.857,
+        "sd": 3.251,
+        "p2_5": 10.067,
+        "p97_5": 21.024,
+        "ci95_mean": [
+          14.433,
+          17.282
+        ],
+        "share_gt_0_pct": 100.0,
+        "n": 20
+      },
+      "harm_aware_standard_minus_blanket_extra_mod_drops": {
+        "mean": 0.428,
+        "sd": 10.414,
+        "p2_5": -21.245,
+        "p97_5": 14.668,
+        "ci95_mean": [
+          -4.136,
+          4.992
+        ],
+        "share_gt_0_pct": 65.0,
+        "n": 20
+      }
+    }
+  },
+  "elapsed_seconds": 2403.94
+}

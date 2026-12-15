@@ -544,16 +544,22 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
 
     for idx, studi in enumerate(studierende):
         studi.stat_modules_dropped = 0  # Dynamisches Attribut fuer spaetere Auswertung
+        studi.stat_overload_semesters = 0
+        studi.stat_support_hours_total = 0.0
+        studi.stat_max_overload_h = 0.0
         if (idx + 1) % log_every_n == 0: print(f"Simuliert: {idx+1}/{len(studierende)}")
 
         # Per-Student-Basis-Seed (synchronisiert über alle 10+ Parallelwelten)
         base_seed = (zlib.crc32(studi.studierenden_id.encode('utf-8')) ^ population_seed) & 0xFFFFFFFF
         rng_anomalie = np.random.default_rng((base_seed + 4) & 0xFFFFFFFF)
 
-        # Exogene Beratungs-Einladung Z_i in {0, 1} (Encouragement-IV, AP 7.2; 0 Draws falls inaktiv)
+        # Exogene Beratungs-/Empfehlungs-Einladung Z_i in {0, 1} (Encouragement-IV AP 7.2 & Targeted Nudge AP 17.4; 0 Draws falls inaktiv oder deterministisch)
         z_encourage = 0
         if isinstance(enc_cfg, dict) and enc_cfg.get("enabled", True):
-            if enc_cfg.get("force_z") is not None:
+            per_student_z = enc_cfg.get("per_student_z")
+            if isinstance(per_student_z, dict):
+                z_encourage = int(per_student_z.get(studi.studierenden_id, 0))
+            elif enc_cfg.get("force_z") is not None:
                 z_encourage = int(enc_cfg["force_z"])
             else:
                 rng_iv = np.random.default_rng((base_seed + 7) & 0xFFFFFFFF)
@@ -686,7 +692,12 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
 
                     if z_encourage == 1 and isinstance(enc_cfg, dict) and enc_cfg.get("enabled", True):
                         enc_sem = enc_cfg.get("target_fachsem", None)
-                        enc_typ = enc_cfg.get("target_typ", "all")
+                        per_student_typ = enc_cfg.get("per_student_target_typ")
+                        enc_typ = (
+                            per_student_typ.get(studi.studierenden_id, enc_cfg.get("target_typ", "all"))
+                            if isinstance(per_student_typ, dict)
+                            else enc_cfg.get("target_typ", "all")
+                        )
                         enc_ang = enc_cfg.get("target_angebot_id", None)
                         sem_ok = (enc_sem is None) or (
                             fachsem in enc_sem if isinstance(enc_sem, (list, tuple, set)) else fachsem == int(enc_sem)
@@ -730,6 +741,7 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                     studi.soziale_integration = min(1.0, studi.soziale_integration + boost_psych_soz * mult)
 
             # --- Probabilistischer Modulabwurf (Keyed Common Random Numbers pro Kandidatenmodul) ---
+            sem_modules_dropped = 0
             geplanter_workload = sum(modul_data[m]["workload_h"] for m in geplante_module)
             ueberschuss = geplanter_workload + support_zeit_kosten - verfuegbare_zeit - studi.hidden_zeit_puffer
             if ueberschuss > 0 and len(geplante_module) > 1:
@@ -744,14 +756,23 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                     ueberschuss = geplanter_workload + support_zeit_kosten - verfuegbare_zeit - studi.hidden_zeit_puffer
                     tracker_modules_dropped += 1
                     studi.stat_modules_dropped += 1
+                    sem_modules_dropped += 1
                 else:
                     break
 
-            # Berechne verbleibenden Overload
+            # Berechne verbleibenden Overload & semesterweise Zeitbudget-Telemetrie (AP 17.1, 0 RNG-Ziehungen)
             total_workload = geplanter_workload + support_zeit_kosten
             overload = max(0, total_workload - verfuegbare_zeit)
             overload_penalty_raw = (overload / 100.0) * overload_penalty_factor
             overload_penalty = float(min(overload_cap, overload_penalty_raw)) if overload_cap is not None else overload_penalty_raw
+            studi.stat_support_hours_total += float(support_zeit_kosten)
+            if overload > 0:
+                studi.stat_overload_semesters += 1
+                if float(overload) > studi.stat_max_overload_h:
+                    studi.stat_max_overload_h = float(overload)
+            studi.einschreibungen[-1]["modules_dropped_sem"] = int(sem_modules_dropped)
+            studi.einschreibungen[-1]["support_hours_sem"] = round(float(support_zeit_kosten), 1)
+            studi.einschreibungen[-1]["overload_h_sem"] = round(float(overload), 1)
 
             # --- Prüfungen ablegen ---
             durchgefallen_dieses_sem = 0

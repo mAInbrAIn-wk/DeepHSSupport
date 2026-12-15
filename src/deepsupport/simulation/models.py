@@ -61,6 +61,10 @@ class Student:
     pruefungen: List[PruefungsErgebnis] = field(default_factory=list)
     einschreibungen: List[Dict] = field(default_factory=list)
     support_teilnahmen: List[Dict] = field(default_factory=list)
+    stat_modules_dropped: int = 0
+    stat_overload_semesters: int = 0
+    stat_support_hours_total: float = 0.0
+    stat_max_overload_h: float = 0.0
 
     def cp_bestanden(self, modul_cp_dict: Dict[str, int]) -> int:
         return sum(modul_cp_dict[m] for m, state in self.modul_states.items() if state.status == "bestanden")

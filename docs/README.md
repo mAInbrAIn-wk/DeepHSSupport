@@ -1,13 +1,13 @@
 ---
 created: 2026-09-02
-last_updated: 2026-12-07
+last_updated: 2026-12-15
 status: abgeschlossen
-tags: [dokumentation, index, navigation, dgp-v5]
+tags: [dokumentation, index, navigation, dgp-v5.1, v5.11]
 ---
 
 # DeepSupport: Dokumentations-Index & Wissensbasis
 
-Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (DGP V5.0 / V5.2), Kausal- und Simulator-Spezifikationen, Qualitäts-Audits sowie das historische Entwicklungsarchiv des Projekts.
+Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (**DGP V5.1 / Release `v5.11.0`**), Kausal- und Simulator-Spezifikationen, Qualitäts-Audits sowie das historische Entwicklungsarchiv des Projekts.
 
 [**Zurück zur Projektübersicht (`README.md`)**](../README.md) · [**English Executive Summary (`EXECUTIVE_SUMMARY_EN.md`)**](EXECUTIVE_SUMMARY_EN.md) · [**Limitationen & Future Work (`LIMITATIONEN_FUTURE_WORK.md`)**](../LIMITATIONEN_FUTURE_WORK.md)
 
@@ -31,9 +31,9 @@ Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (DGP V5.0 / V5.2), K
 
 ---
 
-### 3. [03_evaluations_and_benchmarks/](03_evaluations_and_benchmarks/) — Aktive V5.0-Referenzberichte & Historisches Archiv
-- **Aktuelle Referenzdokumente (DGP V5.0 / V5.2, 100 % `@prov`-geprüft):**
-  - [`master_synopse_v5_gesamt.md`](03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md): **Zentrale Gesamtsynopse DGP V5.0** (10 Parallelwelten inkl. `Welt I` & `Welt B_t2`, Multi-Seed-ADEMP, Falsifikations- & Policy-Stresstests, Encouragement-IV, GBDT vs. Sequenz-DL, Ceteris-Paribus-Teil-Ablation `R0–R11` & 16-Szenarien-Grid).
+### 3. [03_evaluations_and_benchmarks/](03_evaluations_and_benchmarks/) — Aktive V5.1-Referenzberichte & Historisches Archiv
+- **Aktuelle Referenzdokumente (DGP V5.1 / `v5.11.0`, 100 % `@prov`-geprüft):**
+  - [`master_synopse_v5_gesamt.md`](03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md): **Zentrale Gesamtsynopse DGP V5.1** (10 Parallelwelten inkl. `Welt I`/`Welt I_vol` & `Welt B_t2`, Multi-Seed-ADEMP `R = 50`, Falsifikations- & Policy-Stresstests, `16 × 10`-Entscheidungskarte, Studierendenzeit als knappe Ressource `AP 17`, Encouragement-IV `R = 100` inkl. Anderson-Rubin-KI, Fair-XGBoost vs. Sequenz-DL, Strict-Twin-Ablation `R0–R13` & 16-Szenarien-Grid).
   - [`audit_berichtsheft_zahlen_und_prosa.md`](03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md): **Verbindliches Revisions-Berichtsheft (`AP 0` & `AP 8`)** zur maschinenprüfbaren Zahlen-Provenienz, Estimand-Trennung und nüchternen Wissenschaftsprosa.
   - [`modell_gegenueberstellung_v41_vs_v50.md`](03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md): **Bereinigte Gegenüberstellung DGP V4.1 vs. DGP V5.0** über alle Universen und 6 Modellfamilien inkl. Brier Skill Score (`BSS`).
 - **Archivierte Entwicklungsstände (V3.6 / V4.1 / V4.2.5):**
@@ -53,7 +53,8 @@ Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (DGP V5.0 / V5.2), K
 ---
 
 ### 4. [04_causal_and_simulation/](04_causal_and_simulation/) — Kausale Inferenz & Data-Generating Process
-- [`dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md): **Kausalarchitektur & Rückkopplungslogik der drei Förderkanäle in DGP V5.0** (Warum `fachlich`, `ueberfachlich` und `psychosozial` kausal unterschiedlich rückkoppeln und was das für Beobachtungsschätzer vs. Instrumentvariablen bedeutet).
+- [`dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md): **Kausalarchitektur & Rückkopplungslogik der drei Förderkanäle in DGP V5.1** (Warum `fachlich`, `ueberfachlich` und `psychosozial` kausal unterschiedlich rückkoppeln und was das für Beobachtungsschätzer vs. Instrumentvariablen bedeutet).
+- [`deepsurv_kalibrierung_competing_risks_und_pycox.md`](04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md): **DeepSurv-Kalibrierung, Competing Risks (`Aalen-Johansen CIF`) & Einordnung von `PyCox`** (Warum ein Cause-Specific-Cox-Modell unter konkurrierendem Studienabschluss die kumulative Abbruchinzidenz systematisch überschätzt und wie `CIF` die Kalibrierung korrigiert).
 - [`uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md): **Systematische 7-Stufen-Übersicht zur Kontrolle des dynamischen Selektionsbias** (Von statischer `HZB + Erwerb`-Kontrolle über die Overadjustment-Falle gleichzeitiger Noten und verzögerte/kumulative Features `prev`/`cum` bis zu `oracle`-Modellen, 16-Sem.-Rollout und Encouragement-IV auf `S01_baseline` und `S00_placebo_null`).
 - [`datenarchitektur_und_eda_v4.md`](04_causal_and_simulation/datenarchitektur_und_eda_v4.md): **Datenarchitektur, Relationales Schema & EDA** (Vollständiges Mermaid-ERD aller 11 Tabellen, Curriculares Noten- & Support-Gefüge via Sunburst I & II, mathematische DGP-Dekonstruktion von Overload/Dropouts & biostatistische Auflösung des Immortal Time Bias).
 - [`grundlagen_survival_analyse_und_zensierung.md`](04_causal_and_simulation/grundlagen_survival_analyse_und_zensierung.md): **Methodische Grundlagen der Survival-Analyse & Zensierungsmathematik** (Formales Time-to-Event-Framework, Greenwood-Formel, Auflösung des Verweildauer-Missverständnisses, Competing Risks CIF vs. Absolventen-Zensierung, Cox & Dynamic DeepHit).
@@ -81,12 +82,16 @@ Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (DGP V5.0 / V5.2), K
 - [`2026_09_06_Evaluation_Architecture_and_Doc_Linking.md`](07_conversation_logs/2026_09_06_Evaluation_Architecture_and_Doc_Linking.md): 5 OOP Evaluator-Klassen, Rollout auf alle 14 Modelle, Markdown-Cross-Linking (Tier 1–3) & Windows venv Härtung.
 - [`2026_09_12_PyTorch_Suite_Causal_LXC_and_2x4_Ablation.md`](07_conversation_logs/2026_09_12_PyTorch_Suite_Causal_LXC_and_2x4_Ablation.md): PyTorch/PyCox Modeling Suite, LXC Multi-Mode Causal Benchmark, $2^4$-Architektur-Ablation & DGP-Audit.
 - [`2026_10_17_Post_Refactor_Benchmark_V425_and_DGP_V5.md`](07_conversation_logs/2026_10_17_Post_Refactor_Benchmark_V425_and_DGP_V5.md): Post-Refactor Gesamt-Benchmark (V4.2.5), Kausales Policy-Targeting, DGP V5.0 Rollout & 23 Unit-Tests.
-- [`2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md`](07_conversation_logs/2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md): Konsolidierung DGP V5.2 (`AP 0 – AP 8`), 10-Welten-Grid, Multi-Seed-ADEMP, LXC-Kontrastsuite, Falsifikations-/IV-Erweiterungen & Peer-Review-Härtung.
+- [`2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md`](07_conversation_logs/2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md): Konsolidierung DGP V5.2 (`AP 0 – AP 9`), 10-Welten-Grid, Multi-Seed-ADEMP, LXC-Kontrastsuite, Falsifikations-/IV-Erweiterungen & frühe Peer-Review-Härtung.
+- [`2026_12_09_V55_DGP_V51_Leakage_and_Sync_Hardening.md`](07_conversation_logs/2026_12_09_V55_DGP_V51_Leakage_and_Sync_Hardening.md): Upgrade auf `DGP V5.1` (`AP 10` / `v5.5`): Welt-invariante `SplitMix64`-CRN-Synchronisation, Beseitigung des First-Gen-Phantom-Bonus, konsistente Drittversuchs-Exmatrikulation und Leckage-Härtung.
+- [`2026_12_10_V56_AP11_Review5_Endpoints_ExAnte_Resources_and_Mechanism.md`](07_conversation_logs/2026_12_10_V56_AP11_Review5_Endpoints_ExAnte_Resources_and_Mechanism.md): Drei-Zustands-Endpunktvertrag (`AP 11` / `v5.6`), Ex-ante-Obergrenzen (`K = 20`), vierte IV-Welt `world_direct_only` (`R = 100`), Stundenbilanz und `AP 11.8` Rückkopplungs-Mechanismus-Experiment.
+- [`2026_12_10_V57_AP12_CompetingRisk_CIF_GoldenCI_and_Curation.md`](07_conversation_logs/2026_12_10_V57_AP12_CompetingRisk_CIF_GoldenCI_and_Curation.md): Competing-Risk `Aalen-Johansen CIF` (`AP 12` / `v5.7`), Golden-Number-CI-Vertrag, `IRR`-Präzisierung, `SplitMix64`-Prüfungsrauschen und Skript-/LFS-Kuratierung.
+- [`2026_12_15_V58_to_V511_Reviews7to9_LearningCurves_StudentTime_and_README.md`](07_conversation_logs/2026_12_15_V58_to_V511_Reviews7to9_LearningCurves_StudentTime_and_README.md): Learning-Curve-Telemetrie & Modellpersistenz (`AP 13`), Härtungen aus Reviews #7–#9 (`AP 14–16`, Anderson-Rubin-KI, 7-Regime-Stresstest, Fair-XGBoost vs. GRU `R = 20`, `allocation.py`, `16 × 10`-Entscheidungskarte), konzeptionelle Präzisierungen & `DeepSurv`/`PyCox`-Leitfaden sowie Studierendenzeit als knappe Ressource (`AP 17` / `v5.11.0`).
 
 ---
 
 ### 7. [08_project_evolution/](08_project_evolution/) — Projektentwicklung & Kritische Bewertung
-- [`DeepSupport_Projektentwicklung.md`](08_project_evolution/DeepSupport_Projektentwicklung.md): Chronologische Rekonstruktion der intellektuellen und technischen Reise — von Data Engineering über Data Analysis und Deep Learning bis zu V4.2. Inkl. Legacy-Submodule.
+- [`DeepSupport_Projektentwicklung.md`](08_project_evolution/DeepSupport_Projektentwicklung.md): Chronologische Rekonstruktion der intellektuellen und technischen Reise — von Data Engineering über Data Analysis und Deep Learning bis zu DGP V5.1 (`v5.11.0`). Inkl. Legacy-Submodule.
 - [`DeepSupport_Kritische_Bewertung.md`](08_project_evolution/DeepSupport_Kritische_Bewertung.md): Externe, unparteiische Bewertung von Stärken und Schwächen des Gesamtprojekts (synthetische Datenbasis, Bias-Kontrolle, Modell-Ensemble).
 
 ---

@@ -108,6 +108,7 @@ def collect_known_code_symbols(project_root: Path) -> Set[str]:
         project_root / "src" / "deepsupport" / "data_engine" / "config.py",
         project_root / "src" / "deepsupport" / "data_engine" / "feature_builder.py",
         project_root / "src" / "deepsupport" / "simulation" / "engine.py",
+        project_root / "src" / "deepsupport" / "simulation" / "export.py",
         project_root / "src" / "deepsupport" / "simulation" / "models.py",
         project_root / "src" / "deepsupport" / "simulation" / "sensitivity_grid.py",
     ]

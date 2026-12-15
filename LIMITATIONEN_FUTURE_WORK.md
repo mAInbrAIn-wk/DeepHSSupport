@@ -2,13 +2,13 @@
 created: 2026-08-30
 last_updated: 2026-12-15
 status: abgeschlossen
-tags: [limitationen, future-work, dgp-v5.1, v5.10, kausalinferenz, methodik, realism-mode, provenance]
+tags: [limitationen, future-work, dgp-v5.1, v5.11, kausalinferenz, methodik, realism-mode, provenance]
 ---
 
-# Limitationen & Future Work (DeepSupport V5.10 / DGP V5.1)
+# Limitationen & Future Work (DeepSupport V5.11 / DGP V5.1)
 
 > [!IMPORTANT]
-> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v5.10.0`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.
+> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v5.11.0`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.
 
 ---
 
@@ -75,5 +75,6 @@ Konzeption, Forschungsfragen, Simulator-Architektur und methodische Leitentschei
 | [Master-Synopse DGP V5.1](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Vollständiger Benchmark | Alle 10 Parallelwelten, Multi-Seed-ADEMP, `R = 100` IV, Stresstests und 16 Szenarien |
 | [Übersicht Selektionsbias-Kontrolle](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) | Kausale Diagnose | 7-stufiger Vergleich aller erprobten Kontroll-Features auf `S00` und `S01` |
 | [3-Kanal-Kausalarchitektur DGP V5.1](docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Simulator-Theorie | Strukturelle Gleichungen und Rückkopplungspfade im aktuellen Basismodus |
+| [DeepSurv, Competing Risks (`CIF`) & `PyCox`](docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) | Survival-Kalibrierung | Mathematische Herleitung der `Aalen-Johansen CIF` unter konkurrierendem Abschluss |
 | [Config-Audit & V5-Roadmap](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md) | Parameter-Herkunft | Dokumentation der DGP-V5.0-Rekalibrierung und bereinigter V4.1-Altlasten |
 | [Revisions-Berichtsheft Zahlen & Prosa](docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Qualitätssicherung | Systematisches Protokoll aller behobenen Review- und Audit-Befunde |

@@ -1,16 +1,16 @@
 ---
 created: 2026-09-04
-last_updated: 2026-12-07
+last_updated: 2026-12-15
 status: abgeschlossen
-tags: [projektentwicklung, legacy, evolution, v4.2, dgp-v5, provenance]
+tags: [projektentwicklung, legacy, evolution, v4.2, dgp-v5.1, v5.11, provenance]
 ---
 
 # DeepSupport: Projektentwicklung & Methodische Evolution
 
-**Erstellt:** September 2026 | **Aktualisiert:** Dezember 2026 (Stand DGP V5.2)
-**Basis:** Gesamtprojekt inkl. Legacy-Submodule (`DE`, `DA`, `DL`) & V5.0-Benchmark-Suite
+**Erstellt:** September 2026 | **Aktualisiert:** Dezember 2026 (Stand **DGP V5.1 / Release `v5.11.0`**)
+**Basis:** Gesamtprojekt inkl. Legacy-Submodule (`DE`, `DA`, `DL`) & `DGP V5.1`-Benchmark-Suite
 
-> Dieses Dokument zeichnet die intellektuelle und technische Reise des Projekts von seinen Ursprüngen im Data-Engineering-Kurs bis zum konsolidierten Stand **DGP V5.0 / V5.2** nach. Die Legacy-Phasen DE, DA und DL sind als Git-Submodule unter `legacy_projects/` vollständig erhalten und lesbar.
+> Dieses Dokument zeichnet die intellektuelle und technische Reise des Projekts von seinen Ursprüngen im Data-Engineering-Kurs bis zum konsolidierten Stand **DGP V5.1 (`v5.11.0`)** nach. Die Legacy-Phasen DE, DA und DL sind als Git-Submodule unter `legacy_projects/` vollständig erhalten und lesbar.
 
 ---
 
@@ -218,6 +218,25 @@ Nach Abschluss der PyTorch-Portierung und des numerischen Refactorings (Breslow 
 
 ---
 
+## Phase 6: DGP V5.1 (`v5.5` – `v5.11`) — SplitMix64-Synchronisation, Competing-Risk-Kalibrierung, Fairness-Tuning & Studierendenzeit als knappe Ressource (Dezember 2026)
+
+### Zeitraum & Kontext
+Durch eine Serie unabhängiger statischer Code- und Methoden-Reviews (`Reviews #3–#9`, `AP 9` – `AP 16`) sowie gezielte eigene Methodik-Hinterfragungen (`AP 13` & `AP 17`) wurde das System von `DGP V5.0` auf den durchgängig verifizierten Stand **`DGP V5.1` (`Release v5.11.0`)** gehoben.
+
+### Zentrale Weiterentwicklungen in Phase 6
+1. **Welt-invariante SplitMix64-CRN-Synchronisation & Leckage-Elimination (`AP 10` / `DGP V5.1`):**
+   - Umstellung aller Semesterentscheidungen auf 64-Bit-`SplitMix64`-*Common Random Numbers* je `(Student, Fachsemester, Slot)`, Beseitigung des fachlichen First-Gen-Phantom-Bonus (`Welt I/A` Volumenverhältnis `~1,00`), konsistente Drittversuchs-Exmatrikulation inkl. Bachelorarbeit und strikte Prä-Semester-Verzögerung (`< t`) aller Panel- und Sequenzmerkmale.
+2. **Drei-Zustands-Endpunktvertrag, Ex-ante-Obergrenzen & harte IV-/Config-Verträge (`AP 11`, `AP 14`, `AP 15`, `AP 16`):**
+   - Disjunkte Endpunktzerlegung am Horizont Semester 16 (`abschluss` + `beobachteter_abbruch` + `aktiv_am_horizont` = $N$, primärer Endpunkt `y_noncompletion_h16` neben `y_observed_dropout`), Trennung der erreichbaren **Ex-ante-Zustands-Obergrenze** (`K = 20` Post-$t_0$-Replikate) von der Ex-post-Voraussicht, vierte IV-Gegenwelt `world_direct_only` (`R = 100`) samt HC1-Anderson-Rubin-Konfidenzmengen, harter `KeyError`-Config-Vertrag (`validate_sim_config_keys`), Trennung prospektiver vs. retrospektiver Stundenbudgets (`allocation.py`), `DIRECTION_MISMATCH`-Gate und realer `markdown-it-py`-GFM-Tabellentest in der CI.
+   - Systematische Falsifikation der Allokationsregeln über den vorregistrierten 7-Regime-Stresstest (`R = 20`) sowie die zweidimensionale **16-Zellen-Entscheidungskarte** (`Prüfungsrauschen × Kanal-Mix`, `160` Läufe auf `PythonLXC` mit `git_dirty_code = false`).
+3. **Competing-Risk `Aalen-Johansen CIF`, Learning-Curve-Telemetrie & faires `XGBoost`-vs.-`Exam-GRU`-Tuning (`AP 12`, `AP 13`, `AP 15.6`):**
+   - Auflösung der historischen `DeepSurv`-Fehlkalibrierung durch explizite Modellierung des Studienabschlusses als konkurrierendes Risiko ([`deepsurv_kalibrierung_competing_risks_und_pycox.md`](../04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md)).
+   - Diagnose und Behebung des früheren `Exam-GRU`-Untertrainings (`224` Steps -> kalibriertes Rezept mit Prior-Logit-Bias und `exam_step_k`) sowie symmetrisches 36-Konfigurationen-Validierungs-Tuning für `Exam-Panel XGBoost` über `R = 20` gepaarte Seeds (`ROC-AUC`-Gleichstand, konsistenter `Exam-GRU`-Vorsprung in `PR-AUC` und `BSS`).
+4. **Studierendenzeit als knappe Ressource & DSGVO-Sichtbarkeitsleiter (`AP 17`):**
+   - Ergänzung der institutionellen Platzknappheit um den offenen Angebotszugang unter knapper Studierendenzeit: Hash-invarianter Export der individuellen Modulabwurf- und Overload-Telemetrie, 3-Stufen-Vorhersagbarkeitsprüfung von Rettung vs. Zeitüberlastungs-Schaden (**`realistic`/DSGVO ohne `erwerbstaetigkeit_std`** vs. **`standard`** vs. **`oracle`** mit `hidden_zeit_puffer`) und Multi-Seed-Evaluation zeitbewusster proaktiver Empfehlungs-Policies ohne Platzdeckelung.
+
+---
+
 ## Offene Fäden & Ausblick (Stand Dezember 2026)
 
 Nachdem die früheren offenen Punkte aus V4.2 (5 OOP-Evaluatoren, PyTorch/PyCox-Portierung, 11-Tabellen-ERD, Multi-Seed-Validierung und Policy-Targeting) vollständig umgesetzt wurden, verbleiben bewusst klar abgegrenzte Forschungsrichtungen:
@@ -237,11 +256,13 @@ Ausbau eines schlanken Web-Frontends, in dem Studiengangsverantwortliche Förder
 
 | Dokument | Bezug |
 |:---|:---|
-| [Master-Synopse DGP V5.0](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Aktuelle Gesamtsynopse über alle 10 Welten, Multi-Seed-Studien, GBDT vs. DL & Policy-Stresstests |
-| [Kausalarchitektur & Rückkopplungslogik DGP V5.0](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Strukturelle Rolle und Rückkopplung der drei Förderkanäle im Simulator |
-| [Revisions-Berichtsheft Zahlen & Prosa](../03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Dokumentierte Zahlen-Provenienz- und Prosa-Qualitätsprüfung (`AP 0` / `AP 8`) |
-| [Executive Summary (EN)](../EXECUTIVE_SUMMARY_EN.md) | Zweitseitige englischsprachige Projektzusammenfassung |
-| [Konversationsprotokoll Dez. 2026 (V5.2)](../07_conversation_logs/2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md) | Vollständiges Entwicklungsprotokoll der V5.2-Konsolidierung & Review-Härtung |
+| [Master-Synopse DGP V5.1](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Aktuelle Gesamtsynopse über alle 10 Welten, Multi-Seed-Studien, GBDT vs. DL, 16-Zellen-Entscheidungskarte & Studierendenzeit-Knappheit (`AP 17`) |
+| [DeepSurv, Competing Risks (`CIF`) & `PyCox`](../04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) | Mathematische Erklärung der `Aalen-Johansen CIF`-Kalibrierung und Einordnung von `PyCox` |
+| [Kausalarchitektur & Rückkopplungslogik DGP V5.1](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Strukturelle Rolle und Rückkopplung der drei Förderkanäle im Simulator |
+| [Revisions-Berichtsheft Zahlen & Prosa](../03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Dokumentierte Zahlen-Provenienz- und Prosa-Qualitätsprüfung (`AP 0` – `AP 17`) |
+| [Executive Summary (EN)](../EXECUTIVE_SUMMARY_EN.md) | Zweiseitige englischsprachige Projektzusammenfassung |
+| [Konversationsprotokoll Dez. 2026 (`V5.8`–`V5.11`)](../07_conversation_logs/2026_12_15_V58_to_V511_Reviews7to9_LearningCurves_StudentTime_and_README.md) | Vollständiges Entwicklungsprotokoll von `AP 13` bis `AP 17` inkl. Review-Härtungen und konzeptionellen Präzisierungen |
+| [Konversationsprotokoll Dez. 2026 (V5.2)](../07_conversation_logs/2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md) | Entwicklungsprotokoll der V5.2-Konsolidierung & frühen Review-Härtung |
 | [DeepSupport_Kritische_Bewertung.md (Archiv)](DeepSupport_Kritische_Bewertung.md) | Historische Bewertung aus der V4.2-Entwicklungsphase |
 | [Legacy: Data Engineering README](../../legacy_projects/DataEngineering/README.md) | Phase 1: 3NF-Schema, ETL, DuckDB |
 | [Legacy: Data Analysis README](../../legacy_projects/DataAnalysis/README.md) | Phase 2: Selbstkritische DA mit Time-Varying-Confounding-Problem |
