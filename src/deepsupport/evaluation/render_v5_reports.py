@@ -102,6 +102,7 @@ DECISION_MAP_JSON = PROJECT_ROOT / "outputs" / "decision_map_2var_vs_uplift_v51"
 STUDENT_TIME_JSON = PROJECT_ROOT / "outputs" / "student_time_scarcity_v51" / "metrics" / "student_time_scarcity_summary.json"
 EXANTE_K_CONV_JSON = V51_M / "exante_k_convergence_audit.json"
 HOUR_BUDGET_MS_JSON = PROJECT_ROOT / "outputs" / "hour_budget_multiseed_v51" / "metrics" / "hour_budget_multiseed_summary.json"
+KNAPSACK_STRESS_JSON = PROJECT_ROOT / "outputs" / "knapsack_and_cost_stress_v51" / "metrics" / "knapsack_cost_stress_summary.json"
 
 
 def _grid_arr_min_max_indices(grid_path: Path) -> tuple[int, str, int, str]:
@@ -1724,6 +1725,97 @@ def render_master_synopse_v5() -> Path:
                 + f"{_pv(HOUR_BUDGET_MS_JSON, 'budgets.budget_20pct_equiv_hours.strategies.dr_aipw_cate.offered_share_pct.mean', decimals=2, suffix=' %')})."
             )
 
+        ks_block = ""
+        if KNAPSACK_STRESS_JSON.exists():
+            ks_d = _load_json_dict(KNAPSACK_STRESS_JSON)
+            ks_rows: List[List[str]] = []
+            for b_pct in (10, 20):
+                bk = f"budget_{b_pct}pct_equiv_hours"
+                for pol_k, pol_lbl in (
+                    ("dr_aipw_cate", "DR-AIPW (`1-Sem.-Proxy`)"),
+                    ("pilot_regime_cate", "Pilot-Regime (`50/50`)"),
+                    ("oracle_features_paired_learner", "Orakel-Feature-Lerner"),
+                ):
+                    kp = f"algorithm_comparison.{bk}.{pol_k}"
+                    ks_rows.append([
+                        f"`{b_pct} %`-Std. · {pol_lbl}",
+                        f"{_pv(KNAPSACK_STRESS_JSON, f'{kp}.greedy_by_score.prevented_per_1000_eligible.mean', decimals=2)} ({_pv(KNAPSACK_STRESS_JSON, f'{kp}.greedy_by_score.prevented_per_1000_hours.mean', decimals=2)}/kh)",
+                        f"{_pv(KNAPSACK_STRESS_JSON, f'{kp}.greedy_by_benefit_per_hour.prevented_per_1000_eligible.mean', decimals=2)} ({_pv(KNAPSACK_STRESS_JSON, f'{kp}.greedy_by_benefit_per_hour.prevented_per_1000_hours.mean', decimals=2)}/kh)",
+                        f"{_pv(KNAPSACK_STRESS_JSON, f'{kp}.optimal_knapsack_milp.prevented_per_1000_eligible.mean', decimals=2, bold=True)} ({_pv(KNAPSACK_STRESS_JSON, f'{kp}.optimal_knapsack_milp.prevented_per_1000_hours.mean', decimals=2)}/kh)",
+                        f"{_pv(KNAPSACK_STRESS_JSON, f'{kp}.paired_deltas_per_1000.knapsack_minus_greedy_score.mean', decimals=2, signed=True)} {_ci_pair(KNAPSACK_STRESS_JSON, f'{kp}.paired_deltas_per_1000.knapsack_minus_greedy_score.ci95_mean.0', f'{kp}.paired_deltas_per_1000.knapsack_minus_greedy_score.ci95_mean.1', decimals=2, signed=True)}",
+                    ])
+
+            cs_rows: List[List[str]] = []
+            for r_key, r_lbl in (
+                ("scale_0_7x_underest", "Stunden systematisch unterschätzt (`0,7×`)"),
+                ("scale_1_0x_calibrated", "Kalibrierte Kostenschätzung (`1,0×`, Referenz)"),
+                ("scale_1_3x_overest", "Stunden systematisch überschätzt (`1,3×`)"),
+                ("risk_correlated_underest", "Krisenkorrelierte Unterschätzung (`-30 %` bei Hochrisiko)"),
+            ):
+                cp = f"cost_misestimation_stress_10pct.{r_key}"
+                cs_rows.append([
+                    r_lbl,
+                    f"{_pv(KNAPSACK_STRESS_JSON, f'{cp}.admin_rule_2var.greedy_by_score.prevented_per_1000_eligible.mean', decimals=2)} ({_pv(KNAPSACK_STRESS_JSON, f'{cp}.admin_rule_2var.greedy_by_score.realized_vs_budget_pct.mean', decimals=1, signed=True, suffix=' %')})",
+                    f"{_pv(KNAPSACK_STRESS_JSON, f'{cp}.dr_aipw_cate.greedy_by_score.prevented_per_1000_eligible.mean', decimals=2)} ({_pv(KNAPSACK_STRESS_JSON, f'{cp}.dr_aipw_cate.greedy_by_score.realized_vs_budget_pct.mean', decimals=1, signed=True, suffix=' %')})",
+                    f"{_pv(KNAPSACK_STRESS_JSON, f'{cp}.dr_aipw_cate.optimal_knapsack_milp.prevented_per_1000_eligible.mean', decimals=2)} ({_pv(KNAPSACK_STRESS_JSON, f'{cp}.dr_aipw_cate.optimal_knapsack_milp.realized_vs_budget_pct.mean', decimals=1, signed=True, suffix=' %')})",
+                    f"{_pv(KNAPSACK_STRESS_JSON, f'{cp}.pilot_regime_cate.optimal_knapsack_milp.prevented_per_1000_eligible.mean', decimals=2, bold=True)} ({_pv(KNAPSACK_STRESS_JSON, f'{cp}.pilot_regime_cate.optimal_knapsack_milp.realized_vs_budget_pct.mean', decimals=1, signed=True, suffix=' %')})",
+                    f"{_pv(KNAPSACK_STRESS_JSON, f'{cp}.paired_deltas_per_1000.dr_greedy_minus_admin.mean', decimals=2, signed=True)}",
+                ])
+
+            dr10_ks_d = float(ks_d["algorithm_comparison"]["budget_10pct_equiv_hours"]["dr_aipw_cate"]["paired_deltas_per_1000"]["knapsack_minus_greedy_score"]["mean"])
+            pil10_ks_d = float(ks_d["algorithm_comparison"]["budget_10pct_equiv_hours"]["pilot_regime_cate"]["paired_deltas_per_1000"]["knapsack_minus_greedy_score"]["mean"])
+            ora10_ks_d = float(ks_d["algorithm_comparison"]["budget_10pct_equiv_hours"]["oracle_features_paired_learner"]["paired_deltas_per_1000"]["knapsack_minus_greedy_score"]["mean"])
+            dr_verb = "verbessert" if dr10_ks_d > 0.1 else ("verschlechtert" if dr10_ks_d < -0.1 else "verändert kaum")
+            pil_verb = "steigert" if pil10_ks_d > 0.1 else ("senkt" if pil10_ks_d < -0.1 else "verändert kaum")
+            ora_verb = "steigert" if ora10_ks_d > 0.1 else ("senkt" if ora10_ks_d < -0.1 else "verändert kaum")
+
+            cs_regimes = ("scale_0_7x_underest", "scale_1_0x_calibrated", "scale_1_3x_overest", "risk_correlated_underest")
+            cs_min_r = min(
+                cs_regimes,
+                key=lambda rk: float(ks_d["cost_misestimation_stress_10pct"][rk]["paired_deltas_per_1000"]["dr_greedy_minus_admin"]["mean"]),
+            )
+            cs_max_r = max(
+                cs_regimes,
+                key=lambda rk: float(ks_d["cost_misestimation_stress_10pct"][rk]["paired_deltas_per_1000"]["dr_greedy_minus_admin"]["mean"]),
+            )
+            ks_block = (
+                "\n\n**Zerlegung Modell vs. Auswahlalgorithmus (`0/1-Knapsack` via HiGHS MILP) & Kosten-Fehlschätzungs-Stresstest (`AP 19.4`, $R = $ "
+                + f"{_pv(KNAPSACK_STRESS_JSON, 'n_seeds', decimals=0)} unabhängige Populationen):**\n\n"
+                + render_markdown_table(
+                    [
+                        "Stundenbudget & Schätzmodell",
+                        "Greedy nach Score (Verh. / `1.000`, /kh)",
+                        "Greedy nach `Nutzen/h`",
+                        "Exakter `0/1-Knapsack` (HiGHS)",
+                        "$\\Delta$ `Knapsack − Greedy-Score` (`95 %-KI`)",
+                    ],
+                    ks_rows,
+                    alignments=["left", "right", "right", "right", "right"],
+                )
+                + "\n\n**Kosten-Fehlschätzungs-Stresstest (`10 %`-Stundenäquivalent, Wert = Verhindert / `1.000`, in Klammern reale Budgetabweichung `realized_vs_budget_pct`):**\n\n"
+                + render_markdown_table(
+                    [
+                        "Kostenschätz-Regime (`10 %`-Budget)",
+                        "2-Var.-Regel (Greedy)",
+                        "DR-AIPW (Greedy)",
+                        "DR-AIPW (Knapsack)",
+                        "Pilot-Regime (Knapsack)",
+                        "$\\Delta$ `DR-Greedy − Regel`",
+                    ],
+                    cs_rows,
+                    alignments=["left", "right", "right", "right", "right", "right"],
+                )
+                + "\n\n- **Trennung von Schätzqualität und Optimierungsalgorithmus:** Ein exakter `0/1-Knapsack`-Optimierer maximiert $\\sum \\hat{\\tau}_i x_i$ unter $\\sum \\hat{h}_i x_i \\le B$ und nutzt damit konsequent das Verhältnis von geschätztem Score zu geschätzten Stunden. Auf dem `10 %`-Stundenäquivalent "
+                + f"{dr_verb} exakter Knapsack den `1-Semester-Proxy` (`dr_aipw_cate`: $\\Delta =$ {_pv(KNAPSACK_STRESS_JSON, 'algorithm_comparison.budget_10pct_equiv_hours.dr_aipw_cate.paired_deltas_per_1000.knapsack_minus_greedy_score.mean', decimals=2, signed=True)}), "
+                + f"{pil_verb} das kalibrierte `50/50-Pilot-Regime` ($\\Delta =$ {_pv(KNAPSACK_STRESS_JSON, 'algorithm_comparison.budget_10pct_equiv_hours.pilot_regime_cate.paired_deltas_per_1000.knapsack_minus_greedy_score.mean', decimals=2, signed=True)}) "
+                + f"und {ora_verb} den `Orakel-Feature-Lerner` ($\\Delta =$ {_pv(KNAPSACK_STRESS_JSON, 'algorithm_comparison.budget_10pct_equiv_hours.oracle_features_paired_learner.paired_deltas_per_1000.knapsack_minus_greedy_score.mean', decimals=2, signed=True)} pro `1.000`).\n"
+                + "- **Robustheit unter systematischer Kosten-Fehlschätzung:** Werden die Stundenkosten systematisch um `30 %` unterschätzt (`0,7×`), überschreiten alle Verfahren das reale Stundenbudget deutlich (`DR-Greedy`: "
+                + f"{_pv(KNAPSACK_STRESS_JSON, 'cost_misestimation_stress_10pct.scale_0_7x_underest.dr_aipw_cate.greedy_by_score.realized_vs_budget_pct.mean', decimals=1, signed=True, suffix=' %')}, `2-Var.-Regel`: "
+                + f"{_pv(KNAPSACK_STRESS_JSON, 'cost_misestimation_stress_10pct.scale_0_7x_underest.admin_rule_2var.greedy_by_score.realized_vs_budget_pct.mean', decimals=1, signed=True, suffix=' %')}); der Vorsprung von `DR-AIPW` gegenüber der 2-Variablen-Regel bleibt dabei über alle vier Kosten-Regime hinweg erhalten ("
+                + f"{_pv(KNAPSACK_STRESS_JSON, f'cost_misestimation_stress_10pct.{cs_min_r}.paired_deltas_per_1000.dr_greedy_minus_admin.mean', decimals=2, signed=True)} bis "
+                + f"{_pv(KNAPSACK_STRESS_JSON, f'cost_misestimation_stress_10pct.{cs_max_r}.paired_deltas_per_1000.dr_greedy_minus_admin.mean', decimals=2, signed=True)} pro `1.000`)."
+            )
+
         sec_13_multibudget = (
             "\n**Multi-Seed-Budgetkurve über $R = $ "
             + f"{_pv(pol_ms_json, 'n_completed_seeds', decimals=0)} unabhängige Populationen (einheitliche Seed-Basis, Endpunkt `y_noncompletion_h16`, verhindert pro `1.000` Berechtigte nach Sem. 2):**\n\n"
@@ -1759,6 +1851,7 @@ def render_master_synopse_v5() -> Path:
             + f"{_pv(pol_ms_json, f'{pol_root}.budget_15pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=2, signed=True)}), und ab `15–20 %` {cmp_20_adm}.{pilot_bullet_s2} Die Spalte `Ex-ante-MC (K={k_rep_ms})` schätzt das vor Zukunftsrauschen erreichbare Limit aus $K = {k_rep_ms}$ unabhängigen Post-$t_0$-Replikaten (getrennt von der Ex-post-Voraussicht `omniscient_outcome_bound`)."
             + k_conv_block
             + hb_ms_block
+            + ks_block
             + "\n"
         )
 
@@ -2461,10 +2554,15 @@ def render_master_synopse_v5() -> Path:
             )
     abl_dgp_label = "DGP V5.1 (`R0–R13`)" if ABL_IS_V51 else "DGP V5.0 (`R0–R11`, `stage1_ablation_v5`)"
 
+    v5_man_d = _load_json_dict(v5_manifest) if v5_manifest.exists() else {}
+    v5_man_commit = str(v5_man_d.get("git_commit", "unbekannt"))
+    v5_man_dirty_code = v5_man_d.get("git_dirty_code", v5_man_d.get("git_dirty", None))
+    v5_man_clean_label = "sauberer Commit (`git_dirty_code = false`)" if v5_man_dirty_code is False else f"`git_dirty_code = {v5_man_dirty_code}`"
+
     lines = [
         "---",
         "created: 2026-12-06",
-        "last_updated: 2026-12-15",
+        "last_updated: 2026-12-16",
         "status: abgeschlossen",
         f"tags: [benchmark, dgp-v5.1, {PKG_TAG_LOWER}, synopse, causal-inference, keras, pytorch, gbdt, multiseed, policy-targeting, iv, ex-ante-oracle, provenance]",
         "---",
@@ -2472,8 +2570,8 @@ def render_master_synopse_v5() -> Path:
         f"# Master-Synopse DeepSupport V{PKG_MAJOR_MINOR} (DGP V5.1): Kausale Parallelwelten, Multi-Seed-ADEMP & Systematischer Modell-Benchmark",
         "",
         "> [!IMPORTANT]",
-        "> **Synthetischer Geltungsbereich & Maschinenprüfbare Zahlen-Provenienz (`AP 0` – `AP 17`):**  ",
-        f"> Sämtliche Ergebnisse dieses Berichts entstammen dem **synthetischen Studierendensimulator DeepSupport (DGP V5.1, Release `v{PKG_VERSION}`)**. Sie belegen ausschließlich methodische Eigenschaften von Vorhersage-, Kausal- und Allokationsverfahren unter kontrolliert bekannten Datengenerierungsregeln im Simulator und erlauben **keine** unmittelbaren kausalen Aussagen über reale Hochschulen oder reale Förderprogramme. Jede empirische Kennzahl in diesem Dokument ist direkt aus versionierten JSON-Artefakten gerendert und wird durch `provenance_auditor.py --strict` sowie `prose_auditor.py --strict` gegen das [Revisions-Berichtsheft](audit_berichtsheft_zahlen_und_prosa.md) geprüft.",
+        f"> **Versions- & Referenzkopf (`AP 0` – `AP 19`):** **Aktiver Referenzbericht** · Simulator **`DGP V5.1`** · Paket-Release **`v{PKG_VERSION}`** · Primärer Endpunkt **`y_noncompletion_h16`** (Nicht-Abschluss bis Sem. 16 inkl. am Horizont Aktiver; Sensitivität `y_observed_dropout` getrennt ausgewiesen) · Kanonisches Referenz-Manifest [`outputs/S01_baseline_v51/run_manifest.json`](../../outputs/S01_baseline_v51/run_manifest.json) (Commit `{v5_man_commit}`, {v5_man_clean_label}) · Historische Vorgängerstände (`DGP V4.1 / V5.0`) liegen ausschließlich im [Versionsvergleich V4.1 vs. V5.0](modell_gegenueberstellung_v41_vs_v50.md).  ",
+        "> **Synthetischer Geltungsbereich:** Sämtliche Ergebnisse dieses Berichts beschreiben den synthetischen Studierendensimulator und erlauben **keine** unmittelbaren kausalen Aussagen über reale Hochschulen. Automatisierte Prüfungen (`provenance_auditor.py --strict`, `prose_auditor.py --strict`) sichern Zahlen-Identität, Vorzeichen und Sprache gegen das [Revisions-Berichtsheft](audit_berichtsheft_zahlen_und_prosa.md), ersetzen jedoch keine fachliche Prüfung der Estimand-Passung (siehe Abschnitt 2.1 und [`VERIFICATION_WALKTHROUGH.md`](../VERIFICATION_WALKTHROUGH.md)).",
         "",
         "---",
         "",
@@ -2567,9 +2665,17 @@ def render_master_synopse_v5() -> Path:
         "",
         "## 2. Kausale Inferenz, Estimand-Vertrag, Falsifikation, IV & Mechanismus-Variation",
         "",
-        "### 2.1 Estimand-Steckbriefe & Schätzervergleich auf `S01_baseline` (`Welt A`)",
+        "### 2.1 Estimand-Steckbriefe, 5-Fragen-Vergleichsmatrix & Schätzervergleich auf `S01_baseline` (`Welt A`)",
         "",
-        "Da einzeitige Semester-Modelle, Overlap-gewichtete Partial-Linear-Schätzer und 16-Semester-Rollouts mathematisch unterschiedliche Zielgrößen (Estimands) identifizieren, ordnet die folgende Synopse jedem Verfahren seine eigene Skala zu:",
+        "Da einzeitige Semester-Modelle, Overlap-gewichtete Partial-Linear-Schätzer, Instrumentvariablen und 16-Semester-Rollouts mathematisch unterschiedliche Zielgrößen (Estimands) identifizieren, trennt die folgende 5-Fragen-Checkliste streng zwischen **exaktem Genauigkeitstest** und **Richtungs-/Plausibilitätsvergleich**:",
+        "",
+        "| Analysestrang | Endpunkt | Population | Intervention | Zeitraum | Skala & Vergleichsart |",
+        "| :--- | :--- | :--- | :--- | :--- | :--- |",
+        "| **Parallelwelten-Ground-Truth (`Welt A` vs. `B`)** | `y_noncompletion_h16` (Sens.: `y_observed_dropout`) | Vollkohorte ($t_0 = 0$) | Freiwilliger Zugang vs. kein Support | `16` Sem. | `ARR (pp)` / `RR` (**Simulationswahrheit**) |",
+        "| **Beobachtungs-Schrittschätzer (`Cox`, `MSM`, `DML`, `Step-G-Comp`)** | Semester-Abbruchereignis $Y_{it}$ | Aktive Personen-Semester (`Welt A`) | Tatsächliche Nutzung $A_{it}$ | `1` Sem. | Bedingte/marginale `HR`/`RR` (**Richtungs- & Nulltest**, kein 16-Sem.-Match) |",
+        "| **16-Sem.-Sequenz-G-Computation (`voluntary_offer`)** | Kumulativer Nicht-Abschluss | Vollkohorte (`Welt A`) | Freiwilliges Regime-Rollout | `16` Sem. | Kohorten-`RR` (**Regime-Abgleich** gegen `Welt A/B`) |",
+        "| **Encouragement-IV (`Wald`, `2SLS`, `AR-KI`)** | `y_noncompletion_h16` (Sens.: `y_observed_dropout`) | Compliers ($A_i(1) > A_i(0)$) | Zufällige Einladung $Z_i \\to A_i$ | `16` Sem. | `LATE (pp)` (**exakter Genauigkeitstest** gegen `true_treatment_late_pp`) |",
+        "| **Policy-Targeting nach Sem. 2 (`Welt A` vs. `B_t2`)** | `y_noncompletion_h16` | Aktive nach Sem. 2 ($T_i > 2$) | Fortführung ab Sem. 3 vs. Stopp (`B_t2`) | Sem. `3–16` | Verhindert / `1.000` Berechtigte (**exakte kontrafaktische Bewertung**) |",
         "",
         tbl_causal,
         "",
@@ -3057,6 +3163,7 @@ def render_readme() -> Path:
         decision_map_json=DECISION_MAP_JSON,
         student_time_json=STUDENT_TIME_JSON,
         hour_budget_ms_json=HOUR_BUDGET_MS_JSON,
+        knapsack_stress_json=KNAPSACK_STRESS_JSON,
     )
 
 

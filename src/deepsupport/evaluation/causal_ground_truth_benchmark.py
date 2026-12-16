@@ -368,11 +368,65 @@ def compute_simulator_ground_truth(
             return float((obs_rate[u_ref] - obs_rate[u_int]) * 100.0)
         return None
 
+    # AP 19.3: Explizite Zählidentitäten zwischen Drei-Zustands-Zählung und beiden Endpunktraten verifizieren
+    endpoint_counting_identities: Dict[str, Any] = {
+        "primary_noncompletion_h16": {
+            "field": "noncompletion_rates_h16",
+            "formula": "(beobachteter_abbruch.n + aktiv_am_horizont.n) / n_total",
+            "all_universes_verified": True,
+            "max_abs_diff": 0.0,
+        },
+        "secondary_observed_dropout": {
+            "field": "observed_dropout_sensitivity.observed_dropout_rates",
+            "formula": "beobachteter_abbruch.n / n_total",
+            "all_universes_verified": True,
+            "max_abs_diff": 0.0,
+        },
+    }
+    max_diff_nc = 0.0
+    max_diff_obs = 0.0
+    for u, ts in three_state_breakdown.items():
+        n_tot = int(ts["n_total"])
+        if n_tot <= 0:
+            continue
+        exp_nc = float(ts["beobachteter_abbruch"]["n"] + ts["aktiv_am_horizont"]["n"]) / float(n_tot)
+        exp_obs = float(ts["beobachteter_abbruch"]["n"]) / float(n_tot)
+        diff_nc = abs(float(rate[u]) - exp_nc)
+        if diff_nc > 1e-12:
+            raise AssertionError(
+                f"Zählidentität verletzt für noncompletion_rates_h16[{u!r}]: {rate[u]} != {exp_nc}"
+            )
+        max_diff_nc = max(max_diff_nc, diff_nc)
+        if u in obs_rate:
+            diff_obs = abs(float(obs_rate[u]) - exp_obs)
+            if diff_obs > 1e-12:
+                raise AssertionError(
+                    f"Zählidentität verletzt für observed_dropout_rates[{u!r}]: {obs_rate[u]} != {exp_obs}"
+                )
+            max_diff_obs = max(max_diff_obs, diff_obs)
+    endpoint_counting_identities["primary_noncompletion_h16"]["max_abs_diff"] = round(max_diff_nc, 15)
+    endpoint_counting_identities["secondary_observed_dropout"]["max_abs_diff"] = round(max_diff_obs, 15)
+
+    estimand_contract = {
+        "population": "Alle immatrikulierten Studierenden der synchronisierten Parallelwelten-Kohorte (t0 = 0)",
+        "intervention": "Institutioneller Zugang zu freiwilliger Studienunterstützung (Welt A / Teilwelten C–I) vs. kein Support (Welt B)",
+        "comparison": "Kontrafaktischer Parallelwelten-Kontrast auf identischen latenten Individuen (Common Random Numbers)",
+        "horizon": "16 Fachsemester (fest; drei disjunkte Endzustände: abschluss, beobachteter_abbruch, aktiv_am_horizont)",
+        "unit_and_sign": {
+            "noncompletion_rates_h16": "Anteil in [0, 1] (Nicht-Abschluss inkl. am Horizont Aktiver)",
+            "knockout_arr_pp": "Prozentpunkte (B - A bzw. Knockout - A); positiv = Schutzwirkung",
+            "knockout_rr": "Risikoverhältnis (A / B bzw. A / Knockout); < 1,0 = Schutzwirkung",
+        },
+    }
+
     observed_dropout_sensitivity = {
         "endpoint": ENDPOINT_OBSERVED_DROPOUT,
         "observed_dropout_rates": obs_rate,
-        "dropout_rates": obs_rate,  # Legacy-Kompatibilitätsalias
-        "_compat_aliases": {"dropout_rates": "observed_dropout_rates"},
+        "_deprecated_compat_aliases": {
+            "dropout_rates": obs_rate,
+            "maps_to": "observed_dropout_rates",
+            "note": "Entfernter Top-Level-Alias (AP 19.3): Bitte ausschließlich `observed_dropout_rates` verwenden.",
+        },
         "knockout_rr": {
             "fachlich": _ratio("A", "C", obs_rate),
             "ueberfachlich": _ratio("A", "D", obs_rate),
@@ -406,9 +460,18 @@ def compute_simulator_ground_truth(
 
     return {
         "endpoint": ENDPOINT_PRIMARY,
+        "estimand_contract": estimand_contract,
         "noncompletion_rates_h16": rate,
-        "dropout_rates": rate,  # Legacy-Kompatibilitätsalias für y_noncompletion_h16
-        "_compat_aliases": {"dropout_rates": "noncompletion_rates_h16"},
+        "endpoint_counting_identities": endpoint_counting_identities,
+        "_deprecated_compat_aliases": {
+            "dropout_rates": rate,
+            "maps_to": "noncompletion_rates_h16",
+            "note": (
+                "Entfernter Top-Level-Alias (AP 19.3): `noncompletion_rates_h16` zählt Nicht-Abschluss bis Sem. 16 "
+                "(beobachteter_abbruch + aktiv_am_horizont); für rein beobachteten Abbruch bitte "
+                "`observed_dropout_sensitivity.observed_dropout_rates` verwenden."
+            ),
+        },
         "status_breakdown": status_breakdown,
         "three_state_breakdown": three_state_breakdown,
         "observed_dropout_sensitivity": observed_dropout_sensitivity,
@@ -1813,7 +1876,7 @@ def main(
     manifest_path = write_run_manifest(
         out_json.parent.parent,
         run_id=f"causal_benchmark_{scenario_dir.name}",
-        dgp_version=str(CONFIG.get("dgp_version", "5.0")),
+        dgp_version=str(CONFIG.get("dgp_version", "5.1")),
         config=CONFIG,
         population_seed=population_seed,
         split_seed=42,

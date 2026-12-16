@@ -201,11 +201,15 @@ def run_phase1_clean_verification(out_root: Path, tmp_root: Path, max_workers: i
     pub_s01_p = PROJECT_ROOT / "outputs" / "S01_baseline_v51" / "metrics" / "causal_ground_truth_benchmark.json"
     if pub_s01_p.exists():
         pub_s01 = json.loads(pub_s01_p.read_text(encoding="utf-8"))
+        pub_gt = pub_s01["simulator_ground_truth"]
+        new_gt = s01_res["simulator_ground_truth"]
+        pub_nc = pub_gt.get("noncompletion_rates_h16") or pub_gt.get("dropout_rates") or pub_gt["_deprecated_compat_aliases"]["dropout_rates"]
+        new_nc = new_gt.get("noncompletion_rates_h16") or new_gt.get("dropout_rates") or new_gt["_deprecated_compat_aliases"]["dropout_rates"]
         for k_u in ("A", "B", "I"):
-            v_old = float(pub_s01["simulator_ground_truth"]["dropout_rates"][k_u])
-            v_new = float(s01_res["simulator_ground_truth"]["dropout_rates"][k_u])
+            v_old = float(pub_nc[k_u])
+            v_new = float(new_nc[k_u])
             d_abs = abs(v_new - v_old)
-            diff_report["s01_checks"][f"dropout_rate_{k_u}"] = {"published": v_old, "clean_verify": v_new, "abs_diff": round(d_abs, 8)}
+            diff_report["s01_checks"][f"noncompletion_rate_h16_{k_u}"] = {"published": v_old, "clean_verify": v_new, "abs_diff": round(d_abs, 8)}
             if d_abs > 1e-6:
                 diff_report["all_matched"] = False
 

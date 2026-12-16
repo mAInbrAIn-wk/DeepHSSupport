@@ -41,6 +41,7 @@ def render_concise_readme(
     decision_map_json: Path,
     student_time_json: Path,
     hour_budget_ms_json: Path,
+    knapsack_stress_json: Path | None = None,
 ) -> Path:
     pkg_version = read_package_version(project_root)
 
@@ -296,6 +297,23 @@ def render_concise_readme(
             "pro `1.000` bei `20 %`-Äquiv.)."
         )
 
+    ks_clause = ""
+    if knapsack_stress_json is not None and knapsack_stress_json.exists():
+        ks_d = _load_json(knapsack_stress_json)
+        dr_d = float(ks_d["algorithm_comparison"]["budget_10pct_equiv_hours"]["dr_aipw_cate"]["paired_deltas_per_1000"]["knapsack_minus_greedy_score"]["mean"])
+        pil_d = float(ks_d["algorithm_comparison"]["budget_10pct_equiv_hours"]["pilot_regime_cate"]["paired_deltas_per_1000"]["knapsack_minus_greedy_score"]["mean"])
+        dr_w = "verbessert" if dr_d > 0.1 else ("verschlechtert" if dr_d < -0.1 else "verändert kaum")
+        pil_w = "steigert" if pil_d > 0.1 else ("senkt" if pil_d < -0.1 else "verändert kaum")
+        ks_clause = (
+            " Ein Vergleich mit exakter diskreter `0/1-Knapsack`-Optimierung (`HiGHS`, $R = $ "
+            f"{_pv(knapsack_stress_json, 'n_seeds', decimals=0)} Seeds) trennt dabei Modell- von Algorithmuseffekt: "
+            f"Am `10 %`-Stundenäquivalent {dr_w} exakte Budgetoptimierung den 1-Sem.-Proxy (`DR-AIPW`: "
+            f"{_pv(knapsack_stress_json, 'algorithm_comparison.budget_10pct_equiv_hours.dr_aipw_cate.paired_deltas_per_1000.knapsack_minus_greedy_score.mean', decimals=2, signed=True)} / `1.000`) "
+            f"und {pil_w} das kalibrierte `50/50-Pilot-Regime` ("
+            f"{_pv(knapsack_stress_json, 'algorithm_comparison.budget_10pct_equiv_hours.pilot_regime_cate.paired_deltas_per_1000.knapsack_minus_greedy_score.mean', decimals=2, signed=True)} / `1.000`); "
+            "auch unter systematischen Kostenschätzfehlern (`0,7×` bis `1,3×`) bleibt die Rangfolge von `DR-AIPW` gegenüber der 2-Variablen-Regel stabil."
+        )
+
     student_time_para = ""
     if student_time_json.exists():
         student_time_para = (
@@ -353,7 +371,7 @@ def render_concise_readme(
         "",
         "Auf vollständigen Prüfungs- und Stammdaten sind baumbasierte Modelle (`XGBoost`, `HistGBDT`) sehr konkurrenzfähig und liegen bei der Vorhersage einzelner Klausuren praktisch gleichauf mit rekurrenten Netzen und Transformern. Sequenzmodelle (`GRU`, `Transformer`) bringen im Simulator vor allem dort einen Mehrwert, wo **Einzelnoten fehlen (`gradeblind`) und starkes Prüfungsrauschen über längere Belegungs- und Fehlversuchsverläufe geglättet werden muss**, sowie bei der **Präzision und Kalibrierung seltener Abbruchereignisse (`PR-AUC`, `BSS`)** auf prüfungsfeinen Verlaufsdaten.",
         "",
-        "Für klassische Survival-Modelle (`DeepSurv`) zeigt der Benchmark zudem einen wichtigen Kalibrierungseffekt: Wer Studienabschlüsse in den Semestern 6–9 wie gewöhnliche Rechtszensierung behandelt, überschätzt die Abbruchwahrscheinlichkeit am Horizont deutlich; erst eine Modellierung als **konkurrierendes Risiko (`Aalen-Johansen CIF`)** führt zu sauber kalibrierten Wahrscheinlichkeiten (ausführlich erklärt in [`deepsurv_kalibrierung_competing_risks_und_pycox.md`](docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md)).",
+        "Für klassische Survival-Modelle (`DeepSurv`) zeigt der Benchmark zudem einen wichtigen Kalibrierungseffekt: Wer Studienabschlüsse in den Semestern 6–9 wie gewöhnliche Rechtszensierung behandelt, überschätzt die Abbruchwahrscheinlichkeit am Horizont deutlich; erst eine Modellierung als **konkurrierendes Risiko (`Aalen-Johansen CIF`)** führt zu sauber kalibrierten Wahrscheinlichkeiten (ausführlich erklärt in [`deepsurv_kalibrierung_competing_risks_und_pycox.md`](docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md)). Dabei werden **Rangordnung** (`ROC-AUC`/`PR-AUC`), **Wahrscheinlichkeitskalibrierung** (`BSS`) und **Entscheidungswirkung bei knappem Budget** im Projekt bewusst als drei getrennte Bewertungsstufen ausgewiesen.",
         "",
         "### 2. Kausale Identifikation: Unbeobachtbare Referenz vs. das, was Kausalanalyse rekonstruiert",
         "",
@@ -392,7 +410,8 @@ def render_concise_readme(
         "",
         "Das zentrale Ergebnis ist bewusst differenziert: Risikoprognosen und einfache Regeln beantworten bei knappem Kontingent nur einen Teil der Frage, bleiben aber starke Baselines. Bei sehr knappen Plätzen (`5–10 %`) helfen beobachtungsbasierte Priorisierungsscores (trainiert auf Semester-3-Teilnahme als Ranking-Heuristik, nicht als unverzerrter 14-Semester-Effekt), unter den Gefährdeten jene zu bevorzugen, bei denen das Angebot den Verlauf tatsächlich dreht. Bei breiteren Kontingenten (ab `15–20 %`), hohem Prüfungsrauschen oder kleinen Trainingsstichproben (`N_train = 1.200`<!-- @prov-const: stress-regime-p3 -->) ist die schlichte 2-Variablen-Regel aus Notenschnitt und Fehlversuchen dagegen ebenso gut oder überlegen."
         + dm_clause
-        + hb_clause,
+        + hb_clause
+        + ks_clause,
         *([student_time_para] if student_time_para else []),
         "",
         "---",
@@ -420,7 +439,7 @@ def render_concise_readme(
         "python -m deepsupport.runners.run_quickstart_demo",
         "```",
         "",
-        "Automatisierte Prüfskripte (`provenance_auditor.py --strict`, `prose_auditor.py --strict`) gleichen jede empirische Zahl in den aktiven Berichten in der CI gegen die versionierten JSON-Artefakte ab.",
+        "Automatisierte Prüfskripte (`provenance_auditor.py --strict`, `prose_auditor.py --strict`) gleichen jede empirische Zahl in den aktiven Berichten in der CI gegen die versionierten JSON-Artefakte ab. Sie verhindern Zahlen- und Richtungsfehler, ersetzen aber keine fachliche Estimand-Prüfung — eine kompakte 2-Minuten-Nachprüfspur von der Forschungsfrage über Code und sauberes Laufmanifest bis zur Kennzahl liegt in [`docs/VERIFICATION_WALKTHROUGH.md`](docs/VERIFICATION_WALKTHROUGH.md).",
         "",
         "---",
         "",
@@ -428,6 +447,7 @@ def render_concise_readme(
         "",
         "| Thema | Dokument |",
         "| :--- | :--- |",
+        "| **In 2 Minuten eine Zahl vollständig nachprüfen (Vertrauensspur)** | [`docs/VERIFICATION_WALKTHROUGH.md`](docs/VERIFICATION_WALKTHROUGH.md) |",
         "| **Gesamtsynopse aller 10 Welten, Multi-Seed-Studien, IV-Design, Entscheidungskarte & Studierendenzeit** | [`docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) |",
         "| **DeepSurv-Kalibrierung, Competing Risks (`Aalen-Johansen CIF`) & `PyCox`-Einordnung** | [`docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md`](docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) |",
         "| **Was gegen dynamischen Selektionsbias funktioniert (7-Stufen-Leiter)** | [`docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) |",
@@ -441,7 +461,7 @@ def render_concise_readme(
         "",
         "## Autorschaft & Transparenz",
         "",
-        "Konzeption, Forschungsfragen, Simulator-Design und methodische Steuerung stammen von **Wilfried Keller**. Implementierung, Test-Härtung, Benchmark-Orchestrierung und Berichtsautomatisierung entstanden in offen dokumentierter Paarprogrammierung mit KI-Agenten (Antigravity IDE, Claude, Gemini); Entwicklungsverlauf und Review-Protokolle liegen unter [`docs/08_project_evolution/DeepSupport_Projektentwicklung.md`](docs/08_project_evolution/DeepSupport_Projektentwicklung.md) und [`docs/07_conversation_logs/`](docs/07_conversation_logs/). Lizenz: MIT.",
+        "Forschungsfragen, fachliche Modellierung des Hochschul-DGP (3-Kanal-Wirkungs- und Rückkopplungslogik, Studierendenzeit-Perspektive), Versuchsplanung, kritische Review-Steuerung und inhaltliche Abnahme stammen von **Wilfried Keller**. Implementierung, Test-Härtung, Benchmark-Orchestrierung und Berichtsautomatisierung entstanden in offen dokumentierter Paarprogrammierung mit KI-Agenten (Antigravity IDE, Claude, Gemini); Entwicklungsverlauf und Review-Protokolle liegen unter [`docs/08_project_evolution/DeepSupport_Projektentwicklung.md`](docs/08_project_evolution/DeepSupport_Projektentwicklung.md) und [`docs/07_conversation_logs/`](docs/07_conversation_logs/). Lizenz: MIT.",
         "",
     ]
 

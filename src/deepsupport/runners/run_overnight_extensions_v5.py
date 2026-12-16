@@ -545,10 +545,11 @@ def _run_stage3_single_seed_worker(seed_idx: int, pop_seed: int, n_students: int
             est_ora = run_causal_estimators_on_panel(panel_ora, feat_ora, mode="oracle", seed=42 + seed_idx)
 
             arr_true = float(gt_r["knockout_arr_pp"]["total_A_vs_B"])
+            nc_r = gt_r["noncompletion_rates_h16"]
             fals_results[reg_id] = {
                 "ground_truth": {
-                    "cohort_dropout_A_pct": round(float(gt_r["dropout_rates"]["A"]) * 100.0, 4),
-                    "cohort_dropout_B_pct": round(float(gt_r["dropout_rates"]["B"]) * 100.0, 4),
+                    "cohort_dropout_A_pct": round(float(nc_r["A"]) * 100.0, 4),
+                    "cohort_dropout_B_pct": round(float(nc_r["B"]) * 100.0, 4),
                     "cohort_arr_pp": round(arr_true, 4),
                     "cohort_rr": round(float(gt_r["knockout_rr"]["total_A_vs_B"]), 4),
                     "effective_nnt": round(100.0 / arr_true, 2) if arr_true > 1e-6 else None,

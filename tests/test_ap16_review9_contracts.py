@@ -161,13 +161,15 @@ def test_ap16_2_single_horizon_active_student_separates_endpoints(tmp_path: Path
     assert gt["endpoint"] == "y_noncompletion_h16"
     assert gt["noncompletion_rates_h16"]["A"] == pytest.approx(0.50)
     assert gt["noncompletion_rates_h16"]["B"] == pytest.approx(0.75)
-    assert gt["_compat_aliases"]["dropout_rates"] == "noncompletion_rates_h16"
-    assert gt["dropout_rates"] == gt["noncompletion_rates_h16"]
+    assert "dropout_rates" not in gt
+    assert gt["_deprecated_compat_aliases"]["maps_to"] == "noncompletion_rates_h16"
+    assert gt["_deprecated_compat_aliases"]["dropout_rates"] == gt["noncompletion_rates_h16"]
 
     obs = gt["observed_dropout_sensitivity"]
     assert obs["endpoint"] == "y_observed_dropout"
     assert obs["observed_dropout_rates"]["A"] == pytest.approx(0.25)
     assert obs["observed_dropout_rates"]["B"] == pytest.approx(0.50)
+    assert "dropout_rates" not in obs
     assert gt["noncompletion_rates_h16"]["A"] != obs["observed_dropout_rates"]["A"]
 
 

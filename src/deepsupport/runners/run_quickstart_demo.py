@@ -104,9 +104,9 @@ def run_demo(
     universes = load_universe_outcomes(scen_dir)
     gt = compute_simulator_ground_truth(scen_dir, universes)
     ps = gt["principal_stratification_A_vs_B"]
-    nc_rates = gt.get("noncompletion_rates_h16", gt["dropout_rates"])
+    nc_rates = gt["noncompletion_rates_h16"]
     obs_sens = gt.get("observed_dropout_sensitivity", {})
-    obs_rates = obs_sens.get("observed_dropout_rates", obs_sens.get("dropout_rates", {}))
+    obs_rates = obs_sens.get("observed_dropout_rates", {})
     print(f"  -> Nicht-Abschluss H16 (Abbruch + Exmatrikulation + am Horizont aktiv):")
     print(f"     Welt B (kein Support) : {nc_rates['B']*100:.2f}% | Welt A (voller Zugang): {nc_rates['A']*100:.2f}% (ARR = {gt['knockout_arr_pp']['total_A_vs_B']:+.2f} pp)")
     if "A" in obs_rates and "B" in obs_rates:
