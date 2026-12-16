@@ -3,6 +3,29 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.12.0 KI-gestütztes Code-/Methoden-Review #10 (`AP 18`): `K`-Konvergenz-Audit, einheitliche `R = 50`-Policy-Basis, prospektive Stundenbudget-Multi-Seed-Studie (`R = 20`), dynamische Szenario-Spannweite & Schaufenster-`README.md`] - 2026-12-15
+### Added
+- **Exakte `K`-Konvergenzstudie der Ex-ante-Obergrenze (`AP 18.1` in `scripts/run_v512_ap18_audits.py`, `outputs/S01_baseline_v51/metrics/exante_k_convergence_audit.json`):**
+  - Nachweis, dass die `20 %`-Überschreitung von `oracle_features_paired_learner` (`34,20` auf `S01_baseline`, `N_test = 6.929`) gegenüber dem rohen endlichen Monte-Carlo-Wert (`K = 12`: `31,17`, `K = 20`: `33,05`) kein Feature-Leakage ist, sondern ein diskretes `1/K`-Quantisierungsartefakt (Anteil `>= 2/K` liegt bei `K = 12` nur bei `12,92 %` und bei `K = 20` bei `18,20 %`, beide unter dem `20 %`-Cut-off).
+  - Ab `K = 50` (`36,08`, `>= 2/K`: `27,23 %`) und `K = 100` (`36,08`, `>= 2/K`: `33,79 %`, SUTVA-Bit-Identität `max |Δ| = 0,0`) sowie mit dem geglätteten Ex-ante-GBDT (`smoothed_exante_oracle_gbdt`: `35,94`) übertrifft die Ex-ante-Referenz `oracle_features_paired_learner` (`34,20`) sauber.
+- **Multi-Seed-Studie prospektiver Stundenbudgets (`AP 18.8` in `scripts/run_v512_ap18_audits.py`, `outputs/hour_budget_multiseed_v51/metrics/hour_budget_multiseed_summary.json`):**
+  - Evaluation über `R = 20` unabhängige Populationen (`N = 20.000`, Seeds `79000..79019`) unter rein aus Trainingsdaten bestimmten prospektiven Stundenbudgets (`5 %`, `10 %`, `15 %`, `20 %`-Stundenäquivalent).
+  - Zeigt, dass unter fixiertem Stundenbudget (statt fixierter Kopfzahl) `T-Learner`, `DR-AIPW` und `Pilot-Regime` die 2-Variablen-Regel über **alle vier** Budgets deutlich übertreffen (`DR − Regel`: `+2,79` bis `+5,01` pro `1.000`, alle `95 %-KI > 0`), während `dr_aipw_benefit_per_hour` durch Überstreuung an Niedrig-Teilnehmer konsistent hinter dem direkten Score-Ranking zurückbleibt (`-1,24` bis `-3,77`).
+- **Kompaktes, `@prov`-gesichertes Schaufenster-`README.md` (`AP 18.5` in `src/deepsupport/evaluation/readme_renderer.py`):**
+  - Ersetzt die überladene 8-Spalten-Startseite durch eine schnell erfassbare Einstiegsseite (~120 Zeilen) mit gleichrangiger Darstellung von Prognose, Kausalität, Allokation und Studierendenzeit, einer 6-Spalten-Haupttabelle auf durchgängiger `R = 50`-Basis und klarer Tiefenverlinkung.
+- **Statische Qualitätskonfiguration & Vertragstests (`AP 18.7` in `pyproject.toml`, `tests/test_ap18_review10_contracts.py`):**
+  - Ergänzt `[tool.ruff]` (`E9,F63,F7,F82`) und `[tool.mypy]` für Kernmodule sowie neue Regressionstests zu `NaN`/`inf`-Ablehnung, `R = 50`-Delta-Konsistenz, dynamischer 16-Szenarien-Spannweite und `K = 100`-Konvergenz.
+
+### Fixed
+- **Vereinheitlichung der Policy-Haupttabelle & Budget-SVG auf eine einzige `R = 50`-Seed-Basis (`AP 18.2`):**
+  - Nachaggregation der `strategies_resource_accounting`-Kennzahlen (Teilnahmen, Stunden, Effizienz pro `1.000 h`) direkt aus den 50 gespeicherten `per_seed/seed_*.json`-Dateien in `policy_R50_summary.json` (ohne Neusimulation). Beseitigt die Mischbasis (`R = 20`-Mittelwerte neben `R = 50`-Deltas) in `README.md`, `EXECUTIVE_SUMMARY_EN.md`, `master_synopse_v5_gesamt.md` und `docs/assets/policy_budget_crossover_v5.svg`.
+- **Dynamische 16-Szenarien-Spannweite (`AP 18.3` in `render_v5_reports.py`):**
+  - Ersetzt den fest codierten V5.0-Index `10` (`S11_rct_calibrated`, `+10,29 pp`) durch dynamisches `argmin`/`argmax` (`_grid_arr_min_max_indices`), sodass `LIMITATIONEN_FUTURE_WORK.md` und `master_synopse_v5_gesamt.md` konsistent die exakte V5.1-Spanne `+4,46 pp` (`S02_supp_half`) bis `+11,79 pp` (`S03_supp_double`) um `S01_baseline` (`+7,78 pp`) ausweisen.
+- **Fail-fast-Absicherung & Ausschluss-Telemetrie in `allocate_under_hour_budget` (`AP 18.4` in `allocation.py`):**
+  - Nicht-finite `priority_scores` (`NaN`, `+inf`, `-inf`) werfen nun sofort `ValueError` statt über `+inf -> break` still eine Leervergabe zu erzeugen; `HourAllocationResult` weist zusätzlich `n_excluded_nonpositive` explizit aus.
+- **Bereinigung verbliebener `DGP V5.0`-Docstrings/Banner (`AP 18.6`):**
+  - Aktualisierung veralteter `V5.0`-Kopfzeilen in `iv_encouragement.py`, `causal_ground_truth_benchmark.py`, `prose_auditor.py`, `run_multiseed_causal_validation.py`, `sensitivity_grid.py`, `run_v5_generation_and_benchmark.py` und `DeepSupport_Projektentwicklung.md`.
+
 ## [V5.11.0 Studierendenzeit als knappe Ressource (`AP 17`: Modulabwurf-Telemetrie, DSGVO-vs.-Standard-Schadensprognose & Offene Nudge-Policies), `DeepSurv`/`CIF`/`PyCox`-Leitfaden & `PythonLXC`-Entscheidungskarte] - 2026-12-15
 ### Added
 - **Hash-invariante Zeitbudget- & Modulabwurf-Telemetrie (`AP 17.1` in `models.py`, `engine.py`, `export.py`):**

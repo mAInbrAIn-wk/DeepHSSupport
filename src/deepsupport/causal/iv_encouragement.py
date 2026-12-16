@@ -7,7 +7,7 @@ und erzwungener Randomisierung (`S11`):
   - Ein zufällig ausgeloster Beratungs-Impuls $Z_i \\in \\{0, 1\\}$ (`p_assign = 0.50`)
     erhöht in Fachsemester 1 die freiwillige Inanspruchnahmewahrscheinlichkeit des
     Angebots `SUP10` (*Psychologische Beratung*, `psychosozial`) um `+25 pp`.
-  - Warum gerade `psychosozial`? In DGP V5.0 folgt `soziale_integration` einem
+  - Warum gerade `psychosozial`? In DGP V5.1 folgt `soziale_integration` einem
     reinen exogenen Random Walk ohne Rückkopplung auf Prüfungsnoten. Beobachtbare
     Verwaltungsdaten (`standard`-Modus) besitzen daher kaum Proxy-Information für
     diesen unbeobachteten Confounder — rein beobachtungsbasierte Schätzer behalten

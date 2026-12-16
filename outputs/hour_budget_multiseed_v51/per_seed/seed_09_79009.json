@@ -1,0 +1,417 @@
+{
+  "seed_idx": 9,
+  "population_seed": 79009,
+  "n_students": 20000,
+  "n_test_active_t2": 2770,
+  "elapsed_s": 76.89,
+  "budgets": {
+    "budget_5pct_equiv_hours": {
+      "prospective_budget": {
+        "budget_mode": "prospective_training_based",
+        "budget_frac": 0.05,
+        "n_eligible_target": 2770,
+        "reference_headcount_slots": 138,
+        "mean_hours_per_offer_train": 28.4153,
+        "target_hour_budget_h": 3921.31
+      },
+      "strategies": {
+        "admin_rule_2var": {
+          "target_hour_budget_h": 3921.31,
+          "n_offered_access": 74,
+          "expected_support_hours_exante": 3921.25,
+          "realized_support_hours": 4260.0,
+          "realized_vs_budget_hours_diff_h": 338.69,
+          "realized_vs_budget_pct": 8.64,
+          "active_users_among_offered_pct": 81.08,
+          "cohort_arr_pp": 0.18,
+          "prevented_per_1000_eligible": 1.81,
+          "prevented_per_1000_hours": 1.17,
+          "n_skipped_over_budget": 2696,
+          "n_excluded_nonpositive": 0
+        },
+        "ml_risk_score": {
+          "target_hour_budget_h": 3921.31,
+          "n_offered_access": 84,
+          "expected_support_hours_exante": 3921.22,
+          "realized_support_hours": 3830.0,
+          "realized_vs_budget_hours_diff_h": -91.31,
+          "realized_vs_budget_pct": -2.33,
+          "active_users_among_offered_pct": 78.57,
+          "cohort_arr_pp": 0.07,
+          "prevented_per_1000_eligible": 0.72,
+          "prevented_per_1000_hours": 0.52,
+          "n_skipped_over_budget": 2686,
+          "n_excluded_nonpositive": 0
+        },
+        "t_learner_cate": {
+          "target_hour_budget_h": 3921.31,
+          "n_offered_access": 58,
+          "expected_support_hours_exante": 3921.2,
+          "realized_support_hours": 4195.0,
+          "realized_vs_budget_hours_diff_h": 273.69,
+          "realized_vs_budget_pct": 6.98,
+          "active_users_among_offered_pct": 82.76,
+          "cohort_arr_pp": 0.43,
+          "prevented_per_1000_eligible": 4.33,
+          "prevented_per_1000_hours": 2.86,
+          "n_skipped_over_budget": 1605,
+          "n_excluded_nonpositive": 1107
+        },
+        "dr_aipw_cate": {
+          "target_hour_budget_h": 3921.31,
+          "n_offered_access": 77,
+          "expected_support_hours_exante": 3919.63,
+          "realized_support_hours": 4575.0,
+          "realized_vs_budget_hours_diff_h": 653.69,
+          "realized_vs_budget_pct": 16.67,
+          "active_users_among_offered_pct": 81.82,
+          "cohort_arr_pp": 0.47,
+          "prevented_per_1000_eligible": 4.69,
+          "prevented_per_1000_hours": 2.84,
+          "n_skipped_over_budget": 1750,
+          "n_excluded_nonpositive": 943
+        },
+        "dr_aipw_benefit_per_hour": {
+          "target_hour_budget_h": 3921.31,
+          "n_offered_access": 202,
+          "expected_support_hours_exante": 3920.05,
+          "realized_support_hours": 4445.0,
+          "realized_vs_budget_hours_diff_h": 523.69,
+          "realized_vs_budget_pct": 13.35,
+          "active_users_among_offered_pct": 46.04,
+          "cohort_arr_pp": 0.43,
+          "prevented_per_1000_eligible": 4.33,
+          "prevented_per_1000_hours": 2.7,
+          "n_skipped_over_budget": 1625,
+          "n_excluded_nonpositive": 943
+        },
+        "pilot_regime_cate": {
+          "target_hour_budget_h": 3921.31,
+          "n_offered_access": 50,
+          "expected_support_hours_exante": 3920.2,
+          "realized_support_hours": 4485.0,
+          "realized_vs_budget_hours_diff_h": 563.69,
+          "realized_vs_budget_pct": 14.38,
+          "active_users_among_offered_pct": 88.0,
+          "cohort_arr_pp": 0.43,
+          "prevented_per_1000_eligible": 4.33,
+          "prevented_per_1000_hours": 2.68,
+          "n_skipped_over_budget": 2366,
+          "n_excluded_nonpositive": 354
+        }
+      },
+      "paired_deltas_per_1000": {
+        "dr_aipw_minus_admin_2var": 2.88,
+        "dr_aipw_minus_ml_risk": 3.97,
+        "dr_bph_minus_dr_score": -0.36,
+        "pilot_regime_minus_admin_2var": 2.52
+      }
+    },
+    "budget_10pct_equiv_hours": {
+      "prospective_budget": {
+        "budget_mode": "prospective_training_based",
+        "budget_frac": 0.1,
+        "n_eligible_target": 2770,
+        "reference_headcount_slots": 277,
+        "mean_hours_per_offer_train": 28.4153,
+        "target_hour_budget_h": 7871.04
+      },
+      "strategies": {
+        "admin_rule_2var": {
+          "target_hour_budget_h": 7871.04,
+          "n_offered_access": 142,
+          "expected_support_hours_exante": 7871.01,
+          "realized_support_hours": 7610.0,
+          "realized_vs_budget_hours_diff_h": -261.04,
+          "realized_vs_budget_pct": -3.32,
+          "active_users_among_offered_pct": 80.28,
+          "cohort_arr_pp": 0.43,
+          "prevented_per_1000_eligible": 4.33,
+          "prevented_per_1000_hours": 1.58,
+          "n_skipped_over_budget": 2628,
+          "n_excluded_nonpositive": 0
+        },
+        "ml_risk_score": {
+          "target_hour_budget_h": 7871.04,
+          "n_offered_access": 154,
+          "expected_support_hours_exante": 7869.97,
+          "realized_support_hours": 7600.0,
+          "realized_vs_budget_hours_diff_h": -271.04,
+          "realized_vs_budget_pct": -3.44,
+          "active_users_among_offered_pct": 77.27,
+          "cohort_arr_pp": 0.36,
+          "prevented_per_1000_eligible": 3.61,
+          "prevented_per_1000_hours": 1.32,
+          "n_skipped_over_budget": 2616,
+          "n_excluded_nonpositive": 0
+        },
+        "t_learner_cate": {
+          "target_hour_budget_h": 7871.04,
+          "n_offered_access": 130,
+          "expected_support_hours_exante": 7869.75,
+          "realized_support_hours": 7865.0,
+          "realized_vs_budget_hours_diff_h": -6.04,
+          "realized_vs_budget_pct": -0.08,
+          "active_users_among_offered_pct": 80.77,
+          "cohort_arr_pp": 0.61,
+          "prevented_per_1000_eligible": 6.14,
+          "prevented_per_1000_hours": 2.16,
+          "n_skipped_over_budget": 1533,
+          "n_excluded_nonpositive": 1107
+        },
+        "dr_aipw_cate": {
+          "target_hour_budget_h": 7871.04,
+          "n_offered_access": 154,
+          "expected_support_hours_exante": 7870.0,
+          "realized_support_hours": 8695.0,
+          "realized_vs_budget_hours_diff_h": 823.96,
+          "realized_vs_budget_pct": 10.47,
+          "active_users_among_offered_pct": 84.42,
+          "cohort_arr_pp": 1.05,
+          "prevented_per_1000_eligible": 10.47,
+          "prevented_per_1000_hours": 3.34,
+          "n_skipped_over_budget": 1673,
+          "n_excluded_nonpositive": 943
+        },
+        "dr_aipw_benefit_per_hour": {
+          "target_hour_budget_h": 7871.04,
+          "n_offered_access": 319,
+          "expected_support_hours_exante": 7869.52,
+          "realized_support_hours": 8150.0,
+          "realized_vs_budget_hours_diff_h": 278.96,
+          "realized_vs_budget_pct": 3.54,
+          "active_users_among_offered_pct": 54.23,
+          "cohort_arr_pp": 0.58,
+          "prevented_per_1000_eligible": 5.78,
+          "prevented_per_1000_hours": 1.96,
+          "n_skipped_over_budget": 1508,
+          "n_excluded_nonpositive": 943
+        },
+        "pilot_regime_cate": {
+          "target_hour_budget_h": 7871.04,
+          "n_offered_access": 112,
+          "expected_support_hours_exante": 7870.54,
+          "realized_support_hours": 8460.0,
+          "realized_vs_budget_hours_diff_h": 588.96,
+          "realized_vs_budget_pct": 7.48,
+          "active_users_among_offered_pct": 85.71,
+          "cohort_arr_pp": 0.76,
+          "prevented_per_1000_eligible": 7.58,
+          "prevented_per_1000_hours": 2.48,
+          "n_skipped_over_budget": 2304,
+          "n_excluded_nonpositive": 354
+        }
+      },
+      "paired_deltas_per_1000": {
+        "dr_aipw_minus_admin_2var": 6.14,
+        "dr_aipw_minus_ml_risk": 6.86,
+        "dr_bph_minus_dr_score": -4.69,
+        "pilot_regime_minus_admin_2var": 3.25
+      }
+    },
+    "budget_15pct_equiv_hours": {
+      "prospective_budget": {
+        "budget_mode": "prospective_training_based",
+        "budget_frac": 0.15,
+        "n_eligible_target": 2770,
+        "reference_headcount_slots": 416,
+        "mean_hours_per_offer_train": 28.4153,
+        "target_hour_budget_h": 11820.77
+      },
+      "strategies": {
+        "admin_rule_2var": {
+          "target_hour_budget_h": 11820.77,
+          "n_offered_access": 204,
+          "expected_support_hours_exante": 11819.64,
+          "realized_support_hours": 11415.0,
+          "realized_vs_budget_hours_diff_h": -405.77,
+          "realized_vs_budget_pct": -3.43,
+          "active_users_among_offered_pct": 80.88,
+          "cohort_arr_pp": 0.65,
+          "prevented_per_1000_eligible": 6.5,
+          "prevented_per_1000_hours": 1.58,
+          "n_skipped_over_budget": 2566,
+          "n_excluded_nonpositive": 0
+        },
+        "ml_risk_score": {
+          "target_hour_budget_h": 11820.77,
+          "n_offered_access": 217,
+          "expected_support_hours_exante": 11819.55,
+          "realized_support_hours": 11465.0,
+          "realized_vs_budget_hours_diff_h": -355.77,
+          "realized_vs_budget_pct": -3.01,
+          "active_users_among_offered_pct": 79.72,
+          "cohort_arr_pp": 0.69,
+          "prevented_per_1000_eligible": 6.86,
+          "prevented_per_1000_hours": 1.66,
+          "n_skipped_over_budget": 2553,
+          "n_excluded_nonpositive": 0
+        },
+        "t_learner_cate": {
+          "target_hour_budget_h": 11820.77,
+          "n_offered_access": 216,
+          "expected_support_hours_exante": 11819.72,
+          "realized_support_hours": 12690.0,
+          "realized_vs_budget_hours_diff_h": 869.23,
+          "realized_vs_budget_pct": 7.35,
+          "active_users_among_offered_pct": 82.87,
+          "cohort_arr_pp": 1.26,
+          "prevented_per_1000_eligible": 12.64,
+          "prevented_per_1000_hours": 2.76,
+          "n_skipped_over_budget": 1447,
+          "n_excluded_nonpositive": 1107
+        },
+        "dr_aipw_cate": {
+          "target_hour_budget_h": 11820.77,
+          "n_offered_access": 229,
+          "expected_support_hours_exante": 11819.92,
+          "realized_support_hours": 12515.0,
+          "realized_vs_budget_hours_diff_h": 694.23,
+          "realized_vs_budget_pct": 5.87,
+          "active_users_among_offered_pct": 83.41,
+          "cohort_arr_pp": 1.16,
+          "prevented_per_1000_eligible": 11.55,
+          "prevented_per_1000_hours": 2.56,
+          "n_skipped_over_budget": 1598,
+          "n_excluded_nonpositive": 943
+        },
+        "dr_aipw_benefit_per_hour": {
+          "target_hour_budget_h": 11820.77,
+          "n_offered_access": 417,
+          "expected_support_hours_exante": 11820.54,
+          "realized_support_hours": 12210.0,
+          "realized_vs_budget_hours_diff_h": 389.23,
+          "realized_vs_budget_pct": 3.29,
+          "active_users_among_offered_pct": 60.43,
+          "cohort_arr_pp": 0.97,
+          "prevented_per_1000_eligible": 9.75,
+          "prevented_per_1000_hours": 2.21,
+          "n_skipped_over_budget": 1410,
+          "n_excluded_nonpositive": 943
+        },
+        "pilot_regime_cate": {
+          "target_hour_budget_h": 11820.77,
+          "n_offered_access": 175,
+          "expected_support_hours_exante": 11820.47,
+          "realized_support_hours": 12315.0,
+          "realized_vs_budget_hours_diff_h": 494.23,
+          "realized_vs_budget_pct": 4.18,
+          "active_users_among_offered_pct": 85.14,
+          "cohort_arr_pp": 1.12,
+          "prevented_per_1000_eligible": 11.19,
+          "prevented_per_1000_hours": 2.52,
+          "n_skipped_over_budget": 2241,
+          "n_excluded_nonpositive": 354
+        }
+      },
+      "paired_deltas_per_1000": {
+        "dr_aipw_minus_admin_2var": 5.05,
+        "dr_aipw_minus_ml_risk": 4.69,
+        "dr_bph_minus_dr_score": -1.8,
+        "pilot_regime_minus_admin_2var": 4.69
+      }
+    },
+    "budget_20pct_equiv_hours": {
+      "prospective_budget": {
+        "budget_mode": "prospective_training_based",
+        "budget_frac": 0.2,
+        "n_eligible_target": 2770,
+        "reference_headcount_slots": 554,
+        "mean_hours_per_offer_train": 28.4153,
+        "target_hour_budget_h": 15742.09
+      },
+      "strategies": {
+        "admin_rule_2var": {
+          "target_hour_budget_h": 15742.09,
+          "n_offered_access": 264,
+          "expected_support_hours_exante": 15741.15,
+          "realized_support_hours": 15390.0,
+          "realized_vs_budget_hours_diff_h": -352.09,
+          "realized_vs_budget_pct": -2.24,
+          "active_users_among_offered_pct": 80.3,
+          "cohort_arr_pp": 0.97,
+          "prevented_per_1000_eligible": 9.75,
+          "prevented_per_1000_hours": 1.75,
+          "n_skipped_over_budget": 2506,
+          "n_excluded_nonpositive": 0
+        },
+        "ml_risk_score": {
+          "target_hour_budget_h": 15742.09,
+          "n_offered_access": 279,
+          "expected_support_hours_exante": 15741.95,
+          "realized_support_hours": 15980.0,
+          "realized_vs_budget_hours_diff_h": 237.91,
+          "realized_vs_budget_pct": 1.51,
+          "active_users_among_offered_pct": 81.0,
+          "cohort_arr_pp": 1.08,
+          "prevented_per_1000_eligible": 10.83,
+          "prevented_per_1000_hours": 1.88,
+          "n_skipped_over_budget": 2491,
+          "n_excluded_nonpositive": 0
+        },
+        "t_learner_cate": {
+          "target_hour_budget_h": 15742.09,
+          "n_offered_access": 297,
+          "expected_support_hours_exante": 15742.03,
+          "realized_support_hours": 16685.0,
+          "realized_vs_budget_hours_diff_h": 942.91,
+          "realized_vs_budget_pct": 5.99,
+          "active_users_among_offered_pct": 82.83,
+          "cohort_arr_pp": 1.66,
+          "prevented_per_1000_eligible": 16.61,
+          "prevented_per_1000_hours": 2.76,
+          "n_skipped_over_budget": 1366,
+          "n_excluded_nonpositive": 1107
+        },
+        "dr_aipw_cate": {
+          "target_hour_budget_h": 15742.09,
+          "n_offered_access": 301,
+          "expected_support_hours_exante": 15741.78,
+          "realized_support_hours": 17075.0,
+          "realized_vs_budget_hours_diff_h": 1332.91,
+          "realized_vs_budget_pct": 8.47,
+          "active_users_among_offered_pct": 82.72,
+          "cohort_arr_pp": 1.66,
+          "prevented_per_1000_eligible": 16.61,
+          "prevented_per_1000_hours": 2.69,
+          "n_skipped_over_budget": 1526,
+          "n_excluded_nonpositive": 943
+        },
+        "dr_aipw_benefit_per_hour": {
+          "target_hour_budget_h": 15742.09,
+          "n_offered_access": 508,
+          "expected_support_hours_exante": 15742.06,
+          "realized_support_hours": 16940.0,
+          "realized_vs_budget_hours_diff_h": 1197.91,
+          "realized_vs_budget_pct": 7.61,
+          "active_users_among_offered_pct": 63.19,
+          "cohort_arr_pp": 1.48,
+          "prevented_per_1000_eligible": 14.8,
+          "prevented_per_1000_hours": 2.42,
+          "n_skipped_over_budget": 1319,
+          "n_excluded_nonpositive": 943
+        },
+        "pilot_regime_cate": {
+          "target_hour_budget_h": 15742.09,
+          "n_offered_access": 241,
+          "expected_support_hours_exante": 15740.33,
+          "realized_support_hours": 15315.0,
+          "realized_vs_budget_hours_diff_h": -427.09,
+          "realized_vs_budget_pct": -2.71,
+          "active_users_among_offered_pct": 81.74,
+          "cohort_arr_pp": 1.44,
+          "prevented_per_1000_eligible": 14.44,
+          "prevented_per_1000_hours": 2.61,
+          "n_skipped_over_budget": 2175,
+          "n_excluded_nonpositive": 354
+        }
+      },
+      "paired_deltas_per_1000": {
+        "dr_aipw_minus_admin_2var": 6.86,
+        "dr_aipw_minus_ml_risk": 5.78,
+        "dr_bph_minus_dr_score": -1.81,
+        "pilot_regime_minus_admin_2var": 4.69
+      }
+    }
+  }
+}

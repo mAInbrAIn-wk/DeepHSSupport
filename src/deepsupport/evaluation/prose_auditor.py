@@ -221,7 +221,7 @@ def audit_prose_file(
                     line_no=idx,
                     category="SANDBOX_EPISTEMIC_OVERREACH",
                     matched_text=m.group(0),
-                    suggestion="Geltungsbereich explizit auf den synthetischen Simulator (DGP V5.0) eingrenzen.",
+                    suggestion="Geltungsbereich explizit auf den synthetischen Simulator (DGP V5.1) eingrenzen.",
                     auto_fixable=False,
                 ))
             elif "Realität" in m.group(0) or "echten Studiengängen" in m.group(0):

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "deepsupport"
-version = "5.11.0"
+version = "5.12.0"
 description = "Synthetic Multi-Universe Benchmark for Risk Prediction, Causal Identification, and Scarce Support Allocation in Higher Education"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -65,3 +65,23 @@ include = ["deepsupport*"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = false
+files = [
+    "src/deepsupport/evaluation/allocation.py",
+    "src/deepsupport/evaluation/alignment.py",
+    "src/deepsupport/data_engine/config.py",
+    "src/deepsupport/evaluation/provenance_auditor.py",
+    "src/deepsupport/evaluation/prose_auditor.py",
+]

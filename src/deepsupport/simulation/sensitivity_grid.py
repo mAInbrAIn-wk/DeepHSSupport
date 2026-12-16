@@ -924,7 +924,7 @@ def run_full_sensitivity_grid(
     if include_s01:
         scenarios_all.append({
             "id": "S01_baseline",
-            "name": "DGP V5.0 Baseline (Referenzszenario)",
+            "name": f"DGP V{CONFIG.get('dgp_version', '5.1')} Baseline (Referenzszenario)",
             "dim": "Baseline",
             "override": {},
         })
@@ -935,7 +935,7 @@ def run_full_sensitivity_grid(
 
     n_unis_per_sc = len(UNIVERSES) + (len(CONTROL_UNIVERSES_V5) if include_control_worlds else 0)
     print("=" * 95)
-    print(f"DGP V5.0 SIMULATION SENSITIVITY GRID ({len(scenarios_all)} SZENARIEN x {n_unis_per_sc} WELTEN)")
+    print(f"DGP V{CONFIG.get('dgp_version', '5.1')} SIMULATION SENSITIVITY GRID ({len(scenarios_all)} SZENARIEN x {n_unis_per_sc} WELTEN)")
     print(f"Cohort Size per Universe: N = {n_studierende:,} | Workers: {max_workers} | Seed: {population_seed}")
     print("=" * 95)
 
@@ -1155,7 +1155,7 @@ def run_full_sensitivity_grid(
 
 if __name__ == "__main__":
     import argparse
-    ap = argparse.ArgumentParser(description="DGP V5.0 Sensitivity Grid Generator")
+    ap = argparse.ArgumentParser(description="DGP V5.1 Sensitivity Grid Generator")
     ap.add_argument("--n_studierende", type=int, default=50000)
     ap.add_argument("--population_seed", type=int, default=99999)
     ap.add_argument("--max_workers", type=int, default=5)

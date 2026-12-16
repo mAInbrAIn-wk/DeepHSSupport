@@ -234,6 +234,8 @@ Durch eine Serie unabhängiger statischer Code- und Methoden-Reviews (`Reviews #
    - Diagnose und Behebung des früheren `Exam-GRU`-Untertrainings (`224` Steps -> kalibriertes Rezept mit Prior-Logit-Bias und `exam_step_k`) sowie symmetrisches 36-Konfigurationen-Validierungs-Tuning für `Exam-Panel XGBoost` über `R = 20` gepaarte Seeds (`ROC-AUC`-Gleichstand, konsistenter `Exam-GRU`-Vorsprung in `PR-AUC` und `BSS`).
 4. **Studierendenzeit als knappe Ressource & DSGVO-Sichtbarkeitsleiter (`AP 17`):**
    - Ergänzung der institutionellen Platzknappheit um den offenen Angebotszugang unter knapper Studierendenzeit: Hash-invarianter Export der individuellen Modulabwurf- und Overload-Telemetrie, 3-Stufen-Vorhersagbarkeitsprüfung von Rettung vs. Zeitüberlastungs-Schaden (**`realistic`/DSGVO ohne `erwerbstaetigkeit_std`** vs. **`standard`** vs. **`oracle`** mit `hidden_zeit_puffer`) und Multi-Seed-Evaluation zeitbewusster proaktiver Empfehlungs-Policies ohne Platzdeckelung.
+5. **Review #10-Konsolidierung, `K`-Konvergenz, einheitliche `R = 50`-Startseite & prospektive Stundenbudget-Multi-Seed-Studie (`AP 18` / `v5.12.0`):**
+   - Auflösung der scheinbaren Ex-ante-Obergrenzen-Überschreitung bei `20 %` Budget (`oracle_features_paired_learner` vs. endliche `K = 12`-Monte-Carlo-Quantisierung) durch exakte `K ∈ {12, 20, 50, 100}`-Konvergenzprüfung, Vereinheitlichung der Policy-Haupttabelle und Budget-SVG auf eine einzige `R = 50`-Seed-Basis (`policy_R50_summary.json` inkl. Stundenbilanz), dynamische Korrektur der 16-Szenarien-Spannweite (`S02` bis `S03`), `NaN`/`inf`-Absicherung in `allocation.py`, Aktivierung der kompakten Schaufenster-`README.md` (`readme_renderer.py`) sowie Multi-Seed-Evaluation prospektiver Stundenbudgets (`R = 20`).
 
 ---
 
@@ -242,7 +244,7 @@ Durch eine Serie unabhängiger statischer Code- und Methoden-Reviews (`Reviews #
 Nachdem die früheren offenen Punkte aus V4.2 (5 OOP-Evaluatoren, PyTorch/PyCox-Portierung, 11-Tabellen-ERD, Multi-Seed-Validierung und Policy-Targeting) vollständig umgesetzt wurden, verbleiben bewusst klar abgegrenzte Forschungsrichtungen:
 
 ### 1. Empirische Validierung an realen Hochschuldaten (Priorität: Langfristig, zentral)
-Sämtliche Ergebnisse im Repository entstammen dem synthetischen Simulator DGP V5.0. Ob reale Selbstselektions- und Wirkungsprozesse den hier modellierten Parametern folgen, lässt sich ausschließlich an echten Kohortendaten (idealerweise über ein reales Encouragement-Design mit zufälligen Beratungseinladungen $Z_i$) prüfen.
+Sämtliche Ergebnisse im Repository entstammen dem synthetischen Simulator DGP V5.1. Ob reale Selbstselektions- und Wirkungsprozesse den hier modellierten Parametern folgen, lässt sich ausschließlich an echten Kohortendaten (idealerweise über ein reales Encouragement-Design mit zufälligen Beratungseinladungen $Z_i$) prüfen.
 
 ### 2. Netzwerk- & Desillusionierungs-Dynamik im Simulator (Optionales Forschungs-Backlog)
 Erweiterung des individuellen Random Walks der sozialen Integration um explizite Kohorten-/Lerngruppen-Graphen (Tinto-Netzwerkmodell) sowie kontinuierliche Erwartungs-Wert-Dynamiken nach Eccles & Wigfield.
@@ -259,7 +261,7 @@ Ausbau eines schlanken Web-Frontends, in dem Studiengangsverantwortliche Förder
 | [Master-Synopse DGP V5.1](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Aktuelle Gesamtsynopse über alle 10 Welten, Multi-Seed-Studien, GBDT vs. DL, 16-Zellen-Entscheidungskarte & Studierendenzeit-Knappheit (`AP 17`) |
 | [DeepSurv, Competing Risks (`CIF`) & `PyCox`](../04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) | Mathematische Erklärung der `Aalen-Johansen CIF`-Kalibrierung und Einordnung von `PyCox` |
 | [Kausalarchitektur & Rückkopplungslogik DGP V5.1](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Strukturelle Rolle und Rückkopplung der drei Förderkanäle im Simulator |
-| [Revisions-Berichtsheft Zahlen & Prosa](../03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Dokumentierte Zahlen-Provenienz- und Prosa-Qualitätsprüfung (`AP 0` – `AP 17`) |
+| [Revisions-Berichtsheft Zahlen & Prosa](../03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Dokumentierte Zahlen-Provenienz- und Prosa-Qualitätsprüfung (`AP 0` – `AP 18`) |
 | [Executive Summary (EN)](../EXECUTIVE_SUMMARY_EN.md) | Zweiseitige englischsprachige Projektzusammenfassung |
 | [Konversationsprotokoll Dez. 2026 (`V5.8`–`V5.11`)](../07_conversation_logs/2026_12_15_V58_to_V511_Reviews7to9_LearningCurves_StudentTime_and_README.md) | Vollständiges Entwicklungsprotokoll von `AP 13` bis `AP 17` inkl. Review-Härtungen und konzeptionellen Präzisierungen |
 | [Konversationsprotokoll Dez. 2026 (V5.2)](../07_conversation_logs/2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md) | Entwicklungsprotokoll der V5.2-Konsolidierung & frühen Review-Härtung |

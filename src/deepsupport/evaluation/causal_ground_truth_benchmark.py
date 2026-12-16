@@ -1642,7 +1642,7 @@ def write_markdown_report(
         "# Kontrafaktischer Kausal-Benchmark, Principal Stratification & Policy-Targeting (DGP V5)",
         "",
         "> [!IMPORTANT]",
-        "> **Geltungsbereich:** Alle nachfolgenden Kennzahlen entstammen dem synthetischen Mehrwelten-Simulator (**DGP V5.0**). Sie prüfen, inwieweit statistische und neuronale Kausalschätzer unter beobachteter Krisen-Selbstselektion (*Confounding by Indication*) die im Simulator hinterlegten Wirkmechanismen rekonstruieren; sie stellen keinen empirischen Nachweis über reale Hochschulen dar.",
+        f"> **Geltungsbereich:** Alle nachfolgenden Kennzahlen entstammen dem synthetischen Mehrwelten-Simulator (**DGP V{CONFIG.get('dgp_version', '5.1')}**). Sie prüfen, inwieweit statistische und neuronale Kausalschätzer unter beobachteter Krisen-Selbstselektion (*Confounding by Indication*) die im Simulator hinterlegten Wirkmechanismen rekonstruieren; sie stellen keinen empirischen Nachweis über reale Hochschulen dar.",
         "",
         "---",
         "",

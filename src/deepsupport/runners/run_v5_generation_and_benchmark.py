@@ -1,14 +1,14 @@
 """
-DGP V5.0 Full Multi-Universe Generator & Master Model Benchmark Runner
+DGP V5.1 Full Multi-Universe Generator & Master Model Benchmark Runner
 ======================================================================
-1. Generiert alle 8 kontrafaktischen Parallelwelten (Universum A bis H) unter
-   DGP Version 5.0 (N = 50.000, population_seed = 99999) in ein separates,
-   isoliertes Verzeichnis: `data_v5_grid/S01_baseline/`.
+1. Generiert alle 8 kontrafaktischen Parallelwelten (Universum A bis H) plus
+   Kontrollwelten (`I` und `B_t2`) unter dem aktiven DGP (Standard: V5.1,
+   `N = 50.000`, `population_seed = 99999`) in ein isoliertes Szenario-Verzeichnis.
 2. Führt die DuckDB-Voraggregation (`agg_abschluesse.csv`, `agg_pruefungen.csv`)
    für die generierten Universen aus.
 3. Trainiert und evaluiert anschließend alle 6 Modellfamilien (>25 Modelle in
    Keras 3 & PyTorch 2.x inkl. Kausal-Suite und Policy-Targeting-Showcase) auf
-   den neuen V5.0-Daten mit Ausgabe nach `outputs/S01_baseline_v5/`.
+   den erzeugten Daten in dem per `--output_dir` angegebenen Ausgabeverzeichnis.
 """
 
 import argparse
@@ -54,7 +54,7 @@ def generate_v5_baseline_universes(
     include_control_worlds: bool = True,
 ) -> Path:
     """
-    Generiert die 8 Parallelwelten (A–H) + Kontrollwelten (I & B_t2) für DGP V5.0 in `out_grid_dir / scenario_id`.
+    Generiert die 8 Parallelwelten (A–H) + Kontrollwelten (I & B_t2) unter dem aktiven DGP (V5.1) in `out_grid_dir / scenario_id`.
     Überspringt bereits vollständig generierte Universen, sofern `force_regen=False`.
     """
     out_grid_dir = Path(out_grid_dir).resolve()
@@ -108,7 +108,7 @@ def generate_v5_baseline_universes(
     if tasks:
         print("=" * 84)
         print(
-            f"  [DGP V5.0 GENERATOR] Starte Generierung von {len(tasks)} Gegen-/Kontrollwelten (N={n_studierende:,}, Seed={population_seed})"
+            f"  [DGP V5.1 GENERATOR] Starte Generierung von {len(tasks)} Gegen-/Kontrollwelten (N={n_studierende:,}, Seed={population_seed})"
         )
         print(f"  Zielverzeichnis: {scenario_dir}")
         print("=" * 84)
@@ -251,19 +251,19 @@ def run_causal_benchmark_across_grid(
 
 def main():
     parser = argparse.ArgumentParser(
-        description="DGP V5.0 Multi-Universe Generator & Full Model Benchmark Runner"
+        description="DGP V5.1 Multi-Universe Generator & Full Model Benchmark Runner"
     )
     parser.add_argument(
         "--data_grid_dir",
         type=str,
-        default="data_v5_grid",
-        help="Basisverzeichnis für die V5.0-Rohdaten (Standard: data_v5_grid)",
+        default="data_v51_grid",
+        help="Basisverzeichnis für die DGP-V5.1-Rohdaten (Standard: data_v51_grid)",
     )
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="outputs/S01_baseline_v5",
-        help="Ausgabeverzeichnis für alle V5.0-Modellmetriken & Plots",
+        default="outputs/S01_baseline_v51",
+        help="Ausgabeverzeichnis für alle DGP-V5.1-Modellmetriken & Plots",
     )
     parser.add_argument("--n_studierende", type=int, default=50000)
     parser.add_argument("--population_seed", type=int, default=99999)

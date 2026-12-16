@@ -2,7 +2,7 @@
 Multi-Seed Monte-Carlo Kausal-Validierung nach ADEMP-Standard (Morris et al., 2019).
 ===================================================================================
 Autarker, absturzsicherer Multi-Core-Runner (optimiert für Headless-Linux/LXC & Windows):
-  - Standard: R = 50 unabhängige Populations-Seeds mit je N = 20.000 Studierenden unter DGP V5.0
+  - Standard: R = 50 unabhängige Populations-Seeds mit je N = 20.000 Studierenden unter DGP V5.1
   - Parallele Simulation der Welten A–E + Welt I (RCT-Volumen-Kontrolle) + 1-Schritt-GT pro Seed
   - Sofortige Bereinigung temporärer Roh-CSVs nach jedem Seed -> ~0 GB dauerhafter Plattenbedarf
   - Inkrementelles atomares Checkpointing (`checkpoints/multiseed_checkpoint.json`) + Auto-Resume

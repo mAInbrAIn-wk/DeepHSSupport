@@ -1,0 +1,236 @@
+{
+  "dgp_version": "5.1",
+  "package_version": "5.12.0",
+  "endpoint": "y_noncompletion_h16",
+  "scenario": "S01_baseline",
+  "population_seed": 99999,
+  "n_test_active_t2": 6929,
+  "sutva_bit_identity_max_abs_diff_vs_50k_K20": 0.0,
+  "reference_learners": {
+    "oracle_features_paired_learner": {
+      "budget_5pct": {
+        "n_allocated_slots": 346,
+        "prevented_per_1000_eligible": 13.28
+      },
+      "budget_10pct": {
+        "n_allocated_slots": 693,
+        "prevented_per_1000_eligible": 22.23
+      },
+      "budget_15pct": {
+        "n_allocated_slots": 1039,
+        "prevented_per_1000_eligible": 28.43
+      },
+      "budget_20pct": {
+        "n_allocated_slots": 1386,
+        "prevented_per_1000_eligible": 34.2
+      }
+    },
+    "smoothed_exante_oracle_gbdt": {
+      "budget_5pct": {
+        "n_allocated_slots": 346,
+        "prevented_per_1000_eligible": 12.99
+      },
+      "budget_10pct": {
+        "n_allocated_slots": 693,
+        "prevented_per_1000_eligible": 23.24
+      },
+      "budget_15pct": {
+        "n_allocated_slots": 1039,
+        "prevented_per_1000_eligible": 31.17
+      },
+      "budget_20pct": {
+        "n_allocated_slots": 1386,
+        "prevented_per_1000_eligible": 35.94
+      }
+    },
+    "omniscient_outcome_bound": {
+      "budget_5pct": {
+        "n_allocated_slots": 303,
+        "prevented_per_1000_eligible": 43.73
+      },
+      "budget_10pct": {
+        "n_allocated_slots": 303,
+        "prevented_per_1000_eligible": 43.73
+      },
+      "budget_15pct": {
+        "n_allocated_slots": 303,
+        "prevented_per_1000_eligible": 43.73
+      },
+      "budget_20pct": {
+        "n_allocated_slots": 303,
+        "prevented_per_1000_eligible": 43.73
+      }
+    }
+  },
+  "exante_mc_convergence_by_K": {
+    "K_12": {
+      "K": 12,
+      "share_positive_exante_pct": 23.18,
+      "share_ge_2_of_K_pct": 12.92,
+      "tie_block_1_of_K_share_pct": 10.26,
+      "raw_mc_zero_filtered": {
+        "budget_5pct": {
+          "n_allocated_slots": 346,
+          "prevented_per_1000_eligible": 11.69
+        },
+        "budget_10pct": {
+          "n_allocated_slots": 693,
+          "prevented_per_1000_eligible": 20.93
+        },
+        "budget_15pct": {
+          "n_allocated_slots": 1039,
+          "prevented_per_1000_eligible": 26.84
+        },
+        "budget_20pct": {
+          "n_allocated_slots": 1386,
+          "prevented_per_1000_eligible": 31.17
+        }
+      },
+      "raw_mc_unfiltered": {
+        "budget_5pct": {
+          "n_allocated_slots": 346,
+          "prevented_per_1000_eligible": 11.69
+        },
+        "budget_10pct": {
+          "n_allocated_slots": 693,
+          "prevented_per_1000_eligible": 20.93
+        },
+        "budget_15pct": {
+          "n_allocated_slots": 1039,
+          "prevented_per_1000_eligible": 26.84
+        },
+        "budget_20pct": {
+          "n_allocated_slots": 1386,
+          "prevented_per_1000_eligible": 31.17
+        }
+      }
+    },
+    "K_20": {
+      "K": 20,
+      "share_positive_exante_pct": 28.37,
+      "share_ge_2_of_K_pct": 18.2,
+      "tie_block_1_of_K_share_pct": 10.17,
+      "raw_mc_zero_filtered": {
+        "budget_5pct": {
+          "n_allocated_slots": 346,
+          "prevented_per_1000_eligible": 14.0
+        },
+        "budget_10pct": {
+          "n_allocated_slots": 693,
+          "prevented_per_1000_eligible": 22.37
+        },
+        "budget_15pct": {
+          "n_allocated_slots": 1039,
+          "prevented_per_1000_eligible": 29.3
+        },
+        "budget_20pct": {
+          "n_allocated_slots": 1386,
+          "prevented_per_1000_eligible": 33.05
+        }
+      },
+      "raw_mc_unfiltered": {
+        "budget_5pct": {
+          "n_allocated_slots": 346,
+          "prevented_per_1000_eligible": 14.0
+        },
+        "budget_10pct": {
+          "n_allocated_slots": 693,
+          "prevented_per_1000_eligible": 22.37
+        },
+        "budget_15pct": {
+          "n_allocated_slots": 1039,
+          "prevented_per_1000_eligible": 29.3
+        },
+        "budget_20pct": {
+          "n_allocated_slots": 1386,
+          "prevented_per_1000_eligible": 33.05
+        }
+      }
+    },
+    "K_50": {
+      "K": 50,
+      "share_positive_exante_pct": 36.6,
+      "share_ge_2_of_K_pct": 27.23,
+      "tie_block_1_of_K_share_pct": 9.37,
+      "raw_mc_zero_filtered": {
+        "budget_5pct": {
+          "n_allocated_slots": 346,
+          "prevented_per_1000_eligible": 14.58
+        },
+        "budget_10pct": {
+          "n_allocated_slots": 693,
+          "prevented_per_1000_eligible": 24.1
+        },
+        "budget_15pct": {
+          "n_allocated_slots": 1039,
+          "prevented_per_1000_eligible": 30.88
+        },
+        "budget_20pct": {
+          "n_allocated_slots": 1386,
+          "prevented_per_1000_eligible": 36.08
+        }
+      },
+      "raw_mc_unfiltered": {
+        "budget_5pct": {
+          "n_allocated_slots": 346,
+          "prevented_per_1000_eligible": 14.58
+        },
+        "budget_10pct": {
+          "n_allocated_slots": 693,
+          "prevented_per_1000_eligible": 24.1
+        },
+        "budget_15pct": {
+          "n_allocated_slots": 1039,
+          "prevented_per_1000_eligible": 30.88
+        },
+        "budget_20pct": {
+          "n_allocated_slots": 1386,
+          "prevented_per_1000_eligible": 36.08
+        }
+      }
+    },
+    "K_100": {
+      "K": 100,
+      "share_positive_exante_pct": 43.12,
+      "share_ge_2_of_K_pct": 33.79,
+      "tie_block_1_of_K_share_pct": 9.34,
+      "raw_mc_zero_filtered": {
+        "budget_5pct": {
+          "n_allocated_slots": 346,
+          "prevented_per_1000_eligible": 15.01
+        },
+        "budget_10pct": {
+          "n_allocated_slots": 693,
+          "prevented_per_1000_eligible": 23.52
+        },
+        "budget_15pct": {
+          "n_allocated_slots": 1039,
+          "prevented_per_1000_eligible": 31.75
+        },
+        "budget_20pct": {
+          "n_allocated_slots": 1386,
+          "prevented_per_1000_eligible": 36.08
+        }
+      },
+      "raw_mc_unfiltered": {
+        "budget_5pct": {
+          "n_allocated_slots": 346,
+          "prevented_per_1000_eligible": 15.01
+        },
+        "budget_10pct": {
+          "n_allocated_slots": 693,
+          "prevented_per_1000_eligible": 23.52
+        },
+        "budget_15pct": {
+          "n_allocated_slots": 1039,
+          "prevented_per_1000_eligible": 31.75
+        },
+        "budget_20pct": {
+          "n_allocated_slots": 1386,
+          "prevented_per_1000_eligible": 36.08
+        }
+      }
+    }
+  },
+  "elapsed_seconds": 841.82
+}

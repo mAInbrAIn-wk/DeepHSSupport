@@ -2,20 +2,20 @@
 created: 2026-08-30
 last_updated: 2026-12-15
 status: abgeschlossen
-tags: [limitationen, future-work, dgp-v5.1, v5.11, kausalinferenz, methodik, realism-mode, provenance]
+tags: [limitationen, future-work, dgp-v5.1, v5.12, kausalinferenz, methodik, realism-mode, provenance]
 ---
 
-# Limitationen & Future Work (DeepSupport V5.11 / DGP V5.1)
+# Limitationen & Future Work (DeepSupport V5.12 / DGP V5.1)
 
 > [!IMPORTANT]
-> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v5.11.0`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.
+> **Geltungsbereich & Prüfstatus:** Dieses Dokument bündelt transparent sämtliche konzeptionellen, simulatorischen und statistischen Einschränkungen von **DeepSupport (DGP V5.1, Release `v5.12.0`)** sowie die darauf aufbauende Forschungs-Roadmap. Alle empirischen Kennzahlen sind mit `@prov`-Ausweisen gegen die aktiven V5.1-Artefakte verifiziert und werden in der CI durch [`provenance_auditor.py`](src/deepsupport/evaluation/provenance_auditor.py) und [`prose_auditor.py`](src/deepsupport/evaluation/prose_auditor.py) geprüft.
 
 ---
 
 ## 1. Epistemische & Domänenspezifische Grenzen des Simulators (`engine.py`)
 
 1. **Synthetischer Methodensandkasten — keine empirische Wirkungsstudie:**  
-   Obwohl zentrale Randverteilungen in DGP V5.1 an veröffentlichte Hochschulstatistiken angelehnt sind (`kappa_motivation = 9.0` nach AMS/SELLMO, `erwerb_p_zero = 0.37` nach der 22. DSW-Sozialerhebung, fachbereichsspezifische Geschlechterquoten nach Destatis Fachserie 11; siehe [`config_audit_und_v5_roadmap.md`](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md)), sind sämtliche Übergangs-, Selbstselektions- und Wirkungsfunktionen **modellhaft gesetzt** und nicht an echten longitudinalen Prüfungsämterdaten geschätzt. Numerische Effektstärken (wie die Gesamtrisikoreduktion von +7,78 pp<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_arr_pp.total_A_vs_B --> auf `S01_baseline` bzw. die Spannweite von +10,29 pp<!-- @prov: outputs/S01_baseline_v51/metrics/full_sensitivity_grid_v51_results.json :: 10.arr_total_A_vs_B_pp --> bis +11,79 pp<!-- @prov: outputs/S01_baseline_v51/metrics/full_sensitivity_grid_v51_results.json :: 2.arr_total_A_vs_B_pp --> über die 16 Szenarien) dürfen nicht als reale Wirksamkeit bestehender Hochschulprogramme gelesen werden.
+   Obwohl zentrale Randverteilungen in DGP V5.1 an veröffentlichte Hochschulstatistiken angelehnt sind (`kappa_motivation = 9.0` nach AMS/SELLMO, `erwerb_p_zero = 0.37` nach der 22. DSW-Sozialerhebung, fachbereichsspezifische Geschlechterquoten nach Destatis Fachserie 11; siehe [`config_audit_und_v5_roadmap.md`](docs/04_causal_and_simulation/config_audit_und_v5_roadmap.md)), sind sämtliche Übergangs-, Selbstselektions- und Wirkungsfunktionen **modellhaft gesetzt** und nicht an echten longitudinalen Prüfungsämterdaten geschätzt. Numerische Effektstärken (wie die Gesamtrisikoreduktion von +7,78 pp<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_arr_pp.total_A_vs_B --> auf `S01_baseline` bzw. die Spannweite von +4,46 pp<!-- @prov: outputs/S01_baseline_v51/metrics/full_sensitivity_grid_v51_results.json :: 1.arr_total_A_vs_B_pp --> (`S02_supp_half`) bis +11,79 pp<!-- @prov: outputs/S01_baseline_v51/metrics/full_sensitivity_grid_v51_results.json :: 2.arr_total_A_vs_B_pp --> (`S03_supp_double`) über die 16 Szenarien) dürfen nicht als reale Wirksamkeit bestehender Hochschulprogramme gelesen werden.
 2. **Fehlende Fachbereichskultur & fehlende soziale Netzwerkkopplung im Basismodus (strikte SUTVA):**  
    Studiengänge unterscheiden sich über Modulkataloge, Schwierigkeitsprofile, Credit-Point-Taktung und Geschlechterverteilung, modellieren bislang aber weder fachspezifische Hürdenkulturen (*Stereotype Threat*, Kohortenklima) noch Interaktionen zwischen Studierenden. Jeder Verlauf wird unabhängig simuliert (*No Interference* / SUTVA); Lerngruppen-Spillover und soziale Ansteckungseffekte fehlen noch (siehe Abschnitt 3.A zum `Realism-Mode`).
 3. **Idealisierte Rauschkopplung über `(Person, Modul, Versuch)` & personenspezifische Semester-Streams:**  

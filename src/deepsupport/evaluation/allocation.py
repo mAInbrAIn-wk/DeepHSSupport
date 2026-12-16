@@ -27,6 +27,7 @@ class HourAllocationResult:
     expected_hours_total: float
     budget_hours: float
     n_skipped_over_budget: int
+    n_excluded_nonpositive: int = 0
 
 
 def compute_prospective_hour_budget(
@@ -86,6 +87,8 @@ def allocate_under_hour_budget(
 
     if scores.ndim != 1 or exp_h.ndim != 1 or len(scores) != len(exp_h):
         raise ValueError("priority_scores und expected_hours müssen gleich lange 1D-Arrays sein.")
+    if len(scores) > 0 and not np.all(np.isfinite(scores)):
+        raise ValueError("priority_scores muss ausschließlich endliche Werte enthalten (kein NaN/±inf).")
     if not np.isfinite(bud) or bud < 0.0:
         raise ValueError(f"budget_h muss endlich und >= 0 sein, erhalten: {budget_h}")
     if len(scores) > 0 and (not np.all(np.isfinite(exp_h)) or np.any(exp_h < 0.0)):
@@ -94,14 +97,18 @@ def allocate_under_hour_budget(
     n = len(scores)
     mask = np.zeros(n, dtype=bool)
     if n == 0 or bud <= 0.0:
-        return HourAllocationResult(mask, 0, 0.0, bud, 0)
+        n_excl_empty = int(np.sum(scores <= float(min_positive_score))) if n > 0 else 0
+        return HourAllocationResult(mask, 0, 0.0, bud, 0, n_excl_empty)
 
     order = np.argsort(-scores, kind="mergesort")
     cum_exp_h = 0.0
     n_skipped = 0
-    for ix in order:
+    n_excluded_nonpos = 0
+    min_sc = float(min_positive_score)
+    for pos, ix in enumerate(order):
         sc = float(scores[ix])
-        if not np.isfinite(sc) or sc <= float(min_positive_score):
+        if sc <= min_sc:
+            n_excluded_nonpos = int(n - pos)
             break
         eh_i = float(exp_h[ix])
         if cum_exp_h + eh_i <= bud + 1e-12:
@@ -116,6 +123,7 @@ def allocate_under_hour_budget(
         expected_hours_total=float(cum_exp_h),
         budget_hours=bud,
         n_skipped_over_budget=int(n_skipped),
+        n_excluded_nonpositive=int(n_excluded_nonpos),
     )
 
 
