@@ -45,10 +45,8 @@ from deepsupport.evaluation.allocation import (
     compute_prospective_hour_budget,
     evaluate_hour_allocation,
 )
-from deepsupport.evaluation.student_time_scarcity_benchmark import (
-    _fit_crossfit_dr_aipw_and_tlearner,
-    _simulate_world_student_table,
-)
+from deepsupport.evaluation.causal_ground_truth_benchmark import _fit_crossfit_dr_aipw_and_tlearner
+from deepsupport.evaluation.student_time_scarcity_benchmark import _simulate_world_student_table
 from deepsupport.evaluation.table_renderer import (
     assert_clean_code_if_required,
     read_package_version,
