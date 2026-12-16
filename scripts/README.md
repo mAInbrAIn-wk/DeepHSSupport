@@ -1,9 +1,10 @@
 # Ausführungs- und Verifikationsskripte (`scripts/`)
 
-Dieses Verzeichnis bündelt die aktiven reproduzierbaren Batch- und Overnight-Runner auf **`DGP V5.1` (`DeepSupport v5.12.0`)**:
+Dieses Verzeichnis bündelt die aktiven reproduzierbaren Batch- und Overnight-Runner auf **`DGP V5.1` (`DeepSupport v5.13.0`)**:
 
 | Skript | Zweck & Ziel-Artefakte |
 | :--- | :--- |
+| `run_v513_knapsack_and_cost_stress.py` | Modell-vs.-Algorithmus-Zerlegung & Kosten-Fehlschätzungs-Stresstest (`AP 19.4`, `v5.13.0`): Vergleicht `greedy_by_score`, `greedy_by_benefit_per_hour` und exakten `0/1-Knapsack` (`scipy.optimize.milp` / HiGHS) über `R = 20` Seeds (`N = 20.000`, `10 %` & `20 %`-Stundenäquivalent) für `DR-AIPW`, `Pilot-Regime` und `Orakel-Feature-Lerner` sowie vier Kostenschätz-Regime (`0,7×`, `1,0×`, `1,3×`, risikokorreliert) unter `--require_clean_code` (`outputs/knapsack_and_cost_stress_v51/`). |
 | `run_v512_ap18_audits.py` | Konsolidierter `AP 18`-Audit- und Multi-Seed-Runner (`v5.12.0`): `R = 50` Ressourcen-Nachaggregation (`policy_R50_summary.json`), exakte `K`-Konvergenzstudie (`K ∈ {12, 20, 50, 100}` + geglätteter Ex-ante-GBDT, `outputs/S01_baseline_v51/metrics/exante_k_convergence_audit.json`) sowie Multi-Seed-Studie prospektiver Stundenbudgets (`R = 20` Seeds à `N = 20.000`, `outputs/hour_budget_multiseed_v51/`). |
 | `python -m deepsupport.evaluation.student_time_scarcity_benchmark` | Studierendenzeit als knappe Ressource (`AP 17`): Kontrafaktische Modulabwurf- & Schadens-Anatomie (`5` Welten, `N = 50.000`), 3-Stufen-Ex-ante-Vorhersagbarkeit (`realistic`/DSGVO ohne Erwerbsstunden vs. `standard` vs. `oracle`, `K = 20` Replikate) und `R = 20` Multi-Seed-Evaluation proaktiver Empfehlungs-Policies bei offenem Zugang (`outputs/student_time_scarcity_v51/`, `docs/assets/student_time_recommender_tradeoff_v51.svg`). |
 | `run_v510_lxc_decision_map.py` | 2D-Entscheidungskarte (`AP 16.9`): `16` Zellen (`4` Prüfungsrausch-Stufen `×{0,5; 1,0; 1,5; 2,0}` × `4` Kanal-Mix-Stufen `R0 -> R6`) à `R = 10` Seeds (`outputs/decision_map_2var_vs_uplift_v51/`, `docs/assets/decision_map_2var_vs_uplift_v51.svg`). |
