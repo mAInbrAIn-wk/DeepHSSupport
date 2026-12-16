@@ -4,9 +4,20 @@
     "endpoint": "y_noncompletion_h16",
     "scenario_dir": "data_v51_grid/S01_baseline",
     "manifest_path": "outputs/S01_baseline_v51/run_manifest.json",
-    "elapsed_seconds": 525.55,
+    "elapsed_seconds": 360.43,
     "simulator_ground_truth": {
         "endpoint": "y_noncompletion_h16",
+        "estimand_contract": {
+            "population": "Alle immatrikulierten Studierenden der synchronisierten Parallelwelten-Kohorte (t0 = 0)",
+            "intervention": "Institutioneller Zugang zu freiwilliger Studienunterstützung (Welt A / Teilwelten C–I) vs. kein Support (Welt B)",
+            "comparison": "Kontrafaktischer Parallelwelten-Kontrast auf identischen latenten Individuen (Common Random Numbers)",
+            "horizon": "16 Fachsemester (fest; drei disjunkte Endzustände: abschluss, beobachteter_abbruch, aktiv_am_horizont)",
+            "unit_and_sign": {
+                "noncompletion_rates_h16": "Anteil in [0, 1] (Nicht-Abschluss inkl. am Horizont Aktiver)",
+                "knockout_arr_pp": "Prozentpunkte (B - A bzw. Knockout - A); positiv = Schutzwirkung",
+                "knockout_rr": "Risikoverhältnis (A / B bzw. A / Knockout); < 1,0 = Schutzwirkung"
+            }
+        },
         "noncompletion_rates_h16": {
             "A": 0.27834,
             "B": 0.35618,
@@ -19,20 +30,35 @@
             "I": 0.30116,
             "B_t2": 0.31712
         },
-        "dropout_rates": {
-            "A": 0.27834,
-            "B": 0.35618,
-            "C": 0.30542,
-            "D": 0.30256,
-            "E": 0.29676,
-            "F": 0.3235,
-            "G": 0.32638,
-            "H": 0.33292,
-            "I": 0.30116,
-            "B_t2": 0.31712
+        "endpoint_counting_identities": {
+            "primary_noncompletion_h16": {
+                "field": "noncompletion_rates_h16",
+                "formula": "(beobachteter_abbruch.n + aktiv_am_horizont.n) / n_total",
+                "all_universes_verified": true,
+                "max_abs_diff": 0.0
+            },
+            "secondary_observed_dropout": {
+                "field": "observed_dropout_sensitivity.observed_dropout_rates",
+                "formula": "beobachteter_abbruch.n / n_total",
+                "all_universes_verified": true,
+                "max_abs_diff": 0.0
+            }
         },
-        "_compat_aliases": {
-            "dropout_rates": "noncompletion_rates_h16"
+        "_deprecated_compat_aliases": {
+            "dropout_rates": {
+                "A": 0.27834,
+                "B": 0.35618,
+                "C": 0.30542,
+                "D": 0.30256,
+                "E": 0.29676,
+                "F": 0.3235,
+                "G": 0.32638,
+                "H": 0.33292,
+                "I": 0.30116,
+                "B_t2": 0.31712
+            },
+            "maps_to": "noncompletion_rates_h16",
+            "note": "Entfernter Top-Level-Alias (AP 19.3): `noncompletion_rates_h16` zählt Nicht-Abschluss bis Sem. 16 (beobachteter_abbruch + aktiv_am_horizont); für rein beobachteten Abbruch bitte `observed_dropout_sensitivity.observed_dropout_rates` verwenden."
         },
         "status_breakdown": {
             "A": {
@@ -392,20 +418,21 @@
                 "I": 0.29992,
                 "B_t2": 0.31528
             },
-            "dropout_rates": {
-                "A": 0.27746,
-                "B": 0.35412,
-                "C": 0.30398,
-                "D": 0.30148,
-                "E": 0.29572,
-                "F": 0.3222,
-                "G": 0.32488,
-                "H": 0.33094,
-                "I": 0.29992,
-                "B_t2": 0.31528
-            },
-            "_compat_aliases": {
-                "dropout_rates": "observed_dropout_rates"
+            "_deprecated_compat_aliases": {
+                "dropout_rates": {
+                    "A": 0.27746,
+                    "B": 0.35412,
+                    "C": 0.30398,
+                    "D": 0.30148,
+                    "E": 0.29572,
+                    "F": 0.3222,
+                    "G": 0.32488,
+                    "H": 0.33094,
+                    "I": 0.29992,
+                    "B_t2": 0.31528
+                },
+                "maps_to": "observed_dropout_rates",
+                "note": "Entfernter Top-Level-Alias (AP 19.3): Bitte ausschließlich `observed_dropout_rates` verwenden."
             },
             "knockout_rr": {
                 "fachlich": 0.9127574182512007,

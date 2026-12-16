@@ -3,6 +3,28 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.13.0 KI-gestütztes Code-/Methoden-Review #11 (`AP 19`): Strenge Masken-/Typ-Verträge, kanonischer Clean-Commit-Lauf (`git_dirty: false`), Endpunkt-Zählidentitäten, 2-Minuten-Vertrauensspur & `0/1-Knapsack`-Zerlegung] - 2026-12-16
+### Added
+- **Exakter `0/1-Knapsack`-Allokator & Modell-vs.-Algorithmus-Benchmark (`AP 19.1` & `AP 19.4` in `allocation.py`, `scripts/run_v513_knapsack_and_cost_stress.py`, `outputs/knapsack_and_cost_stress_v51/`):**
+  - Neue Funktion `allocate_optimal_knapsack_under_hour_budget()` auf Basis von `scipy.optimize.milp` (HiGHS) mit strikter Budgetgarantie (`expected_hours_total <= budget_h`).
+  - Multi-Seed-Benchmark (`R = 20` Seeds à `N = 20.000`, `--require_clean_code`) vergleicht `greedy_by_score`, `greedy_by_benefit_per_hour` und `optimal_knapsack_milp` auf `10 %` und `20 %` prospektivem Stundenäquivalent: Exakter Knapsack und `benefit_per_hour` liegen nahezu deckungsgleich (`Δ = -0,02` bis `+0,11`); auf fehlkalibrierten Beobachtungs-Scores verschlechtert exakte Knapsack-Optimierung das Ergebnis (`DR-AIPW`: `-2,61` / `-4,20` pro `1.000`; `Pilot-Regime`: `-1,08` / `-1,89`), dreht aber beim kalibrierten `oracle_features_paired_learner` ins Positive (`+0,81` / `+0,83` pro `1.000`, `3,44` statt `3,23` Verhinderte / `1.000 h`).
+  - Kosten-Fehlschätzungs-Stresstest (`0,7×`, `1,0×`, `1,3×` und risikokorrelierte `-30 %`-Unterschätzung bei `10 %`-Stundenbudget): Systematische `-30 %`-Unterschätzung führt zu `+40,8 %` bis `+44,8 %` realer Budgetüberschreitung, während der Rangvorsprung von `DR-AIPW` gegenüber der 2-Variablen-Regel über alle vier Kostenregime stabil positiv bleibt (`+3,86` bis `+4,96` pro `1.000`).
+- **Kanonischer Clean-Commit-Referenzlauf (`AP 19.5` in `outputs/S01_baseline_v51/run_manifest.json` & `metrics/clean_rerun_v513_diff.json`):**
+  - Neuer `S01_baseline`-Referenzlauf (`N = 50.000`) direkt auf dem sauberen Code-Commit `6ee46a4` (`git_dirty: false`, `git_dirty_code: false`, `git_dirty_docs: false`) mit dokumentiertem Soll-Ist-Abgleich (`max_abs_diff = 0,0` über alle 10 Parallelwelten, beobachteten Abbruch und alle Policy-Strategien).
+- **2-Minuten-Vertrauensspur, 5-Fragen-Estimand-Matrix & Audit-Transparenz (`AP 19.3` in `docs/VERIFICATION_WALKTHROUGH.md`, `render_v5_reports.py`, `readme_renderer.py`, `audit_berichtsheft_zahlen_und_prosa.md`):**
+  - Neuer Schritt-für-Schritt-Nachprüfpfad von einer Forschungsfrage über Funktion, Clean-Manifest und doppelte JSON-Gegenrechnung bis zur Grafik samt expliziter Beschreibung der Grenzen automatischer Regex-/JSON-Audits; neuer Versions-/Referenzkopf und 5-Fragen-Estimand-Matrix in `master_synopse_v5_gesamt.md`.
+- **Umfassende Regressionstests (`AP 19.6` in `tests/test_ap19_review11_contracts.py`):**
+  - Deckt alle Review-#11-Randfälle ab (`selected_mask=["False"]`, `[np.nan]`, `[2]`, nicht-binäre Outcomes, negative Stunden, `1.0000000000005` bei Budget `1.0`, Nullbudget-Stetigkeit, Knapsack-Gegenbeispiel `9` vs. `12`, `np.nan` vs. `"nan"` und `1` vs. `"1"` in `alignment.py`, Endpunkt-Zählidentitäten & Clean-Manifest).
+
+### Fixed
+- **Strenge Eingabe- und Budgetverträge in `allocation.py` (`AP 19.1`):**
+  - `evaluate_hour_allocation()` lehnt String-Masken (`["False"]`), `None`/`NaN`-Masken, Werte außerhalb `{0, 1}`, nicht-binäre Outcomes sowie negative/nicht-endliche Stunden oder Budgets sofort mit `TypeError`/`ValueError` ab.
+  - `allocate_under_hour_budget()` entfernt den stillen `+ 1e-12`-Puffer (`budget_tol: float = 0.0` als strenger Standard) und vereinheitlicht `budget_h == 0.0` stetig zu `budget_h -> 0+` (`allow_zero_cost_at_zero_budget: bool = True`).
+- **Typ- und Missingness-treue Kovariatenprüfung in `alignment.py` (`AP 19.2`):**
+  - Ersetzt das `astype(str)`-Casting in `assert_aligned_covariates()` durch expliziten Missingness-Vergleich (`pd.isna`), Schema-Check und typ-treuen Elementvergleich (`np.nan != "nan"`, `None != "None"`, `1 != "1"`).
+- **Endpunkt-Schema ohne Top-Level-`dropout_rates` (`AP 19.3` in `causal_ground_truth_benchmark.py`):**
+  - Entfernt den mehrdeutigen Top-Level-Schlüssel `dropout_rates` zugunsten von `noncompletion_rates_h16`, `observed_dropout_sensitivity.observed_dropout_rates`, maschinenverifizierten `endpoint_counting_identities` und `estimand_contract` (Legacy-Kopie nur noch isoliert unter `_deprecated_compat_aliases`).
+
 ## [V5.12.0 KI-gestütztes Code-/Methoden-Review #10 (`AP 18`): `K`-Konvergenz-Audit, einheitliche `R = 50`-Policy-Basis, prospektive Stundenbudget-Multi-Seed-Studie (`R = 20`), dynamische Szenario-Spannweite & Schaufenster-`README.md`] - 2026-12-15
 ### Added
 - **Exakte `K`-Konvergenzstudie der Ex-ante-Obergrenze (`AP 18.1` in `scripts/run_v512_ap18_audits.py`, `outputs/S01_baseline_v51/metrics/exante_k_convergence_audit.json`):**

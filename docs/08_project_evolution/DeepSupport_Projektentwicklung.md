@@ -236,6 +236,8 @@ Durch eine Serie unabhängiger statischer Code- und Methoden-Reviews (`Reviews #
    - Ergänzung der institutionellen Platzknappheit um den offenen Angebotszugang unter knapper Studierendenzeit: Hash-invarianter Export der individuellen Modulabwurf- und Overload-Telemetrie, 3-Stufen-Vorhersagbarkeitsprüfung von Rettung vs. Zeitüberlastungs-Schaden (**`realistic`/DSGVO ohne `erwerbstaetigkeit_std`** vs. **`standard`** vs. **`oracle`** mit `hidden_zeit_puffer`) und Multi-Seed-Evaluation zeitbewusster proaktiver Empfehlungs-Policies ohne Platzdeckelung.
 5. **Review #10-Konsolidierung, `K`-Konvergenz, einheitliche `R = 50`-Startseite & prospektive Stundenbudget-Multi-Seed-Studie (`AP 18` / `v5.12.0`):**
    - Auflösung der scheinbaren Ex-ante-Obergrenzen-Überschreitung bei `20 %` Budget (`oracle_features_paired_learner` vs. endliche `K = 12`-Monte-Carlo-Quantisierung) durch exakte `K ∈ {12, 20, 50, 100}`-Konvergenzprüfung, Vereinheitlichung der Policy-Haupttabelle und Budget-SVG auf eine einzige `R = 50`-Seed-Basis (`policy_R50_summary.json` inkl. Stundenbilanz), dynamische Korrektur der 16-Szenarien-Spannweite (`S02` bis `S03`), `NaN`/`inf`-Absicherung in `allocation.py`, Aktivierung der kompakten Schaufenster-`README.md` (`readme_renderer.py`) sowie Multi-Seed-Evaluation prospektiver Stundenbudgets (`R = 20`).
+6. **Review #11-Härtung, Clean-Commit-Referenzlauf (`git_dirty: false`), 2-Minuten-Vertrauensspur & `0/1-Knapsack`-Zerlegung (`AP 19` / `v5.13.0`):**
+   - Strenge Masken-/Outcome-/Stunden-Validierung und strikter Budgetvertrag (`budget_tol=0.0`, stetiges Nullbudget) in `allocation.py`, Missingness-/Typ-Vertrag in `alignment.py`, Wegfall des mehrdeutigen Top-Level-Alias `dropout_rates` zugunsten verifizierter `endpoint_counting_identities`, kanonischer Clean-Commit-Referenzlauf (`6ee46a4`, `git_dirty: false`, `max_abs_diff = 0,0`), 2-Minuten-Vertrauensspur (`VERIFICATION_WALKTHROUGH.md`) sowie `R = 20`-Zerlegung von Greedy vs. exakter HiGHS-`0/1-Knapsack`-Optimierung und Kosten-Fehlschätzungs-Stresstest.
 
 ---
 
@@ -258,10 +260,11 @@ Ausbau eines schlanken Web-Frontends, in dem Studiengangsverantwortliche Förder
 
 | Dokument | Bezug |
 |:---|:---|
-| [Master-Synopse DGP V5.1](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Aktuelle Gesamtsynopse über alle 10 Welten, Multi-Seed-Studien, GBDT vs. DL, 16-Zellen-Entscheidungskarte & Studierendenzeit-Knappheit (`AP 17`) |
+| [2-Minuten-Vertrauensspur (`VERIFICATION_WALKTHROUGH.md`)](../VERIFICATION_WALKTHROUGH.md) | Nachvollziehbarer 6-Schritte-Prüfpfad von der Forschungsfrage über Code und sauberes Manifest (`git_dirty: false`) bis zur JSON-Zählidentität |
+| [Master-Synopse DGP V5.1](../03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) | Aktuelle Gesamtsynopse über alle 10 Welten, Multi-Seed-Studien, GBDT vs. DL, 16-Zellen-Entscheidungskarte, Studierendenzeit-Knappheit (`AP 17`) & Knapsack-Zerlegung (`AP 19`) |
 | [DeepSurv, Competing Risks (`CIF`) & `PyCox`](../04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) | Mathematische Erklärung der `Aalen-Johansen CIF`-Kalibrierung und Einordnung von `PyCox` |
 | [Kausalarchitektur & Rückkopplungslogik DGP V5.1](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Strukturelle Rolle und Rückkopplung der drei Förderkanäle im Simulator |
-| [Revisions-Berichtsheft Zahlen & Prosa](../03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Dokumentierte Zahlen-Provenienz- und Prosa-Qualitätsprüfung (`AP 0` – `AP 18`) |
+| [Revisions-Berichtsheft Zahlen & Prosa](../03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Dokumentierte Zahlen-Provenienz- und Prosa-Qualitätsprüfung (`AP 0` – `AP 19`) |
 | [Executive Summary (EN)](../EXECUTIVE_SUMMARY_EN.md) | Zweiseitige englischsprachige Projektzusammenfassung |
 | [Konversationsprotokoll Dez. 2026 (`V5.8`–`V5.11`)](../07_conversation_logs/2026_12_15_V58_to_V511_Reviews7to9_LearningCurves_StudentTime_and_README.md) | Vollständiges Entwicklungsprotokoll von `AP 13` bis `AP 17` inkl. Review-Härtungen und konzeptionellen Präzisierungen |
 | [Konversationsprotokoll Dez. 2026 (V5.2)](../07_conversation_logs/2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md) | Entwicklungsprotokoll der V5.2-Konsolidierung & frühen Review-Härtung |
