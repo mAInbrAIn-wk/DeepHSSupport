@@ -59,12 +59,15 @@ data_v51_overnight_tmp/
 outputs/quickstart_demo_v5/sim_data/
 scratch/
 outputs/legacy_local_outputs/
+outputs/_archive/legacy_local_outputs/
+outputs/_archive/logs/
 src/output_dl_v36_clean/
 src/output_v36_clean_rerun/
 
 # outputs: Synchronisiere Metriken und Plots, ignoriere Rohdaten, lokale Trainings-Histories und Modellgewichte
 outputs/**/*.csv
-!outputs/legacy_artifacts/*.csv
+!outputs/_archive/legacy_artifacts/*.csv
+!data/uci_student_dropout/*.csv
 outputs/**/models/
 outputs/**/histories/
 outputs/**/checkpoints/

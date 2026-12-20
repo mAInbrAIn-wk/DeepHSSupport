@@ -86,6 +86,17 @@ MISLEADING_UPPER_BOUND_RE = re.compile(
     re.IGNORECASE,
 )
 
+# AP 20.4: "trifft / hits / recovers" bei Effektschätzungen verlangt ein Intervall / Coverage im selben Satz
+CLAIM_RECOVERY_VERB_RE = re.compile(r"\b(?:trifft|hits|recovers)\b", re.IGNORECASE)
+CLAIM_ESTIMATOR_CTX_RE = re.compile(
+    r"\b(?:LATE|2SLS|Wald|DML|G-Comp(?:utation)?|MSM|Cox|Effekt|Gegenfaktum|null|Null|pp|RR|HR)\b",
+    re.IGNORECASE,
+)
+INTERVAL_OR_COVERAGE_RE = re.compile(
+    r"\[[^\]]{2,40};[^\]]{2,40}\]|\b(?:95\s*%-?KI|95\s*%\s*CI|CI95|KI\s*\[|CI\s*\[|Coverage|Überdeckung|Konfidenzintervall)\b",
+    re.IGNORECASE,
+)
+
 # Backtick-Identifier, die wie Simulator-/Config-Parameter aussehen
 SIM_PARAM_PREFIX_RE = re.compile(
     r"^(?:gewicht_|support_|kappa_|hzb_|alter_|erwerb_|motivation_|integration_|"
@@ -264,6 +275,22 @@ def audit_prose_file(
                 suggestion="Ein Orakel-Risikomodell ist für Policy-Uplift keine Obergrenze ('Lost-Causes'-Effekt); präzise als `oracle_risk_score` vs. `oracle_true_cate` trennen.",
                 auto_fixable=False,
             ))
+
+        # AP 20.4: Satzweise Prüfung auf "trifft / hits / recovers" bei Schätzer-Aussagen ohne Intervall
+        for sent in re.split(r"(?<=[.!?])\s+", prose_without_code):
+            m_rec = CLAIM_RECOVERY_VERB_RE.search(sent)
+            if m_rec and CLAIM_ESTIMATOR_CTX_RE.search(sent) and not INTERVAL_OR_COVERAGE_RE.search(sent):
+                # Ausnahmen für rein nicht-statistische Wendungen ("trifft im Referenzlauf aber zufällig eine Rettung")
+                if re.search(r"zufällig\s+eine\s+Rettung|Kernaussage|Aussage\s+trifft", sent, re.IGNORECASE):
+                    continue
+                findings.append(ProseFinding(
+                    file_path=rel_md,
+                    line_no=idx,
+                    category="CLAIM_WITHOUT_INTERVAL",
+                    matched_text=m_rec.group(0),
+                    suggestion="Behauptung 'trifft/hits/recovers' bei Effektschätzungen nur mit 95-%-KI oder Multi-Seed-Coverage im selben Satz verwenden.",
+                    auto_fixable=False,
+                ))
 
         # 5. "Weil-Kausalitäts"-Check für Backtick-Simulatorparameter gegen echten Code-AST
         for code_match in re.finditer(r"`([a-z][a-z0-9_]*)`", working_line):

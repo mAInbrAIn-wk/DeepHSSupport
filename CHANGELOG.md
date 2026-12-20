@@ -3,6 +3,31 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.14.0 KI-gestütztes Code-/Methoden-Review #12 (`AP 20`): Knapsack-Optimalitätsvertrag, UCI-Realdaten-Anker, E-Values, Fairness-Audit, 16-Sem.-g-Formula, 3 neue SVGs, Statische GitHub-Pages-Site & Repo-Hygiene] - 2026-12-19
+### Added
+- **Externer Realdaten-Anker auf UCI-Hochschuldaten (`AP 20.14` in `scripts/bench_uci_real_data_anchor.py`, `data/uci_student_dropout/`, `outputs/uci_real_data_anchor/`, `docs/assets/uci_vs_simulator_calibration_v51.svg`):**
+  - Leckagefreier 5-Fold-CV-Benchmark am Semester-2-Landmark auf dem öffentlichen Datensatz *Predict Students' Dropout and Academic Success* (*Realinho et al., 2022*, CC BY 4.0, `N = 4.424`) für beide binären Endpunkte (`y_noncompletion` & `y_observed_dropout`), zwei Merkmalsumfänge (`academic_only_s12` & `full_tabular_s12`) sowie 3-Klassen-Prognose (`Graduate`/`Enrolled`/`Dropout`): 2-Variablen-Regel erreicht bereits `ROC-AUC = 0,8943` (`BSS = 0,4969`, `Top-10 %-Präzision = 99,8 %`), `XGBoost` verbessert insbesondere die Kalibrierung (`ROC-AUC = 0,9296`, `BSS = 0,5878`, `ECE = 0,0119`) und schlägt ebenso wie `Logistische Regression` (`0,9244`) das `Tabular-MLP` (`0,9215`).
+- **E-Value-Sensitivitätsanalyse für `psychosozial` (`AP 20.11` in `scripts/bench_evalues_psychosozial.py`, `outputs/evalues_psychosozial_v51/`):**
+  - VanderWeele & Ding (2017) E-Values (`S01` `DML(standard)` `E-Value = 1,58`, `95 %-KI`-Grenze `1,19`) direkt gegen den aus `342.523` Personen-Semestern gemessenen realen Ding-&-VanderWeele-Bounding-Faktor der latenten Krisenschwelle `soziale_integration < 0,35 | X_std` (`RR_UA = 2,35`, `RR_UY = 1,28`, `B = 1,1424` vs. `fachlich` `B = 1,0003`).
+- **Allokations-Fairness-Audit (`AP 20.12` in `scripts/bench_fairness_allocation.py`, `outputs/fairness_allocation_v51/`):**
+  - Subgruppen-Evaluation über `R = 20` Seeds (`N = 20.000`) nach `erstakademiker` und `migrationshintergrund` inkl. geschützte-Merkmale-blinder Kontrollen (`*_blind`): Zeigt, dass reines `ML-Risiko` Erstakademiker trotz höheren wahren Vollzugangsnutzens (`46,67` vs. `37,25 / 1.000`) unterversorgt (`-1,60 pp`), während Uplift-Verfahren Angebote stärker in diese Gruppe verschieben (`DR-AIPW` `0,00 pp`, `50/50-Pilot` `+2,40 pp`).
+- **Parametrische 16-Semester-g-Formula (`AP 20.13` in `scripts/bench_parametric_gformula.py`, `outputs/parametric_gformula_v51/`):**
+  - Erster beobachtungsbasierter Schätzer auf dem **exakt identischen 16-Semester-Estimand** (`Welt A` freiwillig vs. `Welt B` kein Support, `exact_estimand_match_to_gt = True`): `standard` `RR = 0,9058` (`ARR = +3,34 pp`), `oracle` `RR = 0,8735` (`ARR = +5,07 pp`) vs. wahr `0,7815` (`+7,78 pp`); die Natural-Course-Prüfung (`+4,27` / `+7,15 pp` Drift in `Welt A`) diagnostiziert kumulative Übergangs-Fehlspezifikation direkt aus Beobachtungsdaten.
+- **Drei neue deterministische Vektorgrafiken (`AP 20.7` in `src/deepsupport/evaluation/svg_charts.py`):**
+  - `docs/assets/causal_forest_plot_v51.svg` (skalen-ehrlicher 3-Kanal-Forest-Plot auf 1-Sem.-RR), `docs/assets/worlds_waterfall_and_strata_v51.svg` (Wasserfall `B -> I -> A` + 4 Outcome-Response-Typen) und `docs/assets/deepsurv_cif_calibration_v51.svg` (naive Zensierung vs. Competing-Risk-CIF).
+- **Statische GitHub-Pages-Erklär-Website (`AP 20.10` in `scripts/build_static_site.py`, `docs/site/`, `.github/workflows/pages.yml`):**
+  - Eigenständige, serverlose Plotly-Webseite mit 4 interaktiven Tabs (Parallelwelten & Einzelfälle, UCI-Realdaten & `DeepSurv`-CIF, interaktive 7-Stufen-Adjustierungsleiter samt E-Values & g-Formula, 16-Zellen-Entscheidungskarte & Fairness).
+- **Nicht-blockierender `static-quality`-CI-Job (`AP 20.3` in `.github/workflows/ci.yml`, `pyproject.toml`), `CLAIM_WITHOUT_INTERVAL`-Prosa-Regel (`AP 20.4`), „Eingebaut vs. Emergent“-Tabelle (`AP 20.5`), Praxisrelevanz (`AP 20.6`) & Vertragstest-Suite (`tests/test_ap20_review12_contracts.py`).**
+
+### Changed & Fixed
+- **Strenger Knapsack-Solver-Status- & Optimalitätsvertrag (`AP 20.1` in `allocation.py` & `scripts/bench_knapsack_cost_stress.py`):**
+  - `HourAllocationResult` führt `solver_status`, `solver_message`, `mip_gap` und `proven_optimal`; `allocate_optimal_knapsack_under_hour_budget()` nutzt `mip_rel_gap=0.0`, `time_limit_s=30.0` und bricht bei Timeout ohne bewiesene Optimalität hart mit `RuntimeError` ab (`allow_suboptimal=False`).
+- **Entfernung des Legacy-Alias `y_dropout` aus dem IV-Tabellenexport (`AP 20.2` in `iv_encouragement.py`).**
+- **Schärfung zu milder Formulierungen & bereinigte Terminologie (`AP 20.4`):**
+  - Vorzeichenumkehr als Mindestkriterium herabgestuft; `fachlich` `do(A_2=1)` (`0,9454` vs. `0,8366`) explizit als Fehlschlag durch `30 h`-Positivitätsverletzung benannt; `psychosozial` `S00`-Placebo (`1,0674`) am 1-Sem.-Offer-ITT (`0,9832`) eingeordnet; `2SLS` durchgängig mit `95 %-KI` und `R = 100`-Überdeckung angegeben; alle verbliebenen `Obergrenze`-Altlasten durch `Referenz`/`Ex-post-Voraussicht` ersetzt; Greenland-&-Robins-(1986)-Typologie (`immune`/`helped`/`doomed`/`hurt`) in Code und Berichten ergänzt.
+- **Repository-Hygiene (`AP 20.9`):**
+  - 17 historische Ergebnisordner nach `outputs/_archive/` verschoben (`outputs/README.md` angelegt), aktive Skripte in `scripts/` nach Zweck umbenannt (`scripts/archive/` für alte Versions-Starter), `docs/interactive/` und Dash-Altskripte archiviert sowie `data_v4_grid` aus dem Git-Index gelöst.
+
 ## [V5.13.0 KI-gestütztes Code-/Methoden-Review #11 (`AP 19`): Strenge Masken-/Typ-Verträge, kanonischer Clean-Commit-Lauf (`git_dirty: false`), Endpunkt-Zählidentitäten, 2-Minuten-Vertrauensspur & `0/1-Knapsack`-Zerlegung] - 2026-12-16
 ### Added
 - **Exakter `0/1-Knapsack`-Allokator & Modell-vs.-Algorithmus-Benchmark (`AP 19.1` & `AP 19.4` in `allocation.py`, `scripts/run_v513_knapsack_and_cost_stress.py`, `outputs/knapsack_and_cost_stress_v51/`):**

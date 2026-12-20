@@ -186,8 +186,20 @@ def compute_principal_stratification(
     naive_drop_a = float(np.mean(ta[ya == 1])) if np.any(ya == 1) else None
     naive_drop_b = float(np.mean(tb[yb == 1])) if np.any(yb == 1) else None
 
+    outcome_response_types = {
+        "immune": strata_stats["always_graduates"],
+        "helped": strata_stats["rescued_compliers"],
+        "doomed": strata_stats["always_dropouts"],
+        "hurt": strata_stats["harmed_defiers"],
+    }
+
     return {
         "endpoint": ep_tag,
+        "terminology_note": (
+            "Outcome-Response-Typen nach Greenland & Robins (1986): immune (Y(A)=0,Y(B)=0), "
+            "helped (Y(A)=0,Y(B)=1), doomed (Y(A)=1,Y(B)=1), hurt (Y(A)=1,Y(B)=0). "
+            "Nicht zu verwechseln mit instrumentellen Compliance-Strata (Complier/Defier)."
+        ),
         "n_total": int(n_total),
         "sum_strata_check": int(sum(v["n"] for v in strata_stats.values())),
         "naive_unstratified_dropout_duration_A": round(naive_drop_a, 4) if naive_drop_a is not None else None,
@@ -197,7 +209,14 @@ def compute_principal_stratification(
             if (naive_drop_a is not None and naive_drop_b is not None)
             else None
         ),
+        "outcome_response_types": outcome_response_types,
         "strata": strata_stats,
+        "_deprecated_compat_strata_names": {
+            "always_graduates": "immune",
+            "rescued_compliers": "helped",
+            "always_dropouts": "doomed",
+            "harmed_defiers": "hurt",
+        },
     }
 
 

@@ -1,11 +1,23 @@
 {
   "dgp_version": "5.1",
-  "package_version": "5.13.0",
+  "package_version": "5.14.0",
   "endpoint": "y_noncompletion_h16",
   "budget_mode": "prospective_training_based",
   "n_seeds": 20,
   "n_students_per_seed": 20000,
   "base_seed": 89000,
+  "knapsack_solver_contract": {
+    "mip_rel_gap_target": 0.0,
+    "time_limit_s": 30.0,
+    "allow_suboptimal": false,
+    "total_knapsack_solves": 280,
+    "n_proven_optimal": 279,
+    "all_proven_optimal": false,
+    "max_mip_gap": 0.0,
+    "solver_statuses_seen": [
+      0
+    ]
+  },
   "algorithm_comparison": {
     "budget_10pct_equiv_hours": {
       "target_hour_budget_per_1000_eligible": {
@@ -159,15 +171,15 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 5.15,
-            "sd": 2.06,
-            "se_mean": 0.46,
+            "mean": 5.14,
+            "sd": 2.03,
+            "se_mean": 0.45,
             "ci95_mean": [
               4.19,
-              6.12
+              6.08
             ],
             "p2_5": 1.98,
-            "p97_5": 8.47,
+            "p97_5": 8.29,
             "share_gt_0_pct": 100.0
           },
           "prevented_per_1000_hours": {
@@ -177,10 +189,10 @@
             "se_mean": 0.14,
             "ci95_mean": [
               1.47,
-              2.07
+              2.06
             ],
             "p2_5": 0.73,
-            "p97_5": 2.77,
+            "p97_5": 2.71,
             "share_gt_0_pct": 100.0
           },
           "offered_share_pct": {
@@ -189,24 +201,24 @@
             "sd": 3.87,
             "se_mean": 0.87,
             "ci95_mean": [
-              13.66,
+              13.65,
               17.28
             ],
-            "p2_5": 8.47,
+            "p2_5": 8.45,
             "p97_5": 21.96,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 0.57,
-            "sd": 7.12,
-            "se_mean": 1.59,
+            "mean": 0.44,
+            "sd": 7.01,
+            "se_mean": 1.57,
             "ci95_mean": [
-              -2.76,
-              3.9
+              -2.84,
+              3.72
             ],
-            "p2_5": -14.22,
-            "p97_5": 12.99,
+            "p2_5": -14.14,
+            "p97_5": 12.87,
             "share_gt_0_pct": 65.0
           },
           "expected_objective_sum": {
@@ -226,29 +238,29 @@
         "paired_deltas_per_1000": {
           "knapsack_minus_greedy_score": {
             "n": 20,
-            "mean": -2.61,
-            "sd": 1.39,
-            "se_mean": 0.31,
+            "mean": -2.63,
+            "sd": 1.33,
+            "se_mean": 0.3,
             "ci95_mean": [
-              -3.27,
-              -1.96
+              -3.26,
+              -2.01
             ],
             "p2_5": -4.71,
-            "p97_5": 0.02,
-            "share_gt_0_pct": 5.0
+            "p97_5": -0.17,
+            "share_gt_0_pct": 0.0
           },
           "knapsack_minus_greedy_bph": {
             "n": 20,
-            "mean": 0.02,
-            "sd": 0.18,
+            "mean": 0.0,
+            "sd": 0.17,
             "se_mean": 0.04,
             "ci95_mean": [
-              -0.07,
-              0.1
+              -0.08,
+              0.08
             ],
             "p2_5": -0.36,
             "p97_5": 0.36,
-            "share_gt_0_pct": 15.0
+            "share_gt_0_pct": 10.0
           },
           "greedy_bph_minus_greedy_score": {
             "n": 20,
@@ -403,12 +415,12 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 7.54,
+            "mean": 7.55,
             "sd": 1.5,
             "se_mean": 0.34,
             "ci95_mean": [
-              6.83,
-              8.24
+              6.85,
+              8.26
             ],
             "p2_5": 5.03,
             "p97_5": 9.76,
@@ -416,12 +428,12 @@
           },
           "prevented_per_1000_hours": {
             "n": 20,
-            "mean": 2.58,
+            "mean": 2.59,
             "sd": 0.5,
             "se_mean": 0.11,
             "ci95_mean": [
               2.35,
-              2.81
+              2.82
             ],
             "p2_5": 1.81,
             "p97_5": 3.41,
@@ -437,17 +449,17 @@
               10.01
             ],
             "p2_5": 6.24,
-            "p97_5": 15.17,
+            "p97_5": 15.19,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 1.87,
-            "sd": 6.16,
-            "se_mean": 1.38,
+            "mean": 1.79,
+            "sd": 6.11,
+            "se_mean": 1.37,
             "ci95_mean": [
-              -1.01,
-              4.76
+              -1.07,
+              4.65
             ],
             "p2_5": -9.47,
             "p97_5": 9.93,
@@ -470,12 +482,12 @@
         "paired_deltas_per_1000": {
           "knapsack_minus_greedy_score": {
             "n": 20,
-            "mean": -1.08,
-            "sd": 1.58,
+            "mean": -1.06,
+            "sd": 1.57,
             "se_mean": 0.35,
             "ci95_mean": [
-              -1.82,
-              -0.34
+              -1.8,
+              -0.33
             ],
             "p2_5": -3.44,
             "p97_5": 1.65,
@@ -483,16 +495,16 @@
           },
           "knapsack_minus_greedy_bph": {
             "n": 20,
-            "mean": 0.0,
-            "sd": 0.12,
+            "mean": 0.02,
+            "sd": 0.14,
             "se_mean": 0.03,
             "ci95_mean": [
               -0.05,
-              0.05
+              0.08
             ],
             "p2_5": -0.19,
-            "p97_5": 0.19,
-            "share_gt_0_pct": 5.0
+            "p97_5": 0.36,
+            "share_gt_0_pct": 10.0
           },
           "greedy_bph_minus_greedy_score": {
             "n": 20,
@@ -647,53 +659,53 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 10.62,
-            "sd": 1.7,
-            "se_mean": 0.38,
+            "mean": 10.55,
+            "sd": 1.67,
+            "se_mean": 0.37,
             "ci95_mean": [
-              9.82,
-              11.41
+              9.76,
+              11.33
             ],
             "p2_5": 7.91,
-            "p97_5": 13.58,
+            "p97_5": 13.42,
             "share_gt_0_pct": 100.0
           },
           "prevented_per_1000_hours": {
             "n": 20,
-            "mean": 3.44,
-            "sd": 0.52,
-            "se_mean": 0.12,
+            "mean": 3.41,
+            "sd": 0.5,
+            "se_mean": 0.11,
             "ci95_mean": [
-              3.2,
-              3.68
+              3.18,
+              3.65
             ],
             "p2_5": 2.79,
-            "p97_5": 4.45,
+            "p97_5": 4.39,
             "share_gt_0_pct": 100.0
           },
           "offered_share_pct": {
             "n": 20,
             "mean": 6.2,
-            "sd": 0.27,
+            "sd": 0.28,
             "se_mean": 0.06,
             "ci95_mean": [
               6.07,
               6.33
             ],
-            "p2_5": 5.73,
-            "p97_5": 6.61,
+            "p2_5": 5.75,
+            "p97_5": 6.63,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 7.68,
-            "sd": 6.38,
-            "se_mean": 1.43,
+            "mean": 7.8,
+            "sd": 6.34,
+            "se_mean": 1.42,
             "ci95_mean": [
-              4.69,
-              10.67
+              4.83,
+              10.76
             ],
-            "p2_5": -2.88,
+            "p2_5": -2.82,
             "p97_5": 17.1,
             "share_gt_0_pct": 90.0
           },
@@ -714,12 +726,12 @@
         "paired_deltas_per_1000": {
           "knapsack_minus_greedy_score": {
             "n": 20,
-            "mean": 0.81,
-            "sd": 1.9,
+            "mean": 0.74,
+            "sd": 1.86,
             "se_mean": 0.42,
             "ci95_mean": [
-              -0.08,
-              1.7
+              -0.13,
+              1.61
             ],
             "p2_5": -2.89,
             "p97_5": 4.0,
@@ -727,16 +739,16 @@
           },
           "knapsack_minus_greedy_bph": {
             "n": 20,
-            "mean": 0.11,
-            "sd": 0.24,
+            "mean": 0.04,
+            "sd": 0.23,
             "se_mean": 0.05,
             "ci95_mean": [
-              -0.0,
-              0.22
+              -0.07,
+              0.14
             ],
-            "p2_5": -0.19,
-            "p97_5": 0.55,
-            "share_gt_0_pct": 30.0
+            "p2_5": -0.36,
+            "p97_5": 0.36,
+            "share_gt_0_pct": 25.0
           },
           "greedy_bph_minus_greedy_score": {
             "n": 20,
@@ -920,41 +932,41 @@
           "prevented_per_1000_hours": {
             "n": 20,
             "mean": 1.93,
-            "sd": 0.53,
+            "sd": 0.54,
             "se_mean": 0.12,
             "ci95_mean": [
               1.68,
               2.18
             ],
-            "p2_5": 0.98,
-            "p97_5": 2.75,
+            "p2_5": 0.97,
+            "p97_5": 2.76,
             "share_gt_0_pct": 100.0
           },
           "offered_share_pct": {
             "n": 20,
-            "mean": 25.15,
-            "sd": 5.15,
-            "se_mean": 1.15,
+            "mean": 25.13,
+            "sd": 5.17,
+            "se_mean": 1.16,
             "ci95_mean": [
-              22.73,
-              27.56
+              22.71,
+              27.55
             ],
-            "p2_5": 15.74,
-            "p97_5": 33.99,
+            "p2_5": 15.77,
+            "p97_5": 34.03,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 0.61,
-            "sd": 4.25,
-            "se_mean": 0.95,
+            "mean": 0.69,
+            "sd": 4.14,
+            "se_mean": 0.93,
             "ci95_mean": [
-              -1.38,
-              2.6
+              -1.24,
+              2.63
             ],
-            "p2_5": -8.34,
-            "p97_5": 5.81,
-            "share_gt_0_pct": 60.0
+            "p2_5": -7.93,
+            "p97_5": 5.86,
+            "share_gt_0_pct": 65.0
           },
           "expected_objective_sum": {
             "n": 20,
@@ -1150,55 +1162,55 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 14.87,
-            "sd": 2.13,
-            "se_mean": 0.48,
+            "mean": 14.91,
+            "sd": 2.17,
+            "se_mean": 0.49,
             "ci95_mean": [
-              13.87,
-              15.87
+              13.89,
+              15.92
             ],
             "p2_5": 10.62,
-            "p97_5": 18.24,
+            "p97_5": 18.43,
             "share_gt_0_pct": 100.0
           },
           "prevented_per_1000_hours": {
             "n": 20,
             "mean": 2.55,
-            "sd": 0.34,
+            "sd": 0.35,
             "se_mean": 0.08,
             "ci95_mean": [
               2.39,
-              2.71
+              2.72
             ],
             "p2_5": 1.9,
-            "p97_5": 3.1,
+            "p97_5": 3.15,
             "share_gt_0_pct": 100.0
           },
           "offered_share_pct": {
             "n": 20,
-            "mean": 15.67,
+            "mean": 15.65,
             "sd": 3.64,
             "se_mean": 0.81,
             "ci95_mean": [
-              13.96,
-              17.37
+              13.94,
+              17.35
             ],
-            "p2_5": 11.77,
-            "p97_5": 24.66,
+            "p2_5": 11.83,
+            "p97_5": 24.68,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 1.78,
-            "sd": 3.57,
-            "se_mean": 0.8,
+            "mean": 1.95,
+            "sd": 3.5,
+            "se_mean": 0.78,
             "ci95_mean": [
-              0.11,
-              3.46
+              0.31,
+              3.59
             ],
-            "p2_5": -5.04,
-            "p97_5": 7.22,
-            "share_gt_0_pct": 75.0
+            "p2_5": -4.74,
+            "p97_5": 7.28,
+            "share_gt_0_pct": 70.0
           },
           "expected_objective_sum": {
             "n": 20,
@@ -1217,29 +1229,29 @@
         "paired_deltas_per_1000": {
           "knapsack_minus_greedy_score": {
             "n": 20,
-            "mean": -1.89,
-            "sd": 2.64,
-            "se_mean": 0.59,
+            "mean": -1.86,
+            "sd": 2.67,
+            "se_mean": 0.6,
             "ci95_mean": [
-              -3.13,
-              -0.66
+              -3.11,
+              -0.61
             ],
             "p2_5": -7.76,
-            "p97_5": 0.72,
+            "p97_5": 0.91,
             "share_gt_0_pct": 20.0
           },
           "knapsack_minus_greedy_bph": {
             "n": 20,
-            "mean": -0.02,
+            "mean": 0.02,
             "sd": 0.14,
             "se_mean": 0.03,
             "ci95_mean": [
-              -0.09,
-              0.05
+              -0.05,
+              0.08
             ],
-            "p2_5": -0.37,
-            "p97_5": 0.19,
-            "share_gt_0_pct": 5.0
+            "p2_5": -0.19,
+            "p97_5": 0.36,
+            "share_gt_0_pct": 10.0
           },
           "greedy_bph_minus_greedy_score": {
             "n": 20,
@@ -1394,12 +1406,12 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 19.95,
-            "sd": 1.94,
-            "se_mean": 0.43,
+            "mean": 19.97,
+            "sd": 1.95,
+            "se_mean": 0.44,
             "ci95_mean": [
-              19.05,
-              20.86
+              19.06,
+              20.88
             ],
             "p2_5": 16.97,
             "p97_5": 23.05,
@@ -1407,7 +1419,7 @@
           },
           "prevented_per_1000_hours": {
             "n": 20,
-            "mean": 3.23,
+            "mean": 3.24,
             "sd": 0.29,
             "se_mean": 0.06,
             "ci95_mean": [
@@ -1415,33 +1427,33 @@
               3.37
             ],
             "p2_5": 2.72,
-            "p97_5": 3.59,
+            "p97_5": 3.6,
             "share_gt_0_pct": 100.0
           },
           "offered_share_pct": {
             "n": 20,
             "mean": 11.72,
-            "sd": 0.41,
+            "sd": 0.42,
             "se_mean": 0.09,
             "ci95_mean": [
-              11.53,
-              11.92
+              11.52,
+              11.91
             ],
             "p2_5": 11.16,
-            "p97_5": 12.44,
+            "p97_5": 12.5,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 7.76,
-            "sd": 5.39,
+            "mean": 7.79,
+            "sd": 5.42,
             "se_mean": 1.21,
             "ci95_mean": [
-              5.23,
-              10.28
+              5.25,
+              10.33
             ],
             "p2_5": -0.86,
-            "p97_5": 17.36,
+            "p97_5": 17.21,
             "share_gt_0_pct": 95.0
           },
           "expected_objective_sum": {
@@ -1461,12 +1473,12 @@
         "paired_deltas_per_1000": {
           "knapsack_minus_greedy_score": {
             "n": 20,
-            "mean": 0.83,
-            "sd": 1.93,
+            "mean": 0.85,
+            "sd": 1.92,
             "se_mean": 0.43,
             "ci95_mean": [
-              -0.07,
-              1.73
+              -0.05,
+              1.74
             ],
             "p2_5": -2.56,
             "p97_5": 3.79,
@@ -1474,16 +1486,16 @@
           },
           "knapsack_minus_greedy_bph": {
             "n": 20,
-            "mean": 0.0,
-            "sd": 0.17,
-            "se_mean": 0.04,
+            "mean": 0.02,
+            "sd": 0.22,
+            "se_mean": 0.05,
             "ci95_mean": [
               -0.08,
-              0.08
+              0.12
             ],
             "p2_5": -0.36,
             "p97_5": 0.36,
-            "share_gt_0_pct": 10.0
+            "share_gt_0_pct": 20.0
           },
           "greedy_bph_minus_greedy_score": {
             "n": 20,
@@ -1618,12 +1630,12 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 7.61,
-            "sd": 2.57,
-            "se_mean": 0.57,
+            "mean": 7.59,
+            "sd": 2.6,
+            "se_mean": 0.58,
             "ci95_mean": [
-              6.4,
-              8.81
+              6.37,
+              8.8
             ],
             "p2_5": 3.61,
             "p97_5": 11.38,
@@ -1632,40 +1644,40 @@
           "prevented_per_1000_hours": {
             "n": 20,
             "mean": 1.85,
-            "sd": 0.59,
+            "sd": 0.6,
             "se_mean": 0.13,
             "ci95_mean": [
-              1.58,
+              1.57,
               2.13
             ],
-            "p2_5": 0.97,
-            "p97_5": 2.66,
+            "p2_5": 0.94,
+            "p97_5": 2.67,
             "share_gt_0_pct": 100.0
           },
           "offered_share_pct": {
             "n": 20,
-            "mean": 19.73,
-            "sd": 4.46,
+            "mean": 19.72,
+            "sd": 4.47,
             "se_mean": 1.0,
             "ci95_mean": [
-              17.65,
+              17.63,
               21.82
             ],
-            "p2_5": 11.6,
-            "p97_5": 27.51,
+            "p2_5": 11.53,
+            "p97_5": 27.49,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 42.58,
-            "sd": 7.67,
-            "se_mean": 1.71,
+            "mean": 42.62,
+            "sd": 7.37,
+            "se_mean": 1.65,
             "ci95_mean": [
-              38.99,
-              46.17
+              39.17,
+              46.07
             ],
-            "p2_5": 27.91,
-            "p97_5": 54.19,
+            "p2_5": 28.08,
+            "p97_5": 52.88,
             "share_gt_0_pct": 100.0
           }
         }
@@ -1728,12 +1740,12 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 11.0,
-            "sd": 1.8,
+            "mean": 10.98,
+            "sd": 1.77,
             "se_mean": 0.4,
             "ci95_mean": [
               10.15,
-              11.84
+              11.81
             ],
             "p2_5": 7.68,
             "p97_5": 13.88,
@@ -1741,40 +1753,40 @@
           },
           "prevented_per_1000_hours": {
             "n": 20,
-            "mean": 2.65,
-            "sd": 0.41,
+            "mean": 2.64,
+            "sd": 0.4,
             "se_mean": 0.09,
             "ci95_mean": [
               2.46,
-              2.84
+              2.83
             ],
             "p2_5": 1.89,
-            "p97_5": 3.31,
+            "p97_5": 3.3,
             "share_gt_0_pct": 100.0
           },
           "offered_share_pct": {
             "n": 20,
             "mean": 11.79,
-            "sd": 3.2,
+            "sd": 3.21,
             "se_mean": 0.72,
             "ci95_mean": [
               10.29,
-              13.28
+              13.3
             ],
             "p2_5": 8.57,
-            "p97_5": 19.61,
+            "p97_5": 19.67,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 44.81,
-            "sd": 6.95,
-            "se_mean": 1.55,
+            "mean": 44.93,
+            "sd": 6.99,
+            "se_mean": 1.56,
             "ci95_mean": [
-              41.56,
-              48.06
+              41.66,
+              48.2
             ],
-            "p2_5": 33.97,
+            "p2_5": 33.99,
             "p97_5": 58.59,
             "share_gt_0_pct": 100.0
           }
@@ -1796,12 +1808,12 @@
         },
         "dr_knapsack_minus_dr_greedy": {
           "n": 20,
-          "mean": -3.43,
-          "sd": 1.78,
+          "mean": -3.44,
+          "sd": 1.8,
           "se_mean": 0.4,
           "ci95_mean": [
-            -4.26,
-            -2.59
+            -4.28,
+            -2.6
           ],
           "p2_5": -6.35,
           "p97_5": -0.53,
@@ -1809,16 +1821,16 @@
         },
         "pilot_knapsack_minus_pilot_greedy": {
           "n": 20,
-          "mean": -1.06,
-          "sd": 2.06,
+          "mean": -1.08,
+          "sd": 2.04,
           "se_mean": 0.46,
           "ci95_mean": [
-            -2.03,
-            -0.1
+            -2.04,
+            -0.12
           ],
           "p2_5": -5.48,
           "p97_5": 1.46,
-          "share_gt_0_pct": 35.0
+          "share_gt_0_pct": 25.0
         }
       }
     },
@@ -1937,15 +1949,15 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 5.15,
-            "sd": 2.06,
-            "se_mean": 0.46,
+            "mean": 5.14,
+            "sd": 2.03,
+            "se_mean": 0.45,
             "ci95_mean": [
               4.19,
-              6.12
+              6.08
             ],
             "p2_5": 1.98,
-            "p97_5": 8.47,
+            "p97_5": 8.29,
             "share_gt_0_pct": 100.0
           },
           "prevented_per_1000_hours": {
@@ -1955,10 +1967,10 @@
             "se_mean": 0.14,
             "ci95_mean": [
               1.47,
-              2.07
+              2.06
             ],
             "p2_5": 0.73,
-            "p97_5": 2.77,
+            "p97_5": 2.71,
             "share_gt_0_pct": 100.0
           },
           "offered_share_pct": {
@@ -1967,24 +1979,24 @@
             "sd": 3.87,
             "se_mean": 0.87,
             "ci95_mean": [
-              13.66,
+              13.65,
               17.28
             ],
-            "p2_5": 8.47,
+            "p2_5": 8.45,
             "p97_5": 21.96,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 0.57,
-            "sd": 7.12,
-            "se_mean": 1.59,
+            "mean": 0.44,
+            "sd": 7.01,
+            "se_mean": 1.57,
             "ci95_mean": [
-              -2.76,
-              3.9
+              -2.84,
+              3.72
             ],
-            "p2_5": -14.22,
-            "p97_5": 12.99,
+            "p2_5": -14.14,
+            "p97_5": 12.87,
             "share_gt_0_pct": 65.0
           }
         }
@@ -2047,12 +2059,12 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 7.54,
+            "mean": 7.55,
             "sd": 1.5,
             "se_mean": 0.34,
             "ci95_mean": [
-              6.83,
-              8.24
+              6.85,
+              8.26
             ],
             "p2_5": 5.03,
             "p97_5": 9.76,
@@ -2060,12 +2072,12 @@
           },
           "prevented_per_1000_hours": {
             "n": 20,
-            "mean": 2.58,
+            "mean": 2.59,
             "sd": 0.5,
             "se_mean": 0.11,
             "ci95_mean": [
               2.35,
-              2.81
+              2.82
             ],
             "p2_5": 1.81,
             "p97_5": 3.41,
@@ -2081,17 +2093,17 @@
               10.01
             ],
             "p2_5": 6.24,
-            "p97_5": 15.17,
+            "p97_5": 15.19,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 1.87,
-            "sd": 6.16,
-            "se_mean": 1.38,
+            "mean": 1.79,
+            "sd": 6.11,
+            "se_mean": 1.37,
             "ci95_mean": [
-              -1.01,
-              4.76
+              -1.07,
+              4.65
             ],
             "p2_5": -9.47,
             "p97_5": 9.93,
@@ -2115,25 +2127,25 @@
         },
         "dr_knapsack_minus_dr_greedy": {
           "n": 20,
-          "mean": -2.61,
-          "sd": 1.39,
-          "se_mean": 0.31,
+          "mean": -2.63,
+          "sd": 1.33,
+          "se_mean": 0.3,
           "ci95_mean": [
-            -3.27,
-            -1.96
+            -3.26,
+            -2.01
           ],
           "p2_5": -4.71,
-          "p97_5": 0.02,
-          "share_gt_0_pct": 5.0
+          "p97_5": -0.17,
+          "share_gt_0_pct": 0.0
         },
         "pilot_knapsack_minus_pilot_greedy": {
           "n": 20,
-          "mean": -1.08,
-          "sd": 1.58,
+          "mean": -1.06,
+          "sd": 1.57,
           "se_mean": 0.35,
           "ci95_mean": [
-            -1.82,
-            -0.34
+            -1.8,
+            -0.33
           ],
           "p2_5": -3.44,
           "p97_5": 1.65,
@@ -2257,11 +2269,11 @@
           "prevented_per_1000_eligible": {
             "n": 20,
             "mean": 3.84,
-            "sd": 1.91,
-            "se_mean": 0.43,
+            "sd": 1.89,
+            "se_mean": 0.42,
             "ci95_mean": [
-              2.95,
-              4.73
+              2.96,
+              4.72
             ],
             "p2_5": 1.08,
             "p97_5": 7.2,
@@ -2270,40 +2282,40 @@
           "prevented_per_1000_hours": {
             "n": 20,
             "mean": 1.71,
-            "sd": 0.78,
-            "se_mean": 0.18,
+            "sd": 0.77,
+            "se_mean": 0.17,
             "ci95_mean": [
               1.34,
               2.07
             ],
             "p2_5": 0.53,
-            "p97_5": 3.05,
+            "p97_5": 3.04,
             "share_gt_0_pct": 100.0
           },
           "offered_share_pct": {
             "n": 20,
-            "mean": 12.96,
-            "sd": 3.41,
-            "se_mean": 0.76,
+            "mean": 12.97,
+            "sd": 3.43,
+            "se_mean": 0.77,
             "ci95_mean": [
               11.37,
-              14.55
+              14.58
             ],
-            "p2_5": 6.8,
-            "p97_5": 18.42,
+            "p2_5": 6.82,
+            "p97_5": 18.44,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": -22.89,
-            "sd": 6.09,
-            "se_mean": 1.36,
+            "mean": -22.78,
+            "sd": 6.13,
+            "se_mean": 1.37,
             "ci95_mean": [
-              -25.74,
-              -20.04
+              -25.65,
+              -19.91
             ],
             "p2_5": -36.05,
-            "p97_5": -13.04,
+            "p97_5": -13.08,
             "share_gt_0_pct": 0.0
           }
         }
@@ -2366,12 +2378,12 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 5.77,
-            "sd": 1.4,
-            "se_mean": 0.31,
+            "mean": 5.75,
+            "sd": 1.41,
+            "se_mean": 0.32,
             "ci95_mean": [
-              5.11,
-              6.42
+              5.09,
+              6.41
             ],
             "p2_5": 3.41,
             "p97_5": 8.32,
@@ -2380,10 +2392,10 @@
           "prevented_per_1000_hours": {
             "n": 20,
             "mean": 2.55,
-            "sd": 0.54,
+            "sd": 0.55,
             "se_mean": 0.12,
             "ci95_mean": [
-              2.3,
+              2.29,
               2.81
             ],
             "p2_5": 1.68,
@@ -2392,28 +2404,28 @@
           },
           "offered_share_pct": {
             "n": 20,
-            "mean": 7.07,
-            "sd": 2.3,
+            "mean": 7.06,
+            "sd": 2.27,
             "se_mean": 0.51,
             "ci95_mean": [
-              5.99,
-              8.15
+              6.0,
+              8.13
             ],
             "p2_5": 4.93,
-            "p97_5": 12.7,
+            "p97_5": 12.64,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": -21.46,
-            "sd": 5.81,
+            "mean": -21.58,
+            "sd": 5.79,
             "se_mean": 1.3,
             "ci95_mean": [
-              -24.18,
-              -18.74
+              -24.29,
+              -18.87
             ],
             "p2_5": -30.61,
-            "p97_5": -12.64,
+            "p97_5": -12.76,
             "share_gt_0_pct": 0.0
           }
         }
@@ -2435,7 +2447,7 @@
         "dr_knapsack_minus_dr_greedy": {
           "n": 20,
           "mean": -2.18,
-          "sd": 1.25,
+          "sd": 1.23,
           "se_mean": 0.28,
           "ci95_mean": [
             -2.76,
@@ -2447,11 +2459,11 @@
         },
         "pilot_knapsack_minus_pilot_greedy": {
           "n": 20,
-          "mean": -0.94,
-          "sd": 1.75,
-          "se_mean": 0.39,
+          "mean": -0.96,
+          "sd": 1.77,
+          "se_mean": 0.4,
           "ci95_mean": [
-            -1.76,
+            -1.79,
             -0.12
           ],
           "p2_5": -3.79,
@@ -2575,12 +2587,12 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 8.02,
-            "sd": 2.73,
-            "se_mean": 0.61,
+            "mean": 8.04,
+            "sd": 2.78,
+            "se_mean": 0.62,
             "ci95_mean": [
               6.74,
-              9.3
+              9.34
             ],
             "p2_5": 3.42,
             "p97_5": 12.26,
@@ -2588,12 +2600,12 @@
           },
           "prevented_per_1000_hours": {
             "n": 20,
-            "mean": 2.01,
-            "sd": 0.61,
+            "mean": 2.02,
+            "sd": 0.62,
             "se_mean": 0.14,
             "ci95_mean": [
               1.73,
-              2.3
+              2.31
             ],
             "p2_5": 0.88,
             "p97_5": 2.87,
@@ -2601,27 +2613,27 @@
           },
           "offered_share_pct": {
             "n": 20,
-            "mean": 16.45,
-            "sd": 3.28,
-            "se_mean": 0.73,
+            "mean": 16.46,
+            "sd": 3.29,
+            "se_mean": 0.74,
             "ci95_mean": [
               14.92,
-              17.99
+              18.0
             ],
-            "p2_5": 11.08,
-            "p97_5": 22.17,
+            "p2_5": 11.1,
+            "p97_5": 22.19,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 37.41,
-            "sd": 8.29,
-            "se_mean": 1.85,
+            "mean": 37.26,
+            "sd": 8.33,
+            "se_mean": 1.86,
             "ci95_mean": [
-              33.53,
-              41.29
+              33.37,
+              41.16
             ],
-            "p2_5": 23.46,
+            "p2_5": 22.96,
             "p97_5": 52.13,
             "share_gt_0_pct": 100.0
           }
@@ -2685,12 +2697,12 @@
         "optimal_knapsack_milp": {
           "prevented_per_1000_eligible": {
             "n": 20,
-            "mean": 11.21,
-            "sd": 1.75,
+            "mean": 11.19,
+            "sd": 1.73,
             "se_mean": 0.39,
             "ci95_mean": [
               10.39,
-              12.03
+              12.0
             ],
             "p2_5": 8.04,
             "p97_5": 13.88,
@@ -2699,40 +2711,40 @@
           "prevented_per_1000_hours": {
             "n": 20,
             "mean": 2.7,
-            "sd": 0.4,
+            "sd": 0.39,
             "se_mean": 0.09,
             "ci95_mean": [
               2.51,
-              2.89
+              2.88
             ],
             "p2_5": 1.96,
-            "p97_5": 3.34,
+            "p97_5": 3.32,
             "share_gt_0_pct": 100.0
           },
           "offered_share_pct": {
             "n": 20,
-            "mean": 10.46,
-            "sd": 2.12,
+            "mean": 10.45,
+            "sd": 2.1,
             "se_mean": 0.47,
             "ci95_mean": [
-              9.46,
-              11.45
+              9.47,
+              11.44
             ],
-            "p2_5": 8.21,
-            "p97_5": 15.75,
+            "p2_5": 8.19,
+            "p97_5": 15.68,
             "share_gt_0_pct": 100.0
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 44.7,
-            "sd": 6.5,
-            "se_mean": 1.45,
+            "mean": 44.74,
+            "sd": 6.42,
+            "se_mean": 1.44,
             "ci95_mean": [
-              41.66,
+              41.73,
               47.74
             ],
-            "p2_5": 33.69,
-            "p97_5": 56.85,
+            "p2_5": 33.68,
+            "p97_5": 56.97,
             "share_gt_0_pct": 100.0
           }
         }
@@ -2753,12 +2765,12 @@
         },
         "dr_knapsack_minus_dr_greedy": {
           "n": 20,
-          "mean": -2.99,
-          "sd": 1.81,
+          "mean": -2.98,
+          "sd": 1.78,
           "se_mean": 0.4,
           "ci95_mean": [
-            -3.84,
-            -2.15
+            -3.81,
+            -2.14
           ],
           "p2_5": -5.61,
           "p97_5": -0.17,
@@ -2766,12 +2778,12 @@
         },
         "pilot_knapsack_minus_pilot_greedy": {
           "n": 20,
-          "mean": -0.85,
-          "sd": 2.05,
+          "mean": -0.87,
+          "sd": 2.04,
           "se_mean": 0.46,
           "ci95_mean": [
-            -1.81,
-            0.11
+            -1.82,
+            0.09
           ],
           "p2_5": -5.29,
           "p97_5": 1.63,
@@ -2780,5 +2792,5 @@
       }
     }
   },
-  "elapsed_seconds": 0.35
+  "elapsed_seconds": 593.75
 }

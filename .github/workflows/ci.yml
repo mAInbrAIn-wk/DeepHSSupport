@@ -89,3 +89,33 @@ jobs:
       - name: Run full contract, DL loss, and Keras/PyTorch twin parity test suite
         run: |
           python -m pytest tests/ -v -rs
+
+  static-quality:
+    name: Static Quality (Ruff & Mypy — Advisory Gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    continue-on-error: true
+
+    steps:
+      - name: Checkout repository without Git-LFS blobs
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ruff and mypy
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff mypy
+
+      - name: Run ruff static checks (pyproject.toml)
+        run: |
+          ruff check src tests
+
+      - name: Run mypy type checks on evaluation, causal & config
+        run: |
+          mypy

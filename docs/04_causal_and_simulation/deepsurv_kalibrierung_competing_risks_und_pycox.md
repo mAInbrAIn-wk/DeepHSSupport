@@ -1,6 +1,6 @@
 ---
 created: 2026-12-15
-last_updated: 2026-12-15
+last_updated: 2026-12-19
 status: abgeschlossen
 tags: [survival-analysis, deepsurv, competing-risks, aalen-johansen, cif, kalibrierung, pycox, dgp-v5.1, provenance]
 ---
@@ -8,7 +8,7 @@ tags: [survival-analysis, deepsurv, competing-risks, aalen-johansen, cif, kalibr
 # Warum `DeepSurv` lange schlecht kalibriert war: Baseline-Hazard, Competing Risks (`Aalen-Johansen CIF`) und die Einordnung von `PyCox`
 
 > [!IMPORTANT]
-> **Leitfrage dieses Erklärdokuments:** Über mehrere Entwicklungsstufen von DeepSupport fiel auf, dass `Landmark DeepSurv` Studierende zwar ordentlich nach ihrem Abbruchrisiko **sortierte** (guter `C-Index` und gute `ROC-AUC`), bei den vorhergesagten **Wahrscheinlichkeiten** (`Brier Score` und `Brier Skill Score`) aber deutlich schlechter abschnitt als ein gewöhnliches binäres MLP oder `XGBoost`. Dieses Dokument erklärt Schritt für Schritt die mathematische Ursache im Simulator (**DGP V5.1**, Release `v5.13.0`), wie die diskrete **Aalen-Johansen Cumulative Incidence Function (`CIF`)** das Problem in [`deep_survival.py`](../../src/deepsupport/models/deep_survival.py) behebt und wie sich das verbreitete Python-Paket **`pycox`** (Kvamme et al.) in genau diese Problematik einordnet.
+> **Leitfrage dieses Erklärdokuments:** Über mehrere Entwicklungsstufen von DeepSupport fiel auf, dass `Landmark DeepSurv` Studierende zwar ordentlich nach ihrem Abbruchrisiko **sortierte** (guter `C-Index` und gute `ROC-AUC`), bei den vorhergesagten **Wahrscheinlichkeiten** (`Brier Score` und `Brier Skill Score`) aber deutlich schlechter abschnitt als ein gewöhnliches binäres MLP oder `XGBoost`. Dieses Dokument erklärt Schritt für Schritt die mathematische Ursache im Simulator (**DGP V5.1**, Release `v5.14.0`), wie die diskrete **Aalen-Johansen Cumulative Incidence Function (`CIF`)** das Problem in [`deep_survival.py`](../../src/deepsupport/models/deep_survival.py) behebt und wie sich das verbreitete Python-Paket **`pycox`** (Kvamme et al.) in genau diese Problematik einordnet.
 
 ---
 
@@ -81,6 +81,8 @@ mit der Fortschreibung $S_{\text{all}}(t \mid x_i) = S_{\text{all}}(t-1 \mid x_i
 $$\text{CIF}_{\text{drop}}(\tau \mid x_i) + \text{CIF}_{\text{grad}}(\tau \mid x_i) + S_{\text{all}}(\tau \mid x_i) = 1$$
 
 ### Empirischer Effekt auf `S01_baseline` (`DGP V5.1`, Landmark $t_0 = 2$)
+
+![DeepSurv Kalibrierung: Naive Zensierung vs. Competing-Risk CIF](../assets/deepsurv_cif_calibration_v51.svg)
 
 Auf dem identischen `DeepSurv`-Netz ($N_{\text{test}} = $ 6929<!-- @prov: outputs/S01_baseline_v51/metrics/deepsurv_competing_risk_cif_calibration.json :: n_test_students -->, beobachtete Abbruchquote $\pi_0 = $ 21,88 %<!-- @prov-calc: p * 100 ; p=outputs/S01_baseline_v51/metrics/deepsurv_competing_risk_cif_calibration.json::dropout_prevalence_pi0 -->, Null-Brier 0,1709<!-- @prov: outputs/S01_baseline_v51/metrics/deepsurv_competing_risk_cif_calibration.json :: brier_null_baseline -->) zeigt der direkte Vergleich in `deepsurv_competing_risk_cif_calibration.json`:
 

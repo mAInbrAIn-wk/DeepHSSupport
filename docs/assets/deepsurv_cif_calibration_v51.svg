@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 360" width="980" height="360" role="img" aria-label="DeepSurv Kalibrierung unter konkurrierendem Studienabschluss">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; fill: #0f172a; }
+    .title { font-size: 15.5px; font-weight: 700; }
+    .sub { font-size: 11px; fill: #475569; }
+    .ptitle { font-size: 13px; font-weight: 700; }
+    .val { font-size: 12px; font-weight: 700; }
+    .small { font-size: 10.5px; fill: #475569; }
+  </style>
+  <rect x="0" y="0" width="980" height="360" fill="#ffffff" rx="8"/>
+  <text x="24" y="28" class="title">Prognose-Kalibrierung (Landmark t₀ = 2): Naive Zensierung vs. Competing-Risk CIF</text>
+  <text x="24" y="46" class="sub">Rangordnung (ROC-AUC) bleibt fast identisch — aber erst die Aalen-Johansen CIF korrigiert die +7,14-pp-Risikoüberschätzung (S01, N_test = 6.929)</text>
+  <rect x="24" y="62" width="460" height="274" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>
+  <text x="40" y="86" class="ptitle">A. Mittlere vorhergesagte Abbruchwahrscheinlichkeit (τ = 16)</text>
+  <line x1="72" y1="287.0" x2="466" y2="287.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="66" y="291.0" text-anchor="end" class="small">0 %</text>
+  <line x1="72" y1="235.0" x2="466" y2="235.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="66" y="239.0" text-anchor="end" class="small">10 %</text>
+  <line x1="72" y1="183.0" x2="466" y2="183.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="66" y="187.0" text-anchor="end" class="small">20 %</text>
+  <line x1="72" y1="131.0" x2="466" y2="131.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="66" y="135.0" text-anchor="end" class="small">30 %</text>
+  <line x1="72" y1="173.2" x2="466" y2="173.2" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="5,3"/>
+  <rect x="102" y="173.2" width="78" height="113.8" fill="#0f172a" rx="4"/>
+  <text x="141.0" y="153.2" text-anchor="middle" class="val" fill="#0f172a">21,88 %</text>
+  <text x="141.0" y="167.2" text-anchor="middle" class="small" fill="#0f172a">(Referenz)</text>
+  <text x="141.0" y="303" text-anchor="middle" class="small">Beobachtet</text>
+  <text x="141.0" y="316" text-anchor="middle" class="small">(Basisrate π₀)</text>
+  <rect x="228" y="136.1" width="78" height="150.9" fill="#dc2626" rx="4"/>
+  <text x="267.0" y="116.1" text-anchor="middle" class="val" fill="#dc2626">29,02 %</text>
+  <text x="267.0" y="130.1" text-anchor="middle" class="small" fill="#dc2626">(+7,14 pp)</text>
+  <text x="267.0" y="303" text-anchor="middle" class="small">DeepSurv naiv</text>
+  <text x="267.0" y="316" text-anchor="middle" class="small">(Abschluss zensiert)</text>
+  <rect x="354" y="182.2" width="78" height="104.8" fill="#059669" rx="4"/>
+  <text x="393.0" y="162.2" text-anchor="middle" class="val" fill="#059669">20,15 %</text>
+  <text x="393.0" y="176.2" text-anchor="middle" class="small" fill="#059669">(-1,73 pp)</text>
+  <text x="393.0" y="303" text-anchor="middle" class="small">DeepSurv CIF</text>
+  <text x="393.0" y="316" text-anchor="middle" class="small">(Aalen-Johansen)</text>
+  <rect x="502" y="62" width="454" height="274" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>
+  <text x="518" y="86" class="ptitle">B. Rangordnung (ROC-AUC) vs. Kalibrierung (BSS)</text>
+  <text x="518" y="124" class="small" font-weight="700" fill="#0f172a">DeepSurv naiv (1 − exp(−H₀·e^η))</text>
+  <text x="518" y="142" class="small">ROC-AUC</text>
+  <rect x="584" y="132" width="218.7" height="12" fill="#dc2626" fill-opacity="0.35" rx="3"/>
+  <text x="810.7" y="142" class="val" fill="#334155">0,8750</text>
+  <text x="518" y="160" class="small">BSS</text>
+  <rect x="584" y="150" width="89.2" height="12" fill="#dc2626" rx="3"/>
+  <text x="681.2" y="160" class="val" fill="#dc2626">0,3569</text>
+  <text x="518" y="192" class="small" font-weight="700" fill="#0f172a">DeepSurv Competing-Risk (CIF)</text>
+  <text x="518" y="210" class="small">ROC-AUC</text>
+  <rect x="584" y="200" width="219.2" height="12" fill="#059669" fill-opacity="0.35" rx="3"/>
+  <text x="811.2" y="210" class="val" fill="#334155">0,8767</text>
+  <text x="518" y="228" class="small">BSS</text>
+  <rect x="584" y="218" width="101.0" height="12" fill="#059669" rx="3"/>
+  <text x="693.0" y="228" class="val" fill="#059669">0,4038</text>
+  <text x="518" y="260" class="small" font-weight="700" fill="#0f172a">Landmark Binary MLP (Referenz)</text>
+  <text x="518" y="278" class="small">ROC-AUC</text>
+  <rect x="584" y="268" width="219.6" height="12" fill="#2563eb" fill-opacity="0.35" rx="3"/>
+  <text x="811.6" y="278" class="val" fill="#334155">0,8786</text>
+  <text x="518" y="296" class="small">BSS</text>
+  <rect x="584" y="286" width="101.7" height="12" fill="#2563eb" rx="3"/>
+  <text x="693.7" y="296" class="val" fill="#2563eb">0,4069</text>
+</svg>

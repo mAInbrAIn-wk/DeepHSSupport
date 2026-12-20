@@ -311,9 +311,9 @@ def test_ap16_7_gfm_table_rendering_no_visible_prov_or_broken_columns():
 def test_ap16_9_decision_map_seed_offset_100_collision_guard():
     import importlib.util
 
-    script_p = REPO_ROOT / "scripts" / "run_v510_lxc_decision_map.py"
+    script_p = REPO_ROOT / "scripts" / "bench_decision_map_2d.py"
     assert script_p.exists(), f"Fehlendes AP-16.9-Skript: {script_p}"
-    spec = importlib.util.spec_from_file_location("run_v510_lxc_decision_map", script_p)
+    spec = importlib.util.spec_from_file_location("bench_decision_map_2d", script_p)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

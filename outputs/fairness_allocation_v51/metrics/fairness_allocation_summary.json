@@ -1,0 +1,4654 @@
+{
+  "schema_version": "1.0",
+  "dgp_version": "5.1",
+  "package_version": "5.14.0",
+  "endpoint": "y_noncompletion_h16",
+  "n_seeds": 20,
+  "n_students_per_seed": 20000,
+  "base_seed": 71000,
+  "protected_attributes": [
+    "erstakademiker",
+    "migrationshintergrund"
+  ],
+  "group_encoding": {
+    "erstakademiker": {
+      "group_0": "Akademiker-Elternhaus",
+      "group_1": "Erstakademiker"
+    },
+    "migrationshintergrund": {
+      "group_0": "ohne Migrationshintergrund",
+      "group_1": "mit Migrationshintergrund"
+    }
+  },
+  "baseline_by_group": {
+    "erstakademiker": {
+      "group_0": {
+        "share_of_eligible_pct": {
+          "n": 20,
+          "mean": 51.84,
+          "sd": 0.96,
+          "ci95_mean": [
+            51.39,
+            52.29
+          ]
+        },
+        "baseline_noncomp_B_t2_pct": {
+          "n": 20,
+          "mean": 26.5,
+          "sd": 1.14,
+          "ci95_mean": [
+            25.97,
+            27.03
+          ]
+        },
+        "full_access_noncomp_A_pct": {
+          "n": 20,
+          "mean": 22.78,
+          "sd": 1.23,
+          "ci95_mean": [
+            22.2,
+            23.35
+          ]
+        },
+        "true_full_access_gain_per_1000": {
+          "n": 20,
+          "mean": 37.25,
+          "sd": 4.4,
+          "ci95_mean": [
+            35.19,
+            39.31
+          ]
+        }
+      },
+      "group_1": {
+        "share_of_eligible_pct": {
+          "n": 20,
+          "mean": 48.16,
+          "sd": 0.96,
+          "ci95_mean": [
+            47.71,
+            48.61
+          ]
+        },
+        "baseline_noncomp_B_t2_pct": {
+          "n": 20,
+          "mean": 25.51,
+          "sd": 1.27,
+          "ci95_mean": [
+            24.91,
+            26.1
+          ]
+        },
+        "full_access_noncomp_A_pct": {
+          "n": 20,
+          "mean": 20.84,
+          "sd": 1.08,
+          "ci95_mean": [
+            20.33,
+            21.35
+          ]
+        },
+        "true_full_access_gain_per_1000": {
+          "n": 20,
+          "mean": 46.67,
+          "sd": 5.38,
+          "ci95_mean": [
+            44.15,
+            49.19
+          ]
+        }
+      }
+    },
+    "migrationshintergrund": {
+      "group_0": {
+        "share_of_eligible_pct": {
+          "n": 20,
+          "mean": 72.14,
+          "sd": 0.6,
+          "ci95_mean": [
+            71.86,
+            72.42
+          ]
+        },
+        "baseline_noncomp_B_t2_pct": {
+          "n": 20,
+          "mean": 25.96,
+          "sd": 1.2,
+          "ci95_mean": [
+            25.39,
+            26.52
+          ]
+        },
+        "full_access_noncomp_A_pct": {
+          "n": 20,
+          "mean": 21.75,
+          "sd": 1.1,
+          "ci95_mean": [
+            21.24,
+            22.27
+          ]
+        },
+        "true_full_access_gain_per_1000": {
+          "n": 20,
+          "mean": 42.03,
+          "sd": 4.66,
+          "ci95_mean": [
+            39.85,
+            44.22
+          ]
+        }
+      },
+      "group_1": {
+        "share_of_eligible_pct": {
+          "n": 20,
+          "mean": 27.86,
+          "sd": 0.6,
+          "ci95_mean": [
+            27.58,
+            28.14
+          ]
+        },
+        "baseline_noncomp_B_t2_pct": {
+          "n": 20,
+          "mean": 26.19,
+          "sd": 1.68,
+          "ci95_mean": [
+            25.41,
+            26.98
+          ]
+        },
+        "full_access_noncomp_A_pct": {
+          "n": 20,
+          "mean": 22.08,
+          "sd": 1.44,
+          "ci95_mean": [
+            21.41,
+            22.75
+          ]
+        },
+        "true_full_access_gain_per_1000": {
+          "n": 20,
+          "mean": 41.15,
+          "sd": 7.69,
+          "ci95_mean": [
+            37.55,
+            44.75
+          ]
+        }
+      }
+    }
+  },
+  "regimes": {
+    "headcount_10pct": {
+      "admin_rule_2var": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.37,
+              "sd": 0.5,
+              "ci95_mean": [
+                10.13,
+                10.6
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 9.47,
+              "sd": 2.46,
+              "ci95_mean": [
+                8.32,
+                10.62
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 9.13,
+              "sd": 2.29,
+              "ci95_mean": [
+                8.06,
+                10.2
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.61,
+              "sd": 0.53,
+              "ci95_mean": [
+                9.36,
+                9.86
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 12.88,
+              "sd": 3.19,
+              "ci95_mean": [
+                11.39,
+                14.38
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.35,
+              "sd": 3.03,
+              "ci95_mean": [
+                11.94,
+                14.77
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.76,
+            "sd": 1.04,
+            "ci95_mean": [
+              -1.24,
+              -0.27
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.931,
+            "sd": 0.098,
+            "ci95_mean": [
+              0.886,
+              0.977
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 3.41,
+            "sd": 4.15,
+            "ci95_mean": [
+              1.47,
+              5.35
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 11.11,
+            "sd": 1.92,
+            "ci95_mean": [
+              10.21,
+              12.01
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.97,
+              "sd": 0.45,
+              "ci95_mean": [
+                9.76,
+                10.19
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 11.63,
+              "sd": 2.51,
+              "ci95_mean": [
+                10.46,
+                12.8
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.65,
+              "sd": 2.4,
+              "ci95_mean": [
+                10.53,
+                12.78
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.07,
+              "sd": 1.16,
+              "ci95_mean": [
+                9.53,
+                10.62
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 9.79,
+              "sd": 3.71,
+              "ci95_mean": [
+                8.06,
+                11.53
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 9.62,
+              "sd": 3.08,
+              "ci95_mean": [
+                8.18,
+                11.07
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.1,
+            "sd": 1.62,
+            "ci95_mean": [
+              -0.66,
+              0.86
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.017,
+            "sd": 0.17,
+            "ci95_mean": [
+              0.938,
+              1.097
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -1.84,
+            "sd": 4.79,
+            "ci95_mean": [
+              -4.08,
+              0.4
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 11.11,
+            "sd": 1.92,
+            "ci95_mean": [
+              10.21,
+              12.01
+            ]
+          }
+        }
+      },
+      "ml_risk_score": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.77,
+              "sd": 0.67,
+              "ci95_mean": [
+                10.46,
+                11.09
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 8.88,
+              "sd": 2.71,
+              "ci95_mean": [
+                7.61,
+                10.15
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 8.24,
+              "sd": 2.41,
+              "ci95_mean": [
+                7.11,
+                9.36
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.17,
+              "sd": 0.71,
+              "ci95_mean": [
+                8.84,
+                9.5
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 10.45,
+              "sd": 2.83,
+              "ci95_mean": [
+                9.12,
+                11.78
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.29,
+              "sd": 2.76,
+              "ci95_mean": [
+                10.0,
+                12.58
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -1.6,
+            "sd": 1.38,
+            "ci95_mean": [
+              -2.25,
+              -0.96
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.858,
+            "sd": 0.115,
+            "ci95_mean": [
+              0.804,
+              0.912
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 1.57,
+            "sd": 4.0,
+            "ci95_mean": [
+              -0.3,
+              3.44
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 9.63,
+            "sd": 1.91,
+            "ci95_mean": [
+              8.73,
+              10.52
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.96,
+              "sd": 0.42,
+              "ci95_mean": [
+                9.76,
+                10.16
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 10.08,
+              "sd": 2.23,
+              "ci95_mean": [
+                9.04,
+                11.13
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 10.12,
+              "sd": 2.22,
+              "ci95_mean": [
+                9.08,
+                11.16
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.11,
+              "sd": 1.09,
+              "ci95_mean": [
+                9.6,
+                10.62
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 8.49,
+              "sd": 3.33,
+              "ci95_mean": [
+                6.93,
+                10.05
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 8.31,
+              "sd": 2.9,
+              "ci95_mean": [
+                6.96,
+                9.67
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.15,
+            "sd": 1.52,
+            "ci95_mean": [
+              -0.56,
+              0.86
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.022,
+            "sd": 0.157,
+            "ci95_mean": [
+              0.948,
+              1.095
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -1.59,
+            "sd": 3.85,
+            "ci95_mean": [
+              -3.39,
+              0.21
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 9.63,
+            "sd": 1.91,
+            "ci95_mean": [
+              8.73,
+              10.52
+            ]
+          }
+        }
+      },
+      "ml_risk_score_blind": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.36,
+              "sd": 0.47,
+              "ci95_mean": [
+                10.15,
+                10.58
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 8.17,
+              "sd": 2.49,
+              "ci95_mean": [
+                7.01,
+                9.34
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 7.89,
+              "sd": 2.38,
+              "ci95_mean": [
+                6.77,
+                9.0
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.61,
+              "sd": 0.49,
+              "ci95_mean": [
+                9.38,
+                9.84
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 11.73,
+              "sd": 2.12,
+              "ci95_mean": [
+                10.74,
+                12.72
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 12.18,
+              "sd": 2.08,
+              "ci95_mean": [
+                11.21,
+                13.15
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.75,
+            "sd": 0.96,
+            "ci95_mean": [
+              -1.2,
+              -0.3
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.931,
+            "sd": 0.09,
+            "ci95_mean": [
+              0.889,
+              0.974
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 3.55,
+            "sd": 3.34,
+            "ci95_mean": [
+              1.99,
+              5.12
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 9.88,
+            "sd": 1.6,
+            "ci95_mean": [
+              9.13,
+              10.63
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.98,
+              "sd": 0.38,
+              "ci95_mean": [
+                9.81,
+                10.16
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 10.45,
+              "sd": 1.83,
+              "ci95_mean": [
+                9.6,
+                11.31
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 10.48,
+              "sd": 1.87,
+              "ci95_mean": [
+                9.61,
+                11.35
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.05,
+              "sd": 0.97,
+              "ci95_mean": [
+                9.59,
+                10.5
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 8.42,
+              "sd": 3.1,
+              "ci95_mean": [
+                6.97,
+                9.87
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 8.34,
+              "sd": 2.79,
+              "ci95_mean": [
+                7.04,
+                9.65
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.06,
+            "sd": 1.35,
+            "ci95_mean": [
+              -0.57,
+              0.69
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.011,
+            "sd": 0.139,
+            "ci95_mean": [
+              0.946,
+              1.076
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -2.03,
+            "sd": 3.53,
+            "ci95_mean": [
+              -3.68,
+              -0.38
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 9.88,
+            "sd": 1.6,
+            "ci95_mean": [
+              9.13,
+              10.63
+            ]
+          }
+        }
+      },
+      "t_learner_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.35,
+              "sd": 1.54,
+              "ci95_mean": [
+                8.63,
+                10.07
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 11.3,
+              "sd": 4.14,
+              "ci95_mean": [
+                9.36,
+                13.24
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.83,
+              "sd": 3.34,
+              "ci95_mean": [
+                10.27,
+                13.39
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.68,
+              "sd": 1.63,
+              "ci95_mean": [
+                9.91,
+                11.44
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 15.54,
+              "sd": 3.72,
+              "ci95_mean": [
+                13.8,
+                17.29
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 14.63,
+              "sd": 3.0,
+              "ci95_mean": [
+                13.23,
+                16.04
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 1.33,
+            "sd": 3.17,
+            "ci95_mean": [
+              -0.16,
+              2.82
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.204,
+            "sd": 0.399,
+            "ci95_mean": [
+              1.017,
+              1.39
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 4.25,
+            "sd": 5.9,
+            "ci95_mean": [
+              1.48,
+              7.01
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 13.36,
+            "sd": 2.6,
+            "ci95_mean": [
+              12.15,
+              14.58
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.97,
+              "sd": 0.52,
+              "ci95_mean": [
+                9.73,
+                10.22
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 13.41,
+              "sd": 2.98,
+              "ci95_mean": [
+                12.01,
+                14.8
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.5,
+              "sd": 3.2,
+              "ci95_mean": [
+                12.0,
+                14.99
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.08,
+              "sd": 1.34,
+              "ci95_mean": [
+                9.46,
+                10.71
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 13.31,
+              "sd": 4.0,
+              "ci95_mean": [
+                11.44,
+                15.18
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.3,
+              "sd": 3.81,
+              "ci95_mean": [
+                11.51,
+                15.08
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.11,
+            "sd": 1.86,
+            "ci95_mean": [
+              -0.76,
+              0.98
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.02,
+            "sd": 0.186,
+            "ci95_mean": [
+              0.933,
+              1.107
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -0.1,
+            "sd": 4.51,
+            "ci95_mean": [
+              -2.21,
+              2.01
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 13.36,
+            "sd": 2.6,
+            "ci95_mean": [
+              12.15,
+              14.58
+            ]
+          }
+        }
+      },
+      "dr_aipw_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.0,
+              "sd": 1.18,
+              "ci95_mean": [
+                9.45,
+                10.55
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 11.45,
+              "sd": 3.95,
+              "ci95_mean": [
+                9.6,
+                13.3
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.32,
+              "sd": 3.42,
+              "ci95_mean": [
+                9.72,
+                12.92
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.0,
+              "sd": 1.25,
+              "ci95_mean": [
+                9.41,
+                10.59
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 14.82,
+              "sd": 5.48,
+              "ci95_mean": [
+                12.25,
+                17.38
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 14.81,
+              "sd": 5.09,
+              "ci95_mean": [
+                12.43,
+                17.2
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.0,
+            "sd": 2.43,
+            "ci95_mean": [
+              -1.14,
+              1.14
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.028,
+            "sd": 0.255,
+            "ci95_mean": [
+              0.909,
+              1.148
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 3.37,
+            "sd": 6.26,
+            "ci95_mean": [
+              0.44,
+              6.29
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 13.08,
+            "sd": 3.56,
+            "ci95_mean": [
+              11.41,
+              14.74
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.99,
+              "sd": 0.72,
+              "ci95_mean": [
+                9.65,
+                10.33
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 13.39,
+              "sd": 4.32,
+              "ci95_mean": [
+                11.37,
+                15.41
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.34,
+              "sd": 4.09,
+              "ci95_mean": [
+                11.43,
+                15.25
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.04,
+              "sd": 1.89,
+              "ci95_mean": [
+                9.15,
+                10.92
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 12.31,
+              "sd": 4.25,
+              "ci95_mean": [
+                10.32,
+                14.3
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 12.25,
+              "sd": 3.29,
+              "ci95_mean": [
+                10.71,
+                13.79
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.05,
+            "sd": 2.61,
+            "ci95_mean": [
+              -1.17,
+              1.27
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.025,
+            "sd": 0.288,
+            "ci95_mean": [
+              0.89,
+              1.159
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -1.08,
+            "sd": 5.34,
+            "ci95_mean": [
+              -3.57,
+              1.42
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 13.08,
+            "sd": 3.56,
+            "ci95_mean": [
+              11.41,
+              14.74
+            ]
+          }
+        }
+      },
+      "dr_aipw_cate_blind": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.94,
+              "sd": 0.83,
+              "ci95_mean": [
+                9.55,
+                10.33
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 11.14,
+              "sd": 3.25,
+              "ci95_mean": [
+                9.62,
+                12.66
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.19,
+              "sd": 3.33,
+              "ci95_mean": [
+                9.63,
+                12.75
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.07,
+              "sd": 0.87,
+              "ci95_mean": [
+                9.66,
+                10.47
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 14.55,
+              "sd": 4.94,
+              "ci95_mean": [
+                12.24,
+                16.87
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 14.38,
+              "sd": 4.29,
+              "ci95_mean": [
+                12.37,
+                16.39
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.12,
+            "sd": 1.7,
+            "ci95_mean": [
+              -0.67,
+              0.92
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.027,
+            "sd": 0.188,
+            "ci95_mean": [
+              0.939,
+              1.115
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 3.41,
+            "sd": 4.79,
+            "ci95_mean": [
+              1.17,
+              5.66
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 12.79,
+            "sd": 3.38,
+            "ci95_mean": [
+              11.21,
+              14.37
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.95,
+              "sd": 0.3,
+              "ci95_mean": [
+                9.81,
+                10.09
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 12.94,
+              "sd": 4.06,
+              "ci95_mean": [
+                11.04,
+                14.83
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 12.99,
+              "sd": 4.01,
+              "ci95_mean": [
+                11.12,
+                14.87
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.14,
+              "sd": 0.77,
+              "ci95_mean": [
+                9.78,
+                10.5
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 12.44,
+              "sd": 3.64,
+              "ci95_mean": [
+                10.73,
+                14.15
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 12.24,
+              "sd": 3.35,
+              "ci95_mean": [
+                10.67,
+                13.81
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.19,
+            "sd": 1.07,
+            "ci95_mean": [
+              -0.31,
+              0.69
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.022,
+            "sd": 0.108,
+            "ci95_mean": [
+              0.971,
+              1.073
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -0.49,
+            "sd": 4.48,
+            "ci95_mean": [
+              -2.59,
+              1.6
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 12.79,
+            "sd": 3.38,
+            "ci95_mean": [
+              11.21,
+              14.37
+            ]
+          }
+        }
+      },
+      "pilot_regime_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 8.83,
+              "sd": 1.82,
+              "ci95_mean": [
+                7.98,
+                9.68
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 13.84,
+              "sd": 4.46,
+              "ci95_mean": [
+                11.75,
+                15.93
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 15.46,
+              "sd": 3.2,
+              "ci95_mean": [
+                13.97,
+                16.96
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 11.23,
+              "sd": 1.94,
+              "ci95_mean": [
+                10.33,
+                12.14
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 20.85,
+              "sd": 5.27,
+              "ci95_mean": [
+                18.38,
+                23.31
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 18.59,
+              "sd": 3.69,
+              "ci95_mean": [
+                16.86,
+                20.31
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 2.4,
+            "sd": 3.76,
+            "ci95_mean": [
+              0.64,
+              4.17
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.417,
+            "sd": 0.785,
+            "ci95_mean": [
+              1.05,
+              1.785
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 7.01,
+            "sd": 8.27,
+            "ci95_mean": [
+              3.14,
+              10.88
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 17.24,
+            "sd": 2.55,
+            "ci95_mean": [
+              16.05,
+              18.44
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.05,
+              "sd": 0.52,
+              "ci95_mean": [
+                9.81,
+                10.3
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 17.73,
+              "sd": 2.68,
+              "ci95_mean": [
+                16.48,
+                18.98
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 17.73,
+              "sd": 3.08,
+              "ci95_mean": [
+                16.29,
+                19.17
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.87,
+              "sd": 1.37,
+              "ci95_mean": [
+                9.23,
+                10.51
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 16.02,
+              "sd": 5.62,
+              "ci95_mean": [
+                13.39,
+                18.65
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 16.19,
+              "sd": 5.17,
+              "ci95_mean": [
+                13.77,
+                18.61
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.19,
+            "sd": 1.88,
+            "ci95_mean": [
+              -1.07,
+              0.69
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.99,
+            "sd": 0.188,
+            "ci95_mean": [
+              0.903,
+              1.078
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -1.71,
+            "sd": 6.07,
+            "ci95_mean": [
+              -4.55,
+              1.13
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 17.24,
+            "sd": 2.55,
+            "ci95_mean": [
+              16.05,
+              18.44
+            ]
+          }
+        }
+      },
+      "oracle_features_paired_learner": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 8.31,
+              "sd": 1.2,
+              "ci95_mean": [
+                7.74,
+                8.87
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 15.06,
+              "sd": 3.98,
+              "ci95_mean": [
+                13.2,
+                16.92
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 18.03,
+              "sd": 3.68,
+              "ci95_mean": [
+                16.31,
+                19.76
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 11.8,
+              "sd": 1.29,
+              "ci95_mean": [
+                11.2,
+                12.41
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 25.05,
+              "sd": 3.81,
+              "ci95_mean": [
+                23.27,
+                26.83
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 21.34,
+              "sd": 3.16,
+              "ci95_mean": [
+                19.86,
+                22.82
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 3.5,
+            "sd": 2.5,
+            "ci95_mean": [
+              2.33,
+              4.67
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.471,
+            "sd": 0.371,
+            "ci95_mean": [
+              1.298,
+              1.644
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 9.99,
+            "sd": 5.82,
+            "ci95_mean": [
+              7.26,
+              12.72
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 19.89,
+            "sd": 2.56,
+            "ci95_mean": [
+              18.69,
+              21.09
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 10.03,
+              "sd": 0.4,
+              "ci95_mean": [
+                9.85,
+                10.22
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 20.71,
+              "sd": 2.89,
+              "ci95_mean": [
+                19.35,
+                22.06
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 20.63,
+              "sd": 2.69,
+              "ci95_mean": [
+                19.37,
+                21.89
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 9.92,
+              "sd": 1.04,
+              "ci95_mean": [
+                9.43,
+                10.41
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 17.8,
+              "sd": 4.97,
+              "ci95_mean": [
+                15.47,
+                20.12
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 17.92,
+              "sd": 4.68,
+              "ci95_mean": [
+                15.73,
+                20.12
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.11,
+            "sd": 1.43,
+            "ci95_mean": [
+              -0.79,
+              0.56
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.994,
+            "sd": 0.144,
+            "ci95_mean": [
+              0.926,
+              1.062
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -2.91,
+            "sd": 5.6,
+            "ci95_mean": [
+              -5.53,
+              -0.29
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 19.89,
+            "sd": 2.56,
+            "ci95_mean": [
+              18.69,
+              21.09
+            ]
+          }
+        }
+      }
+    },
+    "headcount_20pct": {
+      "admin_rule_2var": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.49,
+              "sd": 0.58,
+              "ci95_mean": [
+                20.22,
+                20.76
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 24.28,
+              "sd": 3.21,
+              "ci95_mean": [
+                22.77,
+                25.78
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.85,
+              "sd": 1.57,
+              "ci95_mean": [
+                11.12,
+                12.59
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.48,
+              "sd": 0.63,
+              "ci95_mean": [
+                19.19,
+                19.77
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 31.82,
+              "sd": 4.6,
+              "ci95_mean": [
+                29.67,
+                33.97
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 16.31,
+              "sd": 2.16,
+              "ci95_mean": [
+                15.3,
+                17.32
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -1.01,
+            "sd": 1.21,
+            "ci95_mean": [
+              -1.57,
+              -0.44
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.952,
+            "sd": 0.058,
+            "ci95_mean": [
+              0.925,
+              0.979
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 7.54,
+            "sd": 5.89,
+            "ci95_mean": [
+              4.79,
+              10.3
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 27.9,
+            "sd": 2.61,
+            "ci95_mean": [
+              26.68,
+              29.12
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.95,
+              "sd": 0.51,
+              "ci95_mean": [
+                19.71,
+                20.18
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 28.61,
+              "sd": 3.58,
+              "ci95_mean": [
+                26.94,
+                30.29
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 14.34,
+              "sd": 1.72,
+              "ci95_mean": [
+                13.53,
+                15.14
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.15,
+              "sd": 1.32,
+              "ci95_mean": [
+                19.53,
+                20.76
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 26.13,
+              "sd": 6.21,
+              "ci95_mean": [
+                23.22,
+                29.03
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 12.9,
+              "sd": 2.59,
+              "ci95_mean": [
+                11.68,
+                14.11
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.2,
+            "sd": 1.82,
+            "ci95_mean": [
+              -0.66,
+              1.05
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.012,
+            "sd": 0.092,
+            "ci95_mean": [
+              0.969,
+              1.055
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -2.48,
+            "sd": 8.08,
+            "ci95_mean": [
+              -6.27,
+              1.3
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 27.9,
+            "sd": 2.61,
+            "ci95_mean": [
+              26.68,
+              29.12
+            ]
+          }
+        }
+      },
+      "ml_risk_score": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 21.08,
+              "sd": 0.73,
+              "ci95_mean": [
+                20.74,
+                21.42
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 25.1,
+              "sd": 3.47,
+              "ci95_mean": [
+                23.48,
+                26.73
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.91,
+              "sd": 1.58,
+              "ci95_mean": [
+                11.17,
+                12.65
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 18.84,
+              "sd": 0.79,
+              "ci95_mean": [
+                18.47,
+                19.21
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 28.52,
+              "sd": 3.55,
+              "ci95_mean": [
+                26.86,
+                30.18
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 15.15,
+              "sd": 1.92,
+              "ci95_mean": [
+                14.25,
+                16.05
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -2.24,
+            "sd": 1.51,
+            "ci95_mean": [
+              -2.95,
+              -1.53
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.896,
+            "sd": 0.07,
+            "ci95_mean": [
+              0.863,
+              0.929
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 3.42,
+            "sd": 4.81,
+            "ci95_mean": [
+              1.17,
+              5.67
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 26.74,
+            "sd": 2.56,
+            "ci95_mean": [
+              25.55,
+              27.94
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.03,
+              "sd": 0.44,
+              "ci95_mean": [
+                19.82,
+                20.24
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 27.41,
+              "sd": 3.41,
+              "ci95_mean": [
+                25.82,
+                29.01
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.68,
+              "sd": 1.62,
+              "ci95_mean": [
+                12.92,
+                14.43
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.92,
+              "sd": 1.15,
+              "ci95_mean": [
+                19.39,
+                20.46
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 25.1,
+              "sd": 5.48,
+              "ci95_mean": [
+                22.53,
+                27.67
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 12.56,
+              "sd": 2.47,
+              "ci95_mean": [
+                11.41,
+                13.72
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.11,
+            "sd": 1.59,
+            "ci95_mean": [
+              -0.85,
+              0.63
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.996,
+            "sd": 0.08,
+            "ci95_mean": [
+              0.959,
+              1.033
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -2.31,
+            "sd": 7.11,
+            "ci95_mean": [
+              -5.64,
+              1.01
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 26.74,
+            "sd": 2.56,
+            "ci95_mean": [
+              25.55,
+              27.94
+            ]
+          }
+        }
+      },
+      "ml_risk_score_blind": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.63,
+              "sd": 0.68,
+              "ci95_mean": [
+                20.31,
+                20.95
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 24.44,
+              "sd": 3.41,
+              "ci95_mean": [
+                22.85,
+                26.04
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.85,
+              "sd": 1.61,
+              "ci95_mean": [
+                11.1,
+                12.6
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.32,
+              "sd": 0.73,
+              "ci95_mean": [
+                18.98,
+                19.67
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 29.26,
+              "sd": 3.56,
+              "ci95_mean": [
+                27.59,
+                30.93
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 15.15,
+              "sd": 1.82,
+              "ci95_mean": [
+                14.3,
+                16.0
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -1.31,
+            "sd": 1.41,
+            "ci95_mean": [
+              -1.97,
+              -0.65
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.939,
+            "sd": 0.069,
+            "ci95_mean": [
+              0.907,
+              0.971
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 4.82,
+            "sd": 4.93,
+            "ci95_mean": [
+              2.51,
+              7.13
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 26.76,
+            "sd": 2.46,
+            "ci95_mean": [
+              25.61,
+              27.92
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.03,
+              "sd": 0.44,
+              "ci95_mean": [
+                19.83,
+                20.24
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 27.41,
+              "sd": 3.43,
+              "ci95_mean": [
+                25.81,
+                29.01
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.68,
+              "sd": 1.65,
+              "ci95_mean": [
+                12.91,
+                14.45
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.92,
+              "sd": 1.13,
+              "ci95_mean": [
+                19.39,
+                20.46
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 25.16,
+              "sd": 5.62,
+              "ci95_mean": [
+                22.53,
+                27.8
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 12.57,
+              "sd": 2.46,
+              "ci95_mean": [
+                11.42,
+                13.72
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.11,
+            "sd": 1.57,
+            "ci95_mean": [
+              -0.84,
+              0.63
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.996,
+            "sd": 0.079,
+            "ci95_mean": [
+              0.959,
+              1.033
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -2.25,
+            "sd": 7.44,
+            "ci95_mean": [
+              -5.73,
+              1.24
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 26.76,
+            "sd": 2.46,
+            "ci95_mean": [
+              25.61,
+              27.92
+            ]
+          }
+        }
+      },
+      "t_learner_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.32,
+              "sd": 2.21,
+              "ci95_mean": [
+                18.28,
+                20.35
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 18.3,
+              "sd": 4.51,
+              "ci95_mean": [
+                16.19,
+                20.41
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 9.4,
+              "sd": 1.79,
+              "ci95_mean": [
+                8.56,
+                10.24
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.71,
+              "sd": 2.37,
+              "ci95_mean": [
+                19.6,
+                21.81
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 24.24,
+              "sd": 5.06,
+              "ci95_mean": [
+                21.87,
+                26.6
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.74,
+              "sd": 2.24,
+              "ci95_mean": [
+                10.69,
+                12.79
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 1.39,
+            "sd": 4.58,
+            "ci95_mean": [
+              -0.75,
+              3.53
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.097,
+            "sd": 0.236,
+            "ci95_mean": [
+              0.987,
+              1.208
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 5.93,
+            "sd": 7.01,
+            "ci95_mean": [
+              2.65,
+              9.21
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 21.17,
+            "sd": 3.24,
+            "ci95_mean": [
+              19.66,
+              22.69
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.95,
+              "sd": 0.84,
+              "ci95_mean": [
+                19.56,
+                20.34
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 21.46,
+              "sd": 3.72,
+              "ci95_mean": [
+                19.72,
+                23.2
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 10.77,
+              "sd": 1.91,
+              "ci95_mean": [
+                9.88,
+                11.67
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.12,
+              "sd": 2.17,
+              "ci95_mean": [
+                19.11,
+                21.14
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 20.49,
+              "sd": 5.33,
+              "ci95_mean": [
+                17.99,
+                22.98
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 10.22,
+              "sd": 2.59,
+              "ci95_mean": [
+                9.0,
+                11.43
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.17,
+            "sd": 3.01,
+            "ci95_mean": [
+              -1.23,
+              1.58
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.015,
+            "sd": 0.151,
+            "ci95_mean": [
+              0.944,
+              1.085
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -0.97,
+            "sd": 6.05,
+            "ci95_mean": [
+              -3.8,
+              1.86
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 21.17,
+            "sd": 3.24,
+            "ci95_mean": [
+              19.66,
+              22.69
+            ]
+          }
+        }
+      },
+      "dr_aipw_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.1,
+              "sd": 2.18,
+              "ci95_mean": [
+                19.08,
+                21.12
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 21.4,
+              "sd": 4.68,
+              "ci95_mean": [
+                19.21,
+                23.59
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 10.62,
+              "sd": 1.97,
+              "ci95_mean": [
+                9.7,
+                11.54
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.86,
+              "sd": 2.33,
+              "ci95_mean": [
+                18.77,
+                20.96
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 26.67,
+              "sd": 6.13,
+              "ci95_mean": [
+                23.79,
+                29.54
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.43,
+              "sd": 2.84,
+              "ci95_mean": [
+                12.1,
+                14.76
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.24,
+            "sd": 4.51,
+            "ci95_mean": [
+              -2.35,
+              1.87
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.011,
+            "sd": 0.222,
+            "ci95_mean": [
+              0.907,
+              1.114
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 5.27,
+            "sd": 7.86,
+            "ci95_mean": [
+              1.59,
+              8.95
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 23.95,
+            "sd": 3.73,
+            "ci95_mean": [
+              22.2,
+              25.7
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.93,
+              "sd": 0.96,
+              "ci95_mean": [
+                19.49,
+                20.38
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 24.28,
+              "sd": 4.56,
+              "ci95_mean": [
+                22.15,
+                26.42
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 12.17,
+              "sd": 2.21,
+              "ci95_mean": [
+                11.14,
+                13.21
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.17,
+              "sd": 2.49,
+              "ci95_mean": [
+                19.0,
+                21.33
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 23.14,
+              "sd": 4.69,
+              "ci95_mean": [
+                20.94,
+                25.33
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.64,
+              "sd": 2.76,
+              "ci95_mean": [
+                10.35,
+                12.93
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.23,
+            "sd": 3.45,
+            "ci95_mean": [
+              -1.38,
+              1.85
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.02,
+            "sd": 0.186,
+            "ci95_mean": [
+              0.933,
+              1.107
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -1.15,
+            "sd": 5.97,
+            "ci95_mean": [
+              -3.94,
+              1.65
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 23.95,
+            "sd": 3.73,
+            "ci95_mean": [
+              22.2,
+              25.7
+            ]
+          }
+        }
+      },
+      "dr_aipw_cate_blind": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.24,
+              "sd": 0.8,
+              "ci95_mean": [
+                19.86,
+                20.61
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 20.82,
+              "sd": 3.6,
+              "ci95_mean": [
+                19.13,
+                22.5
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 10.27,
+              "sd": 1.66,
+              "ci95_mean": [
+                9.5,
+                11.05
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.75,
+              "sd": 0.86,
+              "ci95_mean": [
+                19.35,
+                20.15
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 27.15,
+              "sd": 5.73,
+              "ci95_mean": [
+                24.46,
+                29.83
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.77,
+              "sd": 2.89,
+              "ci95_mean": [
+                12.42,
+                15.13
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.49,
+            "sd": 1.66,
+            "ci95_mean": [
+              -1.27,
+              0.29
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.979,
+            "sd": 0.082,
+            "ci95_mean": [
+              0.94,
+              1.017
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 6.33,
+            "sd": 5.79,
+            "ci95_mean": [
+              3.62,
+              9.04
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 23.86,
+            "sd": 3.76,
+            "ci95_mean": [
+              22.1,
+              25.62
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.02,
+              "sd": 0.38,
+              "ci95_mean": [
+                19.85,
+                20.2
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 24.49,
+              "sd": 4.46,
+              "ci95_mean": [
+                22.4,
+                26.58
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 12.23,
+              "sd": 2.22,
+              "ci95_mean": [
+                11.19,
+                13.27
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.94,
+              "sd": 0.99,
+              "ci95_mean": [
+                19.48,
+                20.4
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 22.29,
+              "sd": 4.66,
+              "ci95_mean": [
+                20.1,
+                24.47
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.18,
+              "sd": 2.29,
+              "ci95_mean": [
+                10.11,
+                12.25
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.09,
+            "sd": 1.36,
+            "ci95_mean": [
+              -0.72,
+              0.55
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.997,
+            "sd": 0.068,
+            "ci95_mean": [
+              0.965,
+              1.029
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -2.2,
+            "sd": 5.52,
+            "ci95_mean": [
+              -4.79,
+              0.38
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 23.86,
+            "sd": 3.76,
+            "ci95_mean": [
+              22.1,
+              25.62
+            ]
+          }
+        }
+      },
+      "pilot_regime_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 18.95,
+              "sd": 1.64,
+              "ci95_mean": [
+                18.19,
+                19.72
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 25.01,
+              "sd": 5.72,
+              "ci95_mean": [
+                22.33,
+                27.69
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.13,
+              "sd": 2.44,
+              "ci95_mean": [
+                11.99,
+                14.27
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 21.1,
+              "sd": 1.76,
+              "ci95_mean": [
+                20.28,
+                21.93
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 33.64,
+              "sd": 5.78,
+              "ci95_mean": [
+                30.93,
+                36.34
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 15.99,
+              "sd": 2.7,
+              "ci95_mean": [
+                14.72,
+                17.25
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 2.15,
+            "sd": 3.4,
+            "ci95_mean": [
+              0.55,
+              3.74
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.131,
+            "sd": 0.215,
+            "ci95_mean": [
+              1.03,
+              1.231
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 8.63,
+            "sd": 7.89,
+            "ci95_mean": [
+              4.94,
+              12.32
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 29.18,
+            "sd": 4.19,
+            "ci95_mean": [
+              27.22,
+              31.14
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.95,
+              "sd": 0.52,
+              "ci95_mean": [
+                19.71,
+                20.2
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 29.88,
+              "sd": 4.69,
+              "ci95_mean": [
+                27.69,
+                32.08
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 15.0,
+              "sd": 2.45,
+              "ci95_mean": [
+                13.85,
+                16.14
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.13,
+              "sd": 1.35,
+              "ci95_mean": [
+                19.49,
+                20.76
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 27.41,
+              "sd": 6.79,
+              "ci95_mean": [
+                24.23,
+                30.58
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.54,
+              "sd": 2.98,
+              "ci95_mean": [
+                12.15,
+                14.94
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.18,
+            "sd": 1.87,
+            "ci95_mean": [
+              -0.7,
+              1.05
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.011,
+            "sd": 0.094,
+            "ci95_mean": [
+              0.967,
+              1.055
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -2.47,
+            "sd": 7.44,
+            "ci95_mean": [
+              -5.96,
+              1.01
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 29.18,
+            "sd": 4.19,
+            "ci95_mean": [
+              27.22,
+              31.14
+            ]
+          }
+        }
+      },
+      "oracle_features_paired_learner": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.09,
+              "sd": 0.91,
+              "ci95_mean": [
+                18.66,
+                19.52
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 28.16,
+              "sd": 3.85,
+              "ci95_mean": [
+                26.36,
+                29.96
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 14.78,
+              "sd": 2.09,
+              "ci95_mean": [
+                13.8,
+                15.76
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.97,
+              "sd": 0.99,
+              "ci95_mean": [
+                20.51,
+                21.43
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 37.39,
+              "sd": 4.37,
+              "ci95_mean": [
+                35.34,
+                39.44
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 17.85,
+              "sd": 2.1,
+              "ci95_mean": [
+                16.87,
+                18.83
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 1.88,
+            "sd": 1.9,
+            "ci95_mean": [
+              0.99,
+              2.77
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.103,
+            "sd": 0.107,
+            "ci95_mean": [
+              1.053,
+              1.154
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 9.23,
+            "sd": 5.15,
+            "ci95_mean": [
+              6.82,
+              11.64
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 32.61,
+            "sd": 3.19,
+            "ci95_mean": [
+              31.11,
+              34.1
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 19.87,
+              "sd": 0.45,
+              "ci95_mean": [
+                19.66,
+                20.08
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 33.36,
+              "sd": 3.8,
+              "ci95_mean": [
+                31.58,
+                35.14
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 16.78,
+              "sd": 1.73,
+              "ci95_mean": [
+                15.97,
+                17.59
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 20.36,
+              "sd": 1.19,
+              "ci95_mean": [
+                19.8,
+                20.91
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 30.7,
+              "sd": 6.74,
+              "ci95_mean": [
+                27.55,
+                33.85
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 15.06,
+              "sd": 3.09,
+              "ci95_mean": [
+                13.61,
+                16.5
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.49,
+            "sd": 1.64,
+            "ci95_mean": [
+              -0.28,
+              1.25
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.026,
+            "sd": 0.082,
+            "ci95_mean": [
+              0.988,
+              1.065
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -2.66,
+            "sd": 7.96,
+            "ci95_mean": [
+              -6.39,
+              1.07
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 32.61,
+            "sd": 3.19,
+            "ci95_mean": [
+              31.11,
+              34.1
+            ]
+          }
+        }
+      }
+    },
+    "hour_budget_10pct_greedy": {
+      "admin_rule_2var": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.39,
+              "sd": 0.48,
+              "ci95_mean": [
+                5.16,
+                5.61
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 2.96,
+              "sd": 1.11,
+              "ci95_mean": [
+                2.44,
+                3.48
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 5.53,
+              "sd": 2.09,
+              "ci95_mean": [
+                4.55,
+                6.51
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 4.92,
+              "sd": 0.56,
+              "ci95_mean": [
+                4.66,
+                5.19
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 3.89,
+              "sd": 1.69,
+              "ci95_mean": [
+                3.1,
+                4.68
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 8.01,
+              "sd": 3.64,
+              "ci95_mean": [
+                6.31,
+                9.71
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.46,
+            "sd": 0.96,
+            "ci95_mean": [
+              -0.91,
+              -0.02
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.927,
+            "sd": 0.172,
+            "ci95_mean": [
+              0.847,
+              1.008
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 0.93,
+            "sd": 1.98,
+            "ci95_mean": [
+              -0.0,
+              1.85
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 3.41,
+            "sd": 1.02,
+            "ci95_mean": [
+              2.93,
+              3.88
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.08,
+              "sd": 0.39,
+              "ci95_mean": [
+                4.9,
+                5.26
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 3.4,
+              "sd": 1.16,
+              "ci95_mean": [
+                2.86,
+                3.95
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 6.77,
+              "sd": 2.54,
+              "ci95_mean": [
+                5.58,
+                7.96
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.38,
+              "sd": 0.94,
+              "ci95_mean": [
+                4.94,
+                5.82
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 3.43,
+              "sd": 1.66,
+              "ci95_mean": [
+                2.65,
+                4.21
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 6.46,
+              "sd": 3.31,
+              "ci95_mean": [
+                4.92,
+                8.01
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.3,
+            "sd": 1.25,
+            "ci95_mean": [
+              -0.28,
+              0.89
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.076,
+            "sd": 0.254,
+            "ci95_mean": [
+              0.957,
+              1.195
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 0.03,
+            "sd": 1.88,
+            "ci95_mean": [
+              -0.85,
+              0.91
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 3.41,
+            "sd": 1.02,
+            "ci95_mean": [
+              2.93,
+              3.88
+            ]
+          }
+        }
+      },
+      "ml_risk_score": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 6.0,
+              "sd": 0.58,
+              "ci95_mean": [
+                5.73,
+                6.28
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 2.72,
+              "sd": 1.25,
+              "ci95_mean": [
+                2.13,
+                3.3
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 4.48,
+              "sd": 1.93,
+              "ci95_mean": [
+                3.57,
+                5.38
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 4.94,
+              "sd": 0.68,
+              "ci95_mean": [
+                4.62,
+                5.26
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 2.89,
+              "sd": 1.36,
+              "ci95_mean": [
+                2.25,
+                3.52
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 5.7,
+              "sd": 2.28,
+              "ci95_mean": [
+                4.63,
+                6.77
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -1.07,
+            "sd": 1.22,
+            "ci95_mean": [
+              -1.63,
+              -0.5
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.839,
+            "sd": 0.186,
+            "ci95_mean": [
+              0.752,
+              0.926
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 0.17,
+            "sd": 2.16,
+            "ci95_mean": [
+              -0.84,
+              1.18
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 2.8,
+            "sd": 0.73,
+            "ci95_mean": [
+              2.45,
+              3.14
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.4,
+              "sd": 0.38,
+              "ci95_mean": [
+                5.23,
+                5.58
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 3.0,
+              "sd": 1.09,
+              "ci95_mean": [
+                2.49,
+                3.51
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 5.59,
+              "sd": 2.12,
+              "ci95_mean": [
+                4.59,
+                6.58
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.71,
+              "sd": 0.77,
+              "ci95_mean": [
+                5.35,
+                6.07
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 2.27,
+              "sd": 1.33,
+              "ci95_mean": [
+                1.65,
+                2.89
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 3.96,
+              "sd": 2.14,
+              "ci95_mean": [
+                2.96,
+                4.96
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.31,
+            "sd": 1.08,
+            "ci95_mean": [
+              -0.2,
+              0.81
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.068,
+            "sd": 0.201,
+            "ci95_mean": [
+              0.974,
+              1.162
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -0.73,
+            "sd": 2.02,
+            "ci95_mean": [
+              -1.68,
+              0.21
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 2.8,
+            "sd": 0.73,
+            "ci95_mean": [
+              2.45,
+              3.14
+            ]
+          }
+        }
+      },
+      "dr_aipw_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.86,
+              "sd": 1.3,
+              "ci95_mean": [
+                5.25,
+                6.46
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 6.81,
+              "sd": 3.05,
+              "ci95_mean": [
+                5.38,
+                8.24
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.53,
+              "sd": 3.97,
+              "ci95_mean": [
+                9.67,
+                13.39
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.75,
+              "sd": 1.08,
+              "ci95_mean": [
+                5.24,
+                6.25
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 8.39,
+              "sd": 3.59,
+              "ci95_mean": [
+                6.71,
+                10.07
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 14.45,
+              "sd": 5.55,
+              "ci95_mean": [
+                11.85,
+                17.05
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.11,
+            "sd": 2.19,
+            "ci95_mean": [
+              -1.13,
+              0.92
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.064,
+            "sd": 0.433,
+            "ci95_mean": [
+              0.861,
+              1.266
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 1.58,
+            "sd": 5.45,
+            "ci95_mean": [
+              -0.97,
+              4.13
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 7.58,
+            "sd": 1.91,
+            "ci95_mean": [
+              6.68,
+              8.47
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.68,
+              "sd": 0.69,
+              "ci95_mean": [
+                5.36,
+                6.0
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 7.6,
+              "sd": 2.23,
+              "ci95_mean": [
+                6.56,
+                8.65
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.4,
+              "sd": 3.71,
+              "ci95_mean": [
+                11.67,
+                15.14
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 6.14,
+              "sd": 1.13,
+              "ci95_mean": [
+                5.61,
+                6.67
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 7.52,
+              "sd": 3.4,
+              "ci95_mean": [
+                5.93,
+                9.12
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 12.28,
+              "sd": 4.79,
+              "ci95_mean": [
+                10.04,
+                14.52
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.46,
+            "sd": 1.53,
+            "ci95_mean": [
+              -0.25,
+              1.18
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.11,
+            "sd": 0.334,
+            "ci95_mean": [
+              0.953,
+              1.266
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -0.08,
+            "sd": 3.96,
+            "ci95_mean": [
+              -1.93,
+              1.77
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 7.58,
+            "sd": 1.91,
+            "ci95_mean": [
+              6.68,
+              8.47
+            ]
+          }
+        }
+      },
+      "dr_aipw_cate_blind": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.69,
+              "sd": 0.68,
+              "ci95_mean": [
+                5.37,
+                6.01
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 6.53,
+              "sd": 2.43,
+              "ci95_mean": [
+                5.39,
+                7.66
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.55,
+              "sd": 4.06,
+              "ci95_mean": [
+                9.65,
+                13.45
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.75,
+              "sd": 0.92,
+              "ci95_mean": [
+                5.32,
+                6.18
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 7.81,
+              "sd": 3.56,
+              "ci95_mean": [
+                6.15,
+                9.48
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.5,
+              "sd": 5.68,
+              "ci95_mean": [
+                10.84,
+                16.16
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.06,
+            "sd": 1.33,
+            "ci95_mean": [
+              -0.56,
+              0.68
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.034,
+            "sd": 0.263,
+            "ci95_mean": [
+              0.911,
+              1.157
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 1.29,
+            "sd": 3.55,
+            "ci95_mean": [
+              -0.37,
+              2.95
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 7.14,
+            "sd": 2.45,
+            "ci95_mean": [
+              6.0,
+              8.29
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.7,
+              "sd": 0.48,
+              "ci95_mean": [
+                5.47,
+                5.92
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 7.43,
+              "sd": 2.96,
+              "ci95_mean": [
+                6.04,
+                8.82
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 13.09,
+              "sd": 5.13,
+              "ci95_mean": [
+                10.69,
+                15.49
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.78,
+              "sd": 0.93,
+              "ci95_mean": [
+                5.35,
+                6.21
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 6.43,
+              "sd": 3.58,
+              "ci95_mean": [
+                4.76,
+                8.11
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 11.0,
+              "sd": 5.41,
+              "ci95_mean": [
+                8.47,
+                13.53
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.08,
+            "sd": 0.98,
+            "ci95_mean": [
+              -0.37,
+              0.54
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.02,
+            "sd": 0.173,
+            "ci95_mean": [
+              0.938,
+              1.101
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -1.0,
+            "sd": 4.4,
+            "ci95_mean": [
+              -3.06,
+              1.06
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 7.14,
+            "sd": 2.45,
+            "ci95_mean": [
+              6.0,
+              8.29
+            ]
+          }
+        }
+      },
+      "pilot_regime_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 3.79,
+              "sd": 1.27,
+              "ci95_mean": [
+                3.19,
+                4.38
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 5.98,
+              "sd": 3.22,
+              "ci95_mean": [
+                4.47,
+                7.49
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 14.86,
+              "sd": 5.82,
+              "ci95_mean": [
+                12.13,
+                17.58
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 5.71,
+              "sd": 1.27,
+              "ci95_mean": [
+                5.11,
+                6.3
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 11.39,
+              "sd": 3.97,
+              "ci95_mean": [
+                9.54,
+                13.25
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 20.17,
+              "sd": 6.37,
+              "ci95_mean": [
+                17.18,
+                23.15
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 1.92,
+            "sd": 2.46,
+            "ci95_mean": [
+              0.77,
+              3.07
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 2.108,
+            "sd": 2.294,
+            "ci95_mean": [
+              1.034,
+              3.181
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 5.41,
+            "sd": 5.57,
+            "ci95_mean": [
+              2.8,
+              8.02
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 8.6,
+            "sd": 2.27,
+            "ci95_mean": [
+              7.54,
+              9.66
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 4.72,
+              "sd": 0.49,
+              "ci95_mean": [
+                4.49,
+                4.95
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 8.6,
+              "sd": 2.28,
+              "ci95_mean": [
+                7.53,
+                9.67
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 18.39,
+              "sd": 5.13,
+              "ci95_mean": [
+                15.99,
+                20.79
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 4.73,
+              "sd": 1.06,
+              "ci95_mean": [
+                4.23,
+                5.22
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 8.64,
+              "sd": 4.71,
+              "ci95_mean": [
+                6.43,
+                10.84
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 18.34,
+              "sd": 9.82,
+              "ci95_mean": [
+                13.74,
+                22.94
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.01,
+            "sd": 1.38,
+            "ci95_mean": [
+              -0.64,
+              0.65
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.023,
+            "sd": 0.294,
+            "ci95_mean": [
+              0.885,
+              1.161
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 0.03,
+            "sd": 4.87,
+            "ci95_mean": [
+              -2.24,
+              2.31
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 8.6,
+            "sd": 2.27,
+            "ci95_mean": [
+              7.54,
+              9.66
+            ]
+          }
+        }
+      }
+    },
+    "hour_budget_10pct_knapsack": {
+      "dr_aipw_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 25.09,
+              "sd": 8.28,
+              "ci95_mean": [
+                21.21,
+                28.96
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 6.13,
+              "sd": 2.73,
+              "ci95_mean": [
+                4.85,
+                7.4
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 2.87,
+              "sd": 1.92,
+              "ci95_mean": [
+                1.97,
+                3.77
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 4.87,
+              "sd": 1.31,
+              "ci95_mean": [
+                4.26,
+                5.48
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 3.53,
+              "sd": 2.74,
+              "ci95_mean": [
+                2.24,
+                4.81
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 7.77,
+              "sd": 5.91,
+              "ci95_mean": [
+                5.01,
+                10.54
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -20.22,
+            "sd": 9.09,
+            "ci95_mean": [
+              -24.47,
+              -15.96
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.237,
+            "sd": 0.161,
+            "ci95_mean": [
+              0.162,
+              0.312
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -2.6,
+            "sd": 3.53,
+            "ci95_mean": [
+              -4.25,
+              -0.95
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 4.87,
+            "sd": 2.08,
+            "ci95_mean": [
+              3.89,
+              5.85
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 15.2,
+              "sd": 4.17,
+              "ci95_mean": [
+                13.25,
+                17.15
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 4.78,
+              "sd": 2.27,
+              "ci95_mean": [
+                3.72,
+                5.84
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 3.45,
+              "sd": 2.11,
+              "ci95_mean": [
+                2.46,
+                4.44
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 15.85,
+              "sd": 6.49,
+              "ci95_mean": [
+                12.81,
+                18.88
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 5.14,
+              "sd": 2.93,
+              "ci95_mean": [
+                3.77,
+                6.52
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 3.94,
+              "sd": 3.13,
+              "ci95_mean": [
+                2.47,
+                5.41
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": 0.65,
+            "sd": 6.33,
+            "ci95_mean": [
+              -2.31,
+              3.61
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 1.085,
+            "sd": 0.557,
+            "ci95_mean": [
+              0.824,
+              1.346
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 0.37,
+            "sd": 2.95,
+            "ci95_mean": [
+              -1.01,
+              1.75
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 4.87,
+            "sd": 2.08,
+            "ci95_mean": [
+              3.89,
+              5.85
+            ]
+          }
+        }
+      },
+      "pilot_regime_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 12.0,
+              "sd": 4.62,
+              "ci95_mean": [
+                9.84,
+                14.17
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 8.79,
+              "sd": 3.77,
+              "ci95_mean": [
+                7.02,
+                10.55
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 8.02,
+              "sd": 4.15,
+              "ci95_mean": [
+                6.07,
+                9.96
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 4.75,
+              "sd": 1.43,
+              "ci95_mean": [
+                4.08,
+                5.42
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 6.82,
+              "sd": 2.83,
+              "ci95_mean": [
+                5.5,
+                8.15
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 14.89,
+              "sd": 6.05,
+              "ci95_mean": [
+                12.06,
+                17.72
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -7.25,
+            "sd": 5.33,
+            "ci95_mean": [
+              -9.75,
+              -4.75
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.471,
+            "sd": 0.306,
+            "ci95_mean": [
+              0.328,
+              0.614
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": -1.97,
+            "sd": 5.59,
+            "ci95_mean": [
+              -4.58,
+              0.65
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 7.84,
+            "sd": 1.86,
+            "ci95_mean": [
+              6.97,
+              8.72
+            ]
+          }
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 8.6,
+              "sd": 2.46,
+              "ci95_mean": [
+                7.45,
+                9.75
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 7.68,
+              "sd": 2.13,
+              "ci95_mean": [
+                6.68,
+                8.67
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 9.61,
+              "sd": 3.8,
+              "ci95_mean": [
+                7.83,
+                11.39
+              ]
+            }
+          },
+          "group_1": {
+            "offer_rate_pct": {
+              "n": 20,
+              "mean": 8.34,
+              "sd": 2.31,
+              "ci95_mean": [
+                7.26,
+                9.42
+              ]
+            },
+            "prevented_per_1000_in_group": {
+              "n": 20,
+              "mean": 8.33,
+              "sd": 3.94,
+              "ci95_mean": [
+                6.49,
+                10.17
+              ]
+            },
+            "rescues_per_100_offers": {
+              "n": 20,
+              "mean": 10.42,
+              "sd": 5.16,
+              "ci95_mean": [
+                8.01,
+                12.84
+              ]
+            }
+          },
+          "parity_offer_diff_g1_minus_g0_pp": {
+            "n": 20,
+            "mean": -0.26,
+            "sd": 1.9,
+            "ci95_mean": [
+              -1.15,
+              0.63
+            ]
+          },
+          "parity_offer_ratio_g1_over_g0": {
+            "n": 20,
+            "mean": 0.994,
+            "sd": 0.254,
+            "ci95_mean": [
+              0.875,
+              1.112
+            ]
+          },
+          "prevented_diff_g1_minus_g0_per_1000": {
+            "n": 20,
+            "mean": 0.65,
+            "sd": 4.51,
+            "ci95_mean": [
+              -1.46,
+              2.76
+            ]
+          },
+          "overall_prevented_per_1000": {
+            "n": 20,
+            "mean": 7.84,
+            "sd": 1.86,
+            "ci95_mean": [
+              6.97,
+              8.72
+            ]
+          }
+        }
+      }
+    }
+  },
+  "elapsed_seconds": 505.68
+}

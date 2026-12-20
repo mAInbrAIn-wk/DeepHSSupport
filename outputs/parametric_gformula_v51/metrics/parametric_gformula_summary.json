@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.0",
+  "dgp_version": "5.1",
+  "package_version": "5.14.0",
+  "endpoint": "y_noncompletion_h16",
+  "estimand": "16-Semester-Regime-Kontrast: freiwilliger Zugang (Welt A) vs. kein Support (do(A_t=0), Welt B) auf identischer Vollkohorte (N = 50.000)",
+  "exact_estimand_match_to_gt": true,
+  "ground_truth_reference": {
+    "world_A_noncomp_pct": 27.83,
+    "world_B_noncomp_pct": 35.62,
+    "total_arr_pp": 7.78,
+    "total_rr": 0.7815,
+    "knockout_rr": {
+      "fachlich": 0.9113,
+      "ueberfachlich": 0.9199,
+      "psychosozial": 0.9379
+    }
+  },
+  "modes": {
+    "standard": {
+      "exact_estimand_match_to_gt": true,
+      "natural_course_validation": {
+        "estimated_world_A_noncomp_pct": 32.1,
+        "observed_world_A_noncomp_pct": 27.83,
+        "natural_course_error_pp": 4.27
+      },
+      "counterfactual_no_support_B": {
+        "estimated_world_B_noncomp_pct": 35.44,
+        "true_world_B_noncomp_pct": 35.62,
+        "error_pp": -0.18
+      },
+      "total_regime_A_vs_B": {
+        "estimated_arr_pp": 3.34,
+        "ci95_arr_pp": [
+          2.58,
+          3.35
+        ],
+        "true_arr_pp": 7.78,
+        "bias_arr_pp": -4.45,
+        "estimated_rr": 0.9058,
+        "ci95_rr": [
+          0.9044,
+          0.9256
+        ],
+        "true_rr": 0.7815,
+        "bias_rr": 0.1244,
+        "ci95_covers_true_rr": false
+      },
+      "channel_knockouts_16sem": {
+        "fachlich": {
+          "estimated_rr": 0.93,
+          "ci95_rr": [
+            0.928,
+            0.9501
+          ],
+          "true_rr": 0.9113,
+          "bias_rr": 0.0186,
+          "estimated_arr_pp": 2.42
+        },
+        "ueberfachlich": {
+          "estimated_rr": 0.9853,
+          "ci95_rr": [
+            0.984,
+            0.9936
+          ],
+          "true_rr": 0.9199,
+          "bias_rr": 0.0654,
+          "estimated_arr_pp": 0.48
+        },
+        "psychosozial": {
+          "estimated_rr": 0.9878,
+          "ci95_rr": [
+            0.9858,
+            0.9938
+          ],
+          "true_rr": 0.9379,
+          "bias_rr": 0.0499,
+          "estimated_arr_pp": 0.4
+        }
+      },
+      "n_bootstrap_replicates": 12,
+      "fit_and_bootstrap_s": 287.53
+    },
+    "oracle": {
+      "exact_estimand_match_to_gt": true,
+      "natural_course_validation": {
+        "estimated_world_A_noncomp_pct": 34.98,
+        "observed_world_A_noncomp_pct": 27.83,
+        "natural_course_error_pp": 7.15
+      },
+      "counterfactual_no_support_B": {
+        "estimated_world_B_noncomp_pct": 40.05,
+        "true_world_B_noncomp_pct": 35.62,
+        "error_pp": 4.43
+      },
+      "total_regime_A_vs_B": {
+        "estimated_arr_pp": 5.07,
+        "ci95_arr_pp": [
+          4.72,
+          5.7
+        ],
+        "true_arr_pp": 7.78,
+        "bias_arr_pp": -2.72,
+        "estimated_rr": 0.8735,
+        "ci95_rr": [
+          0.8534,
+          0.8835
+        ],
+        "true_rr": 0.7815,
+        "bias_rr": 0.092,
+        "ci95_covers_true_rr": false
+      },
+      "channel_knockouts_16sem": {
+        "fachlich": {
+          "estimated_rr": 0.9581,
+          "ci95_rr": [
+            0.9486,
+            0.9693
+          ],
+          "true_rr": 0.9113,
+          "bias_rr": 0.0468,
+          "estimated_arr_pp": 1.53
+        },
+        "ueberfachlich": {
+          "estimated_rr": 0.9479,
+          "ci95_rr": [
+            0.9369,
+            0.9494
+          ],
+          "true_rr": 0.9199,
+          "bias_rr": 0.028,
+          "estimated_arr_pp": 1.92
+        },
+        "psychosozial": {
+          "estimated_rr": 0.9635,
+          "ci95_rr": [
+            0.952,
+            0.9685
+          ],
+          "true_rr": 0.9379,
+          "bias_rr": 0.0256,
+          "estimated_arr_pp": 1.33
+        }
+      },
+      "n_bootstrap_replicates": 12,
+      "fit_and_bootstrap_s": 461.63
+    }
+  },
+  "runtime_seconds": 755.78
+}

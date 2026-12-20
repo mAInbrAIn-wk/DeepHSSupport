@@ -1,0 +1,2375 @@
+{
+  "schema_version": "1.0",
+  "dataset": {
+    "name": "UCI Predict Students' Dropout and Academic Success (ID 697)",
+    "citation": "Realinho, V., Machado, J., Baptista, L., & Martins, M. V. (2022). Data, 7(11), 146. doi:10.3390/data7110146",
+    "license": "CC BY 4.0",
+    "source_file": "data/uci_student_dropout/data.csv",
+    "sha256": "3ef126de5cefff26eb11fbb4237f1a1401cb64b488e2f1d598c23cedeb4c45ae",
+    "n_students": 4424,
+    "n_features_total": 36,
+    "n_features_academic_s12": 14,
+    "landmark_semester": 2,
+    "cv_design": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42) auf 3-Zustands-Target; Preprocessing & 2-Var-Skalierung strikt im Trainings-Fold"
+  },
+  "epistemic_scope": {
+    "validates": [
+      "Trennung von Rangordnung (ROC-AUC/PR-AUC), Kalibrierung (Brier/BSS/ECE) und Risiko-Selektion (Top-10%/20%) auf realen Hochschuldaten",
+      "Dominanz der Semester-1-2-Leistungsbilanz und Zugewinn zusätzlicher sozioökonomischer/Gebühren-Merkmale",
+      "Leistung einer einfachen 2-Variablen-Verwaltungsregel gegenüber ML-Modellen am realen Semester-2-Landmark",
+      "3-Zustands-Zielstruktur (Graduate / Dropout / Enrolled) mit signifikanter noch eingeschriebener Gruppe am Beobachtungsstichtag"
+    ],
+    "does_not_validate": [
+      "Keine Förderteilnahme dokumentiert -> keine kausale Effektidentifikation (DML/MSM/IV)",
+      "Keine kontrafaktischen Potential Outcomes -> kein Test von Risiko- vs. Uplift-Targeting"
+    ]
+  },
+  "three_state_distribution": {
+    "n_total": 4424,
+    "graduate": {
+      "n": 2209,
+      "pct": 49.93
+    },
+    "dropout": {
+      "n": 1421,
+      "pct": 32.12
+    },
+    "enrolled": {
+      "n": 794,
+      "pct": 17.95
+    },
+    "y_noncompletion_pct": 50.07,
+    "y_observed_dropout_pct": 32.12,
+    "sum_check_ok": true
+  },
+  "binary_endpoints": {
+    "y_noncompletion": {
+      "definition": "Target != 'Graduate' (Dropout + Enrolled vs. Graduate; direktes Analogon zu y_noncompletion_h16)",
+      "academic_only_s12": {
+        "admin_rule_2var_academic": {
+          "label": "2-Variablen-Regel (offene + fehlende Sem.-1/2-Module)",
+          "scope": "academic_only_s12",
+          "endpoint": "y_noncompletion",
+          "n_features_raw": 2,
+          "roc_auc": 0.8943,
+          "roc_auc_cv_sd": 0.0087,
+          "pr_auc_event": 0.9144,
+          "pr_auc_event_cv_sd": 0.0085,
+          "pr_auc_negative_class": 0.8527,
+          "prevalence_pi0": 0.5007,
+          "brier_score": 0.1258,
+          "brier_null_baseline": 0.25,
+          "brier_skill_score": 0.4969,
+          "brier_skill_score_cv_sd": 0.0288,
+          "ece_10bin": 0.04,
+          "mean_predicted_risk": 0.5006,
+          "balanced_accuracy": 0.829,
+          "f1_score": 0.8182,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 441,
+              "precision_pct": 99.77,
+              "recall_capture_pct": 19.91,
+              "lift_vs_random": 1.993,
+              "events_per_1000_cohort": 99.68,
+              "random_expected_events_per_1000_cohort": 50.02
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 883,
+              "precision_pct": 99.77,
+              "recall_capture_pct": 39.86,
+              "lift_vs_random": 1.993,
+              "events_per_1000_cohort": 199.59,
+              "random_expected_events_per_1000_cohort": 100.16
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 463,
+              "mean_pred": 0.0557,
+              "obs_rate": 0.1123
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 809,
+              "mean_pred": 0.162,
+              "obs_rate": 0.1347
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 705,
+              "mean_pred": 0.2514,
+              "obs_rate": 0.1986
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 147,
+              "mean_pred": 0.3319,
+              "obs_rate": 0.3605
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 352,
+              "mean_pred": 0.4272,
+              "obs_rate": 0.4489
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 230,
+              "mean_pred": 0.5745,
+              "obs_rate": 0.6304
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 90,
+              "mean_pred": 0.6247,
+              "obs_rate": 0.6889
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 212,
+              "mean_pred": 0.739,
+              "obs_rate": 0.816
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 371,
+              "mean_pred": 0.8413,
+              "obs_rate": 0.7628
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 1045,
+              "mean_pred": 0.9803,
+              "obs_rate": 0.9952
+            }
+          ],
+          "fit_time_s": 0.04
+        },
+        "logistic_regression": {
+          "label": "Logistische Regression (L2)",
+          "scope": "academic_only_s12",
+          "endpoint": "y_noncompletion",
+          "n_features_raw": 14,
+          "roc_auc": 0.9097,
+          "roc_auc_cv_sd": 0.0063,
+          "pr_auc_event": 0.9249,
+          "pr_auc_event_cv_sd": 0.0089,
+          "pr_auc_negative_class": 0.8862,
+          "prevalence_pi0": 0.5007,
+          "brier_score": 0.1168,
+          "brier_null_baseline": 0.25,
+          "brier_skill_score": 0.5326,
+          "brier_skill_score_cv_sd": 0.0262,
+          "ece_10bin": 0.0161,
+          "mean_predicted_risk": 0.5003,
+          "balanced_accuracy": 0.8335,
+          "f1_score": 0.8274,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 440,
+              "precision_pct": 99.55,
+              "recall_capture_pct": 19.86,
+              "lift_vs_random": 1.988,
+              "events_per_1000_cohort": 99.46,
+              "random_expected_events_per_1000_cohort": 50.02
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 881,
+              "precision_pct": 99.55,
+              "recall_capture_pct": 39.77,
+              "lift_vs_random": 1.988,
+              "events_per_1000_cohort": 199.14,
+              "random_expected_events_per_1000_cohort": 100.16
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 564,
+              "mean_pred": 0.0639,
+              "obs_rate": 0.0798
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 965,
+              "mean_pred": 0.141,
+              "obs_rate": 0.1223
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 418,
+              "mean_pred": 0.2465,
+              "obs_rate": 0.2656
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 222,
+              "mean_pred": 0.3478,
+              "obs_rate": 0.3559
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 199,
+              "mean_pred": 0.4489,
+              "obs_rate": 0.4774
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 194,
+              "mean_pred": 0.5541,
+              "obs_rate": 0.5155
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 299,
+              "mean_pred": 0.6438,
+              "obs_rate": 0.6589
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 166,
+              "mean_pred": 0.7443,
+              "obs_rate": 0.747
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 199,
+              "mean_pred": 0.8551,
+              "obs_rate": 0.809
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 1198,
+              "mean_pred": 0.9832,
+              "obs_rate": 0.9891
+            }
+          ],
+          "fit_time_s": 0.09
+        },
+        "hist_gbdt": {
+          "label": "HistGradientBoosting (GBDT)",
+          "scope": "academic_only_s12",
+          "endpoint": "y_noncompletion",
+          "n_features_raw": 14,
+          "roc_auc": 0.9128,
+          "roc_auc_cv_sd": 0.0074,
+          "pr_auc_event": 0.9284,
+          "pr_auc_event_cv_sd": 0.0071,
+          "pr_auc_negative_class": 0.887,
+          "prevalence_pi0": 0.5007,
+          "brier_score": 0.1159,
+          "brier_null_baseline": 0.25,
+          "brier_skill_score": 0.5364,
+          "brier_skill_score_cv_sd": 0.0284,
+          "ece_10bin": 0.0225,
+          "mean_predicted_risk": 0.4982,
+          "balanced_accuracy": 0.8335,
+          "f1_score": 0.8263,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 441,
+              "precision_pct": 99.77,
+              "recall_capture_pct": 19.91,
+              "lift_vs_random": 1.993,
+              "events_per_1000_cohort": 99.68,
+              "random_expected_events_per_1000_cohort": 50.02
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 881,
+              "precision_pct": 99.55,
+              "recall_capture_pct": 39.77,
+              "lift_vs_random": 1.988,
+              "events_per_1000_cohort": 199.14,
+              "random_expected_events_per_1000_cohort": 100.16
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 966,
+              "mean_pred": 0.0563,
+              "obs_rate": 0.0807
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 649,
+              "mean_pred": 0.1404,
+              "obs_rate": 0.1541
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 317,
+              "mean_pred": 0.2476,
+              "obs_rate": 0.2524
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 257,
+              "mean_pred": 0.3492,
+              "obs_rate": 0.4086
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 207,
+              "mean_pred": 0.4498,
+              "obs_rate": 0.4783
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 173,
+              "mean_pred": 0.5488,
+              "obs_rate": 0.5202
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 174,
+              "mean_pred": 0.6504,
+              "obs_rate": 0.6092
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 172,
+              "mean_pred": 0.75,
+              "obs_rate": 0.6802
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 178,
+              "mean_pred": 0.8521,
+              "obs_rate": 0.809
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 1331,
+              "mean_pred": 0.9831,
+              "obs_rate": 0.9737
+            }
+          ],
+          "fit_time_s": 3.76
+        },
+        "xgboost": {
+          "label": "XGBoost (Tabular)",
+          "scope": "academic_only_s12",
+          "endpoint": "y_noncompletion",
+          "n_features_raw": 14,
+          "roc_auc": 0.9157,
+          "roc_auc_cv_sd": 0.0072,
+          "pr_auc_event": 0.931,
+          "pr_auc_event_cv_sd": 0.0074,
+          "pr_auc_negative_class": 0.8901,
+          "prevalence_pi0": 0.5007,
+          "brier_score": 0.1136,
+          "brier_null_baseline": 0.25,
+          "brier_skill_score": 0.5456,
+          "brier_skill_score_cv_sd": 0.0308,
+          "ece_10bin": 0.0144,
+          "mean_predicted_risk": 0.4994,
+          "balanced_accuracy": 0.8407,
+          "f1_score": 0.8343,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 442,
+              "precision_pct": 100.0,
+              "recall_capture_pct": 19.95,
+              "lift_vs_random": 1.997,
+              "events_per_1000_cohort": 99.91,
+              "random_expected_events_per_1000_cohort": 50.02
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 883,
+              "precision_pct": 99.77,
+              "recall_capture_pct": 39.86,
+              "lift_vs_random": 1.993,
+              "events_per_1000_cohort": 199.59,
+              "random_expected_events_per_1000_cohort": 100.16
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 913,
+              "mean_pred": 0.062,
+              "obs_rate": 0.0756
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 672,
+              "mean_pred": 0.1409,
+              "obs_rate": 0.1369
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 316,
+              "mean_pred": 0.2454,
+              "obs_rate": 0.2975
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 271,
+              "mean_pred": 0.348,
+              "obs_rate": 0.3321
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 212,
+              "mean_pred": 0.451,
+              "obs_rate": 0.4481
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 191,
+              "mean_pred": 0.5504,
+              "obs_rate": 0.5707
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 187,
+              "mean_pred": 0.6496,
+              "obs_rate": 0.6257
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 187,
+              "mean_pred": 0.7537,
+              "obs_rate": 0.7326
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 198,
+              "mean_pred": 0.8535,
+              "obs_rate": 0.7879
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 1277,
+              "mean_pred": 0.9821,
+              "obs_rate": 0.9836
+            }
+          ],
+          "fit_time_s": 2.38
+        },
+        "mlp_tabular": {
+          "label": "Tabular-MLP (64-32, Early Stopping)",
+          "scope": "academic_only_s12",
+          "endpoint": "y_noncompletion",
+          "n_features_raw": 14,
+          "roc_auc": 0.9091,
+          "roc_auc_cv_sd": 0.0075,
+          "pr_auc_event": 0.9252,
+          "pr_auc_event_cv_sd": 0.0066,
+          "pr_auc_negative_class": 0.884,
+          "prevalence_pi0": 0.5007,
+          "brier_score": 0.1184,
+          "brier_null_baseline": 0.25,
+          "brier_skill_score": 0.5262,
+          "brier_skill_score_cv_sd": 0.0262,
+          "ece_10bin": 0.0128,
+          "mean_predicted_risk": 0.4978,
+          "balanced_accuracy": 0.8332,
+          "f1_score": 0.8274,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 442,
+              "precision_pct": 100.0,
+              "recall_capture_pct": 19.95,
+              "lift_vs_random": 1.997,
+              "events_per_1000_cohort": 99.91,
+              "random_expected_events_per_1000_cohort": 50.02
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 883,
+              "precision_pct": 99.77,
+              "recall_capture_pct": 39.86,
+              "lift_vs_random": 1.993,
+              "events_per_1000_cohort": 199.59,
+              "random_expected_events_per_1000_cohort": 100.16
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 676,
+              "mean_pred": 0.072,
+              "obs_rate": 0.074
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 849,
+              "mean_pred": 0.1413,
+              "obs_rate": 0.1307
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 381,
+              "mean_pred": 0.2431,
+              "obs_rate": 0.2782
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 215,
+              "mean_pred": 0.3485,
+              "obs_rate": 0.3488
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 242,
+              "mean_pred": 0.4471,
+              "obs_rate": 0.4298
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 227,
+              "mean_pred": 0.5482,
+              "obs_rate": 0.5419
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 223,
+              "mean_pred": 0.6512,
+              "obs_rate": 0.6682
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 228,
+              "mean_pred": 0.75,
+              "obs_rate": 0.7412
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 277,
+              "mean_pred": 0.8498,
+              "obs_rate": 0.8303
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 1106,
+              "mean_pred": 0.9781,
+              "obs_rate": 0.9928
+            }
+          ],
+          "fit_time_s": 1.63
+        }
+      },
+      "full_tabular_s12": {
+        "admin_rule_2var_academic": {
+          "label": "2-Variablen-Regel (offene + fehlende Sem.-1/2-Module)",
+          "scope": "full_tabular_s12",
+          "endpoint": "y_noncompletion",
+          "n_features_raw": 2,
+          "roc_auc": 0.8943,
+          "roc_auc_cv_sd": 0.0087,
+          "pr_auc_event": 0.9144,
+          "pr_auc_event_cv_sd": 0.0085,
+          "pr_auc_negative_class": 0.8527,
+          "prevalence_pi0": 0.5007,
+          "brier_score": 0.1258,
+          "brier_null_baseline": 0.25,
+          "brier_skill_score": 0.4969,
+          "brier_skill_score_cv_sd": 0.0288,
+          "ece_10bin": 0.04,
+          "mean_predicted_risk": 0.5006,
+          "balanced_accuracy": 0.829,
+          "f1_score": 0.8182,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 441,
+              "precision_pct": 99.77,
+              "recall_capture_pct": 19.91,
+              "lift_vs_random": 1.993,
+              "events_per_1000_cohort": 99.68,
+              "random_expected_events_per_1000_cohort": 50.02
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 883,
+              "precision_pct": 99.77,
+              "recall_capture_pct": 39.86,
+              "lift_vs_random": 1.993,
+              "events_per_1000_cohort": 199.59,
+              "random_expected_events_per_1000_cohort": 100.16
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 463,
+              "mean_pred": 0.0557,
+              "obs_rate": 0.1123
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 809,
+              "mean_pred": 0.162,
+              "obs_rate": 0.1347
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 705,
+              "mean_pred": 0.2514,
+              "obs_rate": 0.1986
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 147,
+              "mean_pred": 0.3319,
+              "obs_rate": 0.3605
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 352,
+              "mean_pred": 0.4272,
+              "obs_rate": 0.4489
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 230,
+              "mean_pred": 0.5745,
+              "obs_rate": 0.6304
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 90,
+              "mean_pred": 0.6247,
+              "obs_rate": 0.6889
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 212,
+              "mean_pred": 0.739,
+              "obs_rate": 0.816
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 371,
+              "mean_pred": 0.8413,
+              "obs_rate": 0.7628
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 1045,
+              "mean_pred": 0.9803,
+              "obs_rate": 0.9952
+            }
+          ],
+          "fit_time_s": 0.04
+        },
+        "logistic_regression": {
+          "label": "Logistische Regression (L2)",
+          "scope": "full_tabular_s12",
+          "endpoint": "y_noncompletion",
+          "n_features_raw": 36,
+          "roc_auc": 0.9244,
+          "roc_auc_cv_sd": 0.008,
+          "pr_auc_event": 0.9377,
+          "pr_auc_event_cv_sd": 0.0077,
+          "pr_auc_negative_class": 0.9055,
+          "prevalence_pi0": 0.5007,
+          "brier_score": 0.106,
+          "brier_null_baseline": 0.25,
+          "brier_skill_score": 0.576,
+          "brier_skill_score_cv_sd": 0.0275,
+          "ece_10bin": 0.0124,
+          "mean_predicted_risk": 0.5008,
+          "balanced_accuracy": 0.8538,
+          "f1_score": 0.8489,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 441,
+              "precision_pct": 99.77,
+              "recall_capture_pct": 19.91,
+              "lift_vs_random": 1.993,
+              "events_per_1000_cohort": 99.68,
+              "random_expected_events_per_1000_cohort": 50.02
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 882,
+              "precision_pct": 99.66,
+              "recall_capture_pct": 39.82,
+              "lift_vs_random": 1.991,
+              "events_per_1000_cohort": 199.37,
+              "random_expected_events_per_1000_cohort": 100.16
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 1056,
+              "mean_pred": 0.0528,
+              "obs_rate": 0.071
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 551,
+              "mean_pred": 0.1448,
+              "obs_rate": 0.1452
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 321,
+              "mean_pred": 0.2483,
+              "obs_rate": 0.2461
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 230,
+              "mean_pred": 0.3456,
+              "obs_rate": 0.3652
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 200,
+              "mean_pred": 0.4501,
+              "obs_rate": 0.4
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 192,
+              "mean_pred": 0.5484,
+              "obs_rate": 0.5573
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 170,
+              "mean_pred": 0.6507,
+              "obs_rate": 0.6588
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 160,
+              "mean_pred": 0.7506,
+              "obs_rate": 0.7063
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 193,
+              "mean_pred": 0.8499,
+              "obs_rate": 0.829
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 1351,
+              "mean_pred": 0.9851,
+              "obs_rate": 0.9808
+            }
+          ],
+          "fit_time_s": 0.41
+        },
+        "hist_gbdt": {
+          "label": "HistGradientBoosting (GBDT)",
+          "scope": "full_tabular_s12",
+          "endpoint": "y_noncompletion",
+          "n_features_raw": 36,
+          "roc_auc": 0.9284,
+          "roc_auc_cv_sd": 0.0082,
+          "pr_auc_event": 0.9412,
+          "pr_auc_event_cv_sd": 0.0063,
+          "pr_auc_negative_class": 0.9096,
+          "prevalence_pi0": 0.5007,
+          "brier_score": 0.104,
+          "brier_null_baseline": 0.25,
+          "brier_skill_score": 0.584,
+          "brier_skill_score_cv_sd": 0.0279,
+          "ece_10bin": 0.0188,
+          "mean_predicted_risk": 0.4992,
+          "balanced_accuracy": 0.854,
+          "f1_score": 0.8484,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 442,
+              "precision_pct": 100.0,
+              "recall_capture_pct": 19.95,
+              "lift_vs_random": 1.997,
+              "events_per_1000_cohort": 99.91,
+              "random_expected_events_per_1000_cohort": 50.02
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 883,
+              "precision_pct": 99.77,
+              "recall_capture_pct": 39.86,
+              "lift_vs_random": 1.993,
+              "events_per_1000_cohort": 199.59,
+              "random_expected_events_per_1000_cohort": 100.16
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 1143,
+              "mean_pred": 0.0488,
+              "obs_rate": 0.0709
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 529,
+              "mean_pred": 0.1441,
+              "obs_rate": 0.1512
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 313,
+              "mean_pred": 0.2464,
+              "obs_rate": 0.2748
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 222,
+              "mean_pred": 0.3465,
+              "obs_rate": 0.3559
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 172,
+              "mean_pred": 0.4479,
+              "obs_rate": 0.4767
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 134,
+              "mean_pred": 0.5514,
+              "obs_rate": 0.5075
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 132,
+              "mean_pred": 0.6515,
+              "obs_rate": 0.6136
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 165,
+              "mean_pred": 0.7512,
+              "obs_rate": 0.697
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 189,
+              "mean_pred": 0.8534,
+              "obs_rate": 0.7937
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 1425,
+              "mean_pred": 0.9825,
+              "obs_rate": 0.9775
+            }
+          ],
+          "fit_time_s": 12.28
+        },
+        "xgboost": {
+          "label": "XGBoost (Tabular)",
+          "scope": "full_tabular_s12",
+          "endpoint": "y_noncompletion",
+          "n_features_raw": 36,
+          "roc_auc": 0.9296,
+          "roc_auc_cv_sd": 0.008,
+          "pr_auc_event": 0.9421,
+          "pr_auc_event_cv_sd": 0.0065,
+          "pr_auc_negative_class": 0.9132,
+          "prevalence_pi0": 0.5007,
+          "brier_score": 0.103,
+          "brier_null_baseline": 0.25,
+          "brier_skill_score": 0.5878,
+          "brier_skill_score_cv_sd": 0.027,
+          "ece_10bin": 0.0119,
+          "mean_predicted_risk": 0.5004,
+          "balanced_accuracy": 0.8545,
+          "f1_score": 0.8494,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 442,
+              "precision_pct": 100.0,
+              "recall_capture_pct": 19.95,
+              "lift_vs_random": 1.997,
+              "events_per_1000_cohort": 99.91,
+              "random_expected_events_per_1000_cohort": 50.02
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 882,
+              "precision_pct": 99.66,
+              "recall_capture_pct": 39.82,
+              "lift_vs_random": 1.991,
+              "events_per_1000_cohort": 199.37,
+              "random_expected_events_per_1000_cohort": 100.16
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 1062,
+              "mean_pred": 0.0561,
+              "obs_rate": 0.064
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 566,
+              "mean_pred": 0.1436,
+              "obs_rate": 0.1413
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 339,
+              "mean_pred": 0.2446,
+              "obs_rate": 0.2655
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 228,
+              "mean_pred": 0.3472,
+              "obs_rate": 0.3553
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 168,
+              "mean_pred": 0.4518,
+              "obs_rate": 0.4762
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 149,
+              "mean_pred": 0.5477,
+              "obs_rate": 0.5436
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 162,
+              "mean_pred": 0.6511,
+              "obs_rate": 0.5864
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 186,
+              "mean_pred": 0.7533,
+              "obs_rate": 0.7204
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 206,
+              "mean_pred": 0.8551,
+              "obs_rate": 0.8204
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 1358,
+              "mean_pred": 0.9805,
+              "obs_rate": 0.9845
+            }
+          ],
+          "fit_time_s": 3.06
+        },
+        "mlp_tabular": {
+          "label": "Tabular-MLP (64-32, Early Stopping)",
+          "scope": "full_tabular_s12",
+          "endpoint": "y_noncompletion",
+          "n_features_raw": 36,
+          "roc_auc": 0.9215,
+          "roc_auc_cv_sd": 0.0083,
+          "pr_auc_event": 0.9349,
+          "pr_auc_event_cv_sd": 0.0079,
+          "pr_auc_negative_class": 0.9034,
+          "prevalence_pi0": 0.5007,
+          "brier_score": 0.109,
+          "brier_null_baseline": 0.25,
+          "brier_skill_score": 0.5639,
+          "brier_skill_score_cv_sd": 0.0258,
+          "ece_10bin": 0.0244,
+          "mean_predicted_risk": 0.4886,
+          "balanced_accuracy": 0.8443,
+          "f1_score": 0.8374,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 441,
+              "precision_pct": 99.77,
+              "recall_capture_pct": 19.91,
+              "lift_vs_random": 1.993,
+              "events_per_1000_cohort": 99.68,
+              "random_expected_events_per_1000_cohort": 50.02
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 879,
+              "precision_pct": 99.32,
+              "recall_capture_pct": 39.68,
+              "lift_vs_random": 1.984,
+              "events_per_1000_cohort": 198.69,
+              "random_expected_events_per_1000_cohort": 100.16
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 1154,
+              "mean_pred": 0.0538,
+              "obs_rate": 0.078
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 537,
+              "mean_pred": 0.1424,
+              "obs_rate": 0.1639
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 312,
+              "mean_pred": 0.247,
+              "obs_rate": 0.2949
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 228,
+              "mean_pred": 0.3479,
+              "obs_rate": 0.3728
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 171,
+              "mean_pred": 0.4518,
+              "obs_rate": 0.5029
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 165,
+              "mean_pred": 0.5463,
+              "obs_rate": 0.4545
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 162,
+              "mean_pred": 0.6509,
+              "obs_rate": 0.679
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 162,
+              "mean_pred": 0.7538,
+              "obs_rate": 0.679
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 253,
+              "mean_pred": 0.8531,
+              "obs_rate": 0.8775
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 1280,
+              "mean_pred": 0.9811,
+              "obs_rate": 0.982
+            }
+          ],
+          "fit_time_s": 3.29
+        }
+      }
+    },
+    "y_observed_dropout": {
+      "definition": "Target == 'Dropout' (beobachteter Abbruch vs. Graduate + Enrolled; Analogon zu y_observed_dropout)",
+      "academic_only_s12": {
+        "admin_rule_2var_academic": {
+          "label": "2-Variablen-Regel (offene + fehlende Sem.-1/2-Module)",
+          "scope": "academic_only_s12",
+          "endpoint": "y_observed_dropout",
+          "n_features_raw": 2,
+          "roc_auc": 0.8815,
+          "roc_auc_cv_sd": 0.0111,
+          "pr_auc_event": 0.8121,
+          "pr_auc_event_cv_sd": 0.0051,
+          "pr_auc_negative_class": 0.9157,
+          "prevalence_pi0": 0.3212,
+          "brier_score": 0.1155,
+          "brier_null_baseline": 0.218,
+          "brier_skill_score": 0.4702,
+          "brier_skill_score_cv_sd": 0.0187,
+          "ece_10bin": 0.0132,
+          "mean_predicted_risk": 0.3212,
+          "balanced_accuracy": 0.7858,
+          "f1_score": 0.7193,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 413,
+              "precision_pct": 93.44,
+              "recall_capture_pct": 29.06,
+              "lift_vs_random": 2.909,
+              "events_per_1000_cohort": 93.35,
+              "random_expected_events_per_1000_cohort": 32.09
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 788,
+              "precision_pct": 89.04,
+              "recall_capture_pct": 55.45,
+              "lift_vs_random": 2.772,
+              "events_per_1000_cohort": 178.12,
+              "random_expected_events_per_1000_cohort": 64.26
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 1458,
+              "mean_pred": 0.0634,
+              "obs_rate": 0.0597
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 1017,
+              "mean_pred": 0.1346,
+              "obs_rate": 0.117
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 315,
+              "mean_pred": 0.242,
+              "obs_rate": 0.2508
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 221,
+              "mean_pred": 0.3389,
+              "obs_rate": 0.3665
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 362,
+              "mean_pred": 0.4405,
+              "obs_rate": 0.4586
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 129,
+              "mean_pred": 0.5623,
+              "obs_rate": 0.5814
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 105,
+              "mean_pred": 0.6684,
+              "obs_rate": 0.7429
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 98,
+              "mean_pred": 0.7597,
+              "obs_rate": 0.7959
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 178,
+              "mean_pred": 0.8595,
+              "obs_rate": 0.8596
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 541,
+              "mean_pred": 0.9442,
+              "obs_rate": 0.9335
+            }
+          ],
+          "fit_time_s": 0.03
+        },
+        "logistic_regression": {
+          "label": "Logistische Regression (L2)",
+          "scope": "academic_only_s12",
+          "endpoint": "y_observed_dropout",
+          "n_features_raw": 14,
+          "roc_auc": 0.895,
+          "roc_auc_cv_sd": 0.0096,
+          "pr_auc_event": 0.8338,
+          "pr_auc_event_cv_sd": 0.0086,
+          "pr_auc_negative_class": 0.9309,
+          "prevalence_pi0": 0.3212,
+          "brier_score": 0.1101,
+          "brier_null_baseline": 0.218,
+          "brier_skill_score": 0.4951,
+          "brier_skill_score_cv_sd": 0.0164,
+          "ece_10bin": 0.0172,
+          "mean_predicted_risk": 0.3212,
+          "balanced_accuracy": 0.7947,
+          "f1_score": 0.7317,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 417,
+              "precision_pct": 94.34,
+              "recall_capture_pct": 29.35,
+              "lift_vs_random": 2.937,
+              "events_per_1000_cohort": 94.26,
+              "random_expected_events_per_1000_cohort": 32.09
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 795,
+              "precision_pct": 89.83,
+              "recall_capture_pct": 55.95,
+              "lift_vs_random": 2.797,
+              "events_per_1000_cohort": 179.7,
+              "random_expected_events_per_1000_cohort": 64.26
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 1796,
+              "mean_pred": 0.0603,
+              "obs_rate": 0.054
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 708,
+              "mean_pred": 0.1389,
+              "obs_rate": 0.1314
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 336,
+              "mean_pred": 0.2486,
+              "obs_rate": 0.2798
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 177,
+              "mean_pred": 0.3508,
+              "obs_rate": 0.4633
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 316,
+              "mean_pred": 0.4514,
+              "obs_rate": 0.4304
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 113,
+              "mean_pred": 0.5435,
+              "obs_rate": 0.5575
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 103,
+              "mean_pred": 0.6485,
+              "obs_rate": 0.6699
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 98,
+              "mean_pred": 0.755,
+              "obs_rate": 0.7041
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 125,
+              "mean_pred": 0.8562,
+              "obs_rate": 0.888
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 652,
+              "mean_pred": 0.9461,
+              "obs_rate": 0.931
+            }
+          ],
+          "fit_time_s": 0.1
+        },
+        "hist_gbdt": {
+          "label": "HistGradientBoosting (GBDT)",
+          "scope": "academic_only_s12",
+          "endpoint": "y_observed_dropout",
+          "n_features_raw": 14,
+          "roc_auc": 0.8918,
+          "roc_auc_cv_sd": 0.0111,
+          "pr_auc_event": 0.8393,
+          "pr_auc_event_cv_sd": 0.0074,
+          "pr_auc_negative_class": 0.9296,
+          "prevalence_pi0": 0.3212,
+          "brier_score": 0.1114,
+          "brier_null_baseline": 0.218,
+          "brier_skill_score": 0.489,
+          "brier_skill_score_cv_sd": 0.0231,
+          "ece_10bin": 0.0204,
+          "mean_predicted_risk": 0.318,
+          "balanced_accuracy": 0.8101,
+          "f1_score": 0.7494,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 423,
+              "precision_pct": 95.7,
+              "recall_capture_pct": 29.77,
+              "lift_vs_random": 2.979,
+              "events_per_1000_cohort": 95.61,
+              "random_expected_events_per_1000_cohort": 32.09
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 793,
+              "precision_pct": 89.6,
+              "recall_capture_pct": 55.81,
+              "lift_vs_random": 2.79,
+              "events_per_1000_cohort": 179.25,
+              "random_expected_events_per_1000_cohort": 64.26
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 1934,
+              "mean_pred": 0.0424,
+              "obs_rate": 0.0657
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 603,
+              "mean_pred": 0.1437,
+              "obs_rate": 0.1393
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 290,
+              "mean_pred": 0.2461,
+              "obs_rate": 0.2552
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 198,
+              "mean_pred": 0.3481,
+              "obs_rate": 0.3636
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 170,
+              "mean_pred": 0.4509,
+              "obs_rate": 0.4176
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 176,
+              "mean_pred": 0.546,
+              "obs_rate": 0.5398
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 132,
+              "mean_pred": 0.6537,
+              "obs_rate": 0.6364
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 129,
+              "mean_pred": 0.7488,
+              "obs_rate": 0.6589
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 194,
+              "mean_pred": 0.8583,
+              "obs_rate": 0.866
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 598,
+              "mean_pred": 0.9629,
+              "obs_rate": 0.9381
+            }
+          ],
+          "fit_time_s": 2.19
+        },
+        "xgboost": {
+          "label": "XGBoost (Tabular)",
+          "scope": "academic_only_s12",
+          "endpoint": "y_observed_dropout",
+          "n_features_raw": 14,
+          "roc_auc": 0.8965,
+          "roc_auc_cv_sd": 0.009,
+          "pr_auc_event": 0.8436,
+          "pr_auc_event_cv_sd": 0.0071,
+          "pr_auc_negative_class": 0.9334,
+          "prevalence_pi0": 0.3212,
+          "brier_score": 0.1094,
+          "brier_null_baseline": 0.218,
+          "brier_skill_score": 0.4981,
+          "brier_skill_score_cv_sd": 0.0164,
+          "ece_10bin": 0.018,
+          "mean_predicted_risk": 0.3194,
+          "balanced_accuracy": 0.8101,
+          "f1_score": 0.7507,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 425,
+              "precision_pct": 96.15,
+              "recall_capture_pct": 29.91,
+              "lift_vs_random": 2.994,
+              "events_per_1000_cohort": 96.07,
+              "random_expected_events_per_1000_cohort": 32.09
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 800,
+              "precision_pct": 90.4,
+              "recall_capture_pct": 56.3,
+              "lift_vs_random": 2.814,
+              "events_per_1000_cohort": 180.83,
+              "random_expected_events_per_1000_cohort": 64.26
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 1867,
+              "mean_pred": 0.0474,
+              "obs_rate": 0.0568
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 629,
+              "mean_pred": 0.1396,
+              "obs_rate": 0.151
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 325,
+              "mean_pred": 0.2455,
+              "obs_rate": 0.2615
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 223,
+              "mean_pred": 0.349,
+              "obs_rate": 0.3857
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 182,
+              "mean_pred": 0.4507,
+              "obs_rate": 0.3626
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 155,
+              "mean_pred": 0.5479,
+              "obs_rate": 0.5226
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 133,
+              "mean_pred": 0.6495,
+              "obs_rate": 0.609
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 135,
+              "mean_pred": 0.7529,
+              "obs_rate": 0.7852
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 188,
+              "mean_pred": 0.8599,
+              "obs_rate": 0.867
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 587,
+              "mean_pred": 0.958,
+              "obs_rate": 0.9404
+            }
+          ],
+          "fit_time_s": 2.34
+        },
+        "mlp_tabular": {
+          "label": "Tabular-MLP (64-32, Early Stopping)",
+          "scope": "academic_only_s12",
+          "endpoint": "y_observed_dropout",
+          "n_features_raw": 14,
+          "roc_auc": 0.8938,
+          "roc_auc_cv_sd": 0.0103,
+          "pr_auc_event": 0.8392,
+          "pr_auc_event_cv_sd": 0.0092,
+          "pr_auc_negative_class": 0.933,
+          "prevalence_pi0": 0.3212,
+          "brier_score": 0.112,
+          "brier_null_baseline": 0.218,
+          "brier_skill_score": 0.4861,
+          "brier_skill_score_cv_sd": 0.016,
+          "ece_10bin": 0.0122,
+          "mean_predicted_risk": 0.3184,
+          "balanced_accuracy": 0.7924,
+          "f1_score": 0.7276,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 417,
+              "precision_pct": 94.34,
+              "recall_capture_pct": 29.35,
+              "lift_vs_random": 2.937,
+              "events_per_1000_cohort": 94.26,
+              "random_expected_events_per_1000_cohort": 32.09
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 790,
+              "precision_pct": 89.27,
+              "recall_capture_pct": 55.59,
+              "lift_vs_random": 2.779,
+              "events_per_1000_cohort": 178.57,
+              "random_expected_events_per_1000_cohort": 64.26
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 1736,
+              "mean_pred": 0.0555,
+              "obs_rate": 0.053
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 678,
+              "mean_pred": 0.1424,
+              "obs_rate": 0.1401
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 384,
+              "mean_pred": 0.2476,
+              "obs_rate": 0.2422
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 287,
+              "mean_pred": 0.3462,
+              "obs_rate": 0.3937
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 234,
+              "mean_pred": 0.447,
+              "obs_rate": 0.4658
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 158,
+              "mean_pred": 0.549,
+              "obs_rate": 0.5633
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 132,
+              "mean_pred": 0.6459,
+              "obs_rate": 0.6894
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 97,
+              "mean_pred": 0.7455,
+              "obs_rate": 0.7113
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 135,
+              "mean_pred": 0.8583,
+              "obs_rate": 0.9111
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 583,
+              "mean_pred": 0.9546,
+              "obs_rate": 0.9383
+            }
+          ],
+          "fit_time_s": 1.66
+        }
+      },
+      "full_tabular_s12": {
+        "admin_rule_2var_academic": {
+          "label": "2-Variablen-Regel (offene + fehlende Sem.-1/2-Module)",
+          "scope": "full_tabular_s12",
+          "endpoint": "y_observed_dropout",
+          "n_features_raw": 2,
+          "roc_auc": 0.8815,
+          "roc_auc_cv_sd": 0.0111,
+          "pr_auc_event": 0.8121,
+          "pr_auc_event_cv_sd": 0.0051,
+          "pr_auc_negative_class": 0.9157,
+          "prevalence_pi0": 0.3212,
+          "brier_score": 0.1155,
+          "brier_null_baseline": 0.218,
+          "brier_skill_score": 0.4702,
+          "brier_skill_score_cv_sd": 0.0187,
+          "ece_10bin": 0.0132,
+          "mean_predicted_risk": 0.3212,
+          "balanced_accuracy": 0.7858,
+          "f1_score": 0.7193,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 413,
+              "precision_pct": 93.44,
+              "recall_capture_pct": 29.06,
+              "lift_vs_random": 2.909,
+              "events_per_1000_cohort": 93.35,
+              "random_expected_events_per_1000_cohort": 32.09
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 788,
+              "precision_pct": 89.04,
+              "recall_capture_pct": 55.45,
+              "lift_vs_random": 2.772,
+              "events_per_1000_cohort": 178.12,
+              "random_expected_events_per_1000_cohort": 64.26
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 1458,
+              "mean_pred": 0.0634,
+              "obs_rate": 0.0597
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 1017,
+              "mean_pred": 0.1346,
+              "obs_rate": 0.117
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 315,
+              "mean_pred": 0.242,
+              "obs_rate": 0.2508
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 221,
+              "mean_pred": 0.3389,
+              "obs_rate": 0.3665
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 362,
+              "mean_pred": 0.4405,
+              "obs_rate": 0.4586
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 129,
+              "mean_pred": 0.5623,
+              "obs_rate": 0.5814
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 105,
+              "mean_pred": 0.6684,
+              "obs_rate": 0.7429
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 98,
+              "mean_pred": 0.7597,
+              "obs_rate": 0.7959
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 178,
+              "mean_pred": 0.8595,
+              "obs_rate": 0.8596
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 541,
+              "mean_pred": 0.9442,
+              "obs_rate": 0.9335
+            }
+          ],
+          "fit_time_s": 0.03
+        },
+        "logistic_regression": {
+          "label": "Logistische Regression (L2)",
+          "scope": "full_tabular_s12",
+          "endpoint": "y_observed_dropout",
+          "n_features_raw": 36,
+          "roc_auc": 0.9214,
+          "roc_auc_cv_sd": 0.0072,
+          "pr_auc_event": 0.884,
+          "pr_auc_event_cv_sd": 0.0091,
+          "pr_auc_negative_class": 0.9492,
+          "prevalence_pi0": 0.3212,
+          "brier_score": 0.0921,
+          "brier_null_baseline": 0.218,
+          "brier_skill_score": 0.5776,
+          "brier_skill_score_cv_sd": 0.017,
+          "ece_10bin": 0.0106,
+          "mean_predicted_risk": 0.3224,
+          "balanced_accuracy": 0.8442,
+          "f1_score": 0.7986,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 434,
+              "precision_pct": 98.19,
+              "recall_capture_pct": 30.54,
+              "lift_vs_random": 3.057,
+              "events_per_1000_cohort": 98.1,
+              "random_expected_events_per_1000_cohort": 32.09
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 831,
+              "precision_pct": 93.9,
+              "recall_capture_pct": 58.48,
+              "lift_vs_random": 2.923,
+              "events_per_1000_cohort": 187.84,
+              "random_expected_events_per_1000_cohort": 64.26
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 2041,
+              "mean_pred": 0.0399,
+              "obs_rate": 0.0451
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 533,
+              "mean_pred": 0.1414,
+              "obs_rate": 0.1463
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 280,
+              "mean_pred": 0.2467,
+              "obs_rate": 0.2536
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 194,
+              "mean_pred": 0.35,
+              "obs_rate": 0.2887
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 140,
+              "mean_pred": 0.445,
+              "obs_rate": 0.45
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 110,
+              "mean_pred": 0.5475,
+              "obs_rate": 0.5818
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 110,
+              "mean_pred": 0.6547,
+              "obs_rate": 0.6091
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 125,
+              "mean_pred": 0.7498,
+              "obs_rate": 0.76
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 179,
+              "mean_pred": 0.8563,
+              "obs_rate": 0.8547
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 712,
+              "mean_pred": 0.9704,
+              "obs_rate": 0.9579
+            }
+          ],
+          "fit_time_s": 0.39
+        },
+        "hist_gbdt": {
+          "label": "HistGradientBoosting (GBDT)",
+          "scope": "full_tabular_s12",
+          "endpoint": "y_observed_dropout",
+          "n_features_raw": 36,
+          "roc_auc": 0.9218,
+          "roc_auc_cv_sd": 0.0079,
+          "pr_auc_event": 0.886,
+          "pr_auc_event_cv_sd": 0.0104,
+          "pr_auc_negative_class": 0.9527,
+          "prevalence_pi0": 0.3212,
+          "brier_score": 0.092,
+          "brier_null_baseline": 0.218,
+          "brier_skill_score": 0.5782,
+          "brier_skill_score_cv_sd": 0.02,
+          "ece_10bin": 0.0163,
+          "mean_predicted_risk": 0.319,
+          "balanced_accuracy": 0.8408,
+          "f1_score": 0.7944,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 436,
+              "precision_pct": 98.64,
+              "recall_capture_pct": 30.68,
+              "lift_vs_random": 3.071,
+              "events_per_1000_cohort": 98.55,
+              "random_expected_events_per_1000_cohort": 32.09
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 834,
+              "precision_pct": 94.24,
+              "recall_capture_pct": 58.69,
+              "lift_vs_random": 2.934,
+              "events_per_1000_cohort": 188.52,
+              "random_expected_events_per_1000_cohort": 64.26
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 2136,
+              "mean_pred": 0.0393,
+              "obs_rate": 0.0548
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 527,
+              "mean_pred": 0.1415,
+              "obs_rate": 0.1461
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 225,
+              "mean_pred": 0.2501,
+              "obs_rate": 0.2356
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 160,
+              "mean_pred": 0.3465,
+              "obs_rate": 0.3563
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 151,
+              "mean_pred": 0.4481,
+              "obs_rate": 0.4371
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 105,
+              "mean_pred": 0.5509,
+              "obs_rate": 0.4762
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 82,
+              "mean_pred": 0.6483,
+              "obs_rate": 0.5488
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 106,
+              "mean_pred": 0.7559,
+              "obs_rate": 0.7925
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 189,
+              "mean_pred": 0.8585,
+              "obs_rate": 0.836
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 743,
+              "mean_pred": 0.9688,
+              "obs_rate": 0.961
+            }
+          ],
+          "fit_time_s": 10.82
+        },
+        "xgboost": {
+          "label": "XGBoost (Tabular)",
+          "scope": "full_tabular_s12",
+          "endpoint": "y_observed_dropout",
+          "n_features_raw": 36,
+          "roc_auc": 0.923,
+          "roc_auc_cv_sd": 0.0069,
+          "pr_auc_event": 0.8859,
+          "pr_auc_event_cv_sd": 0.0083,
+          "pr_auc_negative_class": 0.9531,
+          "prevalence_pi0": 0.3212,
+          "brier_score": 0.0921,
+          "brier_null_baseline": 0.218,
+          "brier_skill_score": 0.5776,
+          "brier_skill_score_cv_sd": 0.0172,
+          "ece_10bin": 0.0105,
+          "mean_predicted_risk": 0.3202,
+          "balanced_accuracy": 0.8423,
+          "f1_score": 0.7961,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 436,
+              "precision_pct": 98.64,
+              "recall_capture_pct": 30.68,
+              "lift_vs_random": 3.071,
+              "events_per_1000_cohort": 98.55,
+              "random_expected_events_per_1000_cohort": 32.09
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 833,
+              "precision_pct": 94.12,
+              "recall_capture_pct": 58.62,
+              "lift_vs_random": 2.93,
+              "events_per_1000_cohort": 188.29,
+              "random_expected_events_per_1000_cohort": 64.26
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 2047,
+              "mean_pred": 0.044,
+              "obs_rate": 0.0484
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 584,
+              "mean_pred": 0.1414,
+              "obs_rate": 0.1575
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 252,
+              "mean_pred": 0.2464,
+              "obs_rate": 0.2143
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 198,
+              "mean_pred": 0.3468,
+              "obs_rate": 0.3737
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 111,
+              "mean_pred": 0.4474,
+              "obs_rate": 0.4144
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 112,
+              "mean_pred": 0.5471,
+              "obs_rate": 0.5
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 106,
+              "mean_pred": 0.6505,
+              "obs_rate": 0.6132
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 95,
+              "mean_pred": 0.7544,
+              "obs_rate": 0.7684
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 218,
+              "mean_pred": 0.8571,
+              "obs_rate": 0.8578
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 701,
+              "mean_pred": 0.9626,
+              "obs_rate": 0.9629
+            }
+          ],
+          "fit_time_s": 2.71
+        },
+        "mlp_tabular": {
+          "label": "Tabular-MLP (64-32, Early Stopping)",
+          "scope": "full_tabular_s12",
+          "endpoint": "y_observed_dropout",
+          "n_features_raw": 36,
+          "roc_auc": 0.9172,
+          "roc_auc_cv_sd": 0.0083,
+          "pr_auc_event": 0.8783,
+          "pr_auc_event_cv_sd": 0.0087,
+          "pr_auc_negative_class": 0.9432,
+          "prevalence_pi0": 0.3212,
+          "brier_score": 0.0946,
+          "brier_null_baseline": 0.218,
+          "brier_skill_score": 0.5661,
+          "brier_skill_score_cv_sd": 0.0295,
+          "ece_10bin": 0.0183,
+          "mean_predicted_risk": 0.3192,
+          "balanced_accuracy": 0.8405,
+          "f1_score": 0.7937,
+          "top_k_risk_selection": {
+            "budget_10pct": {
+              "k_selected": 442,
+              "events_captured": 433,
+              "precision_pct": 97.96,
+              "recall_capture_pct": 30.47,
+              "lift_vs_random": 3.05,
+              "events_per_1000_cohort": 97.88,
+              "random_expected_events_per_1000_cohort": 32.09
+            },
+            "budget_20pct": {
+              "k_selected": 885,
+              "events_captured": 823,
+              "precision_pct": 92.99,
+              "recall_capture_pct": 57.92,
+              "lift_vs_random": 2.895,
+              "events_per_1000_cohort": 186.03,
+              "random_expected_events_per_1000_cohort": 64.26
+            }
+          },
+          "reliability_bins_10": [
+            {
+              "bin_lo": 0.0,
+              "bin_hi": 0.1,
+              "n": 2153,
+              "mean_pred": 0.0388,
+              "obs_rate": 0.0534
+            },
+            {
+              "bin_lo": 0.1,
+              "bin_hi": 0.2,
+              "n": 466,
+              "mean_pred": 0.1441,
+              "obs_rate": 0.1288
+            },
+            {
+              "bin_lo": 0.2,
+              "bin_hi": 0.3,
+              "n": 262,
+              "mean_pred": 0.2497,
+              "obs_rate": 0.2901
+            },
+            {
+              "bin_lo": 0.3,
+              "bin_hi": 0.4,
+              "n": 176,
+              "mean_pred": 0.347,
+              "obs_rate": 0.3409
+            },
+            {
+              "bin_lo": 0.4,
+              "bin_hi": 0.5,
+              "n": 137,
+              "mean_pred": 0.447,
+              "obs_rate": 0.4234
+            },
+            {
+              "bin_lo": 0.5,
+              "bin_hi": 0.6,
+              "n": 112,
+              "mean_pred": 0.5458,
+              "obs_rate": 0.5536
+            },
+            {
+              "bin_lo": 0.6,
+              "bin_hi": 0.7,
+              "n": 100,
+              "mean_pred": 0.6494,
+              "obs_rate": 0.67
+            },
+            {
+              "bin_lo": 0.7,
+              "bin_hi": 0.8,
+              "n": 92,
+              "mean_pred": 0.7575,
+              "obs_rate": 0.7174
+            },
+            {
+              "bin_lo": 0.8,
+              "bin_hi": 0.9,
+              "n": 184,
+              "mean_pred": 0.854,
+              "obs_rate": 0.8261
+            },
+            {
+              "bin_lo": 0.9,
+              "bin_hi": 1.0,
+              "n": 742,
+              "mean_pred": 0.9712,
+              "obs_rate": 0.9501
+            }
+          ],
+          "fit_time_s": 3.75
+        }
+      }
+    }
+  },
+  "multiclass_3state_full_tabular": {
+    "logistic_regression": {
+      "roc_auc_ovr_macro": 0.8892,
+      "f1_macro": 0.7017,
+      "f1_weighted": 0.7644,
+      "balanced_accuracy": 0.6921,
+      "per_class_pr_auc": {
+        "Graduate": 0.9041,
+        "Enrolled": 0.5011,
+        "Dropout": 0.8856
+      },
+      "per_class_prevalence": {
+        "Graduate": 0.4993,
+        "Enrolled": 0.1795,
+        "Dropout": 0.3212
+      }
+    },
+    "xgboost": {
+      "roc_auc_ovr_macro": 0.8979,
+      "f1_macro": 0.7148,
+      "f1_weighted": 0.7724,
+      "balanced_accuracy": 0.7035,
+      "per_class_pr_auc": {
+        "Graduate": 0.914,
+        "Enrolled": 0.5208,
+        "Dropout": 0.8864
+      },
+      "per_class_prevalence": {
+        "Graduate": 0.4993,
+        "Enrolled": 0.1795,
+        "Dropout": 0.3212
+      }
+    }
+  },
+  "key_contrasts_y_noncompletion": {
+    "delta_xgboost_full_minus_2var_roc_auc": 0.0353,
+    "delta_xgboost_full_minus_2var_bss": 0.0909,
+    "delta_xgboost_full_minus_academic_only_roc_auc": 0.0139,
+    "delta_xgboost_full_minus_academic_only_bss": 0.0422,
+    "delta_xgboost_full_minus_2var_top10_precision_pp": 0.23,
+    "delta_xgboost_full_minus_2var_top20_precision_pp": -0.11
+  },
+  "simulator_bridge_comparison": {
+    "dgp_v51_landmark_xgboost_roc_auc": 0.8787,
+    "dgp_v51_landmark_xgboost_bss": 0.4136,
+    "dgp_v51_landmark_xgboost_pr_auc": 0.7465,
+    "dgp_v51_landmark_prevalence_pi0": 0.2188,
+    "uci_xgboost_full_roc_auc_noncompletion": 0.9296,
+    "uci_xgboost_full_bss_noncompletion": 0.5878,
+    "uci_xgboost_full_roc_auc_dropout": 0.923,
+    "uci_xgboost_full_bss_dropout": 0.5776,
+    "note": "Reale UCI-Daten zeigen am Sem.-2-Landmark eine ähnlich hohe Diskrimination und Kalibrierung wie der Simulator (XGBoost ROC-AUC > 0,90, BSS > 0,55), wobei der größere Anteil noch Eingeschriebener (17,95 % Enrolled) und finanzielle Variablen (Tuition fees / Debtor) deutliche strukturelle Unterschiede zur synthetischen 16-Semester-Kohorte markieren."
+  },
+  "runtime_seconds": 67.58
+}

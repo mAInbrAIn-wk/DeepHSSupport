@@ -188,7 +188,6 @@ def _extract_student_iv_table(
             "y_noncompletion_h16": noncomp_h16,
             "y_observed_dropout": int(obs_drop),
             "is_active_at_horizon": int(active_horizon),
-            "y_dropout": noncomp_h16,
             "duration_sem": len(s.einschreibungen),
             "hzb_note": float(s.hzb_note),
             "alter": float(s.alter_immatrikulation),

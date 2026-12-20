@@ -1,14 +1,14 @@
 ---
 created: 2026-12-16
-last_updated: 2026-12-16
+last_updated: 2026-12-19
 status: abgeschlossen
-tags: [verifikation, reproduzierbarkeit, walkthrough, provenienz, estimand, dgp-v5.1, v5.13]
+tags: [verifikation, reproduzierbarkeit, walkthrough, provenienz, estimand, dgp-v5.1, v5.14]
 ---
 
 # In 2 Minuten eine Zahl vollständig nachprüfen (Vertrauensspur)
 
 > [!IMPORTANT]
-> **Zweck dieses Leitfadens:** Statt alle 43 Modelle oder 16 Szenarien auf einmal zu überblicken, verfolgt dieser Leitfaden genau **eine zentrale Behauptung** von der Forschungsfrage über die Python-Funktion, das saubere Laufmanifest (`git_dirty: false`) und die exakte Zählidentität im JSON bis zur Grafik und zur klar begrenzten Aussage (**DGP V5.1**, Release `v5.13.0`, synthetischer Simulator — keine empirische Hochschulstudie).
+> **Zweck dieses Leitfadens:** Statt alle 43 Modelle oder 16 Szenarien auf einmal zu überblicken, verfolgt dieser Leitfaden genau **eine zentrale Behauptung** von der Forschungsfrage über die Python-Funktion, das saubere Laufmanifest (`git_dirty: false`) und die exakte Zählidentität im JSON bis zur Grafik und zur klar begrenzten Aussage (**DGP V5.1**, Release `v5.14.0`, synthetischer Simulator — keine empirische Hochschulstudie).
 
 ---
 
@@ -47,8 +47,8 @@ In [`outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json`](../ou
    - `Welt A`: 36.083<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.three_state_breakdown.A.abschluss.n --> Abschlüsse, 13.873<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.three_state_breakdown.A.beobachteter_abbruch.n --> beobachtete Abbrüche und 44<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.three_state_breakdown.A.aktiv_am_horizont.n --> am Horizont Aktive -> Nicht-Abschluss = **27,834 %**<!-- @prov-calc: a*100.0 ; a=outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json::simulator_ground_truth.noncompletion_rates_h16.A -->, beobachteter Abbruch = **27,746 %**<!-- @prov-calc: a*100.0 ; a=outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json::simulator_ground_truth.observed_dropout_sensitivity.observed_dropout_rates.A -->.
    - `Welt B`: 32.191<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.three_state_breakdown.B.abschluss.n --> Abschlüsse, 17.706<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.three_state_breakdown.B.beobachteter_abbruch.n --> beobachtete Abbrüche und 103<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.three_state_breakdown.B.aktiv_am_horizont.n --> am Horizont Aktive -> Nicht-Abschluss = **35,618 %**<!-- @prov-calc: a*100.0 ; a=outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json::simulator_ground_truth.noncompletion_rates_h16.B -->, beobachteter Abbruch = **35,412 %**<!-- @prov-calc: a*100.0 ; a=outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json::simulator_ground_truth.observed_dropout_sensitivity.observed_dropout_rates.B -->.
    - Differenz: `36.083 − 32.191 = 3.892` zusätzliche Abschlüsse auf `50.000` Studierende = **+7,784 pp**<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_arr_pp.total_A_vs_B --> (bzw. **+7,666 pp**<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.observed_dropout_sensitivity.knockout_arr_pp.total_A_vs_B --> für rein beobachteten Abbruch).
-2. **Unabhängige Gegenprobe über die 4 gekoppelten Strata (`principal_stratification_A_vs_B`):**
-   - 3.940<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.n --> Gerettete (`rescued_compliers`) minus 48<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.strata.harmed_defiers.n --> durch Zeitüberlastung Geschädigte (`harmed_defiers`) = exakt `3.892` Netto-Zusatzabschlüsse (**+7,784 pp**<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_arr_pp.total_A_vs_B -->).
+2. **Unabhängige Gegenprobe über die 4 gekoppelten Outcome-Response-Typen (Greenland & Robins, 1986; JSON-Schlüssel `principal_stratification_A_vs_B`):**
+   - 3.940<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.n --> Gerettete (`helped`, Alt-Schlüssel `rescued_compliers`) minus 48<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.principal_stratification_A_vs_B.strata.harmed_defiers.n --> durch Zeitüberlastung Geschädigte (`hurt`, Alt-Schlüssel `harmed_defiers`) = exakt `3.892` Netto-Zusatzabschlüsse (**+7,784 pp**<!-- @prov: outputs/S01_baseline_v51/metrics/causal_ground_truth_benchmark.json :: simulator_ground_truth.knockout_arr_pp.total_A_vs_B -->).
 
 ---
 

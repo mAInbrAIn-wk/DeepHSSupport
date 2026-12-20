@@ -244,6 +244,7 @@ def render_concise_readme(
 
     iv_d = _load_json(iv_json)
     iv_rk = "reference_run" if "reference_run" in iv_d else "reference_run_N50000"
+    iv_mk = next((k for k in ("multiseed", "multiseed_ademp", "multiseed_summary") if k in iv_d), "multiseed")
     iv_lk = (
         "true_treatment_late_pp"
         if "true_treatment_late_pp" in iv_d[iv_rk]["ground_truth"]
@@ -339,7 +340,7 @@ def render_concise_readme(
         "# DeepSupport: Prognose, Kausalität und Ressourcenallokation bei Studienunterstützung",
         "",
         '<p align="left">',
-        '  <a href="https://github.com/mAInbrAIn-wk/DeepHSSupport/actions/workflows/ci.yml"><img src="https://github.com/mAInbrAIn-wk/DeepHSSupport/actions/workflows/ci.yml/badge.svg" height="20" alt="CI Contracts & Provenance Audit"></a>',
+        '  <a href="https://github.com/mAInbrAIn-wk/DeepHSSupport/actions/workflows/ci.yml"><img src="https://github.com/mAInbrAIn-wk/DeepHSSupport/actions/workflows/ci.yml/badge.svg" height="20" alt="CI: Tests & Zahlen-Provenienz"></a>',
         '  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11_%7C_3.12-3776AB?style=flat-square&logo=python&logoColor=white" height="20" alt="Supported Python versions"></a>',
         '  <a href="docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md"><img src="https://img.shields.io/badge/Simulator-DGP_V5.1_(10_Welten)-10B981?style=flat-square" height="20" alt="DGP V5.1"></a>',
         '  <a href="docs/EXECUTIVE_SUMMARY_EN.md"><img src="https://img.shields.io/badge/Summary-English_Brief-0EA5E9?style=flat-square" height="20" alt="English Executive Summary"></a>',
@@ -382,22 +383,26 @@ def render_concise_readme(
         f"{_pv(gt_json, f'simulator_ground_truth.{nc_key}.B', decimals=2, scale=100.0, suffix=' %', bold=True)} (`Welt B`, kein Angebot) auf "
         f"{_pv(gt_json, f'simulator_ground_truth.{nc_key}.A', decimals=2, scale=100.0, suffix=' %', bold=True)} (`Welt A`, Differenz "
         f"{_pv(gt_json, 'simulator_ground_truth.knockout_arr_pp.total_A_vs_B', decimals=2, signed=True, suffix=' pp', bold=True)}). "
-        "Gleichzeitig entsteht ein *Verweildauer-Paradoxon*: Bei den "
-        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.n', decimals=0, thousand_sep=False)} Studierenden, die in beiden Welten scheitern, verlängert Förderung das Studium im Mittel um "
+        "Gleichzeitig entsteht ein *Verweildauer-Paradoxon* über die vier Outcome-Response-Typen (Greenland & Robins, 1986): Bei den "
+        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.n', decimals=0, thousand_sep=False)} in beiden Welten Nicht-Abschließenden (`doomed`) verlängert Förderung das Studium im Mittel um "
         f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.mean_delta_A_minus_B', decimals=2, signed=True, suffix=' Sem.', bold=True)}; "
         "der unstratifizierte Durchschnitt aller Nicht-Abschließenden sinkt nur deshalb, weil "
-        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.n', decimals=0, thousand_sep=False)} spät gefährdete Personen durch die Förderung den Abschluss erreichen und aus der Abbrechergruppe ausscheiden (während "
-        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.harmed_defiers.n', decimals=0, thousand_sep=False)} stark belastete Personen umgekehrt erst durch die zusätzliche Zeitbelastung des Supports scheitern).",
+        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.n', decimals=0, thousand_sep=False)} spät gefährdete Gerettete (`helped`) durch die Förderung den Abschluss erreichen und aus der Abbrechergruppe ausscheiden (während "
+        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.harmed_defiers.n', decimals=0, thousand_sep=False)} stark belastete Personen — `hurt` — umgekehrt erst durch die zusätzliche Zeitbelastung des Supports scheitern).",
         "- **Wie weit unsere Kausalschätzer allein aus Beobachtungsdaten (`Welt A`) kommen:**",
-        "  - *Vorzeichenumkehr gegen den Indikationsbias:* Ein naiver Vergleich in `Welt A` suggeriert wegen der Krisen-Selbstselektion einen starken Scheinschaden (rohes Risikoverhältnis "
-        f"{_pv(gt_json, 'estimators_standard.naive_unadjusted.fachlich', decimals=2, bold=True)} bei Fachtutorien). Zeitverzögerte Kausalmodelle (`Extended Cox`, `MSM/IPTW`, `Cross-Fitted Robinson-DML`, `G-Computation`) kehren diese Verzerrung aus reinen Beobachtungsdaten zuverlässig in die richtige Schutzrichtung (`< 1,0`) um.",
-        "  - *Abhängigkeit vom Wirk- und Informationspfad der drei Förderarten im Simulator:*",
+        "  - *Vorzeichenumkehr als Mindestkriterium:* Ein naiver Vergleich in `Welt A` suggeriert wegen der Krisen-Selbstselektion einen starken Scheinschaden (rohes Risikoverhältnis "
+        f"{_pv(gt_json, 'estimators_standard.naive_unadjusted.fachlich', decimals=2, bold=True)} bei Fachtutorien). Zeitverzögerte Kausalmodelle (`Extended Cox`, `MSM/IPTW`, `Cross-Fitted Robinson-DML`, `G-Computation`) drehen das Vorzeichen aus reinen Beobachtungsdaten in die Schutzrichtung (`< 1,0`) — das ist allerdings nur eine niedrige Mindestanforderung; ob auch die Effektgröße stimmt, hängt stark vom jeweiligen Wirk- und Informationspfad ab (und scheitert im estimand-gleichen `do(A_2=1)`-Test auf `fachlich` wegen Positivitätsverletzung bei `30 h`-Tutorien).",
+        "  - *Abhängigkeit vom Wirk- und Informationspfad der drei Förderarten im Simulator (siehe auch „Eingebaut vs. Emergent“ in [`LIMITATIONEN_FUTURE_WORK.md`](LIMITATIONEN_FUTURE_WORK.md)):*",
         "    1. **Fachliche Tutorien (`30 h`)** werden durch **vorangegangene** Fehlversuche und schwache Notenerwartungen ausgelöst und verbessern im **aktuellen** Semester direkt die Klausurnote (mit Teil-Carry-over in Folgesemester), während sie auf den Abbruch nur indirekt über bestandene Prüfungen und geringeren CP-Rückstand wirken. Deshalb muss man zwingend auf die Leistungsdaten **vorheriger** Semester ($t-1$) konditionieren: Sie kontrollieren den Auslöser der Teilnahme. Konditioniert man dagegen auf die Prüfungsnote **desselben** Semesters $t$, hält man das bereits vom Tutorium verbesserte Klausurergebnis künstlich fest (*Post-Treatment-Mediator*) – übrig bleibt dann im Modell nur die 30-Stunden-Zeitbelastung.",
         "    2. **Überfachliches Coaching (`10 h`)** wird durch niedrige latente Motivation ausgelöst und hebt die Motivation noch im selben Semester vor Prüfungen und Abbruchentscheidung an. Da frühere Prüfungsnoten und Motivation wechselseitig aufeinander wirken, tragen verzögerte Noten ein verrauschtes Teilsignal: Beobachtungsschätzer erkennen den Schutzeffekt, unterschätzen seine Stärke ohne Kenntnis der wahren Motivation aber leicht.",
-        "    3. **Psychosoziale Beratung (`5–15 h`)** dient im Basismodell als stilisierter Stresstest für unbeobachtetes Confounding: Die latente soziale Integration beeinflusst zwar (schwach) die Prüfungsleistung und direkt den Abbruch, erhält im Basismodell aber **keine Rückwirkung aus Prüfungsnoten**, sondern folgt ohne Beratung einem exogenen Random Walk. Vorherige Noten verraten daher kaum, wer gerade akut isoliert ist – hier bleibt selbst `DML` leicht verzerrt (Nullwelt `S00_placebo_null`: "
-        f"{_pv(stage3_json, 'falsification_summary.S00_placebo_null.estimators.dml_robinson_bin_std.psychosozial.mean_est')}), während eine **zufällige Beratungseinladung (Encouragement-Design / Instrumentvariable `2SLS`)** den lokalen Teilnahmeeffekt ("
-        f"{_pv(iv_json, f'{iv_rk}.ground_truth.{iv_lk}', decimals=2, signed=True, suffix=' pp')}) allein aus beobachtbaren Daten mit "
-        f"{_pv(iv_json, f'{iv_rk}.estimates.twosls_adjusted.effect_pp', decimals=2, signed=True, suffix=' pp', bold=True)} trifft.",
+        "    3. **Psychosoziale Beratung (`5–15 h`)** dient im Basismodell als konstruierter Stresstest für unbeobachtetes Confounding: Die latente soziale Integration beeinflusst zwar (schwach) die Prüfungsleistung und direkt den Abbruch, erhält im Basismodell aber **keine Rückwirkung aus Prüfungsnoten**, sondern folgt ohne Beratung einem exogenen Random Walk. Vorherige Noten verraten daher kaum, wer gerade akut isoliert ist – hier bleibt selbst `DML` deutlich verzerrt (Nullwelt `S00_placebo_null`: "
+        f"{_pv(stage3_json, 'falsification_summary.S00_placebo_null.estimators.dml_robinson_bin_std.psychosozial.mean_est')}, also ein Scheinrisiko größer als der 1-Semester-Angebotseffekt "
+        f"{_pv(stage2_json, 'gcomp_estimand_resolution_summary.psychosozial.true_step2_offer_itt_rr.mean')} auf derselben Skala). Erst eine **zufällige Beratungseinladung (Encouragement-Design / Instrumentvariable `2SLS`)** erreicht den wahren lokalen Teilnahmeeffekt ("
+        f"{_pv(iv_json, f'{iv_rk}.ground_truth.{iv_lk}', decimals=2, signed=True, suffix=' pp')}) im Konfidenzintervall allein aus beobachtbaren Daten ("
+        f"{_pv(iv_json, f'{iv_rk}.estimates.twosls_adjusted.effect_pp', decimals=2, signed=True, suffix=' pp', bold=True)}, `95 %-KI` "
+        f"{_ci_pair(iv_json, f'{iv_rk}.estimates.twosls_adjusted.ci95_pp.0', f'{iv_rk}.estimates.twosls_adjusted.ci95_pp.1', decimals=2, signed=True)}; "
+        f"Überdeckung über `R =` {_pv(iv_json, f'{iv_mk}.n_seeds', decimals=0)} Seeds: "
+        f"{_pv(iv_json, f'{iv_mk}.estimators.twosls_adjusted.coverage_95_pct', decimals=1, suffix=' %')}).",
         "  - *Was Beobachtungsdaten allein nicht preisgeben:* Die individuelle Vier-Gruppen-Zerlegung des Verweildauer-Paradoxons (*wer* wird gerettet, *wer* scheitert in beiden Welten später, *wem* schadet die Zeitbelastung?) ist aus einer einzelnen Beobachtungswelt ohne experimentelle Variation oder starke Zusatzannahmen nicht direkt ablesbar.",
         "",
         "### 3. Knappe Plätze – und knappe Studierendenzeit",
@@ -408,7 +413,10 @@ def render_concise_readme(
         "",
         tbl_pol,
         "",
-        "Das zentrale Ergebnis ist bewusst differenziert: Risikoprognosen und einfache Regeln beantworten bei knappem Kontingent nur einen Teil der Frage, bleiben aber starke Baselines. Bei sehr knappen Plätzen (`5–10 %`) helfen beobachtungsbasierte Priorisierungsscores (trainiert auf Semester-3-Teilnahme als Ranking-Heuristik, nicht als unverzerrter 14-Semester-Effekt), unter den Gefährdeten jene zu bevorzugen, bei denen das Angebot den Verlauf tatsächlich dreht. Bei breiteren Kontingenten (ab `15–20 %`), hohem Prüfungsrauschen oder kleinen Trainingsstichproben (`N_train = 1.200`<!-- @prov-const: stress-regime-p3 -->) ist die schlichte 2-Variablen-Regel aus Notenschnitt und Fehlversuchen dagegen ebenso gut oder überlegen."
+        "Das zentrale Ergebnis ist bewusst differenziert: Risikoprognosen und einfache Regeln beantworten bei knappem Kontingent nur einen Teil der Frage, bleiben aber starke Baselines. Bei sehr knappen Plätzen (`5–10 %`) helfen beobachtungsbasierte Priorisierungsscores (trainiert auf Semester-3-Teilnahme als Ranking-Heuristik, nicht als unverzerrter 14-Semester-Effekt), unter den Gefährdeten jene zu bevorzugen, bei denen das Angebot den Verlauf tatsächlich dreht. **Praktische Relevanz:** Der Vorsprung von `DR-AIPW` gegenüber der 2-Variablen-Regel beträgt bei `10 %` Kopfzahlbudget "
+        f"{_pc('d / 10.0', {'d': (pol_json, f'{pol_root}.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean')}, decimals=2, signed=True, suffix=' pp')} "
+        f"(relativ {_pc('100.0 * d / a', {'d': (pol_json, f'{pol_root}.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean'), 'a': (pol_json, f'{pol_root}.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean')}, decimals=1, signed=True, suffix=' %')}, "
+        f"also rund `1` zusätzliche Rettung pro {_pc('100.0 / d', {'d': (pol_json, f'{pol_root}.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean')}, decimals=0)} Angebote) — ob dieser Gewinn den höheren Betriebs- und Pflegeaufwand eines Uplift-Modells gegenüber einer transparenten 2-Variablen-Regel trägt, hängt vom verfügbaren Kontingent und der Ressourcenart ab. Bei breiteren Kopfzahl-Kontingenten (ab `15–20 %`), hohem Prüfungsrauschen oder kleinen Trainingsstichproben (`N_train = 1.200`<!-- @prov-const: stress-regime-p3 -->) ist die schlichte 2-Variablen-Regel aus Notenschnitt und Fehlversuchen ebenso gut oder überlegen."
         + dm_clause
         + hb_clause
         + ks_clause,
@@ -461,7 +469,7 @@ def render_concise_readme(
         "",
         "## Autorschaft & Transparenz",
         "",
-        "Forschungsfragen, fachliche Modellierung des Hochschul-DGP (3-Kanal-Wirkungs- und Rückkopplungslogik, Studierendenzeit-Perspektive), Versuchsplanung, kritische Review-Steuerung und inhaltliche Abnahme stammen von **Wilfried Keller**. Implementierung, Test-Härtung, Benchmark-Orchestrierung und Berichtsautomatisierung entstanden in offen dokumentierter Paarprogrammierung mit KI-Agenten (Antigravity IDE, Claude, Gemini); Entwicklungsverlauf und Review-Protokolle liegen unter [`docs/08_project_evolution/DeepSupport_Projektentwicklung.md`](docs/08_project_evolution/DeepSupport_Projektentwicklung.md) und [`docs/07_conversation_logs/`](docs/07_conversation_logs/). Lizenz: MIT.",
+        "Forschungsfragen, fachliche Modellierung des Hochschul-DGP (3-Kanal-Wirkungs- und Rückkopplungslogik, Studierendenzeit-Perspektive), Versuchsplanung, kritische Review-Steuerung und inhaltliche Abnahme stammen von **Wilfried Keller**. Implementierung, Test-Härtung, Benchmark-Orchestrierung und Berichtsautomatisierung entstanden in offen dokumentierter Paarprogrammierung mit KI-Agenten (Antigravity IDE, Claude, Gemini); die Agenten-Regeln (`AGENTS.md`, `GEMINI.md`, `.agent/`), Entwicklungsverlauf und Review-Protokolle bleiben bewusst transparent im Repository ([`docs/08_project_evolution/DeepSupport_Projektentwicklung.md`](docs/08_project_evolution/DeepSupport_Projektentwicklung.md) und [`docs/07_conversation_logs/`](docs/07_conversation_logs/)). Lizenz: MIT.",
         "",
     ]
 

@@ -1,0 +1,220 @@
+{
+  "schema_version": "1.0",
+  "dgp_version": "5.1",
+  "package_version": "5.14.0",
+  "method": "VanderWeele & Ding (2017) E-Values + direkter Ding-&-VanderWeele-Bounding-Factor der latenten Simulator-Confounder",
+  "observed_evalues": {
+    "S01_multiseed_R50": {
+      "dml_robinson_bin_std": {
+        "fachlich": {
+          "rr": 0.8919,
+          "ci95": [
+            0.7927,
+            0.9911
+          ],
+          "crosses_null": false,
+          "evalue_point": 1.4898,
+          "evalue_ci_bound": 1.1043,
+          "ci_bound_closest_to_null": 0.9911
+        },
+        "ueberfachlich": {
+          "rr": 0.8374,
+          "ci95": [
+            0.7265,
+            0.9483
+          ],
+          "crosses_null": false,
+          "evalue_point": 1.6757,
+          "evalue_ci_bound": 1.2942,
+          "ci_bound_closest_to_null": 0.9483
+        },
+        "psychosozial": {
+          "rr": 0.8641,
+          "ci95": [
+            0.7547,
+            0.9735
+          ],
+          "crosses_null": false,
+          "evalue_point": 1.5839,
+          "evalue_ci_bound": 1.1946,
+          "ci_bound_closest_to_null": 0.9735
+        }
+      },
+      "dml_robinson_bin_ora": {
+        "fachlich": {
+          "rr": 0.8812,
+          "ci95": [
+            0.7838,
+            0.9786
+          ],
+          "crosses_null": false,
+          "evalue_point": 1.526,
+          "evalue_ci_bound": 1.1713,
+          "ci_bound_closest_to_null": 0.9786
+        },
+        "ueberfachlich": {
+          "rr": 0.7568,
+          "ci95": [
+            0.6431,
+            0.8705
+          ],
+          "crosses_null": false,
+          "evalue_point": 1.973,
+          "evalue_ci_bound": 1.5622,
+          "ci_bound_closest_to_null": 0.8705
+        },
+        "psychosozial": {
+          "rr": 0.8136,
+          "ci95": [
+            0.7025,
+            0.9247
+          ],
+          "crosses_null": false,
+          "evalue_point": 1.7598,
+          "evalue_ci_bound": 1.3781,
+          "ci_bound_closest_to_null": 0.9247
+        }
+      }
+    },
+    "S00_placebo_null_R20": {
+      "dml_robinson_bin_std": {
+        "fachlich": {
+          "rr": 1.042,
+          "ci95": [
+            1.02,
+            1.064
+          ],
+          "crosses_null": false,
+          "evalue_point": 1.2512,
+          "evalue_ci_bound": 1.1626,
+          "ci_bound_closest_to_null": 1.02
+        },
+        "ueberfachlich": {
+          "rr": 1.0475,
+          "ci95": [
+            1.0304,
+            1.0646
+          ],
+          "crosses_null": false,
+          "evalue_point": 1.2706,
+          "evalue_ci_bound": 1.2072,
+          "ci_bound_closest_to_null": 1.0304
+        },
+        "psychosozial": {
+          "rr": 1.0674,
+          "ci95": [
+            1.0457,
+            1.0891
+          ],
+          "crosses_null": false,
+          "evalue_point": 1.3356,
+          "evalue_ci_bound": 1.2645,
+          "ci_bound_closest_to_null": 1.0457
+        }
+      },
+      "dml_robinson_bin_ora": {
+        "fachlich": {
+          "rr": 1.0098,
+          "ci95": [
+            0.9872,
+            1.0324
+          ],
+          "crosses_null": true,
+          "evalue_point": 1.1093,
+          "evalue_ci_bound": 1.0,
+          "ci_bound_closest_to_null": 1.0
+        },
+        "ueberfachlich": {
+          "rr": 0.9844,
+          "ci95": [
+            0.9642,
+            1.0046
+          ],
+          "crosses_null": true,
+          "evalue_point": 1.1427,
+          "evalue_ci_bound": 1.0,
+          "ci_bound_closest_to_null": 1.0
+        },
+        "psychosozial": {
+          "rr": 1.0092,
+          "ci95": [
+            0.9887,
+            1.0297
+          ],
+          "crosses_null": true,
+          "evalue_point": 1.1056,
+          "evalue_ci_bound": 1.0,
+          "ci_bound_closest_to_null": 1.0
+        }
+      }
+    }
+  },
+  "true_simulator_confounding": {
+    "n_person_semesters": 342523,
+    "n_students": 50000,
+    "n_observable_standard_covariates": 18,
+    "psychosozial_soziale_integration": {
+      "primary_crisis_threshold": "si_lt_0_35",
+      "by_threshold": {
+        "si_lt_0_3": {
+          "threshold_soziale_integration": 0.3,
+          "prevalence_u_pct": 2.94,
+          "rr_u_to_exposure_given_X": 2.3274,
+          "rr_u_to_dropout_given_XA": 1.2774,
+          "ding_vanderweele_bounding_factor": 1.1414
+        },
+        "si_lt_0_35": {
+          "threshold_soziale_integration": 0.35,
+          "prevalence_u_pct": 5.41,
+          "rr_u_to_exposure_given_X": 2.3518,
+          "rr_u_to_dropout_given_XA": 1.2768,
+          "ding_vanderweele_bounding_factor": 1.1424
+        },
+        "si_lt_0_4": {
+          "threshold_soziale_integration": 0.4,
+          "prevalence_u_pct": 9.15,
+          "rr_u_to_exposure_given_X": 2.4033,
+          "rr_u_to_dropout_given_XA": 1.2356,
+          "ding_vanderweele_bounding_factor": 1.1253
+        }
+      },
+      "per_1sd_lower_integration": {
+        "rr_u_to_exposure_given_X": 1.7686,
+        "rr_u_to_dropout_given_XA": 1.1115,
+        "ding_vanderweele_bounding_factor": 1.0456
+      }
+    },
+    "contrast_channels_given_X_std": {
+      "ueberfachlich_motivation_lt_0_35": {
+        "prevalence_u_pct": 7.45,
+        "rr_u_to_exposure_given_X": 1.3999,
+        "rr_u_to_dropout_given_XA": 1.8759,
+        "ding_vanderweele_bounding_factor": 1.1539
+      },
+      "fachlich_erwartete_note_gt_3_5": {
+        "prevalence_u_pct": 0.44,
+        "rr_u_to_exposure_given_X": 0.9771,
+        "rr_u_to_dropout_given_XA": 1.0151,
+        "ding_vanderweele_bounding_factor": 1.0003
+      }
+    }
+  },
+  "psychosozial_diagnostic_verdict": {
+    "dml_standard_s01_rr": 0.8641,
+    "dml_standard_s01_rr_star_point": 1.1573,
+    "dml_standard_s01_rr_star_ci_bound": 1.0272,
+    "dml_standard_s01_evalue_point": 1.5839,
+    "dml_standard_s01_evalue_ci_bound": 1.1946,
+    "dml_standard_s00_placebo_rr": 1.0674,
+    "dml_standard_s00_placebo_evalue_point": 1.3356,
+    "true_step2_offer_itt_rr": 0.9832,
+    "true_crisis_confounder_rr_ua": 2.3518,
+    "true_crisis_confounder_rr_uy": 1.2768,
+    "true_crisis_confounder_bounding_factor": 1.1424,
+    "bounding_factor_exceeds_s01_ci_bias_threshold": true,
+    "bounding_factor_exceeds_s00_placebo_rr": true,
+    "bounding_factor_exceeds_s01_point_bias_threshold": false,
+    "interpretation": "Skalengetreuer Vergleich über den Ding-&-VanderWeele-Bounding-Faktor B (der direkt mit RR* = 1/RR bzw. RR vergleichbar ist, während der E-Value die symmetrische Mindeststärke RR_UA = RR_UY für B >= RR* angibt): Der beobachtete S01-DML(standard)-Wert RR = 0.8641 hat einen bescheidenen E-Value von 1.58 (95%-KI-Grenze: 1.19, entsprechend einem Bias-Faktor von nur 1.0272). Im Simulator erzeugt bereits die einzelne unbeobachtete Krisenschwelle soziale_integration < 0,35 (gegeben X_std) RR_UA = 2.35 und RR_UY = 1.28, also B = 1.1424. Dieser reale Confounding-Faktor übersteigt sowohl die 95%-KI-Schwelle (1.0272) als auch den realen S00-Placebo-Bias (1.0674) und erklärt zugleich, warum DML(standard) in S01 noch unter 1,0 bleibt (B = 1.1424 knapp unter RR* = 1.1573), aber im Nulltest scheitert und ein Instrument (IV 2SLS) erfordert."
+  },
+  "runtime_seconds": 18.34
+}

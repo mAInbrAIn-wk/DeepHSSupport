@@ -182,7 +182,7 @@ Das erste Sunburst-Diagramm visualisiert das Notengefüge der gesamten Modelluni
 
 ![Sunburst Noten-Vergleich aller Module](../images/sunburst_noten_vergleich.png)
 
-> **Interaktives Diagramm:** Eine stufenlos zoombare Vektorversion mit Tooltips zu Prüfungsvolumina und exakten Notenschnitten steht unter [docs/interactive/sunburst_noten_vergleich.html](../interactive/sunburst_noten_vergleich.html) bereit.
+> **Interaktives Diagramm:** Eine stufenlos zoombare Vektorversion mit Tooltips zu Prüfungsvolumina und exakten Notenschnitten steht unter [docs/archive/interactive_v4/sunburst_noten_vergleich.html](../archive/interactive_v4/sunburst_noten_vergleich.html) bereit.
 
 #### Empirische Notenbefunde nach Fachbereichen ($N = 852.368$ Prüfungen)
 
@@ -201,7 +201,7 @@ Das komplementäre Sunburst-Diagramm bildet die dreistufige Hierarchie der Förd
 
 ![Sunburst Verteilung der Förderangebote](../images/sunburst_support_verteilung.png)
 
-> **Interaktives Diagramm:** Die interaktive Version zur Exploration der Angebotsstrukturen ist abrufbar unter [docs/interactive/sunburst_support_verteilung.html](../interactive/sunburst_support_verteilung.html).
+> **Interaktives Diagramm:** Die interaktive Version zur Exploration der Angebotsstrukturen ist abrufbar unter [docs/archive/interactive_v4/sunburst_support_verteilung.html](../archive/interactive_v4/sunburst_support_verteilung.html).
 
 #### Struktur und Inanspruchnahme der zwölf Support-Programme ($N = 134.549$ Teilnahmen)
 

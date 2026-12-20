@@ -1,15 +1,15 @@
 ---
 created: 2026-09-02
-last_updated: 2026-12-16
+last_updated: 2026-12-19
 status: abgeschlossen
-tags: [dokumentation, index, navigation, dgp-v5.1, v5.13]
+tags: [dokumentation, index, navigation, dgp-v5.1, v5.14]
 ---
 
 # DeepSupport: Dokumentations-Index & Wissensbasis
 
-Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (**DGP V5.1 / Release `v5.13.0`**), Kausal- und Simulator-Spezifikationen, Qualitäts-Audits sowie das historische Entwicklungsarchiv des Projekts.
+Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (**DGP V5.1 / Release `v5.14.0`**), Kausal- und Simulator-Spezifikationen, Qualitäts-Audits, die statische interaktive Erklärseite (`docs/site/index.html`) sowie das historische Entwicklungsarchiv des Projekts.
 
-[**Zurück zur Projektübersicht (`README.md`)**](../README.md) · [**2-Minuten-Vertrauensspur (`VERIFICATION_WALKTHROUGH.md`)**](VERIFICATION_WALKTHROUGH.md) · [**English Executive Summary (`EXECUTIVE_SUMMARY_EN.md`)**](EXECUTIVE_SUMMARY_EN.md) · [**Limitationen & Future Work (`LIMITATIONEN_FUTURE_WORK.md`)**](../LIMITATIONEN_FUTURE_WORK.md)
+[**Zurück zur Projektübersicht (`README.md`)**](../README.md) · [**Interaktive Erklärseite (`site/index.html`)**](site/index.html) · [**2-Minuten-Vertrauensspur (`VERIFICATION_WALKTHROUGH.md`)**](VERIFICATION_WALKTHROUGH.md) · [**English Executive Summary (`EXECUTIVE_SUMMARY_EN.md`)**](EXECUTIVE_SUMMARY_EN.md) · [**Limitationen & Future Work (`LIMITATIONEN_FUTURE_WORK.md`)**](../LIMITATIONEN_FUTURE_WORK.md)
 
 ---
 
@@ -32,7 +32,7 @@ Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (**DGP V5.1 / Releas
 ---
 
 ### 3. [03_evaluations_and_benchmarks/](03_evaluations_and_benchmarks/) — Aktive V5.1-Referenzberichte & Historisches Archiv
-- **Aktuelle Referenzdokumente (DGP V5.1 / `v5.13.0`, 100 % `@prov`-geprüft):**
+- **Aktuelle Referenzdokumente (DGP V5.1 / `v5.14.0`, 100 % `@prov`-geprüft):**
   - [`VERIFICATION_WALKTHROUGH.md`](VERIFICATION_WALKTHROUGH.md): **2-Minuten-Vertrauensspur** — eine Forschungsfrage, eine Funktion, ein sauberes Laufmanifest (`git_dirty: false`), zwei unabhängige JSON-Gegenrechnungen, eine Abbildung und klare Grenzen.
   - [`master_synopse_v5_gesamt.md`](03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md): **Zentrale Gesamtsynopse DGP V5.1** (10 Parallelwelten inkl. `Welt I`/`Welt I_vol` & `Welt B_t2`, Multi-Seed-ADEMP `R = 50`, Falsifikations- & Policy-Stresstests, `16 × 10`-Entscheidungskarte, Studierendenzeit als knappe Ressource `AP 17`, Encouragement-IV `R = 100` inkl. Anderson-Rubin-KI, Fair-XGBoost vs. Sequenz-DL, Strict-Twin-Ablation `R0–R13` & 16-Szenarien-Grid).
   - [`audit_berichtsheft_zahlen_und_prosa.md`](03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md): **Verbindliches Revisions-Berichtsheft (`AP 0` & `AP 8`)** zur maschinenprüfbaren Zahlen-Provenienz, Estimand-Trennung und nüchternen Wissenschaftsprosa.

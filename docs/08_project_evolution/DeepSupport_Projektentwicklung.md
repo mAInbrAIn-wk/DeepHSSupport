@@ -238,6 +238,8 @@ Durch eine Serie unabhängiger statischer Code- und Methoden-Reviews (`Reviews #
    - Auflösung der scheinbaren Ex-ante-Obergrenzen-Überschreitung bei `20 %` Budget (`oracle_features_paired_learner` vs. endliche `K = 12`-Monte-Carlo-Quantisierung) durch exakte `K ∈ {12, 20, 50, 100}`-Konvergenzprüfung, Vereinheitlichung der Policy-Haupttabelle und Budget-SVG auf eine einzige `R = 50`-Seed-Basis (`policy_R50_summary.json` inkl. Stundenbilanz), dynamische Korrektur der 16-Szenarien-Spannweite (`S02` bis `S03`), `NaN`/`inf`-Absicherung in `allocation.py`, Aktivierung der kompakten Schaufenster-`README.md` (`readme_renderer.py`) sowie Multi-Seed-Evaluation prospektiver Stundenbudgets (`R = 20`).
 6. **Review #11-Härtung, Clean-Commit-Referenzlauf (`git_dirty: false`), 2-Minuten-Vertrauensspur & `0/1-Knapsack`-Zerlegung (`AP 19` / `v5.13.0`):**
    - Strenge Masken-/Outcome-/Stunden-Validierung und strikter Budgetvertrag (`budget_tol=0.0`, stetiges Nullbudget) in `allocation.py`, Missingness-/Typ-Vertrag in `alignment.py`, Wegfall des mehrdeutigen Top-Level-Alias `dropout_rates` zugunsten verifizierter `endpoint_counting_identities`, kanonischer Clean-Commit-Referenzlauf (`6ee46a4`, `git_dirty: false`, `max_abs_diff = 0,0`), 2-Minuten-Vertrauensspur (`VERIFICATION_WALKTHROUGH.md`) sowie `R = 20`-Zerlegung von Greedy vs. exakter HiGHS-`0/1-Knapsack`-Optimierung und Kosten-Fehlschätzungs-Stresstest.
+7. **Review #12-Ausbau, UCI-Realdaten-Anker, E-Values, Fairness, 16-Sem.-g-Formula & statische GitHub-Pages-Website (`AP 20` / `v5.14.0`):**
+   - Strenger Knapsack-Solver-Optimalitätsvertrag (`mip_rel_gap=0.0`, `proven_optimal`), Entfernung des IV-Alias `y_dropout`, `CLAIM_WITHOUT_INTERVAL`-Prosa-Gate, Greenland-&-Robins-Terminologie (`immune`/`helped`/`doomed`/`hurt`), „Eingebaut vs. Emergent“-Tabelle, drei neue deterministische SVGs, externer UCI-Realdaten-Anker (`N = 4.424`, CC BY 4.0), E-Value- vs. Bounding-Faktor-Diagnose auf `psychosozial`, Subgruppen-Fairness-Audit (`erstakademiker`, `migrationshintergrund`, `R = 20`), parametrische 16-Semester-g-Formula auf dem exakten `Welt A/B`-Estimand, statische GitHub-Pages-Erklärseite (`docs/site/index.html`) sowie umfassende Repo-Hygiene (`outputs/_archive/`, zweckbenannte `scripts/`).
 
 ---
 
@@ -245,14 +247,14 @@ Durch eine Serie unabhängiger statischer Code- und Methoden-Reviews (`Reviews #
 
 Nachdem die früheren offenen Punkte aus V4.2 (5 OOP-Evaluatoren, PyTorch/PyCox-Portierung, 11-Tabellen-ERD, Multi-Seed-Validierung und Policy-Targeting) vollständig umgesetzt wurden, verbleiben bewusst klar abgegrenzte Forschungsrichtungen:
 
-### 1. Empirische Validierung an realen Hochschuldaten (Priorität: Langfristig, zentral)
-Sämtliche Ergebnisse im Repository entstammen dem synthetischen Simulator DGP V5.1. Ob reale Selbstselektions- und Wirkungsprozesse den hier modellierten Parametern folgen, lässt sich ausschließlich an echten Kohortendaten (idealerweise über ein reales Encouragement-Design mit zufälligen Beratungseinladungen $Z_i$) prüfen.
+### 1. Empirische Validierung kausaler & Allokations-Effekte an realen Hochschuldaten (Priorität: Langfristig, zentral)
+Der neue UCI-Realdaten-Anker (`AP 20.14`, `N = 4.424`) bestätigt die Prognose-, Kalibrierungs- und 3-Zustands-Befunde auf realen Hochschuldaten, enthält jedoch keine dokumentierte Förderteilnahme. Ob reale Selbstselektions- und Wirkungsprozesse den hier modellierten Parametern folgen, lässt sich ausschließlich an echten Interventions- oder Encouragement-Kohorten mit zufälligen Beratungseinladungen $Z_i$ prüfen.
 
 ### 2. Netzwerk- & Desillusionierungs-Dynamik im Simulator (Optionales Forschungs-Backlog)
 Erweiterung des individuellen Random Walks der sozialen Integration um explizite Kohorten-/Lerngruppen-Graphen (Tinto-Netzwerkmodell) sowie kontinuierliche Erwartungs-Wert-Dynamiken nach Eccles & Wigfield.
 
-### 3. Interaktives Policy-Simulations-Cockpit (Präsentationsebene)
-Ausbau eines schlanken Web-Frontends, in dem Studiengangsverantwortliche Förderbudgets (`5 %–30 %`), Messrauschen und Selbstselektionsannahmen interaktiv variieren und die Allokationskurven vergleichen können.
+### 3. Weiterentwicklung der interaktiven Erklärseite & Kurzpaper-Veröffentlichung
+Mit `docs/site/index.html` (`AP 20.10`) steht die statische GitHub-Pages-Erklärseite bereit; der nächste Schritt ist die redaktionelle Eigenbearbeitung des 6–8-seitigen Kurzpapers auf Basis des `AP 20.15`-Gliederungs- und Tabellenplans.
 
 ---
 
@@ -266,6 +268,7 @@ Ausbau eines schlanken Web-Frontends, in dem Studiengangsverantwortliche Förder
 | [Kausalarchitektur & Rückkopplungslogik DGP V5.1](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Strukturelle Rolle und Rückkopplung der drei Förderkanäle im Simulator |
 | [Revisions-Berichtsheft Zahlen & Prosa](../03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Dokumentierte Zahlen-Provenienz- und Prosa-Qualitätsprüfung (`AP 0` – `AP 19`) |
 | [Executive Summary (EN)](../EXECUTIVE_SUMMARY_EN.md) | Zweiseitige englischsprachige Projektzusammenfassung |
+| [Konversationsprotokoll Dez. 2026 (`V5.12`–`V5.14`)](../07_conversation_logs/2026_12_19_V512_to_V514_Reviews10to12_UCI_Pages_and_Extensions.md) | Vollständiges Entwicklungsprotokoll von `AP 18` bis `AP 20` inkl. Knapsack, UCI-Realdaten-Anker, E-Values, Fairness, g-Formula & GitHub Pages |
 | [Konversationsprotokoll Dez. 2026 (`V5.8`–`V5.11`)](../07_conversation_logs/2026_12_15_V58_to_V511_Reviews7to9_LearningCurves_StudentTime_and_README.md) | Vollständiges Entwicklungsprotokoll von `AP 13` bis `AP 17` inkl. Review-Härtungen und konzeptionellen Präzisierungen |
 | [Konversationsprotokoll Dez. 2026 (V5.2)](../07_conversation_logs/2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md) | Entwicklungsprotokoll der V5.2-Konsolidierung & frühen Review-Härtung |
 | [DeepSupport_Kritische_Bewertung.md (Archiv)](DeepSupport_Kritische_Bewertung.md) | Historische Bewertung aus der V4.2-Entwicklungsphase |

@@ -38,7 +38,7 @@ REPO_ROOT = resolve_repo_root(__file__)
 
 
 def _load_preregistered_rule_regimes():
-    script_path = REPO_ROOT / "scripts" / "run_v58_lxc_rule_stresstest_and_clean_verify.py"
+    script_path = REPO_ROOT / "scripts" / "bench_rule_stresstest_and_clean_verify.py"
     spec = importlib.util.spec_from_file_location("_ap15_rule_script", script_path)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)

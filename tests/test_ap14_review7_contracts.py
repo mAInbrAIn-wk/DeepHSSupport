@@ -61,7 +61,6 @@ def _make_iv_fixture(
         "a_treated": a,
         "y_noncompletion_h16": y_nc,
         "y_observed_dropout": y_obs,
-        "y_dropout": y_nc,
         "endpoint_state": np.where(y_nc == 0, "abschluss", np.where(y_obs == 1, "beobachteter_abbruch", "aktiv_am_horizont")),
         "hzb_note": rng.normal(2.4, 0.5, size=n),
         "alter": rng.normal(20.5, 2.0, size=n),
@@ -84,10 +83,11 @@ def test_ap14_1_strict_iv_endpoint_contract_no_silent_fallback():
     with pytest.raises(KeyError, match="y_observd_dropout"):
         ive.estimate_iv_models(df, n_boot_2sri=0, outcome_col="y_observd_dropout")
 
-    # (c) Legacy-Alias y_dropout nur mit explizitem Opt-in allow_legacy_alias=True
+    # (c) Legacy-Alias y_dropout nur auf Alt-Tabellen mit explizitem Opt-in allow_legacy_alias=True
+    df_legacy = df.assign(y_dropout=df["y_noncompletion_h16"])
     with pytest.raises(KeyError):
-        ive.estimate_iv_models(df, n_boot_2sri=0, outcome_col="y_dropout")
-    est_legacy = ive.estimate_iv_models(df, n_boot_2sri=0, outcome_col="y_dropout", allow_legacy_alias=True)
+        ive.estimate_iv_models(df_legacy, n_boot_2sri=0, outcome_col="y_dropout")
+    est_legacy = ive.estimate_iv_models(df_legacy, n_boot_2sri=0, outcome_col="y_dropout", allow_legacy_alias=True)
     assert est_legacy["endpoint_alias_used"] is True
 
     # (d) Beide Endpunkte unterscheiden sich bei aktiver Horizont-Person nachweislich

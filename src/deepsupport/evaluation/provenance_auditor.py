@@ -128,12 +128,14 @@ EMPIRICAL_SAMPLE_ASSIGN_RE = re.compile(
 DESIGN_CONTEXT_PATTERNS = [
     re.compile(r"\b(?:DGP\s*)?V\d+[.,]\d+\b", re.IGNORECASE),
     re.compile(r"\b(?:Python|Keras|PyTorch|TensorFlow)\s+\d+[.,]\d+\b", re.IGNORECASE),
+    re.compile(r"\bCC\s+BY(?:-[A-Z]{2})*\s+\d+\.\d+\b", re.IGNORECASE),
     re.compile(r"\b(?:100|95[.,]0?|99[.,]0?|5[.,]0?)\s*%(?:-|\s|[).,;:!?]|$)"),
     re.compile(r"\b100%-"),
     re.compile(r"\b(?:0[.,]05|0[.,]01|0[.,]5|0[.,]50|1[.,]0|1[.,]00|0[.,]0|0[.,]00)\b"),
     re.compile(r"\b(?:Pop-Seed|Split-Seed|Seed|seed)\s*=?\s*\d+\b"),
     re.compile(r"\b\d{4}-\d{2}-\d{2}\b"),
     re.compile(r"\b(?:199\d|20[0-3]\d)\b"),
+    re.compile(r"(?:,\s*|\()\b(?:19[4-9]\d|20[0-3]\d)\b(?:\)|;)"),
     re.compile(r"\b(?:AP|Phase|Kapitel|Abschnitt|Schritt|Stufe|Tabelle|Abb\.)\s*\d+[.,]\d+\b", re.IGNORECASE),
 ]
 

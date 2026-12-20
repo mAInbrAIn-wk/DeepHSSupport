@@ -1,0 +1,920 @@
+{
+  "seed_idx": 0,
+  "population_seed": 71000,
+  "n_test_active_t2": 2775,
+  "elapsed_s": 94.68,
+  "baseline_by_group": {
+    "erstakademiker": {
+      "group_0": {
+        "share_of_eligible_pct": 52.18,
+        "baseline_noncomp_B_t2_pct": 27.56,
+        "full_access_noncomp_A_pct": 24.03,
+        "true_full_access_gain_per_1000": 35.22
+      },
+      "group_1": {
+        "share_of_eligible_pct": 47.82,
+        "baseline_noncomp_B_t2_pct": 25.24,
+        "full_access_noncomp_A_pct": 20.57,
+        "true_full_access_gain_per_1000": 46.72
+      }
+    },
+    "migrationshintergrund": {
+      "group_0": {
+        "share_of_eligible_pct": 72.36,
+        "baseline_noncomp_B_t2_pct": 25.9,
+        "full_access_noncomp_A_pct": 22.16,
+        "true_full_access_gain_per_1000": 37.35
+      },
+      "group_1": {
+        "share_of_eligible_pct": 27.64,
+        "baseline_noncomp_B_t2_pct": 27.9,
+        "full_access_noncomp_A_pct": 22.95,
+        "true_full_access_gain_per_1000": 49.54
+      }
+    }
+  },
+  "regimes": {
+    "headcount_10pct": {
+      "admin_rule_2var": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 11.464,
+            "prevented_per_1000_in_group": 8.978,
+            "rescues_per_100_offers": 7.831
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 8.44,
+            "prevented_per_1000_in_group": 10.55,
+            "rescues_per_100_offers": 12.5
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -3.024,
+          "parity_offer_ratio_g1_over_g0": 0.7362,
+          "prevented_diff_g1_minus_g0_per_1000": 1.572,
+          "overall_prevented_per_1000": 9.73
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 9.761,
+            "prevented_per_1000_in_group": 9.96,
+            "rescues_per_100_offers": 10.204
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 10.691,
+            "prevented_per_1000_in_group": 9.126,
+            "rescues_per_100_offers": 8.537
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 0.93,
+          "parity_offer_ratio_g1_over_g0": 1.0953,
+          "prevented_diff_g1_minus_g0_per_1000": -0.834,
+          "overall_prevented_per_1000": 9.73
+        }
+      },
+      "ml_risk_score": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 11.809,
+            "prevented_per_1000_in_group": 11.05,
+            "rescues_per_100_offers": 9.357
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 8.063,
+            "prevented_per_1000_in_group": 9.797,
+            "rescues_per_100_offers": 12.15
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -3.746,
+          "parity_offer_ratio_g1_over_g0": 0.6828,
+          "prevented_diff_g1_minus_g0_per_1000": -1.253,
+          "overall_prevented_per_1000": 10.45
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 9.313,
+            "prevented_per_1000_in_group": 9.462,
+            "rescues_per_100_offers": 10.16
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 11.864,
+            "prevented_per_1000_in_group": 13.038,
+            "rescues_per_100_offers": 10.989
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 2.551,
+          "parity_offer_ratio_g1_over_g0": 1.2739,
+          "prevented_diff_g1_minus_g0_per_1000": 3.576,
+          "overall_prevented_per_1000": 10.45
+        }
+      },
+      "ml_risk_score_blind": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 11.05,
+            "prevented_per_1000_in_group": 7.597,
+            "rescues_per_100_offers": 6.875
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 8.892,
+            "prevented_per_1000_in_group": 12.811,
+            "rescues_per_100_offers": 14.407
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -2.158,
+          "parity_offer_ratio_g1_over_g0": 0.8047,
+          "prevented_diff_g1_minus_g0_per_1000": 5.214,
+          "overall_prevented_per_1000": 10.09
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 9.512,
+            "prevented_per_1000_in_group": 9.462,
+            "rescues_per_100_offers": 9.948
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 11.343,
+            "prevented_per_1000_in_group": 11.734,
+            "rescues_per_100_offers": 10.345
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 1.831,
+          "parity_offer_ratio_g1_over_g0": 1.1925,
+          "prevented_diff_g1_minus_g0_per_1000": 2.272,
+          "overall_prevented_per_1000": 10.09
+        }
+      },
+      "t_learner_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 10.981,
+            "prevented_per_1000_in_group": 15.193,
+            "rescues_per_100_offers": 13.836
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 8.968,
+            "prevented_per_1000_in_group": 12.811,
+            "rescues_per_100_offers": 14.286
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -2.013,
+          "parity_offer_ratio_g1_over_g0": 0.8167,
+          "prevented_diff_g1_minus_g0_per_1000": -2.382,
+          "overall_prevented_per_1000": 14.054
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 10.259,
+            "prevented_per_1000_in_group": 13.944,
+            "rescues_per_100_offers": 13.592
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 9.387,
+            "prevented_per_1000_in_group": 14.342,
+            "rescues_per_100_offers": 15.278
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -0.872,
+          "parity_offer_ratio_g1_over_g0": 0.915,
+          "prevented_diff_g1_minus_g0_per_1000": 0.398,
+          "overall_prevented_per_1000": 14.054
+        }
+      },
+      "dr_aipw_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 10.29,
+            "prevented_per_1000_in_group": 11.74,
+            "rescues_per_100_offers": 11.409
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 9.721,
+            "prevented_per_1000_in_group": 13.564,
+            "rescues_per_100_offers": 13.953
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -0.569,
+          "parity_offer_ratio_g1_over_g0": 0.9447,
+          "prevented_diff_g1_minus_g0_per_1000": 1.824,
+          "overall_prevented_per_1000": 12.613
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 8.267,
+            "prevented_per_1000_in_group": 8.964,
+            "rescues_per_100_offers": 10.843
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 14.602,
+            "prevented_per_1000_in_group": 22.164,
+            "rescues_per_100_offers": 15.179
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 6.335,
+          "parity_offer_ratio_g1_over_g0": 1.7663,
+          "prevented_diff_g1_minus_g0_per_1000": 13.2,
+          "overall_prevented_per_1000": 12.613
+        }
+      },
+      "dr_aipw_cate_blind": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 10.29,
+            "prevented_per_1000_in_group": 9.669,
+            "rescues_per_100_offers": 9.396
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 9.721,
+            "prevented_per_1000_in_group": 13.564,
+            "rescues_per_100_offers": 13.953
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -0.569,
+          "parity_offer_ratio_g1_over_g0": 0.9447,
+          "prevented_diff_g1_minus_g0_per_1000": 3.895,
+          "overall_prevented_per_1000": 11.532
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 10.309,
+            "prevented_per_1000_in_group": 10.956,
+            "rescues_per_100_offers": 10.628
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 9.257,
+            "prevented_per_1000_in_group": 13.038,
+            "rescues_per_100_offers": 14.085
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -1.052,
+          "parity_offer_ratio_g1_over_g0": 0.898,
+          "prevented_diff_g1_minus_g0_per_1000": 2.082,
+          "overall_prevented_per_1000": 11.532
+        }
+      },
+      "pilot_regime_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 8.425,
+            "prevented_per_1000_in_group": 15.884,
+            "rescues_per_100_offers": 18.852
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 11.756,
+            "prevented_per_1000_in_group": 24.115,
+            "rescues_per_100_offers": 20.513
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 3.331,
+          "parity_offer_ratio_g1_over_g0": 1.3954,
+          "prevented_diff_g1_minus_g0_per_1000": 8.231,
+          "overall_prevented_per_1000": 19.82
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 10.06,
+            "prevented_per_1000_in_group": 17.928,
+            "rescues_per_100_offers": 17.822
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 9.909,
+            "prevented_per_1000_in_group": 24.772,
+            "rescues_per_100_offers": 25.0
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -0.151,
+          "parity_offer_ratio_g1_over_g0": 0.985,
+          "prevented_diff_g1_minus_g0_per_1000": 6.844,
+          "overall_prevented_per_1000": 19.82
+        }
+      },
+      "oracle_features_paired_learner": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 9.876,
+            "prevented_per_1000_in_group": 19.337,
+            "rescues_per_100_offers": 19.58
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 10.173,
+            "prevented_per_1000_in_group": 20.347,
+            "rescues_per_100_offers": 20.0
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 0.297,
+          "parity_offer_ratio_g1_over_g0": 1.0301,
+          "prevented_diff_g1_minus_g0_per_1000": 1.01,
+          "overall_prevented_per_1000": 19.82
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 10.558,
+            "prevented_per_1000_in_group": 19.92,
+            "rescues_per_100_offers": 18.868
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 8.605,
+            "prevented_per_1000_in_group": 19.557,
+            "rescues_per_100_offers": 22.727
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -1.953,
+          "parity_offer_ratio_g1_over_g0": 0.815,
+          "prevented_diff_g1_minus_g0_per_1000": -0.363,
+          "overall_prevented_per_1000": 19.82
+        }
+      }
+    },
+    "headcount_20pct": {
+      "admin_rule_2var": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 20.718,
+            "prevented_per_1000_in_group": 23.481,
+            "rescues_per_100_offers": 11.333
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 19.216,
+            "prevented_per_1000_in_group": 31.65,
+            "rescues_per_100_offers": 16.471
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -1.502,
+          "parity_offer_ratio_g1_over_g0": 0.9275,
+          "prevented_diff_g1_minus_g0_per_1000": 8.169,
+          "overall_prevented_per_1000": 27.387
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 19.173,
+            "prevented_per_1000_in_group": 23.904,
+            "rescues_per_100_offers": 12.468
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 22.164,
+            "prevented_per_1000_in_group": 36.506,
+            "rescues_per_100_offers": 16.471
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 2.991,
+          "parity_offer_ratio_g1_over_g0": 1.156,
+          "prevented_diff_g1_minus_g0_per_1000": 12.602,
+          "overall_prevented_per_1000": 27.387
+        }
+      },
+      "ml_risk_score": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 21.478,
+            "prevented_per_1000_in_group": 24.862,
+            "rescues_per_100_offers": 11.576
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 18.387,
+            "prevented_per_1000_in_group": 27.882,
+            "rescues_per_100_offers": 15.164
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -3.091,
+          "parity_offer_ratio_g1_over_g0": 0.8561,
+          "prevented_diff_g1_minus_g0_per_1000": 3.02,
+          "overall_prevented_per_1000": 26.306
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 19.821,
+            "prevented_per_1000_in_group": 23.904,
+            "rescues_per_100_offers": 12.06
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 20.469,
+            "prevented_per_1000_in_group": 32.595,
+            "rescues_per_100_offers": 15.924
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 0.648,
+          "parity_offer_ratio_g1_over_g0": 1.0327,
+          "prevented_diff_g1_minus_g0_per_1000": 8.691,
+          "overall_prevented_per_1000": 26.306
+        }
+      },
+      "ml_risk_score_blind": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 20.925,
+            "prevented_per_1000_in_group": 23.481,
+            "rescues_per_100_offers": 11.221
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 18.99,
+            "prevented_per_1000_in_group": 29.39,
+            "rescues_per_100_offers": 15.476
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -1.935,
+          "parity_offer_ratio_g1_over_g0": 0.9075,
+          "prevented_diff_g1_minus_g0_per_1000": 5.909,
+          "overall_prevented_per_1000": 26.306
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 19.771,
+            "prevented_per_1000_in_group": 23.406,
+            "rescues_per_100_offers": 11.839
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 20.6,
+            "prevented_per_1000_in_group": 33.898,
+            "rescues_per_100_offers": 16.456
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 0.829,
+          "parity_offer_ratio_g1_over_g0": 1.0419,
+          "prevented_diff_g1_minus_g0_per_1000": 10.492,
+          "overall_prevented_per_1000": 26.306
+        }
+      },
+      "t_learner_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 20.925,
+            "prevented_per_1000_in_group": 21.409,
+            "rescues_per_100_offers": 10.231
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 18.99,
+            "prevented_per_1000_in_group": 22.607,
+            "rescues_per_100_offers": 11.905
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -1.935,
+          "parity_offer_ratio_g1_over_g0": 0.9075,
+          "prevented_diff_g1_minus_g0_per_1000": 1.198,
+          "overall_prevented_per_1000": 21.982
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 20.916,
+            "prevented_per_1000_in_group": 22.41,
+            "rescues_per_100_offers": 10.714
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 17.601,
+            "prevented_per_1000_in_group": 20.86,
+            "rescues_per_100_offers": 11.852
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -3.315,
+          "parity_offer_ratio_g1_over_g0": 0.8415,
+          "prevented_diff_g1_minus_g0_per_1000": -1.55,
+          "overall_prevented_per_1000": 21.982
+        }
+      },
+      "dr_aipw_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 20.994,
+            "prevented_per_1000_in_group": 23.481,
+            "rescues_per_100_offers": 11.184
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 18.915,
+            "prevented_per_1000_in_group": 24.868,
+            "rescues_per_100_offers": 13.147
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -2.079,
+          "parity_offer_ratio_g1_over_g0": 0.901,
+          "prevented_diff_g1_minus_g0_per_1000": 1.387,
+          "overall_prevented_per_1000": 24.144
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 20.02,
+            "prevented_per_1000_in_group": 22.908,
+            "rescues_per_100_offers": 11.443
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 19.948,
+            "prevented_per_1000_in_group": 27.379,
+            "rescues_per_100_offers": 13.725
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -0.072,
+          "parity_offer_ratio_g1_over_g0": 0.9964,
+          "prevented_diff_g1_minus_g0_per_1000": 4.471,
+          "overall_prevented_per_1000": 24.144
+        }
+      },
+      "dr_aipw_cate_blind": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 20.166,
+            "prevented_per_1000_in_group": 20.718,
+            "rescues_per_100_offers": 10.274
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 19.819,
+            "prevented_per_1000_in_group": 25.622,
+            "rescues_per_100_offers": 12.928
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -0.347,
+          "parity_offer_ratio_g1_over_g0": 0.9828,
+          "prevented_diff_g1_minus_g0_per_1000": 4.904,
+          "overall_prevented_per_1000": 23.063
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 20.169,
+            "prevented_per_1000_in_group": 22.41,
+            "rescues_per_100_offers": 11.111
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 19.557,
+            "prevented_per_1000_in_group": 24.772,
+            "rescues_per_100_offers": 12.667
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -0.612,
+          "parity_offer_ratio_g1_over_g0": 0.9697,
+          "prevented_diff_g1_minus_g0_per_1000": 2.362,
+          "overall_prevented_per_1000": 23.063
+        }
+      },
+      "pilot_regime_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 15.401,
+            "prevented_per_1000_in_group": 22.099,
+            "rescues_per_100_offers": 14.35
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 25.019,
+            "prevented_per_1000_in_group": 35.418,
+            "rescues_per_100_offers": 14.157
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 9.618,
+          "parity_offer_ratio_g1_over_g0": 1.6245,
+          "prevented_diff_g1_minus_g0_per_1000": 13.319,
+          "overall_prevented_per_1000": 28.468
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 19.173,
+            "prevented_per_1000_in_group": 25.896,
+            "rescues_per_100_offers": 13.506
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 22.164,
+            "prevented_per_1000_in_group": 35.202,
+            "rescues_per_100_offers": 15.882
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 2.991,
+          "parity_offer_ratio_g1_over_g0": 1.156,
+          "prevented_diff_g1_minus_g0_per_1000": 9.306,
+          "overall_prevented_per_1000": 28.468
+        }
+      },
+      "oracle_features_paired_learner": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 18.508,
+            "prevented_per_1000_in_group": 28.315,
+            "rescues_per_100_offers": 15.299
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 21.628,
+            "prevented_per_1000_in_group": 38.433,
+            "rescues_per_100_offers": 17.77
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 3.12,
+          "parity_offer_ratio_g1_over_g0": 1.1686,
+          "prevented_diff_g1_minus_g0_per_1000": 10.118,
+          "overall_prevented_per_1000": 33.153
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 20.07,
+            "prevented_per_1000_in_group": 30.378,
+            "rescues_per_100_offers": 15.136
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 19.817,
+            "prevented_per_1000_in_group": 40.417,
+            "rescues_per_100_offers": 20.395
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -0.253,
+          "parity_offer_ratio_g1_over_g0": 0.9874,
+          "prevented_diff_g1_minus_g0_per_1000": 10.039,
+          "overall_prevented_per_1000": 33.153
+        }
+      }
+    },
+    "hour_budget_10pct_greedy": {
+      "admin_rule_2var": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 6.215,
+            "prevented_per_1000_in_group": 2.072,
+            "rescues_per_100_offers": 3.333
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 4.22,
+            "prevented_per_1000_in_group": 5.275,
+            "rescues_per_100_offers": 12.5
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -1.995,
+          "parity_offer_ratio_g1_over_g0": 0.679,
+          "prevented_diff_g1_minus_g0_per_1000": 3.203,
+          "overall_prevented_per_1000": 3.604
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 4.831,
+            "prevented_per_1000_in_group": 3.486,
+            "rescues_per_100_offers": 7.216
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 6.389,
+            "prevented_per_1000_in_group": 3.911,
+            "rescues_per_100_offers": 6.122
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 1.558,
+          "parity_offer_ratio_g1_over_g0": 1.3225,
+          "prevented_diff_g1_minus_g0_per_1000": 0.425,
+          "overall_prevented_per_1000": 3.604
+        }
+      },
+      "ml_risk_score": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 7.32,
+            "prevented_per_1000_in_group": 2.762,
+            "rescues_per_100_offers": 3.774
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 3.843,
+            "prevented_per_1000_in_group": 1.507,
+            "rescues_per_100_offers": 3.922
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -3.477,
+          "parity_offer_ratio_g1_over_g0": 0.525,
+          "prevented_diff_g1_minus_g0_per_1000": -1.255,
+          "overall_prevented_per_1000": 2.162
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 5.428,
+            "prevented_per_1000_in_group": 1.494,
+            "rescues_per_100_offers": 2.752
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 6.258,
+            "prevented_per_1000_in_group": 3.911,
+            "rescues_per_100_offers": 6.25
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 0.83,
+          "parity_offer_ratio_g1_over_g0": 1.1529,
+          "prevented_diff_g1_minus_g0_per_1000": 2.417,
+          "overall_prevented_per_1000": 2.162
+        }
+      },
+      "dr_aipw_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 6.146,
+            "prevented_per_1000_in_group": 8.978,
+            "rescues_per_100_offers": 14.607
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 5.501,
+            "prevented_per_1000_in_group": 6.782,
+            "rescues_per_100_offers": 12.329
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -0.645,
+          "parity_offer_ratio_g1_over_g0": 0.8951,
+          "prevented_diff_g1_minus_g0_per_1000": -2.196,
+          "overall_prevented_per_1000": 7.928
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 4.432,
+            "prevented_per_1000_in_group": 4.98,
+            "rescues_per_100_offers": 11.236
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 9.518,
+            "prevented_per_1000_in_group": 15.645,
+            "rescues_per_100_offers": 16.438
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 5.086,
+          "parity_offer_ratio_g1_over_g0": 2.1476,
+          "prevented_diff_g1_minus_g0_per_1000": 10.665,
+          "overall_prevented_per_1000": 7.928
+        }
+      },
+      "dr_aipw_cate_blind": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 5.318,
+            "prevented_per_1000_in_group": 6.906,
+            "rescues_per_100_offers": 12.987
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 5.426,
+            "prevented_per_1000_in_group": 5.275,
+            "rescues_per_100_offers": 9.722
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 0.108,
+          "parity_offer_ratio_g1_over_g0": 1.0203,
+          "prevented_diff_g1_minus_g0_per_1000": -1.631,
+          "overall_prevented_per_1000": 6.126
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 5.528,
+            "prevented_per_1000_in_group": 4.482,
+            "rescues_per_100_offers": 8.108
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 4.954,
+            "prevented_per_1000_in_group": 10.43,
+            "rescues_per_100_offers": 21.053
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -0.574,
+          "parity_offer_ratio_g1_over_g0": 0.8962,
+          "prevented_diff_g1_minus_g0_per_1000": 5.948,
+          "overall_prevented_per_1000": 6.126
+        }
+      },
+      "pilot_regime_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 3.177,
+            "prevented_per_1000_in_group": 6.906,
+            "rescues_per_100_offers": 21.739
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 5.275,
+            "prevented_per_1000_in_group": 12.811,
+            "rescues_per_100_offers": 24.286
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 2.098,
+          "parity_offer_ratio_g1_over_g0": 1.6604,
+          "prevented_diff_g1_minus_g0_per_1000": 5.905,
+          "overall_prevented_per_1000": 9.73
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 4.631,
+            "prevented_per_1000_in_group": 8.964,
+            "rescues_per_100_offers": 19.355
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 2.999,
+            "prevented_per_1000_in_group": 11.734,
+            "rescues_per_100_offers": 39.13
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -1.632,
+          "parity_offer_ratio_g1_over_g0": 0.6476,
+          "prevented_diff_g1_minus_g0_per_1000": 2.77,
+          "overall_prevented_per_1000": 9.73
+        }
+      }
+    },
+    "hour_budget_10pct_knapsack": {
+      "dr_aipw_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 12.086,
+            "prevented_per_1000_in_group": 6.215,
+            "rescues_per_100_offers": 5.143
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 5.576,
+            "prevented_per_1000_in_group": 3.768,
+            "rescues_per_100_offers": 6.757
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -6.51,
+          "parity_offer_ratio_g1_over_g0": 0.4614,
+          "prevented_diff_g1_minus_g0_per_1000": -2.447,
+          "overall_prevented_per_1000": 5.045
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 8.516,
+            "prevented_per_1000_in_group": 4.482,
+            "rescues_per_100_offers": 5.263
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 10.169,
+            "prevented_per_1000_in_group": 6.519,
+            "rescues_per_100_offers": 6.41
+          },
+          "parity_offer_diff_g1_minus_g0_pp": 1.653,
+          "parity_offer_ratio_g1_over_g0": 1.1941,
+          "prevented_diff_g1_minus_g0_per_1000": 2.037,
+          "overall_prevented_per_1000": 5.045
+        }
+      },
+      "pilot_regime_cate": {
+        "erstakademiker": {
+          "group_0": {
+            "n_eligible": 1448,
+            "offer_rate_pct": 9.599,
+            "prevented_per_1000_in_group": 5.525,
+            "rescues_per_100_offers": 5.755
+          },
+          "group_1": {
+            "n_eligible": 1327,
+            "offer_rate_pct": 6.255,
+            "prevented_per_1000_in_group": 9.043,
+            "rescues_per_100_offers": 14.458
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -3.344,
+          "parity_offer_ratio_g1_over_g0": 0.6516,
+          "prevented_diff_g1_minus_g0_per_1000": 3.518,
+          "overall_prevented_per_1000": 7.207
+        },
+        "migrationshintergrund": {
+          "group_0": {
+            "n_eligible": 2008,
+            "offer_rate_pct": 8.466,
+            "prevented_per_1000_in_group": 6.474,
+            "rescues_per_100_offers": 7.647
+          },
+          "group_1": {
+            "n_eligible": 767,
+            "offer_rate_pct": 6.78,
+            "prevented_per_1000_in_group": 9.126,
+            "rescues_per_100_offers": 13.462
+          },
+          "parity_offer_diff_g1_minus_g0_pp": -1.686,
+          "parity_offer_ratio_g1_over_g0": 0.8009,
+          "prevented_diff_g1_minus_g0_per_1000": 2.652,
+          "overall_prevented_per_1000": 7.207
+        }
+      }
+    }
+  }
+}

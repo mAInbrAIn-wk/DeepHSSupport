@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 420" width="1120" height="420" role="img" aria-label="UCI Realdaten-Anker: Diskrimination, Kalibrierung und Reliability-Kurve">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; fill: #0f172a; }
+    .title { font-size: 15.5px; font-weight: 700; }
+    .sub { font-size: 11px; fill: #475569; }
+    .ptitle { font-size: 13px; font-weight: 700; }
+    .lbl { font-size: 10.5px; fill: #1e293b; }
+    .val { font-size: 10.5px; font-weight: 700; }
+    .small { font-size: 9.8px; fill: #475569; }
+  </style>
+  <rect x="0" y="0" width="1120" height="420" fill="#ffffff" rx="8"/>
+  <text x="24" y="28" class="title">Externer Realdaten-Anker: UCI-Hochschuldaten (N = 4.424, Landmark t₀ = 2, 5-Fold CV)</text>
+  <text x="24" y="46" class="sub">Realinho et al. (2022, CC BY 4.0) · Endpunkt: Nicht-Abschluss (Dropout + Enrolled = 50,1 %) · Prognose- &amp; Kalibrierungsanker (ohne kausale Intervention)</text>
+  <rect x="24" y="62" width="575" height="336" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>
+  <text x="40" y="86" class="ptitle">A. Rangordnung (ROC-AUC) vs. Kalibrierung (BSS)</text>
+  <text x="40" y="123" class="lbl">UCI: 2-Var-Regel (Sem. 1–2)</text>
+  <rect x="242" y="109" width="245.9" height="10" fill="#d97706" fill-opacity="0.32" rx="2"/>
+  <text x="493.9" y="118" class="small" fill="#334155">AUC 0,894</text>
+  <rect x="242" y="122" width="136.6" height="10" fill="#d97706" rx="2"/>
+  <text x="384.6" y="131" class="val" fill="#d97706">BSS 0,497</text>
+  <text x="40" y="161" class="lbl">UCI: XGBoost (nur Noten/Module)</text>
+  <rect x="242" y="147" width="251.8" height="10" fill="#0284c7" fill-opacity="0.32" rx="2"/>
+  <text x="499.8" y="156" class="small" fill="#334155">AUC 0,916</text>
+  <rect x="242" y="160" width="150.0" height="10" fill="#0284c7" rx="2"/>
+  <text x="398.0" y="169" class="val" fill="#0284c7">BSS 0,546</text>
+  <text x="40" y="199" class="lbl">UCI: Logistische Regression (voll)</text>
+  <rect x="242" y="185" width="254.2" height="10" fill="#6366f1" fill-opacity="0.32" rx="2"/>
+  <text x="502.2" y="194" class="small" fill="#334155">AUC 0,924</text>
+  <rect x="242" y="198" width="158.4" height="10" fill="#6366f1" rx="2"/>
+  <text x="406.4" y="207" class="val" fill="#6366f1">BSS 0,576</text>
+  <text x="40" y="237" class="lbl">UCI: HistGBDT (voll)</text>
+  <rect x="242" y="223" width="255.3" height="10" fill="#0891b2" fill-opacity="0.32" rx="2"/>
+  <text x="503.3" y="232" class="small" fill="#334155">AUC 0,928</text>
+  <rect x="242" y="236" width="160.6" height="10" fill="#0891b2" rx="2"/>
+  <text x="408.6" y="245" class="val" fill="#0891b2">BSS 0,584</text>
+  <text x="40" y="275" class="lbl">UCI: XGBoost (voll)</text>
+  <rect x="242" y="261" width="255.6" height="10" fill="#059669" fill-opacity="0.32" rx="2"/>
+  <text x="503.6" y="270" class="small" fill="#334155">AUC 0,930</text>
+  <rect x="242" y="274" width="161.6" height="10" fill="#059669" rx="2"/>
+  <text x="409.6" y="283" class="val" fill="#059669">BSS 0,588</text>
+  <text x="40" y="313" class="lbl">UCI: Tabular-MLP (voll)</text>
+  <rect x="242" y="299" width="253.4" height="10" fill="#7c3aed" fill-opacity="0.32" rx="2"/>
+  <text x="501.4" y="308" class="small" fill="#334155">AUC 0,921</text>
+  <rect x="242" y="312" width="155.1" height="10" fill="#7c3aed" rx="2"/>
+  <text x="403.1" y="321" class="val" fill="#7c3aed">BSS 0,564</text>
+  <line x1="38" y1="330" x2="585" y2="330" stroke="#cbd5e1" stroke-dasharray="4,3"/>
+  <text x="40" y="351" class="lbl">Simulator DGP V5.1: XGBoost (t₀=2)</text>
+  <rect x="242" y="337" width="241.6" height="10" fill="#475569" fill-opacity="0.32" rx="2"/>
+  <text x="489.6" y="346" class="small" fill="#334155">AUC 0,879</text>
+  <rect x="242" y="350" width="113.7" height="10" fill="#475569" rx="2"/>
+  <text x="361.7" y="359" class="val" fill="#475569">BSS 0,414</text>
+  <text x="40" y="386" class="small">Hell = ROC-AUC (Sortierung) · Kräftig = Brier Skill Score BSS (Kalibrierung über Basisrate)</text>
+  <rect x="618" y="62" width="478" height="336" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>
+  <text x="634" y="86" class="ptitle">B. Kalibrierungskurve auf UCI-Realdaten (10 Bins)</text>
+  <line x1="680.0" y1="108" x2="680.0" y2="332" stroke="#e2e8f0" stroke-width="1"/>
+  <line x1="680" y1="332.0" x2="1058" y2="332.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="680.0" y="348" text-anchor="middle" class="small">0 %</text>
+  <text x="672" y="335.0" text-anchor="end" class="small">0 %</text>
+  <line x1="774.5" y1="108" x2="774.5" y2="332" stroke="#e2e8f0" stroke-width="1"/>
+  <line x1="680" y1="276.0" x2="1058" y2="276.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="774.5" y="348" text-anchor="middle" class="small">25 %</text>
+  <text x="672" y="279.0" text-anchor="end" class="small">25 %</text>
+  <line x1="869.0" y1="108" x2="869.0" y2="332" stroke="#e2e8f0" stroke-width="1"/>
+  <line x1="680" y1="220.0" x2="1058" y2="220.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="869.0" y="348" text-anchor="middle" class="small">50 %</text>
+  <text x="672" y="223.0" text-anchor="end" class="small">50 %</text>
+  <line x1="963.5" y1="108" x2="963.5" y2="332" stroke="#e2e8f0" stroke-width="1"/>
+  <line x1="680" y1="164.0" x2="1058" y2="164.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="963.5" y="348" text-anchor="middle" class="small">75 %</text>
+  <text x="672" y="167.0" text-anchor="end" class="small">75 %</text>
+  <line x1="1058.0" y1="108" x2="1058.0" y2="332" stroke="#e2e8f0" stroke-width="1"/>
+  <line x1="680" y1="108.0" x2="1058" y2="108.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1058.0" y="348" text-anchor="middle" class="small">100 %</text>
+  <text x="672" y="111.0" text-anchor="end" class="small">100 %</text>
+  <line x1="680" y1="332" x2="1058" y2="108" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="5,3"/>
+  <path d="M 701.1 306.8 L 741.2 301.8 L 775.0 287.5 L 805.5 251.2 L 841.5 231.4 L 897.2 190.8 L 916.1 177.7 L 959.3 149.2 L 998.0 161.1 L 1050.6 109.1" fill="none" stroke="#d97706" stroke-width="2.4" stroke-dasharray="4,2"/>
+  <circle cx="701.1" cy="306.8" r="3.8" fill="#d97706"/>
+  <circle cx="741.2" cy="301.8" r="3.8" fill="#d97706"/>
+  <circle cx="775.0" cy="287.5" r="3.8" fill="#d97706"/>
+  <circle cx="805.5" cy="251.2" r="3.8" fill="#d97706"/>
+  <circle cx="841.5" cy="231.4" r="3.8" fill="#d97706"/>
+  <circle cx="897.2" cy="190.8" r="3.8" fill="#d97706"/>
+  <circle cx="916.1" cy="177.7" r="3.8" fill="#d97706"/>
+  <circle cx="959.3" cy="149.2" r="3.8" fill="#d97706"/>
+  <circle cx="998.0" cy="161.1" r="3.8" fill="#d97706"/>
+  <circle cx="1050.6" cy="109.1" r="3.8" fill="#d97706"/>
+  <path d="M 701.2 317.7 L 734.3 300.3 L 772.5 272.5 L 811.2 252.4 L 850.8 225.3 L 887.0 210.2 L 926.1 200.6 L 964.7 170.6 L 1003.2 148.2 L 1050.6 111.5" fill="none" stroke="#059669" stroke-width="2.4"/>
+  <circle cx="701.2" cy="317.7" r="3.8" fill="#059669"/>
+  <circle cx="734.3" cy="300.3" r="3.8" fill="#059669"/>
+  <circle cx="772.5" cy="272.5" r="3.8" fill="#059669"/>
+  <circle cx="811.2" cy="252.4" r="3.8" fill="#059669"/>
+  <circle cx="850.8" cy="225.3" r="3.8" fill="#059669"/>
+  <circle cx="887.0" cy="210.2" r="3.8" fill="#059669"/>
+  <circle cx="926.1" cy="200.6" r="3.8" fill="#059669"/>
+  <circle cx="964.7" cy="170.6" r="3.8" fill="#059669"/>
+  <circle cx="1003.2" cy="148.2" r="3.8" fill="#059669"/>
+  <circle cx="1050.6" cy="111.5" r="3.8" fill="#059669"/>
+  <path d="M 700.0 316.1 L 734.7 299.5 L 773.9 276.9 L 810.6 250.2 L 850.1 242.4 L 887.3 207.2 L 926.0 184.4 L 963.7 173.8 L 1001.3 146.3 L 1052.4 112.3" fill="none" stroke="#6366f1" stroke-width="2.4" stroke-dasharray="2,2"/>
+  <circle cx="700.0" cy="316.1" r="3.8" fill="#6366f1"/>
+  <circle cx="734.7" cy="299.5" r="3.8" fill="#6366f1"/>
+  <circle cx="773.9" cy="276.9" r="3.8" fill="#6366f1"/>
+  <circle cx="810.6" cy="250.2" r="3.8" fill="#6366f1"/>
+  <circle cx="850.1" cy="242.4" r="3.8" fill="#6366f1"/>
+  <circle cx="887.3" cy="207.2" r="3.8" fill="#6366f1"/>
+  <circle cx="926.0" cy="184.4" r="3.8" fill="#6366f1"/>
+  <circle cx="963.7" cy="173.8" r="3.8" fill="#6366f1"/>
+  <circle cx="1001.3" cy="146.3" r="3.8" fill="#6366f1"/>
+  <circle cx="1052.4" cy="112.3" r="3.8" fill="#6366f1"/>
+  <text x="869.0" y="365" text-anchor="middle" class="small">Vorhergesagte Nicht-Abschluss-Wahrscheinlichkeit</text>
+  <text x="634" y="386" class="small"><tspan fill="#059669" font-weight="700">● XGBoost</tspan> (ECE 0,012) · <tspan fill="#6366f1" font-weight="700">● LogReg</tspan> (0,012) · <tspan fill="#d97706" font-weight="700">● 2-Var-Regel</tspan> (0,040)</text>
+</svg>
