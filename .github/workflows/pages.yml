@@ -30,6 +30,8 @@ jobs:
           lfs: false
       - name: Setup Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Verify static site bundle
         run: |
           test -f docs/site/index.html

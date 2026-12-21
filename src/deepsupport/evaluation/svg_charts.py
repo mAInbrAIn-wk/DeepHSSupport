@@ -661,3 +661,181 @@ def render_individual_effect_2x2_svg(
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_text("\n".join(svg), encoding="utf-8")
     return out_p
+
+
+# =============================================================================
+# 6. Kapazitätsabhängige Förderwirkung & Überfüllung (AP 21.9, R = 20 Seeds)
+# =============================================================================
+
+def render_capacity_crowding_svg(
+    *,
+    project_root: Path,
+    registry_json: Path,
+) -> Path:
+    """
+    Rendert `docs/assets/capacity_crowding_v51.svg` ausschließlich aus dem zentralen
+    Ergebnisregister (`structured_views.capacity_crowding_r20`, Clean-Commit `608e137`):
+      - Panel A (links): Teil A — Exakte Wirkungsdämpfung `f = 1,00 -> 0,20` bei `10 %`
+        Kopfzahlbudget (stabile Rangordnung) + Zusammenbruch des Vollzugangs und
+        Verdreifachung der Zeitüberlastungs-Schäden (`Hurt`).
+      - Panel B (rechts): Teil B — Endogene Auslastungs-Überfüllung (`γ = 1,0`, alle
+        `f(u) ∈ [0,25; 0,99]` im exakt simulierten Raster) über `5 / 10 / 15 / 20 %`:
+        nicht-monotones Maximum bei `5 %` (`50/50-Pilot`) und Überholmanöver von
+        `DR-AIPW` bei `15 %` durch geringere Beratungsstunden-Last `u`.
+    """
+    reg = _load(registry_json)
+    cr = reg["structured_views"]["capacity_crowding_r20"]
+    pa = cr["direct_efficacy_decay"]
+    pb = cr["endogenous_load_crowding"]["gamma_1_0"]
+
+    eff_keys = ["eff_100pct", "eff_080pct", "eff_065pct", "eff_050pct", "eff_035pct", "eff_020pct"]
+    eff_lbls = ["1,00", "0,80", "0,65", "0,50", "0,35", "0,20"]
+    bud_keys = ["budget_5pct", "budget_10pct", "budget_15pct", "budget_20pct"]
+    bud_lbls = ["5 %", "10 %", "15 %", "20 %"]
+
+    pol_specs = [
+        ("pilot_regime_cate", "50/50-Pilot", "#7c3aed", "6,3"),
+        ("dr_aipw_cate", "DR-AIPW", "#0f766e", ""),
+        ("admin_rule_2var", "2-Var.-Regel", "#d97706", ""),
+        ("ml_risk_score", "ML-Risiko", "#dc2626", "3,3"),
+    ]
+
+    full_100 = float(pa["eff_100pct"]["full_access_prevented_per_1000"]["mean"])
+    full_020 = float(pa["eff_020pct"]["full_access_prevented_per_1000"]["mean"])
+    hurt_100 = float(pa["eff_100pct"]["full_access_harmed_per_1000"]["mean"])
+    hurt_020 = float(pa["eff_020pct"]["full_access_harmed_per_1000"]["mean"])
+    u_dr_15 = float(pb["budget_15pct"]["strategies"]["dr_aipw_cate"]["utilization_ratio_u"]["mean"])
+    u_adm_15 = float(pb["budget_15pct"]["strategies"]["admin_rule_2var"]["utilization_ratio_u"]["mean"])
+    d_dr_15 = float(pb["budget_15pct"]["paired_deltas"]["dr_minus_admin"]["mean"])
+
+    W, H = 1120, 455
+    svg: List[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Kapazitätsabhängige Förderwirkung und endogene Überfüllung über R = 20 Seeds">',
+        "  <style>",
+        "    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; fill: #0f172a; }",
+        "    .title { font-size: 16px; font-weight: 700; }",
+        "    .sub { font-size: 11px; fill: #475569; }",
+        "    .ptitle { font-size: 13px; font-weight: 700; }",
+        "    .lbl { font-size: 10.5px; fill: #1e293b; }",
+        "    .val { font-size: 10px; font-weight: 700; }",
+        "    .small { font-size: 9.8px; fill: #475569; }",
+        "  </style>",
+        f'  <rect x="0" y="0" width="{W}" height="{H}" fill="#ffffff" rx="10"/>',
+        '  <text x="24" y="28" class="title">Kapazitätsabhängige Förderwirkung &amp; Überfüllungs-Stresstest (AP 21.9, R = 20 Seeds)</text>',
+        '  <text x="24" y="46" class="sub">Synthetischer Simulator DGP V5.1 (N = 20.000/Seed, Clean-Commit 608e137) · Endpunkt: verhinderte Nicht-Abschlüsse pro 1.000 Berechtigte nach Sem. 2</text>',
+        '  <rect x="24" y="56" width="1072" height="1" fill="#e2e8f0"/>',
+    ]
+
+    # --- Panel A (links): Exakte Wirkungsdämpfung f = 1,00 -> 0,20 bei 10 % Budget ---
+    lx0, ly0, lw, lh = 24, 68, 526, 366
+    svg.append(f'  <rect x="{lx0}" y="{ly0}" width="{lw}" height="{lh}" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>')
+    svg.append(f'  <text x="{lx0 + 16}" y="{ly0 + 23}" class="ptitle">A. Gleichmäßige Dämpfung f (10 % Kopfzahl, ohne Interpolation)</text>')
+    svg.append(f'  <text x="{lx0 + 16}" y="{ly0 + 39}" class="small">Rangfolge bleibt bis f = 0,20 stabil · fixe Zeitkosten lassen Schäden steigen</text>')
+
+    ax_l, ax_r = lx0 + 54.0, lx0 + lw - 24.0
+    ay_t, ay_b = ly0 + 58.0, ly0 + 264.0
+    y_max_a = 20.0
+
+    def _xa(idx: int) -> float:
+        return ax_l + 18.0 + (idx / float(len(eff_keys) - 1)) * (ax_r - ax_l - 36.0)
+
+    def _ya(v: float) -> float:
+        return ay_b - (v / y_max_a) * (ay_b - ay_t)
+
+    for tick in (0, 5, 10, 15, 20):
+        yt = _ya(float(tick))
+        svg.append(f'  <line x1="{ax_l:.1f}" y1="{yt:.1f}" x2="{ax_r:.1f}" y2="{yt:.1f}" stroke="{"#94a3b8" if tick == 0 else "#e2e8f0"}" stroke-width="{"1.3" if tick == 0 else "1"}"/>')
+        svg.append(f'  <text x="{ax_l - 8:.1f}" y="{yt + 3.5:.1f}" text-anchor="end" class="small">{tick}</text>')
+
+    for idx, elbl in enumerate(eff_lbls):
+        xp = _xa(idx)
+        svg.append(f'  <line x1="{xp:.1f}" y1="{ay_b:.1f}" x2="{xp:.1f}" y2="{ay_b + 4:.1f}" stroke="#64748b"/>')
+        svg.append(f'  <text x="{xp:.1f}" y="{ay_b + 17:.1f}" text-anchor="middle" class="small">{elbl}</text>')
+    svg.append(f'  <text x="{(ax_l + ax_r) / 2.0:.1f}" y="{ay_b + 33:.1f}" text-anchor="middle" class="small" font-weight="600">Wirkungsfaktor f nach Semester 2 (abnehmende Qualität →)</text>')
+
+    for pkey, plbl, pcol, pdash in pol_specs:
+        ys = [float(pa[fk]["budget_10pct"]["strategies"][pkey]["prevented_per_1000"]["mean"]) for fk in eff_keys]
+        pts = " ".join(f"{_xa(i):.1f},{_ya(v):.1f}" for i, v in enumerate(ys))
+        da = f' stroke-dasharray="{pdash}"' if pdash else ""
+        svg.append(f'  <polyline fill="none" stroke="{pcol}" stroke-width="2.5" stroke-linecap="round"{da} points="{pts}"/>')
+        for i, v in enumerate(ys):
+            svg.append(f'  <circle cx="{_xa(i):.1f}" cy="{_ya(v):.1f}" r="3.6" fill="{pcol}" stroke="#ffffff" stroke-width="1"/>')
+        # Endwert-Beschriftung links bei f=1,00 nur für Pilot & Risiko, rechts für Pilot/DR
+        if pkey == "pilot_regime_cate":
+            svg.append(f'  <text x="{_xa(0) + 6:.1f}" y="{_ya(ys[0]) - 6:.1f}" class="val" fill="{pcol}">{_de(ys[0], 1)}</text>')
+            svg.append(f'  <text x="{_xa(5) - 6:.1f}" y="{_ya(ys[5]) - 7:.1f}" text-anchor="end" class="val" fill="{pcol}">{_de(ys[5], 1)}</text>')
+        elif pkey == "dr_aipw_cate":
+            svg.append(f'  <text x="{_xa(0) + 6:.1f}" y="{_ya(ys[0]) - 6:.1f}" class="val" fill="{pcol}">{_de(ys[0], 1)}</text>')
+        elif pkey == "admin_rule_2var":
+            svg.append(f'  <text x="{_xa(0) + 6:.1f}" y="{_ya(ys[0]) - 5:.1f}" class="val" fill="{pcol}">{_de(ys[0], 1)}</text>')
+        elif pkey == "ml_risk_score":
+            svg.append(f'  <text x="{_xa(0) + 6:.1f}" y="{_ya(ys[0]) + 13:.1f}" class="val" fill="{pcol}">{_de(ys[0], 1)}</text>')
+
+    # Legende Panel A (oben rechts im Plot)
+    leg_ax, leg_ay = ax_r - 122.0, ay_t + 6.0
+    svg.append(f'  <rect x="{leg_ax:.1f}" y="{leg_ay:.1f}" width="118" height="74" fill="#ffffff" fill-opacity="0.93" stroke="#cbd5e1" rx="5"/>')
+    for idx, (_pk, plbl, pcol, pdash) in enumerate(pol_specs):
+        ry = leg_ay + 15.0 + idx * 16.5
+        da = f' stroke-dasharray="{pdash}"' if pdash else ""
+        svg.append(f'  <line x1="{leg_ax + 8:.1f}" y1="{ry - 3.5:.1f}" x2="{leg_ax + 28:.1f}" y2="{ry - 3.5:.1f}" stroke="{pcol}" stroke-width="2.4"{da}/>')
+        svg.append(f'  <text x="{leg_ax + 34:.1f}" y="{ry:.1f}" class="small" fill="#0f172a">{_esc(plbl)}</text>')
+
+    # Infokasten unten in Panel A
+    svg.append(f'  <rect x="{lx0 + 14}" y="{ly0 + 308}" width="{lw - 28}" height="46" fill="#fffbeb" stroke="#f59e0b" rx="6"/>')
+    svg.append(f'  <text x="{lx0 + 24}" y="{ly0 + 326}" class="small" font-weight="700" fill="#92400e">Vollzugang &amp; Nebenwirkungen bei fixen Zeitkosten (f = 1,00 → 0,20):</text>')
+    svg.append(f'  <text x="{lx0 + 24}" y="{ly0 + 343}" class="small" fill="#78350f">Netto-Rettungen fallen {_de(full_100, 1)} → {_de(full_020, 1)} / 1.000 · Zeitüberlastungs-Schäden (Hurt) steigen {_de(hurt_100, 2)} → {_de(hurt_020, 2)} / 1.000 (3,5×).</text>')
+
+    # --- Panel B (rechts): Endogene Auslastungs-Überfüllung (γ = 1,0) über Budgets 5..20 % ---
+    rx0, ry0, rw, rh = 570, 68, 526, 366
+    svg.append(f'  <rect x="{rx0}" y="{ry0}" width="{rw}" height="{rh}" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>')
+    svg.append(f'  <text x="{rx0 + 16}" y="{ry0 + 23}" class="ptitle">B. Endogene Überfüllung (γ = 1,0 · f = 1 / (1 + max(0, u − 1)))</text>')
+    svg.append(f'  <text x="{rx0 + 16}" y="{ry0 + 39}" class="small">Nicht-monotones Optimum bei 5–15 % · geringere Stundenlast u hebt DR-AIPW nach vorn</text>')
+
+    bx_l, bx_r = rx0 + 54.0, rx0 + rw - 24.0
+    by_t, by_b = ry0 + 58.0, ry0 + 264.0
+    y_max_b = 11.0
+
+    def _xb(idx: int) -> float:
+        return bx_l + 32.0 + (idx / float(len(bud_keys) - 1)) * (bx_r - bx_l - 64.0)
+
+    def _yb(v: float) -> float:
+        return by_b - (v / y_max_b) * (by_b - by_t)
+
+    for tick in (0, 2, 4, 6, 8, 10):
+        yt = _yb(float(tick))
+        svg.append(f'  <line x1="{bx_l:.1f}" y1="{yt:.1f}" x2="{bx_r:.1f}" y2="{yt:.1f}" stroke="{"#94a3b8" if tick == 0 else "#e2e8f0"}" stroke-width="{"1.3" if tick == 0 else "1"}"/>')
+        svg.append(f'  <text x="{bx_l - 8:.1f}" y="{yt + 3.5:.1f}" text-anchor="end" class="small">{tick}</text>')
+
+    for idx, blbl in enumerate(bud_lbls):
+        xp = _xb(idx)
+        svg.append(f'  <line x1="{xp:.1f}" y1="{by_b:.1f}" x2="{xp:.1f}" y2="{by_b + 4:.1f}" stroke="#64748b"/>')
+        svg.append(f'  <text x="{xp:.1f}" y="{by_b + 17:.1f}" text-anchor="middle" class="small">{blbl}</text>')
+    svg.append(f'  <text x="{(bx_l + bx_r) / 2.0:.1f}" y="{by_b + 33:.1f}" text-anchor="middle" class="small" font-weight="600">Kopfzahl-Kontingent (Referenzkapazität C_ref = 10 %-Stundenäquivalent)</text>')
+
+    for pkey, plbl, pcol, pdash in pol_specs:
+        ys = [float(pb[bk]["strategies"][pkey]["prevented_per_1000"]["mean"]) for bk in bud_keys]
+        pts = " ".join(f"{_xb(i):.1f},{_yb(v):.1f}" for i, v in enumerate(ys))
+        da = f' stroke-dasharray="{pdash}"' if pdash else ""
+        svg.append(f'  <polyline fill="none" stroke="{pcol}" stroke-width="2.6" stroke-linecap="round"{da} points="{pts}"/>')
+        for i, v in enumerate(ys):
+            svg.append(f'  <circle cx="{_xb(i):.1f}" cy="{_yb(v):.1f}" r="3.8" fill="{pcol}" stroke="#ffffff" stroke-width="1"/>')
+        if pkey == "pilot_regime_cate":
+            svg.append(f'  <text x="{_xb(0):.1f}" y="{_yb(ys[0]) - 8:.1f}" text-anchor="middle" class="val" fill="{pcol}">Peak {_de(ys[0], 2)}</text>')
+            svg.append(f'  <text x="{_xb(2):.1f}" y="{_yb(ys[2]) + 14:.1f}" text-anchor="middle" class="val" fill="{pcol}">{_de(ys[2], 2)}</text>')
+            svg.append(f'  <text x="{_xb(3) + 8:.1f}" y="{_yb(ys[3]) + 4:.1f}" text-anchor="start" class="val" fill="{pcol}">{_de(ys[3], 2)}</text>')
+        elif pkey == "dr_aipw_cate":
+            svg.append(f'  <text x="{_xb(2):.1f}" y="{_yb(ys[2]) - 9:.1f}" text-anchor="middle" class="val" fill="{pcol}">{_de(ys[2], 2)} (Platz 1)</text>')
+            svg.append(f'  <text x="{_xb(3):.1f}" y="{_yb(ys[3]) - 10:.1f}" text-anchor="middle" class="val" fill="{pcol}">{_de(ys[3], 2)}</text>')
+        elif pkey == "admin_rule_2var":
+            svg.append(f'  <text x="{_xb(2) - 10:.1f}" y="{_yb(ys[2]) - 6:.1f}" text-anchor="end" class="val" fill="{pcol}">{_de(ys[2], 2)}</text>')
+
+    # Infokasten unten in Panel B
+    svg.append(f'  <rect x="{rx0 + 14}" y="{ry0 + 308}" width="{rw - 28}" height="46" fill="#ecfdf5" stroke="#059669" rx="6"/>')
+    svg.append(f'  <text x="{rx0 + 24}" y="{ry0 + 326}" class="small" font-weight="700" fill="#065f46">Rangumkehr durch unterschiedliche Beratungsstunden-Last (15 % Budget, γ = 1,0):</text>')
+    svg.append(f'  <text x="{rx0 + 24}" y="{ry0 + 343}" class="small" fill="#047857">DR-AIPW erzeugt geringere Auslastung (u = {_de(u_dr_15, 2)} vs. Regel {_de(u_adm_15, 2)}) → Δ(DR − Regel) = {_de(d_dr_15, 2, True)} / 1.000 (alle f ∈ [0,25; 0,99]).</text>')
+
+    svg.append("</svg>")
+    out_p = project_root / "docs" / "assets" / "capacity_crowding_v51.svg"
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    out_p.write_text("\n".join(svg), encoding="utf-8")
+    return out_p

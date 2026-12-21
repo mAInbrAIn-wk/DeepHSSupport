@@ -43,7 +43,9 @@ Die vier freigegebenen Richtungsentscheidungen:
 
 ### Phase C — Urheberschaft & Opt-in-Kapazitäts-Crowding (`AP 21.8` – `AP 21.9`)
 - **Fallstudien-Faktenblatt (`AP 21.8`):** Vollständig belegtes Dossier `fallstudie_b_t2_faktenblatt.md` mit Chronologie, Code-Ankern und direktem `t0 = 0` vs. `t0 = 2`-Zahlenvergleich für die eigene Textfassung.
-- **Opt-in-Kapazitäts-Crowding (`AP 21.9` in `config.py`, `engine.py`, `scripts/bench_capacity_crowding_lxc.py`, `scripts/run_lxc_v515_capacity_crowding.sh`):** Hash-invarianter Laufzeitschalter `crowding_efficacy_factor` + `crowding_after_fachsem` (bei `1.0` bit-identisch zu `DGP V5.1`), erfolgreich lokal per Smoke-Test verifiziert und bereit für den `R = 20`-Lauf auf `PythonLXC`.
+- **Opt-in-Kapazitäts-Crowding & abgeschlossener `PythonLXC`-Lauf (`AP 21.9` in `config.py`, `engine.py`, `scripts/bench_capacity_crowding_lxc.py`, `outputs/capacity_crowding_v51/`):**
+  - Clean-Commit-Lauf auf `PythonLXC` (`git_commit = 608e137`, `git_dirty = false`, `R = 20` Seeds à `N = 20.000`, `2.216 s`) erfolgreich abgeschlossen und in `results_registry.json` (`131` Einträge), `docs/assets/capacity_crowding_v51.svg`, den Ergebnisexplorer (`docs/site/index.html`), Abschnitt `1.6` von `master_synopse_v5_gesamt.md` sowie `LIMITATIONEN_FUTURE_WORK.md` integriert.
+  - Zentrale Befunde: (1) Unter gleichmäßiger Dämpfung (`f = 1,00 -> 0,20`) bleibt die `10 %`-Rangfolge stabil, während Netto-Rettungen im Vollzugang von `42,14` auf `7,16 / 1.000` sinken und Zeitüberlastungs-Schäden (`Hurt`) von `1,10` auf `3,82 / 1.000` ansteigen. (2) Unter endogener Auslastungs-Überfüllung (`γ = 1,0`) zeigt sich eine nicht-monotone Budgetkurve (`50/50-Pilot` kulminiert bei `5 %` mit `9,17` und fällt bis `20 %` auf `7,09 / 1.000`), und die geringere Beratungsstunden-Last von `DR-AIPW` dreht den `15 %`-Vergleich klar zugunsten von `DR-AIPW` (`Δ(DR − 2-Var.) = +1,88 [+1,23; +2,53]` bei `γ = 1,0`). (3) Der untere Clamping-Rand `f = 0,20` bei extremem `γ = 2,0` (`15–20 %`) ist explizit dokumentiert.
 
 ---
 

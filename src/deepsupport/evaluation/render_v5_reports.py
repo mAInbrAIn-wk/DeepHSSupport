@@ -31,6 +31,7 @@ if __package__ in (None, ""):
 from deepsupport.data_engine.config import CONFIG
 from deepsupport.evaluation.readme_renderer import render_concise_readme
 from deepsupport.evaluation.svg_charts import (
+    render_capacity_crowding_svg,
     render_causal_forest_plot_svg,
     render_deepsurv_cif_calibration_svg,
     render_individual_effect_2x2_svg,
@@ -114,6 +115,8 @@ UCI_ANCHOR_JSON = PROJECT_ROOT / "outputs" / "uci_real_data_anchor" / "metrics" 
 EVALUES_JSON = PROJECT_ROOT / "outputs" / "evalues_psychosozial_v51" / "metrics" / "evalues_psychosozial_summary.json"
 FAIRNESS_JSON = PROJECT_ROOT / "outputs" / "fairness_allocation_v51" / "metrics" / "fairness_allocation_summary.json"
 GFORMULA_JSON = PROJECT_ROOT / "outputs" / "parametric_gformula_v51" / "metrics" / "parametric_gformula_summary.json"
+CROWDING_JSON = PROJECT_ROOT / "outputs" / "capacity_crowding_v51" / "metrics" / "capacity_crowding_summary.json"
+CROWDING_MANIFEST = CROWDING_JSON.parent.parent / "run_manifest.json"
 
 
 def _grid_arr_min_max_indices(grid_path: Path) -> tuple[int, str, int, str]:
@@ -2631,6 +2634,170 @@ def render_master_synopse_v5() -> Path:
             + "). Nach `migrationshintergrund` bleiben alle Strategien innerhalb von `±0,2 pp` der demografischen Parität.\n"
         )
 
+    sec_16_crowding = ""
+    if CROWDING_JSON.exists():
+        pa_rows: List[List[str]] = []
+        for fk, flbl in (
+            ("eff_100pct", "`f = 1,00` (Basislinie)"),
+            ("eff_080pct", "`f = 0,80`"),
+            ("eff_065pct", "`f = 0,65`"),
+            ("eff_050pct", "`f = 0,50` (halbiert)"),
+            ("eff_035pct", "`f = 0,35`"),
+            ("eff_020pct", "`f = 0,20` (stark gedämpft)"),
+        ):
+            pbase = f"direct_efficacy_decay.{fk}"
+            b10 = f"{pbase}.budget_10pct"
+            pa_rows.append([
+                flbl,
+                _pv(CROWDING_JSON, f"{pbase}.full_access_prevented_per_1000.mean", decimals=2),
+                _pv(CROWDING_JSON, f"{pbase}.full_access_harmed_per_1000.mean", decimals=2, bold=(fk == "eff_020pct")),
+                _pv(CROWDING_JSON, f"{b10}.strategies.admin_rule_2var.prevented_per_1000.mean", decimals=2),
+                _pv(CROWDING_JSON, f"{b10}.strategies.ml_risk_score.prevented_per_1000.mean", decimals=2),
+                _pv(CROWDING_JSON, f"{b10}.strategies.dr_aipw_cate.prevented_per_1000.mean", decimals=2),
+                _pv(CROWDING_JSON, f"{b10}.strategies.pilot_regime_cate.prevented_per_1000.mean", decimals=2),
+                f"{_pv(CROWDING_JSON, f'{b10}.paired_deltas.dr_minus_admin.mean', decimals=2, signed=True, bold=True)} {_ci_pair(CROWDING_JSON, f'{b10}.paired_deltas.dr_minus_admin.ci95_mean.0', f'{b10}.paired_deltas.dr_minus_admin.ci95_mean.1', decimals=2, signed=True)}",
+            ])
+        tbl_crowd_a = render_markdown_table(
+            [
+                "Wirkungsfaktor (`Teil A`, ohne Interpolation)",
+                "Vollzugang (`/ 1.000`)",
+                "Geschädigte `Hurt` (`/ 1.000`)",
+                "2-Var.-Regel (`10 %`)",
+                "ML-Risiko (`10 %`)",
+                "DR-AIPW (`10 %`)",
+                "50/50-Pilot (`10 %`)",
+                "$\\Delta$ `DR − 2-Var.` (`10 %`, `95 %-KI`)",
+            ],
+            pa_rows,
+            alignments=["left", "right", "right", "right", "right", "right", "right", "right"],
+        )
+
+        pb_rows: List[List[str]] = []
+        for gk, glbl in (
+            ("gamma_0_0", "`γ = 0,0` (ohne Überfüllung)"),
+            ("gamma_0_5", "`γ = 0,5` (moderat)"),
+            ("gamma_1_0", "`γ = 1,0` (stark)"),
+            ("gamma_2_0", "`γ = 2,0` (extrem*)"),
+        ):
+            for bk, blbl in (
+                ("budget_5pct", "`5 %`"),
+                ("budget_10pct", "`10 %`"),
+                ("budget_15pct", "`15 %`"),
+                ("budget_20pct", "`20 %`"),
+            ):
+                pbb = f"endogenous_load_crowding.{gk}.{bk}"
+                pb_rows.append([
+                    glbl if bk == "budget_5pct" else "",
+                    blbl,
+                    _pv(CROWDING_JSON, f"{pbb}.strategies.admin_rule_2var.prevented_per_1000.mean", decimals=2),
+                    _pv(CROWDING_JSON, f"{pbb}.strategies.dr_aipw_cate.prevented_per_1000.mean", decimals=2, bold=(gk == "gamma_1_0" and bk == "budget_15pct")),
+                    _pv(CROWDING_JSON, f"{pbb}.strategies.pilot_regime_cate.prevented_per_1000.mean", decimals=2, bold=(gk == "gamma_1_0" and bk == "budget_5pct")),
+                    f"{_pv(CROWDING_JSON, f'{pbb}.strategies.dr_aipw_cate.utilization_ratio_u.mean', decimals=2)} / {_pv(CROWDING_JSON, f'{pbb}.strategies.admin_rule_2var.utilization_ratio_u.mean', decimals=2)}",
+                    f"{_pv(CROWDING_JSON, f'{pbb}.strategies.dr_aipw_cate.effective_efficacy_f.mean', decimals=2)} / {_pv(CROWDING_JSON, f'{pbb}.strategies.admin_rule_2var.effective_efficacy_f.mean', decimals=2)}",
+                    f"{_pv(CROWDING_JSON, f'{pbb}.paired_deltas.dr_minus_admin.mean', decimals=2, signed=True, bold=(gk in ('gamma_0_5', 'gamma_1_0') and bk == 'budget_15pct'))} {_ci_pair(CROWDING_JSON, f'{pbb}.paired_deltas.dr_minus_admin.ci95_mean.0', f'{pbb}.paired_deltas.dr_minus_admin.ci95_mean.1', decimals=2, signed=True)}",
+                ])
+        tbl_crowd_b = render_markdown_table(
+            [
+                "Überfüllungs-Stärke (`Teil B`)",
+                "Budget",
+                "2-Var.-Regel",
+                "DR-AIPW",
+                "50/50-Pilot",
+                "Auslastung $u$ (`DR / 2-Var.`)",
+                "Eff. $f$ (`DR / 2-Var.`)",
+                "$\\Delta$ `DR − 2-Var.` (`95 %-KI`)",
+            ],
+            pb_rows,
+            alignments=["left", "center", "right", "right", "right", "right", "right", "right"],
+        )
+
+        sec_16_crowding = (
+            "\n### 1.6 Kapazitätsabhängige Förderwirkung & Überfüllungs-Stresstest (`AP 21.9`, $R = $ "
+            + _pv(CROWDING_JSON, "n_seeds", decimals=0)
+            + " Seeds auf `PythonLXC`)\n\n"
+            + "![Kapazitätsabhängige Förderwirkung und endogene Überfüllung](../assets/capacity_crowding_v51.svg)\n\n"
+            + "Um die Basisannahme kapazitätsunabhängiger Förderwirkung gezielt zu prüfen, variiert `outputs/capacity_crowding_v51/metrics/capacity_crowding_summary.json` über $R = $ "
+            + _pv(CROWDING_JSON, "n_seeds", decimals=0)
+            + " unabhängige Kohorten à $N = $ "
+            + _pv(CROWDING_JSON, "n_students_per_seed", decimals=0, thousand_sep=False)
+            + " Studierenden den Wirkungsfaktor `crowding_efficacy_factor` nach Semester 2 (bei unveränderten studentischen Zeitkosten und identischer Vorgeschichte in Semester 1–2): **Teil A** wertet sechs Stufen direkt ohne Interpolation aus; **Teil B** koppelt die effektive Wirksamkeit endogen an die realisierten Beratungsstunden $H_{\\text{real}}$ jeder Strategie relativ zur prospektiven `10 %`-Stunden-Referenzkapazität $C_{\\text{ref}}$ ($u = H_{\\text{real}} / C_{\\text{ref}}$, $f(u) = 1 / (1 + \\gamma \\cdot \\max(0, u - 1))$).\n\n"
+            + "**Teil A — Gleichmäßige Wirkungsdämpfung (`f = 1,00 -> 0,20`, Endpunkt `y_noncompletion_h16`, verhinderte Nicht-Abschlüsse / `1.000` Berechtigte):**\n\n"
+            + tbl_crowd_a
+            + "\n\n**Teil B — Endogene Auslastungs-Überfüllung je Strategie (`f(u)` relativ zu `10 %`-Stundenäquivalent):**\n\n"
+            + tbl_crowd_b
+            + "\n\n"
+            + "- **Gleichmäßige Dämpfung (`Teil A`) — Rangstabilität bei steigenden Zeitüberlastungs-Schäden:** Sinkt die Förderwirksamkeit von `f = 1,00` auf `f = 0,20` bei unveränderten Wochenstunden der Studierenden, fällt der Vollzugangs-Nettoeffekt von "
+            + _pv(CROWDING_JSON, "direct_efficacy_decay.eff_100pct.full_access_prevented_per_1000.mean", decimals=2)
+            + " auf "
+            + _pv(CROWDING_JSON, "direct_efficacy_decay.eff_020pct.full_access_prevented_per_1000.mean", decimals=2)
+            + " verhinderte Nicht-Abschlüsse pro `1.000` Berechtigte, während die Zahl durch Zeitüberlastung Geschädigter (`Hurt`) von "
+            + _pv(CROWDING_JSON, "direct_efficacy_decay.eff_100pct.full_access_harmed_per_1000.mean", decimals=2)
+            + " "
+            + _ci_pair(CROWDING_JSON, "direct_efficacy_decay.eff_100pct.full_access_harmed_per_1000.ci95_mean.0", "direct_efficacy_decay.eff_100pct.full_access_harmed_per_1000.ci95_mean.1", decimals=2)
+            + " auf "
+            + _pv(CROWDING_JSON, "direct_efficacy_decay.eff_020pct.full_access_harmed_per_1000.mean", decimals=2, bold=True)
+            + " "
+            + _ci_pair(CROWDING_JSON, "direct_efficacy_decay.eff_020pct.full_access_harmed_per_1000.ci95_mean.0", "direct_efficacy_decay.eff_020pct.full_access_harmed_per_1000.ci95_mean.1", decimals=2)
+            + " pro `1.000` ansteigt. Bei festem `f` bleibt die Rangfolge am `10 %`-Kontingent dennoch bis `f = 0,20` erhalten (`Δ(DR − 2-Var.)` = "
+            + _pv(CROWDING_JSON, "direct_efficacy_decay.eff_100pct.budget_10pct.paired_deltas.dr_minus_admin.mean", decimals=2, signed=True)
+            + " "
+            + _ci_pair(CROWDING_JSON, "direct_efficacy_decay.eff_100pct.budget_10pct.paired_deltas.dr_minus_admin.ci95_mean.0", "direct_efficacy_decay.eff_100pct.budget_10pct.paired_deltas.dr_minus_admin.ci95_mean.1", decimals=2, signed=True)
+            + " bei `f = 1,00` bis "
+            + _pv(CROWDING_JSON, "direct_efficacy_decay.eff_020pct.budget_10pct.paired_deltas.dr_minus_admin.mean", decimals=2, signed=True)
+            + " "
+            + _ci_pair(CROWDING_JSON, "direct_efficacy_decay.eff_020pct.budget_10pct.paired_deltas.dr_minus_admin.ci95_mean.0", "direct_efficacy_decay.eff_020pct.budget_10pct.paired_deltas.dr_minus_admin.ci95_mean.1", decimals=2, signed=True)
+            + " bei `f = 0,20`).\n"
+            + "- **Endogene Auslastungs-Überfüllung (`Teil B`) — nicht-monotone Budgetkurve & Stundenlast-Vorteil für `DR-AIPW`:** Weil gezielte Strategien überdurchschnittlich beratungsintensive Studierende auswählen, übersteigt ihre Auslastung bereits am `10 %`-Kopfzahlkontingent die `10 %`-Kohortendurchschnittskapazität (`u` ≈ "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_10pct.strategies.dr_aipw_cate.utilization_ratio_u.mean", decimals=2)
+            + " für `DR-AIPW` vs. "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_10pct.strategies.admin_rule_2var.utilization_ratio_u.mean", decimals=2)
+            + " für `2-Var.-Regel` und "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_10pct.strategies.pilot_regime_cate.utilization_ratio_u.mean", decimals=2)
+            + " für `50/50-Pilot`). Unter `γ = 1,0` entstehen zwei emergente Effekte: (1) Eine Ausweitung der Angebotszahl kann die Gesamtzahl geretteter Abschlüsse senken — `50/50-Pilot` erreicht sein Maximum bereits bei `5 %` mit "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_5pct.strategies.pilot_regime_cate.prevented_per_1000.mean", decimals=2, bold=True)
+            + " "
+            + _ci_pair(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_5pct.strategies.pilot_regime_cate.prevented_per_1000.ci95_mean.0", "endogenous_load_crowding.gamma_1_0.budget_5pct.strategies.pilot_regime_cate.prevented_per_1000.ci95_mean.1", decimals=2)
+            + " und fällt bei `20 %` auf "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_20pct.strategies.pilot_regime_cate.prevented_per_1000.mean", decimals=2)
+            + " "
+            + _ci_pair(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_20pct.strategies.pilot_regime_cate.prevented_per_1000.ci95_mean.0", "endogenous_load_crowding.gamma_1_0.budget_20pct.strategies.pilot_regime_cate.prevented_per_1000.ci95_mean.1", decimals=2)
+            + " pro `1.000`. (2) Weil `DR-AIPW` bei `15 %` eine geringere Stundenlast erzeugt ($u = $ "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_15pct.strategies.dr_aipw_cate.utilization_ratio_u.mean", decimals=2)
+            + " vs. "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_15pct.strategies.admin_rule_2var.utilization_ratio_u.mean", decimals=2)
+            + " bei `2-Var.-Regel`), bleibt seine effektive Qualität höher (`f = ` "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_15pct.strategies.dr_aipw_cate.effective_efficacy_f.mean", decimals=2)
+            + " vs. "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_15pct.strategies.admin_rule_2var.effective_efficacy_f.mean", decimals=2)
+            + "): Die Differenz `Δ(DR − 2-Var.)` steigt bei `15 %` von "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_0_0.budget_15pct.paired_deltas.dr_minus_admin.mean", decimals=2, signed=True)
+            + " "
+            + _ci_pair(CROWDING_JSON, "endogenous_load_crowding.gamma_0_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.0", "endogenous_load_crowding.gamma_0_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.1", decimals=2, signed=True)
+            + " (`γ = 0,0`) auf "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_0_5.budget_15pct.paired_deltas.dr_minus_admin.mean", decimals=2, signed=True)
+            + " "
+            + _ci_pair(CROWDING_JSON, "endogenous_load_crowding.gamma_0_5.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.0", "endogenous_load_crowding.gamma_0_5.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.1", decimals=2, signed=True)
+            + " (`γ = 0,5`) und "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.mean", decimals=2, signed=True, bold=True)
+            + " "
+            + _ci_pair(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.0", "endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.1", decimals=2, signed=True)
+            + " (`γ = 1,0`) — und der `20 %`-Nachteil von `DR-AIPW` ("
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_0_0.budget_20pct.paired_deltas.dr_minus_admin.mean", decimals=2, signed=True)
+            + " "
+            + _ci_pair(CROWDING_JSON, "endogenous_load_crowding.gamma_0_0.budget_20pct.paired_deltas.dr_minus_admin.ci95_mean.0", "endogenous_load_crowding.gamma_0_0.budget_20pct.paired_deltas.dr_minus_admin.ci95_mean.1", decimals=2, signed=True)
+            + " bei `γ = 0,0`) verschwindet unter `γ = 1,0` ("
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_20pct.paired_deltas.dr_minus_admin.mean", decimals=2, signed=True)
+            + " "
+            + _ci_pair(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_20pct.paired_deltas.dr_minus_admin.ci95_mean.0", "endogenous_load_crowding.gamma_1_0.budget_20pct.paired_deltas.dr_minus_admin.ci95_mean.1", decimals=2, signed=True)
+            + ").\n"
+            + "- **Transparenter Hinweis zur unteren Rastergrenze (`γ = 2,0*`):** Für `γ = 0,5` und `γ = 1,0` liegen sämtliche realisierten Wirkungsfaktoren $f(u)$ innerhalb des direkt simulierten Rasters `[0,20; 1,00]`. Nur unter dem Extremwert `γ = 2,0` fällt $f(u)$ bei `15–20 %` Budget unter `0,20` ("
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_2_0.budget_20pct.strategies.admin_rule_2var.effective_efficacy_f.mean", decimals=2)
+            + " bis "
+            + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_2_0.budget_20pct.strategies.dr_aipw_cate.effective_efficacy_f.mean", decimals=2)
+            + ") und wird am unteren Stützpunkt `f = 0,20` gekappt, was den leichten rechnerischen Wiederanstieg zwischen `15 %` und `20 %` erklärt.\n\n"
+            + (render_manifest_footer(CROWDING_MANIFEST, project_root=PROJECT_ROOT) + "\n" if CROWDING_MANIFEST.exists() else "")
+        )
+
     sec_26_evalues_gformula = ""
     if EVALUES_JSON.exists() or GFORMULA_JSON.exists():
         parts_26 = ["\n### 2.6 E-Value-Sensitivitätsanalyse (`psychosozial`) & Parametrische 16-Semester-g-Formula (`AP 20.11` & `AP 20.13`)\n"]
@@ -2985,6 +3152,7 @@ def render_master_synopse_v5() -> Path:
         *([sec_13_stress] if sec_13_stress else []),
         *([sec_14_student_time] if sec_14_student_time else []),
         *([sec_15_fairness] if sec_15_fairness else []),
+        *([sec_16_crowding] if sec_16_crowding else []),
         "",
         "---",
         "",
@@ -3887,8 +4055,17 @@ def render_limitations_md() -> Path:
             f"{_pv(GRID_JSON, f'{ma}.arr_total_A_vs_B_pp', decimals=2, signed=True, suffix=' pp')} (`{mad}`)"
         ))(*_grid_arr_min_max_indices(GRID_JSON))
         + " über die 16 Szenarien) dürfen nicht als reale Wirksamkeit bestehender Hochschulprogramme gelesen werden.",
-        "2. **Fehlende Fachbereichskultur & fehlende soziale Netzwerkkopplung im Basismodus (strikte SUTVA):**  ",
-        "   Studiengänge unterscheiden sich über Modulkataloge, Schwierigkeitsprofile, Credit-Point-Taktung und Geschlechterverteilung, modellieren bislang aber weder fachspezifische Hürdenkulturen (*Stereotype Threat*, Kohortenklima) noch Interaktionen zwischen Studierenden. Jeder Verlauf wird unabhängig simuliert (*No Interference* / SUTVA); Lerngruppen-Spillover und soziale Ansteckungseffekte fehlen noch (siehe Abschnitt 3.A zum `Realism-Mode`).",
+        "2. **Fehlende Fachbereichskultur & fehlende soziale Netzwerkkopplung im Basismodus (strikte SUTVA, Ausnahme Kapazitäts-Crowding `AP 21.9`):**  ",
+        "   Studiengänge unterscheiden sich über Modulkataloge, Schwierigkeitsprofile, Credit-Point-Taktung und Geschlechterverteilung, modellieren bislang aber weder fachspezifische Hürdenkulturen (*Stereotype Threat*, Kohortenklima) noch direkte Peer-Interaktionen zwischen Studierenden. Jeder Verlauf wird im Basismodus unabhängig simuliert (*No Interference* / SUTVA). Während der kapazitätsbedingte Überfüllungs-Kanal (*Kapazitäts-Interferenz* bei begrenzten Beratungsstunden) inzwischen als Opt-in-Stresstest (`AP 21.9`, $R = 20$) explizit untersucht ist — mit nicht-monotoner Budgetkurve unter `γ = 1,0` (`50/50-Pilot` fällt von "
+        + (
+            f"{_pv(CROWDING_JSON, 'endogenous_load_crowding.gamma_1_0.budget_5pct.strategies.pilot_regime_cate.prevented_per_1000.mean', decimals=2)} bei `5 %` auf "
+            f"{_pv(CROWDING_JSON, 'endogenous_load_crowding.gamma_1_0.budget_20pct.strategies.pilot_regime_cate.prevented_per_1000.mean', decimals=2)} / `1.000` bei `20 %`, "
+            f"und `Δ(DR − 2-Var.)` steigt bei `15 %` auf {_pv(CROWDING_JSON, 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.mean', decimals=2, signed=True)} "
+            f"{_ci_pair(CROWDING_JSON, 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.0', 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.1', decimals=2, signed=True)}) —, "
+            if CROWDING_JSON.exists()
+            else ") —, "
+        )
+        + "fehlen Lerngruppen-Spillover und soziale Ansteckungseffekte weiterhin (siehe Abschnitt 3.A zum `Realism-Mode`).",
         "3. **Idealisierte Rauschkopplung über `(Person, Modul, Versuch)` & personenspezifische Semester-Streams:**  ",
         "   Um individuelle Potential Outcomes wie die Verweildauer der "
         f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.n', decimals=0, thousand_sep=False)} in beiden Welten Nicht-Abschließenden (`Always-Dropouts`, Verlängerung "
@@ -3908,6 +4085,17 @@ def render_limitations_md() -> Path:
         "| **Budget- & Rausch-Crossover (`2-Var.-Regel` vs. `DR-AIPW`)** | Keine Entscheidungsregel im DGP vorgegeben | **Emergent:** Kippgrenzen zwischen `10 %` und `20 %` Kopfzahl, Umkehr bei fixiertem Stundenbudget (`AP 18.8`) und Rausch-Grenze (`16 × 10`-Karte) | `7`-Regime-Stresstest (`AP 14/15`) & `16 × 10`-Entscheidungskarte (`AP 16.9`) |",
         "| **Optimizer's Curse bei `0/1-Knapsack` vs. `Greedy-Score`** | Keine Optimierer-Annahme im DGP | **Emergent:** Knapsack verschlechtert unkalibrierte Beobachtungs-Scores, verbessert erst den kalibrierten `oracle`-Lerner | `AP 19.4` / `AP 20.1` (`R = 20` Seeds, HiGHS MILP) |",
         "| **DeepSurv-Fehlkalibrierung ohne `Aalen-Johansen CIF`** | Kein Kalibrierungsfehler eingebaut | **Emergent:** Folge der regulären Studienabschlüsse in Sem. 6–9 als konkurrierendes Ereignis | `AP 12.1` (`BSS`-Sprung `+0,0469`<!-- @prov: outputs/S01_baseline_v51/metrics/deepsurv_competing_risk_cif_calibration.json :: delta_cif_minus_naive_bss --> durch `CIF`) |",
+        *(
+            [
+                "| **Nicht-monotone Budgetkurve & `DR-AIPW`-Umkehr unter Überfüllung (`γ = 1,0`)** | **Teilweise eingebaut:** Monotone Dämpfungsfunktion $f(u)$ je Stundenauslastung (`AP 21.9`) | **Emergent:** Nicht-monotones Optimum bei `5–15 %`, `3,5×`-Anstieg von `Hurt` bei fixen Zeitkosten sowie Rangumkehr bei `15 %` durch geringere Stundenlast von `DR-AIPW` | `AP 21.9` (`R = 20`, `Δ(DR − 2-Var.) = ` "
+                + _pv(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.mean", decimals=2, signed=True)
+                + " "
+                + _ci_pair(CROWDING_JSON, "endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.0", "endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.1", decimals=2, signed=True)
+                + ") |"
+            ]
+            if CROWDING_JSON.exists()
+            else []
+        ),
         "",
         "---",
         "",
@@ -4229,6 +4417,7 @@ def main() -> None:
     registry_json = PROJECT_ROOT / "docs" / "site" / "results_registry.json"
     p_branch = None
     p_2x2 = None
+    p_crowd = None
     if registry_json.exists():
         p_branch = render_worlds_branching_timeline_svg(
             project_root=PROJECT_ROOT,
@@ -4238,6 +4427,11 @@ def main() -> None:
             project_root=PROJECT_ROOT,
             registry_json=registry_json,
         )
+        if CROWDING_JSON.exists():
+            p_crowd = render_capacity_crowding_svg(
+                project_root=PROJECT_ROOT,
+                registry_json=registry_json,
+            )
     p1 = render_master_synopse_v5()
     p2 = render_v41_vs_v50_comparison()
     p3 = render_readme()
@@ -4246,7 +4440,7 @@ def main() -> None:
     p6 = render_selection_bias_overview_md()
     print(
         f"[OK] Gerendert:\n  0a. {p_svg}\n  0b. {p_forest}\n  0c. {p_wf}\n  0d. {p_cif}\n"
-        f"  0e. {p_branch}\n  0f. {p_2x2}\n  1. {p1}\n  2. {p2}\n  3. {p3}\n  4. {p4}\n  5. {p5}\n  6. {p6}"
+        f"  0e. {p_branch}\n  0f. {p_2x2}\n  0g. {p_crowd}\n  1. {p1}\n  2. {p2}\n  3. {p3}\n  4. {p4}\n  5. {p5}\n  6. {p6}"
     )
 
 

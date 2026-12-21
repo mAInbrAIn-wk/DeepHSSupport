@@ -44,6 +44,7 @@ from deepsupport.simulation.export import compute_effective_sim_config_sha256
 from deepsupport.evaluation import allocation as alloc_mod
 from deepsupport.evaluation.prose_auditor import audit_prose_file
 from deepsupport.evaluation.svg_charts import (
+    render_capacity_crowding_svg,
     render_individual_effect_2x2_svg,
     render_worlds_branching_timeline_svg,
 )
@@ -187,6 +188,7 @@ def test_ap21_no_legacy_aliases_in_quickstart_site_and_new_svgs() -> None:
         "docs/site/index.html": (REPO_ROOT / "docs" / "site" / "index.html").read_text(encoding="utf-8"),
         "render_worlds_branching_timeline_svg": inspect.getsource(render_worlds_branching_timeline_svg),
         "render_individual_effect_2x2_svg": inspect.getsource(render_individual_effect_2x2_svg),
+        "render_capacity_crowding_svg": inspect.getsource(render_capacity_crowding_svg),
     }
     for name, src in targets.items():
         for bad in FORBIDDEN_LEGACY_KEYS:
@@ -351,3 +353,32 @@ def test_ap21_crowding_switch_bit_invariant_at_default_and_attenuates_below_one(
     # Ungültiger Wertebereich wirft ValueError
     with pytest.raises(ValueError, match="crowding_efficacy_factor"):
         simuliere_verlaeufe(copy.deepcopy(stud), stamm, np.random.default_rng(1), cfg=dict(cfg_base, crowding_efficacy_factor=1.5), population_seed=1)
+
+
+def test_ap21_published_capacity_crowding_lxc_results_and_svg() -> None:
+    """Publizierter PythonLXC-Lauf AP 21.9 ist Clean-Commit, monoton in Teil A und valide im Register/SVG."""
+    cr_p = REPO_ROOT / "outputs" / "capacity_crowding_v51" / "metrics" / "capacity_crowding_summary.json"
+    mf_p = REPO_ROOT / "outputs" / "capacity_crowding_v51" / "run_manifest.json"
+    svg_p = REPO_ROOT / "docs" / "assets" / "capacity_crowding_v51.svg"
+    assert cr_p.exists() and mf_p.exists() and svg_p.exists()
+
+    mf = json.loads(mf_p.read_text(encoding="utf-8"))
+    assert mf["git_dirty"] is False
+    assert mf["git_dirty_code"] is False
+    assert mf["n_students"] == 20000
+
+    cr = json.loads(cr_p.read_text(encoding="utf-8"))
+    assert cr["n_seeds"] == 20
+    pa = cr["direct_efficacy_decay"]
+    assert pa["eff_100pct"]["full_access_prevented_per_1000"]["mean"] > pa["eff_050pct"]["full_access_prevented_per_1000"]["mean"] > pa["eff_020pct"]["full_access_prevented_per_1000"]["mean"]
+    assert pa["eff_020pct"]["full_access_harmed_per_1000"]["mean"] > pa["eff_100pct"]["full_access_harmed_per_1000"]["mean"]
+
+    pb_g1 = cr["endogenous_load_crowding"]["gamma_1_0"]
+    assert pb_g1["budget_5pct"]["strategies"]["pilot_regime_cate"]["prevented_per_1000"]["mean"] > pb_g1["budget_20pct"]["strategies"]["pilot_regime_cate"]["prevented_per_1000"]["mean"]
+    assert pb_g1["budget_15pct"]["paired_deltas"]["dr_minus_admin"]["mean"] > 0.0
+
+    root = ET.fromstring(svg_p.read_text(encoding="utf-8"))
+    assert root.tag.endswith("svg")
+    html = (REPO_ROOT / "docs" / "site" / "index.html").read_text(encoding="utf-8")
+    assert 'data-crowd-gamma="gamma_1_0"' in html
+    assert 'id="plot-crowd-partb"' in html

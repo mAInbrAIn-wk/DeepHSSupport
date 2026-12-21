@@ -440,6 +440,28 @@
         <div id="knapsack-and-cases" style="margin-top:0.9rem;"></div>
       </details>
 
+      <details class="drill">
+        <summary>Drill-down: Kapazitätsabhängige Förderwirkung / Überfüllung (AP 21.9, R = 20 Seeds auf PythonLXC)</summary>
+        <p class="sub" style="margin-top:0.55rem;">
+          Was passiert, wenn wachsende Angebotskontingente bei knapper Beratungskapazität (<code>C_ref = 10 %-Stundenäquivalent</code>) die Wirksamkeit <code>f(u) = 1 / (1 + γ·max(0, u − 1))</code> dämpfen, während studentische Zeitkosten unverändert bleiben?
+        </p>
+        <div class="controls">
+          <div class="ctrl-group">
+            <span>Überfüllungs-Stärke γ (Teil B):</span>
+            <button class="seg-btn" data-crowd-gamma="gamma_0_0">γ = 0,0 (keine Überfüllung)</button>
+            <button class="seg-btn" data-crowd-gamma="gamma_0_5">γ = 0,5 (moderat)</button>
+            <button class="seg-btn active" data-crowd-gamma="gamma_1_0">γ = 1,0 (stark)</button>
+            <button class="seg-btn warn" data-crowd-gamma="gamma_2_0">γ = 2,0 (extrem*)</button>
+          </div>
+        </div>
+        <div id="crowd-clamp-note" class="unc-callout" style="display:none;background:#fffbeb;border-color:#f59e0b;color:#78350f;"></div>
+        <div class="grid-2">
+          <div id="plot-crowd-parta" class="plot" style="min-height:310px;"></div>
+          <div id="plot-crowd-partb" class="plot" style="min-height:310px;"></div>
+        </div>
+        <div id="table-crowd"></div>
+      </details>
+
       <details class="proof">
         <summary>Nachweis aus dem Ergebnisregister (exakte JSON-Pfade &amp; Quellen für Ansicht 3)</summary>
         <div id="proof-alloc"></div>
@@ -470,7 +492,8 @@ const STATE = {
   allocBudget: 10,
   uncMode: "mean_ci",
   showPilot: false,
-  showRefs: false
+  showRefs: false,
+  crowdGamma: "gamma_1_0"
 };
 
 const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(d).replace(".", ",");
@@ -977,15 +1000,101 @@ function renderAllocationView() {
     byId(`${prefix}_b${bSel}_dr_aipw_cate`),
     dDrCur,
     kOpt,
-    kRep
+    kRep,
+    byId("crowd_g10_b5_pilot"),
+    byId("crowd_g10_b15_dr_minus_admin")
   ];
   document.getElementById("proof-alloc").innerHTML = renderProofTable(q3Proof);
   renderDontBox("dont-alloc", [
     byId("pol_r50_b10_dr_aipw_cate"),
     byId("pol_r50_b10_delta_dr_aipw_minus_admin_2var"),
     byId("pol_h20_b10_delta_dr_aipw_minus_admin_2var"),
-    byId("knap_n_proven_optimal")
+    byId("knap_n_proven_optimal"),
+    byId("crowd_g10_b15_dr_minus_admin")
   ]);
+  renderCrowdingDrilldown();
+}
+
+function renderCrowdingDrilldown() {
+  const cr = REG.structured_views.capacity_crowding_r20;
+  if (!cr) return;
+  const pa = cr.direct_efficacy_decay;
+  const pb = (cr.endogenous_load_crowding || {})[STATE.crowdGamma] || {};
+  const effKeys = ["eff_100pct", "eff_080pct", "eff_065pct", "eff_050pct", "eff_035pct", "eff_020pct"];
+  const effLbls = ["1,00", "0,80", "0,65", "0,50", "0,35", "0,20"];
+  const budKeys = ["budget_5pct", "budget_10pct", "budget_15pct", "budget_20pct"];
+  const budLbls = ["5 %", "10 %", "15 %", "20 %"];
+  const polSpecs = [
+    { k: "pilot_regime_cate", n: "50/50-Pilot", c: "#7c3aed", d: "dash" },
+    { k: "dr_aipw_cate", n: "DR-AIPW", c: "#0f766e", d: "solid" },
+    { k: "admin_rule_2var", n: "2-Var.-Regel", c: "#d97706", d: "solid" },
+    { k: "ml_risk_score", n: "ML-Risiko", c: "#dc2626", d: "dot" }
+  ];
+
+  const noteEl = document.getElementById("crowd-clamp-note");
+  if (STATE.crowdGamma === "gamma_2_0") {
+    noteEl.style.display = "block";
+    noteEl.innerHTML = "<strong>Methodischer Randhinweis zu γ = 2,0:</strong> Bei 15–20 % Kopfzahl fällt <code>f(u) ≈ 0,14–0,19</code> leicht unter den niedrigsten direkt simulierten Stützpunkt <code>f = 0,20</code> und wird dort gekappt (deshalb der leichte Wiederanstieg von 15 % auf 20 %). Für <code>γ = 0,5</code> und <code>γ = 1,0</code> liegen alle <code>f(u)</code> streng innerhalb des simulierten Rasters <code>[0,20; 1,00]</code>.";
+  } else {
+    noteEl.style.display = "none";
+  }
+
+  Plotly.newPlot("plot-crowd-parta", polSpecs.map(s => ({
+    type: "scatter", mode: "lines+markers", name: s.n,
+    x: effLbls,
+    y: effKeys.map(fk => pa[fk].budget_10pct.strategies[s.k].prevented_per_1000.mean),
+    line: { color: s.c, width: 2.5, dash: s.d }
+  })), {
+    title: { text: "Teil A · Exakte Dämpfung f (10 % Kopfzahl · Rangfolge stabil)", font: { size: 12.8 } },
+    xaxis: { title: "Wirkungsfaktor f nach Sem. 2", type: "category" },
+    yaxis: { title: "Verhindert / 1.000 Berechtigte", rangemode: "tozero" },
+    legend: { orientation: "h", y: -0.26 },
+    margin: { t: 42, b: 78, l: 54, r: 14 },
+    paper_bgcolor: "transparent", plot_bgcolor: "transparent"
+  }, { responsive: true, displayModeBar: false });
+
+  const gLblMap = { gamma_0_0: "γ = 0,0", gamma_0_5: "γ = 0,5", gamma_1_0: "γ = 1,0", gamma_2_0: "γ = 2,0*" };
+  Plotly.newPlot("plot-crowd-partb", polSpecs.map(s => ({
+    type: "scatter", mode: "lines+markers", name: s.n,
+    x: budLbls,
+    y: budKeys.map(bk => ((pb[bk] || {}).strategies || {})[s.k].prevented_per_1000.mean),
+    line: { color: s.c, width: 2.6, dash: s.d }
+  })), {
+    title: { text: `Teil B · Endogene Auslastungs-Überfüllung (${gLblMap[STATE.crowdGamma]})`, font: { size: 12.8 } },
+    xaxis: { title: "Kopfzahl-Kontingent", type: "category" },
+    yaxis: { title: "Verhindert / 1.000 Berechtigte", rangemode: "tozero" },
+    legend: { orientation: "h", y: -0.26 },
+    margin: { t: 42, b: 78, l: 54, r: 14 },
+    paper_bgcolor: "transparent", plot_bgcolor: "transparent"
+  }, { responsive: true, displayModeBar: false });
+
+  document.getElementById("table-crowd").innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Kontingent (${gLblMap[STATE.crowdGamma]}, R = 20)</th>
+          <th class="num">2-Var.-Regel (u / f)</th>
+          <th class="num">DR-AIPW (u / f)</th>
+          <th class="num">50/50-Pilot (u / f)</th>
+          <th class="num">Δ DR − 2-Var. (95 %-KI)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${budKeys.map((bk, idx) => {
+          const st = pb[bk].strategies;
+          const d = pb[bk].paired_deltas.dr_minus_admin;
+          const fmtCell = (obj) => `<strong>${fmt(obj.prevented_per_1000.mean, 2)}</strong> <span style="color:#64748b;font-size:0.79rem;">(u=${fmt(obj.utilization_ratio_u.mean, 2)}, f=${fmt(obj.effective_efficacy_f.mean, 2)})</span>`;
+          return `<tr>
+            <td>${budLbls[idx]}</td>
+            <td class="num">${fmtCell(st.admin_rule_2var)}</td>
+            <td class="num">${fmtCell(st.dr_aipw_cate)}</td>
+            <td class="num">${fmtCell(st.pilot_regime_cate)}</td>
+            <td class="num"><strong>${fmtSigned(d.mean, 2)}</strong> [${fmtSigned(d.ci95_mean[0], 2)}; ${fmtSigned(d.ci95_mean[1], 2)}]</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+  `;
 }
 
 function switchTab(tabId) {
@@ -1042,6 +1151,11 @@ async function init() {
   document.getElementById("chk-refs").addEventListener("change", (e) => { STATE.showRefs = e.target.checked; renderAllocationView(); });
   document.getElementById("fair-group").addEventListener("change", renderAllocationView);
   document.getElementById("fair-regime").addEventListener("change", renderAllocationView);
+  document.querySelectorAll("[data-crowd-gamma]").forEach(btn => btn.addEventListener("click", () => {
+    STATE.crowdGamma = btn.dataset.crowdGamma;
+    document.querySelectorAll("[data-crowd-gamma]").forEach(b => b.classList.toggle("active", b === btn));
+    renderCrowdingDrilldown();
+  }));
 
   renderCoreWorldsOverview();
   renderRiskView();
