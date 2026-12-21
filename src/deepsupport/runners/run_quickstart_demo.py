@@ -114,11 +114,12 @@ def run_demo(
         obs_arr_str = f" (ARR = {obs_arr:+.2f} pp)" if obs_arr is not None else ""
         print(f"  -> Beobachteter Abbruch (y_observed_dropout, ohne Horizont-Aktive):")
         print(f"     Welt B (kein Support) : {obs_rates['B']*100:.2f}% | Welt A (voller Zugang): {obs_rates['A']*100:.2f}%{obs_arr_str}")
+    doomed = ps["outcome_response_types"]["doomed"]
     print(
-        f"  -> Always-Noncompleters (n={ps['strata']['always_dropouts']['n']}): "
-        f"Dauer Welt A = {ps['strata']['always_dropouts']['mean_duration_A']:.2f} Sem. "
-        f"vs. Welt B = {ps['strata']['always_dropouts']['mean_duration_B']:.2f} Sem. "
-        f"(Delta = {ps['strata']['always_dropouts']['mean_delta_A_minus_B']:+.2f} Sem.)"
+        f"  -> Always-Noncompleters / Doomed (n={doomed['n']}): "
+        f"Dauer Welt A = {doomed['mean_duration_A']:.2f} Sem. "
+        f"vs. Welt B = {doomed['mean_duration_B']:.2f} Sem. "
+        f"(Delta = {doomed['mean_delta_A_minus_B']:+.2f} Sem.)"
     )
 
     # 3. Kausalschätzer auf Beobachtungsdaten von Welt A

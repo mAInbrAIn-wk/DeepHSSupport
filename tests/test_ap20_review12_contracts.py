@@ -251,7 +251,7 @@ def test_ap20_11_to_14_extension_artifacts_and_static_site():
     assert "standard" in gf["modes"] and "oracle" in gf["modes"]
 
     site_html = REPO_ROOT / "docs" / "site" / "index.html"
-    site_data = REPO_ROOT / "docs" / "site" / "data.json"
-    assert site_html.exists() and site_data.exists()
-    bundle = json.loads(site_data.read_text(encoding="utf-8"))
-    assert set(("simulator", "prediction", "causality", "allocation")).issubset(bundle.keys())
+    site_reg = REPO_ROOT / "docs" / "site" / "results_registry.json"
+    assert site_html.exists() and site_reg.exists()
+    bundle = json.loads(site_reg.read_text(encoding="utf-8"))
+    assert {"entries", "by_id", "structured_views"}.issubset(bundle.keys())

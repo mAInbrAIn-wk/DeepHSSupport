@@ -423,3 +423,241 @@ def render_deepsurv_cif_calibration_svg(
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_text("\n".join(svg), encoding="utf-8")
     return out_p
+
+
+# =============================================================================
+# 4. Startgrafik: Zeitliche Verzweigung der drei Kernwelten B, A und B_t2 (AP 21.5)
+# =============================================================================
+
+def render_worlds_branching_timeline_svg(
+    *,
+    project_root: Path,
+    registry_json: Path,
+) -> Path:
+    """
+    Rendert die Startseiten-Titelgrafik (`docs/assets/worlds_branching_timeline_v51.svg`)
+    ausschließlich aus dem zentralen, geprüften Ergebnisregister (`results_registry.json`).
+    Zeigt bewusst nur die drei Kernwelten B, A und B_t2 und damit die zwei zentralen
+    Vergleiche (ab Studienbeginn vs. Verzweigung am Ende von Semester 2).
+    """
+    by_id = _load(registry_json)["by_id"]
+    rb = float(by_id["sim_world_B_noncomp_pct"]["value"])
+    ra = float(by_id["sim_world_A_noncomp_pct"]["value"])
+    rbt2 = float(by_id["sim_world_B_t2_noncomp_pct"]["value"])
+    arr_tot = float(by_id["sim_total_arr_noncomp_pp"]["value"])
+    arr_t2 = float(by_id["sim_t2_full_access_arr_pp"]["value"])
+    n_t2 = int(by_id["sim_t2_eligible_n"]["value"])
+
+    W, H = 1120, 440
+    svg: List[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Zeitliche Verzweigung der drei Kernwelten B, A und B_t2">',
+        "  <style>",
+        "    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; fill: #0f172a; }",
+        "    .title { font-size: 16.5px; font-weight: 700; }",
+        "    .sub { font-size: 11.2px; fill: #475569; }",
+        "    .wlbl { font-size: 13px; font-weight: 700; }",
+        "    .wsub { font-size: 10.5px; fill: #475569; }",
+        "    .box { font-size: 11px; font-weight: 700; }",
+        "    .small { font-size: 10.2px; fill: #334155; }",
+        "    .qtitle { font-size: 11.5px; font-weight: 700; }",
+        "  </style>",
+        f'  <rect x="0" y="0" width="{W}" height="{H}" fill="#ffffff" rx="10"/>',
+        '  <text x="28" y="30" class="title">Ein Simulator, dieselben Studierenden, zwei unterschiedliche Vergleiche (DGP V5.1)</text>',
+        '  <text x="28" y="49" class="sub">Warum „Angebot ab Studienbeginn“ (Vergleich 1) und „Fortführen vs. Abschalten nach Semester 2“ (Vergleich 2) nicht austauschbar sind</text>',
+        '  <rect x="28" y="60" width="1064" height="1" fill="#e2e8f0"/>',
+        # Zeitachse oben
+        '  <text x="195" y="84" text-anchor="middle" class="small" font-weight="700">Studienbeginn (t₀ = 0)</text>',
+        '  <text x="530" y="84" text-anchor="middle" class="small" font-weight="700" fill="#0f766e">Ende Semester 2 (t₀ = 2 · Entscheidungspunkt)</text>',
+        '  <text x="875" y="84" text-anchor="middle" class="small" font-weight="700">Ergebnis bis Semester 16</text>',
+        # Vertikale Entscheidungslinie bei Ende Semester 2
+        '  <line x1="530" y1="94" x2="530" y2="306" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="5,4"/>',
+        '  <rect x="405" y="310" width="250" height="36" fill="#f0fdfa" stroke="#0f766e" stroke-width="1" rx="6"/>',
+        '  <text x="530" y="325" text-anchor="middle" class="small" font-weight="700" fill="#115e59">Was wissen wir bis Ende Semester 2?</text>',
+        '  <text x="530" y="339" text-anchor="middle" class="small" fill="#115e59">Wem bieten wir ab Semester 3 einen Platz an?</text>',
+        # Spur 1: Welt B (kein Angebot ab Studienbeginn)
+        '  <rect x="28" y="102" width="150" height="44" fill="#f1f5f9" stroke="#64748b" stroke-width="1.3" rx="6"/>',
+        '  <text x="40" y="121" class="wlbl" fill="#334155">Welt B</text>',
+        '  <text x="40" y="136" class="wsub">kein Angebot ab Sem. 1</text>',
+        '  <line x1="178" y1="124" x2="774" y2="124" stroke="#64748b" stroke-width="3.2"/>',
+        '  <polygon points="774,118 788,124 774,130" fill="#64748b"/>',
+        '  <rect x="792" y="102" width="172" height="44" fill="#f8fafc" stroke="#64748b" stroke-width="1.2" rx="6"/>',
+        f'  <text x="878" y="121" text-anchor="middle" class="box" fill="#334155">{_de(rb, 2)} % Nicht-Abschluss</text>',
+        '  <text x="878" y="137" text-anchor="middle" class="wsub">Nullregime (N = 50.000)</text>',
+        # Spur 2: Welt A (freiwilliges Angebot ab Studienbeginn, weiter offen ab Sem. 3)
+        '  <rect x="28" y="182" width="150" height="44" fill="#ecfdf5" stroke="#059669" stroke-width="1.4" rx="6"/>',
+        '  <text x="40" y="201" class="wlbl" fill="#065f46">Welt A</text>',
+        '  <text x="40" y="216" class="wsub">freiwilliges Angebot</text>',
+        '  <line x1="178" y1="204" x2="774" y2="204" stroke="#059669" stroke-width="3.2"/>',
+        '  <polygon points="774,198 788,204 774,210" fill="#059669"/>',
+        '  <text x="652" y="196" text-anchor="middle" class="small" font-weight="700" fill="#047857">weiter offen (Sem. 3–16)</text>',
+        '  <rect x="792" y="182" width="172" height="44" fill="#ecfdf5" stroke="#059669" stroke-width="1.4" rx="6"/>',
+        f'  <text x="878" y="201" text-anchor="middle" class="box" fill="#065f46">{_de(ra, 2)} % Nicht-Abschluss</text>',
+        '  <text x="878" y="217" text-anchor="middle" class="wsub">Vollzugang (N = 50.000)</text>',
+        # Verzweigungspunkt Ende Sem. 2 -> Welt B_t2 (ab Sem. 3 abgeschaltet)
+        '  <circle cx="530" cy="204" r="6.5" fill="#0f766e" stroke="#ffffff" stroke-width="2"/>',
+        '  <path d="M 530 210 L 530 264 Q 530 278 544 278 L 774 278" fill="none" stroke="#d97706" stroke-width="3.0" stroke-dasharray="6,3"/>',
+        '  <polygon points="774,272 788,278 774,284" fill="#d97706"/>',
+        '  <text x="652" y="270" text-anchor="middle" class="small" font-weight="700" fill="#b45309">ab Sem. 3 abgeschaltet (Welt B_t2)</text>',
+        '  <text x="355" y="196" text-anchor="middle" class="wsub">identische Vorgeschichte in Sem. 1–2</text>',
+        '  <rect x="792" y="256" width="172" height="44" fill="#fffbeb" stroke="#d97706" stroke-width="1.3" rx="6"/>',
+        f'  <text x="878" y="275" text-anchor="middle" class="box" fill="#92400e">{_de(rbt2, 2)} % Nicht-Abschluss</text>',
+        f'  <text x="878" y="291" text-anchor="middle" class="wsub">Aktive nach Sem. 2 (Test: {n_t2:,})</text>'.replace(",", "."),
+        # Vergleichs-Klammern rechts
+        '  <line x1="974" y1="124" x2="988" y2="124" stroke="#2563eb" stroke-width="1.8"/>',
+        '  <line x1="988" y1="124" x2="988" y2="200" stroke="#2563eb" stroke-width="1.8"/>',
+        '  <line x1="974" y1="200" x2="988" y2="200" stroke="#2563eb" stroke-width="1.8"/>',
+        '  <text x="996" y="156" class="small" font-weight="700" fill="#1d4ed8">Vergleich 1</text>',
+        f'  <text x="996" y="170" class="small" fill="#1d4ed8">{_de(arr_tot, 2, True)} pp</text>',
+        '  <text x="996" y="183" class="wsub">ab Sem. 1</text>',
+        '  <line x1="974" y1="208" x2="988" y2="208" stroke="#b45309" stroke-width="1.8"/>',
+        '  <line x1="988" y1="208" x2="988" y2="278" stroke="#b45309" stroke-width="1.8"/>',
+        '  <line x1="974" y1="278" x2="988" y2="278" stroke="#b45309" stroke-width="1.8"/>',
+        '  <text x="996" y="238" class="small" font-weight="700" fill="#b45309">Vergleich 2</text>',
+        f'  <text x="996" y="252" class="small" fill="#b45309">{_de(arr_t2, 2, True)} pp</text>',
+        '  <text x="996" y="265" class="wsub">ab Sem. 3 (T&gt;2)</text>',
+        # Drei Leitfragen als übersichtliche Karten unten
+        '  <rect x="28" y="362" width="332" height="60" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>',
+        '  <text x="42" y="382" class="qtitle" fill="#0284c7">1 · Risiko (Prognose)</text>',
+        '  <text x="42" y="399" class="small">Was lässt sich am Ende von Semester 2 über</text>',
+        '  <text x="42" y="413" class="small">den weiteren Verlauf vorhersagen — und wie kalibriert?</text>',
+        '  <rect x="384" y="362" width="332" height="60" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>',
+        '  <text x="398" y="382" class="qtitle" fill="#059669">2 · Wirkung (Kausalität)</text>',
+        '  <text x="398" y="399" class="small">Was verändert das Angebot wirklich — und warum</text>',
+        '  <text x="398" y="413" class="small">kann ein naiver Vergleich das Gegenteil nahelegen?</text>',
+        '  <rect x="740" y="362" width="332" height="60" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>',
+        '  <text x="754" y="382" class="qtitle" fill="#b45309">3 · Vergabe (Knappe Ressourcen)</text>',
+        '  <text x="754" y="399" class="small">Wenn nicht alle einen Platz erhalten: Welche Regel</text>',
+        '  <text x="754" y="413" class="small">verhindert bei gleichem Budget mehr Nicht-Abschlüsse?</text>',
+        "</svg>",
+    ]
+    out_p = project_root / "docs" / "assets" / "worlds_branching_timeline_v51.svg"
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    out_p.write_text("\n".join(svg), encoding="utf-8")
+    return out_p
+
+
+# =============================================================================
+# 5. 2x2-Wirkungsmatrix: Parallelwelten vs. reale Beobachter-Sicht (AP 21.5)
+# =============================================================================
+
+def render_individual_effect_2x2_svg(
+    *,
+    project_root: Path,
+    registry_json: Path,
+) -> Path:
+    """
+    Rendert die 2x2-Wirkungsmatrix (`docs/assets/individual_effect_2x2_v51.svg`)
+    ausschließlich aus kanonischen IDs des Ergebnisregisters (`sim_ort_*`).
+    Links: vollständige Parallelwelten-Sicht (3.940 gerettet, 48 geschädigt).
+    Rechts: reale Beobachtungswelt (nur Randquoten sichtbar, Innenzellen unbekannt).
+    """
+    by_id = _load(registry_json)["by_id"]
+    n_imm = int(by_id["sim_ort_immune_n"]["value"])
+    n_hlp = int(by_id["sim_ort_helped_n"]["value"])
+    n_dmd = int(by_id["sim_ort_doomed_n"]["value"])
+    n_hrt = int(by_id["sim_ort_hurt_n"]["value"])
+    n_grad_a = int(by_id["sim_world_A_grad_n"]["value"])
+    n_grad_b = int(by_id["sim_world_B_grad_n"]["value"])
+    arr_nc = float(by_id["sim_total_arr_noncomp_pp"]["value"])
+    arr_obs = float(by_id["sim_total_arr_obs_dropout_pp"]["value"])
+    d_doomed = float(by_id["sim_paradox_doomed_delta_sem"]["value"])
+    d_unstrat = float(by_id["sim_paradox_unstrat_diff_sem"]["value"])
+
+    n_tot = n_imm + n_hlp + n_dmd + n_hrt
+    n_non_a = n_tot - n_grad_a
+    n_non_b = n_tot - n_grad_b
+    net = n_hlp - n_hrt
+
+    def _fint(x: int) -> str:
+        return f"{x:,}".replace(",", ".")
+
+    W, H = 1120, 425
+    svg: List[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="2x2 Wirkungsmatrix der Parallelwelten im Vergleich zur realen Beobachtbarkeit">',
+        "  <style>",
+        "    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; fill: #0f172a; }",
+        "    .title { font-size: 16px; font-weight: 700; }",
+        "    .sub { font-size: 11px; fill: #475569; }",
+        "    .ptitle { font-size: 13px; font-weight: 700; }",
+        "    .hdr { font-size: 10.5px; font-weight: 700; fill: #334155; }",
+        "    .big { font-size: 18px; font-weight: 700; }",
+        "    .lbl { font-size: 10.5px; font-weight: 600; }",
+        "    .small { font-size: 9.8px; fill: #475569; }",
+        "  </style>",
+        f'  <rect x="0" y="0" width="{W}" height="{H}" fill="#ffffff" rx="10"/>',
+        '  <text x="24" y="28" class="title">Individuelle Wirkung im Simulator (2×2-Matrix) — und warum Beobachtungsdaten sie nicht sehen</text>',
+        f'  <text x="24" y="46" class="sub">Identische N = {_fint(n_tot)} simulierte Studierende in Welt A (freiwilliges Angebot) vs. Welt B (kein Angebot) · Endpunkt: Abschluss vs. Nicht-Abschluss bis Semester 16</text>',
+        # --- Panel A: Parallelwelten-Sicht (alle 4 Innenzellen sichtbar) ---
+        '  <rect x="24" y="62" width="548" height="340" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>',
+        '  <text x="40" y="86" class="ptitle" fill="#0f766e">A. Parallelwelten im Simulator (individuelle Gegenwelt bekannt)</text>',
+        # Spaltenköpfe (zweizeilig, kein Überlapp)
+        '  <text x="245" y="104" text-anchor="middle" class="hdr">Ohne Angebot (Welt B):</text>',
+        '  <text x="245" y="117" text-anchor="middle" class="hdr" fill="#059669">Abschluss</text>',
+        '  <text x="415" y="104" text-anchor="middle" class="hdr">Ohne Angebot (Welt B):</text>',
+        '  <text x="415" y="117" text-anchor="middle" class="hdr" fill="#dc2626">Kein Abschluss</text>',
+        # Zeilenköpfe
+        '  <text x="40" y="164" class="hdr">Mit Angebot</text><text x="40" y="178" class="hdr">(Welt A):</text><text x="40" y="192" class="hdr" fill="#059669">Abschluss</text>',
+        '  <text x="40" y="256" class="hdr">Mit Angebot</text><text x="40" y="270" class="hdr">(Welt A):</text><text x="40" y="284" class="hdr" fill="#dc2626">Kein Abschluss</text>',
+        # Zelle (0,0): Immune
+        '  <rect x="166" y="126" width="158" height="84" fill="#ffffff" stroke="#cbd5e1" rx="6"/>',
+        f'  <text x="245" y="160" text-anchor="middle" class="big" fill="#475569">{_fint(n_imm)}</text>',
+        '  <text x="245" y="178" text-anchor="middle" class="lbl" fill="#475569">Immer Abschluss (Immune)</text>',
+        '  <text x="245" y="193" text-anchor="middle" class="small">kein Endpunkt-Wechsel</text>',
+        # Zelle (0,1): Helped (grün!)
+        '  <rect x="336" y="126" width="158" height="84" fill="#dcfce7" stroke="#059669" stroke-width="1.8" rx="6"/>',
+        f'  <text x="415" y="159" text-anchor="middle" class="big" fill="#065f46">+{_fint(n_hlp)}</text>',
+        '  <text x="415" y="178" text-anchor="middle" class="lbl" fill="#065f46">Gerettet (Helped)</text>',
+        '  <text x="415" y="193" text-anchor="middle" class="small" fill="#047857">nur mit Angebot Abschluss</text>',
+        # Zelle (1,0): Hurt (bernstein!)
+        '  <rect x="166" y="220" width="158" height="84" fill="#fef3c7" stroke="#d97706" stroke-width="1.8" rx="6"/>',
+        f'  <text x="245" y="253" text-anchor="middle" class="big" fill="#92400e">−{_fint(n_hrt)}</text>',
+        '  <text x="245" y="272" text-anchor="middle" class="lbl" fill="#92400e">Geschädigt (Hurt)</text>',
+        '  <text x="245" y="287" text-anchor="middle" class="small" fill="#b45309">Zeitüberlastung / Modulabwurf</text>',
+        # Zelle (1,1): Doomed
+        '  <rect x="336" y="220" width="158" height="84" fill="#fef2f2" stroke="#fca5a5" rx="6"/>',
+        f'  <text x="415" y="253" text-anchor="middle" class="big" fill="#991b1b">{_fint(n_dmd)}</text>',
+        '  <text x="415" y="272" text-anchor="middle" class="lbl" fill="#991b1b">Kein Abschluss (Doomed)</text>',
+        f'  <text x="415" y="287" text-anchor="middle" class="small" fill="#991b1b">Verweildauer {_de(d_doomed, 2, True)} Sem. länger!</text>',
+        # Randsummen rechts & unten (Panel A)
+        f'  <text x="530" y="168" text-anchor="middle" class="lbl" fill="#065f46">{_fint(n_grad_a)}</text>',
+        '  <text x="530" y="182" text-anchor="middle" class="small">Welt A</text>',
+        f'  <text x="530" y="262" text-anchor="middle" class="lbl" fill="#991b1b">{_fint(n_non_a)}</text>',
+        '  <text x="530" y="276" text-anchor="middle" class="small">Welt A</text>',
+        f'  <text x="245" y="324" text-anchor="middle" class="lbl">Rand B: {_fint(n_grad_b)} Abschlüsse</text>',
+        f'  <text x="415" y="324" text-anchor="middle" class="lbl">Rand B: {_fint(n_non_b)} kein Abschluss</text>',
+        # Bilanz-Kasten Panel A
+        '  <rect x="40" y="338" width="516" height="52" fill="#ecfdf5" stroke="#059669" rx="6"/>',
+        f'  <text x="52" y="357" class="lbl" fill="#065f46">Zwei unabhängige Gegenproben: {_fint(n_grad_a)} − {_fint(n_grad_b)} = {_fint(n_hlp)} − {_fint(n_hrt)} = +{_fint(net)} Abschlüsse ({_de(arr_nc, 2, True)} pp)</text>',
+        f'  <text x="52" y="375" class="small" fill="#047857">Nur beobachteter Abbruch (ohne Horizont-Aktive): {_de(arr_obs, 2, True)} pp · Aggregat-Dauer {_de(d_unstrat, 2, True)} vs. Doomed {_de(d_doomed, 2, True)} Sem.</text>',
+        # --- Panel B: Reale Beobachtungswelt (nur Randsummen sichtbar) ---
+        '  <rect x="592" y="62" width="504" height="340" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>',
+        '  <text x="608" y="86" class="ptitle" fill="#475569">B. Was wäre in einer realen Beobachtungswelt sichtbar?</text>',
+        '  <text x="765" y="114" text-anchor="middle" class="hdr" fill="#64748b">Gegenwelt (unbeobachtet)</text>',
+        '  <text x="935" y="114" text-anchor="middle" class="hdr" fill="#64748b">Gegenwelt (unbeobachtet)</text>',
+        # 4 ausgegraute Innenzellen
+        '  <rect x="690" y="126" width="150" height="84" fill="#e2e8f0" stroke="#cbd5e1" stroke-dasharray="4,3" rx="6"/>',
+        '  <text x="765" y="174" text-anchor="middle" class="big" fill="#64748b">?</text>',
+        '  <rect x="852" y="126" width="150" height="84" fill="#e2e8f0" stroke="#cbd5e1" stroke-dasharray="4,3" rx="6"/>',
+        '  <text x="927" y="174" text-anchor="middle" class="big" fill="#64748b">?</text>',
+        '  <rect x="690" y="220" width="150" height="84" fill="#e2e8f0" stroke="#cbd5e1" stroke-dasharray="4,3" rx="6"/>',
+        '  <text x="765" y="268" text-anchor="middle" class="big" fill="#64748b">?</text>',
+        '  <rect x="852" y="220" width="150" height="84" fill="#e2e8f0" stroke="#cbd5e1" stroke-dasharray="4,3" rx="6"/>',
+        '  <text x="927" y="268" text-anchor="middle" class="big" fill="#64748b">?</text>',
+        # Sichtbare Randsummen in Welt A (oder RCT)
+        '  <text x="608" y="172" class="hdr" fill="#059669">Abschluss</text>',
+        '  <text x="608" y="266" class="hdr" fill="#dc2626">Kein Abschl.</text>',
+        f'  <text x="1044" y="168" text-anchor="middle" class="lbl" fill="#065f46">{_fint(n_grad_a)}</text>',
+        '  <text x="1044" y="182" text-anchor="middle" class="small">sichtbar</text>',
+        f'  <text x="1044" y="262" text-anchor="middle" class="lbl" fill="#991b1b">{_fint(n_non_a)}</text>',
+        '  <text x="1044" y="276" text-anchor="middle" class="small">sichtbar</text>',
+        # Erklärkasten Panel B
+        '  <rect x="608" y="324" width="472" height="66" fill="#fffbeb" stroke="#f59e0b" rx="6"/>',
+        '  <text x="620" y="343" class="lbl" fill="#92400e">Grenze realer Beobachtungsdaten:</text>',
+        '  <text x="620" y="360" class="small">• Für jede Person existiert real nur EIN Verlauf (entweder mit oder ohne Angebot).</text>',
+        '  <text x="620" y="376" class="small">• Selbst ein ideales Experiment schätzt nur die Nettodifferenz (+3.892), nie die 48 Geschädigten.</text>',
+        "</svg>",
+    ]
+    out_p = project_root / "docs" / "assets" / "individual_effect_2x2_v51.svg"
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    out_p.write_text("\n".join(svg), encoding="utf-8")
+    return out_p

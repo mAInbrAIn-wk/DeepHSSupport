@@ -20,7 +20,7 @@ Eine Parallele aus der **Medizin** macht die Rollenverteilung der drei Fragen an
 - **Klinische Wirksamkeitsforschung** muss den *Indikationsbias* auflösen: Dass auf der Intensivstation die Sterblichkeit höher ist als auf der Normalstation, spricht nicht gegen die Intensivstation, sondern zeigt, dass dort die schwersten Fälle behandelt werden.
 - **Therapieentscheidung und Triage** wägen schließlich individuellen Nutzen, Nebenwirkungen (im Studium: zusätzliche Zeitbelastung bei hoher Erwerbstätigkeit) und knappe Kapazitäten gegeneinander ab.
 
-Auch dieses Projekt hat mit Vorhersagemodellen begonnen und Schritt für Schritt die kausale Identifikation sowie die Allokationsfrage ergänzt. Weil in echten Hochschuldaten Datenschutzgrenzen eng sind und man denselben Studierenden nicht gleichzeitig *mit* und *ohne* Förderung beobachten kann, nutzt DeepSupport einen **synthetischen Studierendensimulator mit zehn synchronisierten Parallelwelten** (`DGP V5.1`, Release `v5.14.0`). Identische simulierte Kohorten durchlaufen darin verschiedene Förderregime, sodass sich Vorhersagemodelle, Kausalschätzer und Entscheidungsregeln an einer bekannten Referenz prüfen lassen.
+Auch dieses Projekt hat mit Vorhersagemodellen begonnen und Schritt für Schritt die kausale Identifikation sowie die Allokationsfrage ergänzt. Weil in echten Hochschuldaten Datenschutzgrenzen eng sind und man denselben Studierenden nicht gleichzeitig *mit* und *ohne* Förderung beobachten kann, nutzt DeepSupport einen **synthetischen Studierendensimulator mit zehn synchronisierten Parallelwelten** (`DGP V5.1`, Release `v5.15.0`). Identische simulierte Kohorten durchlaufen darin verschiedene Förderregime, sodass sich Vorhersagemodelle, Kausalschätzer und Entscheidungsregeln an einer bekannten Referenz prüfen lassen.
 
 > [!IMPORTANT]
 > **Wichtige Einordnung:** Sämtliche Zahlen in diesem Repository beschreiben den synthetischen Simulator (**DGP V5.1**). DeepSupport ist **keine** empirische Studie über reale Hochschulen, sondern ein kontrolliertes Methodenlabor: Es prüft, was statistische und maschinelle Verfahren unter bekannten Spielregeln aus Beobachtungsdaten rekonstruieren können – und wo ihre Grenzen liegen.
@@ -72,17 +72,18 @@ Das zentrale Ergebnis ist bewusst differenziert: Risikoprognosen und einfache Re
 
 ---
 
-## In 3 Minuten lokal ausprobieren (ohne GPU und ohne Git-LFS)
+## Lokal ausprobieren (Demolauf ~3 Minuten, ohne GPU und ohne Git-LFS)
 
-Das Paket trennt den leichtgewichtigen Simulations- und Kausalkern (`[dev]`) von den optionalen Deep-Learning-Bibliotheken (`[dl]`). Alle aktiven DGP-V5.1-Ergebnis-JSONs liegen regulär im Git-Repository (`0` aktive V5.1-Dateien über Git-LFS):
+Das Paket trennt den leichtgewichtigen Simulations- und Kausalkern (`[dev]`) von den optionalen Deep-Learning-Bibliotheken (`[dl]`). Die Zeitangabe *~3 Minuten* bezieht sich auf den eigentlichen CPU-Demolauf (nach Klonen & Installation). Alle aktiven DGP-V5.1-Ergebnis-JSONs liegen regulär im Git-Repository (`0` aktive V5.1-Dateien über Git-LFS):
 
 **Linux / macOS (Bash):**
 ```bash
 GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/mAInbrAIn-wk/DeepHSSupport.git
 cd DeepHSSupport
-python -m pip install -e ".[dev]"          # oder ".[dl,dev]" inkl. PyTorch & Keras
-python -m pytest tests -v                  # Vertrags-, Leckage- & Reproduzierbarkeitstests
-python -m deepsupport.runners.run_quickstart_demo
+python -m pip install -e ".[dev]"                # Schritt 1: Core-Simulator, Kausal- & Allokationstests
+python -m deepsupport.runners.run_quickstart_demo # Schritt 2: ~3-Minuten-CPU-Demolauf (überspringt GRU ohne [dl])
+python -m pytest tests/test_golden_reproducibility.py -v  # Schritt 3 (optional): Vertrags- & Repro-Tests
+# Optional (inkl. PyTorch & Keras): python -m pip install -e ".[dl,dev]"
 ```
 
 **Windows (PowerShell):**
@@ -90,9 +91,10 @@ python -m deepsupport.runners.run_quickstart_demo
 $env:GIT_LFS_SKIP_SMUDGE = "1"
 git clone https://github.com/mAInbrAIn-wk/DeepHSSupport.git
 cd DeepHSSupport
-python -m pip install -e ".[dl,dev]"       # Hinweis bei AppControl/WDAC: dedizierte venv (siehe AGENTS.md)
-python -m pytest tests -v
-python -m deepsupport.runners.run_quickstart_demo
+python -m pip install -e ".[dev]"                # Hinweis bei AppControl/WDAC: dedizierte venv (siehe AGENTS.md)
+python -m deepsupport.runners.run_quickstart_demo # ~3-Minuten-CPU-Demolauf
+python -m pytest tests/test_golden_reproducibility.py -v  # Optional: Vertrags- & Repro-Tests
+# Optional (inkl. PyTorch & Keras): python -m pip install -e ".[dl,dev]"
 ```
 
 Automatisierte Prüfskripte (`provenance_auditor.py --strict`, `prose_auditor.py --strict`) gleichen jede empirische Zahl in den aktiven Berichten in der CI gegen die versionierten JSON-Artefakte ab. Sie verhindern Zahlen- und Richtungsfehler, ersetzen aber keine fachliche Estimand-Prüfung — eine kompakte 2-Minuten-Nachprüfspur von der Forschungsfrage über Code und sauberes Laufmanifest bis zur Kennzahl liegt in [`docs/VERIFICATION_WALKTHROUGH.md`](docs/VERIFICATION_WALKTHROUGH.md).

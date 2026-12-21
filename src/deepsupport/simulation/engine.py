@@ -526,6 +526,11 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
     soz_bon_pass = float(cfg.get("soz_int_grade_feedback_pass", CONFIG.get("soz_int_grade_feedback_pass", 0.0)))
     rep_salt = int(cfg.get("post_t0_replicate_salt", 0) or 0)
     rep_after_t0 = int(cfg.get("post_t0_replicate_after_fachsem", 0) or 0)
+    # AP 21.9: Opt-in Kapazitäts-/Überfüllungs-Wirkdämpfung (Default 1.0 = bit-identisch zu DGP V5.1)
+    crowding_eff_factor = float(cfg.get("crowding_efficacy_factor", 1.0))
+    if not np.isfinite(crowding_eff_factor) or not (0.0 <= crowding_eff_factor <= 1.0):
+        raise ValueError(f"crowding_efficacy_factor muss in [0.0, 1.0] liegen, erhalten: {crowding_eff_factor}")
+    crowding_after_t0 = int(cfg.get("crowding_after_fachsem", 0) or 0)
     mult = cfg.get("support_effect_multiplier", CONFIG["support_effect_multiplier"])
     overload_penalty_factor = cfg.get("overload_penalty_factor", CONFIG["overload_penalty_factor"])
     overload_cap = cfg.get("overload_penalty_cap", CONFIG["overload_penalty_cap"])
@@ -731,14 +736,19 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                             forced_typ_assigned = True
 
             # --- Motivation/Integration Boost durch Support ---
+            mult_eff = (
+                mult * crowding_eff_factor
+                if (crowding_eff_factor < 1.0 and fachsem > crowding_after_t0)
+                else mult
+            )
             for ang_id in teilgenommene_angebote:
                 ang = support_by_id.get(ang_id, {})
                 if ang.get("typ") == "ueberfachlich":
-                    studi.motivation = min(1.0, studi.motivation + boost_uebf_mot * mult)
-                    studi.soziale_integration = min(1.0, studi.soziale_integration + boost_uebf_soz * mult)
+                    studi.motivation = min(1.0, studi.motivation + boost_uebf_mot * mult_eff)
+                    studi.soziale_integration = min(1.0, studi.soziale_integration + boost_uebf_soz * mult_eff)
                 elif ang.get("typ") == "psychosozial":
-                    studi.motivation = min(1.0, studi.motivation + boost_psych_mot * mult)
-                    studi.soziale_integration = min(1.0, studi.soziale_integration + boost_psych_soz * mult)
+                    studi.motivation = min(1.0, studi.motivation + boost_psych_mot * mult_eff)
+                    studi.soziale_integration = min(1.0, studi.soziale_integration + boost_psych_soz * mult_eff)
 
             # --- Probabilistischer Modulabwurf (Keyed Common Random Numbers pro Kandidatenmodul) ---
             sem_modules_dropped = 0
@@ -787,7 +797,7 @@ def simuliere_verlaeufe(studierende: List[Student], stammdaten: Dict[str, pd.Dat
                 carryover_ids = sorted(bisherige_fach_supports - teilgenommene_set)
                 carryover_boost_sum = sum(support_zuord_dict.get((m_id, ang_id), 0.0) for ang_id in carryover_ids)
                 boost_sum = current_boost_sum + carryover_boost_sum * carryover_faktor
-                raw_boost = boost_sum * gew_supp_boost * mult if boost_sum > 0.0 else 0.0
+                raw_boost = boost_sum * gew_supp_boost * mult_eff if boost_sum > 0.0 else 0.0
                 boost = _clip_float(raw_boost, 0.0, supp_deckel)
 
                 # Deterministisches Prüfungsrauschen

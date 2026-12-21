@@ -167,6 +167,8 @@ ALLOWED_SIM_RUNTIME_KEYS: FrozenSet[str] = frozenset({
     "step_intervention",
     "post_t0_replicate_after_fachsem",
     "post_t0_replicate_salt",
+    "crowding_efficacy_factor",
+    "crowding_after_fachsem",
     "label",
 })
 

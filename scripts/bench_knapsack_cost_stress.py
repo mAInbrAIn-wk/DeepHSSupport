@@ -126,7 +126,7 @@ def _eval_three_allocators(
         bud_h,
         min_positive_score=min_positive_score,
         mip_rel_gap=0.0,
-        time_limit_s=30.0,
+        time_limit_s=120.0,
         allow_suboptimal=False,
     )
 
@@ -150,7 +150,10 @@ def _eval_three_allocators(
         ev["n_excluded_nonpositive"] = int(alloc.n_excluded_nonpositive)
         ev["solver_status"] = alloc.solver_status
         ev["mip_gap"] = alloc.mip_gap
+        ev["mip_rel_gap_requested"] = alloc.mip_rel_gap_requested
+        ev["mip_gap_achieved"] = alloc.mip_gap_achieved
         ev["proven_optimal"] = alloc.proven_optimal
+        ev["optimality_status"] = alloc.optimality_status
         out[name] = ev
 
     gs_p = float(out["greedy_by_score"]["prevented_per_1000_eligible"])
@@ -317,9 +320,9 @@ def run_knapsack_and_cost_stress(
         p_f = per_seed_dir / f"seed_{idx:02d}_{ps}.json"
         if p_f.exists() and not force_rerun:
             cached = json.loads(p_f.read_text(encoding="utf-8"))
-            # AP 20.1: Alte Cache-Dateien ohne proven_optimal-Feld automatisch neu rechnen
+            # AP 21.1: Alte Cache-Dateien ohne optimality_status-Feld automatisch neu rechnen
             sample_ks = cached.get("algorithm_comparison", {}).get("budget_10pct_equiv_hours", {}).get("dr_aipw_cate", {}).get("optimal_knapsack_milp", {})
-            if "proven_optimal" in sample_ks:
+            if "optimality_status" in sample_ks:
                 records.append(cached)
             else:
                 pending.append((idx, ps, int(n_students)))
@@ -439,17 +442,26 @@ def run_knapsack_and_cost_stress(
 
     n_total_ks = len(ks_solves)
     n_proven_opt = sum(1 for x in ks_solves if x.get("proven_optimal") is True)
-    gaps = [float(x["mip_gap"]) for x in ks_solves if x.get("mip_gap") is not None]
+    n_repaired = sum(1 for x in ks_solves if x.get("optimality_status") == "feasible_repaired")
+    status_counts: Dict[str, int] = {}
+    for x in ks_solves:
+        st_lbl = str(x.get("optimality_status") or "unknown")
+        status_counts[st_lbl] = status_counts.get(st_lbl, 0) + 1
+    gaps = [float(x["mip_gap_achieved"]) for x in ks_solves if x.get("mip_gap_achieved") is not None]
     statuses = sorted({int(x["solver_status"]) for x in ks_solves if x.get("solver_status") is not None})
     knapsack_solver_contract = {
+        "mip_rel_gap_requested": 0.0,
         "mip_rel_gap_target": 0.0,
-        "time_limit_s": 30.0,
+        "time_limit_s": 120.0,
         "allow_suboptimal": False,
         "total_knapsack_solves": n_total_ks,
         "n_proven_optimal": n_proven_opt,
-        "all_proven_optimal": (n_total_ks > 0 and n_proven_opt == n_total_ks),
+        "n_repaired_solves": n_repaired,
+        "all_proven_optimal": (n_total_ks > 0 and n_proven_opt == n_total_ks and n_repaired == 0),
         "max_mip_gap": round(max(gaps), 8) if gaps else None,
+        "max_mip_gap_achieved": round(max(gaps), 8) if gaps else None,
         "solver_statuses_seen": statuses,
+        "optimality_statuses_counts": status_counts,
     }
 
     payload: Dict[str, Any] = {

@@ -1,13 +1,13 @@
 ---
 created: 2026-09-02
-last_updated: 2026-12-19
+last_updated: 2026-12-21
 status: abgeschlossen
-tags: [dokumentation, index, navigation, dgp-v5.1, v5.14]
+tags: [dokumentation, index, navigation, dgp-v5.1, v5.15]
 ---
 
 # DeepSupport: Dokumentations-Index & Wissensbasis
 
-Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (**DGP V5.1 / Release `v5.14.0`**), Kausal- und Simulator-Spezifikationen, Qualitäts-Audits, die statische interaktive Erklärseite (`docs/site/index.html`) sowie das historische Entwicklungsarchiv des Projekts.
+Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (**DGP V5.1 / Release `v5.15.0`**), Kausal- und Simulator-Spezifikationen, Qualitäts-Audits, das geprüfte Ergebnisregister (`docs/site/results_registry.json`), den geführten 3-Ansichten-Ergebnisexplorer (`docs/site/index.html`) sowie das historische Entwicklungsarchiv des Projekts.
 
 [**Zurück zur Projektübersicht (`README.md`)**](../README.md) · [**Interaktive Erklärseite (`site/index.html`)**](site/index.html) · [**2-Minuten-Vertrauensspur (`VERIFICATION_WALKTHROUGH.md`)**](VERIFICATION_WALKTHROUGH.md) · [**English Executive Summary (`EXECUTIVE_SUMMARY_EN.md`)**](EXECUTIVE_SUMMARY_EN.md) · [**Limitationen & Future Work (`LIMITATIONEN_FUTURE_WORK.md`)**](../LIMITATIONEN_FUTURE_WORK.md)
 
@@ -32,7 +32,7 @@ Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (**DGP V5.1 / Releas
 ---
 
 ### 3. [03_evaluations_and_benchmarks/](03_evaluations_and_benchmarks/) — Aktive V5.1-Referenzberichte & Historisches Archiv
-- **Aktuelle Referenzdokumente (DGP V5.1 / `v5.14.0`, 100 % `@prov`-geprüft):**
+- **Aktuelle Referenzdokumente (DGP V5.1 / `v5.15.0`, 100 % `@prov`-geprüft):**
   - [`VERIFICATION_WALKTHROUGH.md`](VERIFICATION_WALKTHROUGH.md): **2-Minuten-Vertrauensspur** — eine Forschungsfrage, eine Funktion, ein sauberes Laufmanifest (`git_dirty: false`), zwei unabhängige JSON-Gegenrechnungen, eine Abbildung und klare Grenzen.
   - [`master_synopse_v5_gesamt.md`](03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md): **Zentrale Gesamtsynopse DGP V5.1** (10 Parallelwelten inkl. `Welt I`/`Welt I_vol` & `Welt B_t2`, Multi-Seed-ADEMP `R = 50`, Falsifikations- & Policy-Stresstests, `16 × 10`-Entscheidungskarte, Studierendenzeit als knappe Ressource `AP 17`, Encouragement-IV `R = 100` inkl. Anderson-Rubin-KI, Fair-XGBoost vs. Sequenz-DL, Strict-Twin-Ablation `R0–R13` & 16-Szenarien-Grid).
   - [`audit_berichtsheft_zahlen_und_prosa.md`](03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md): **Verbindliches Revisions-Berichtsheft (`AP 0` & `AP 8`)** zur maschinenprüfbaren Zahlen-Provenienz, Estimand-Trennung und nüchternen Wissenschaftsprosa.
@@ -88,6 +88,8 @@ Dieses Verzeichnis bündelt alle aktuellen Referenzberichte (**DGP V5.1 / Releas
 - [`2026_12_10_V56_AP11_Review5_Endpoints_ExAnte_Resources_and_Mechanism.md`](07_conversation_logs/2026_12_10_V56_AP11_Review5_Endpoints_ExAnte_Resources_and_Mechanism.md): Drei-Zustands-Endpunktvertrag (`AP 11` / `v5.6`), Ex-ante-Obergrenzen (`K = 20`), vierte IV-Welt `world_direct_only` (`R = 100`), Stundenbilanz und `AP 11.8` Rückkopplungs-Mechanismus-Experiment.
 - [`2026_12_10_V57_AP12_CompetingRisk_CIF_GoldenCI_and_Curation.md`](07_conversation_logs/2026_12_10_V57_AP12_CompetingRisk_CIF_GoldenCI_and_Curation.md): Competing-Risk `Aalen-Johansen CIF` (`AP 12` / `v5.7`), Golden-Number-CI-Vertrag, `IRR`-Präzisierung, `SplitMix64`-Prüfungsrauschen und Skript-/LFS-Kuratierung.
 - [`2026_12_15_V58_to_V511_Reviews7to9_LearningCurves_StudentTime_and_README.md`](07_conversation_logs/2026_12_15_V58_to_V511_Reviews7to9_LearningCurves_StudentTime_and_README.md): Learning-Curve-Telemetrie & Modellpersistenz (`AP 13`), Härtungen aus Reviews #7–#9 (`AP 14–16`, Anderson-Rubin-KI, 7-Regime-Stresstest, Fair-XGBoost vs. GRU `R = 20`, `allocation.py`, `16 × 10`-Entscheidungskarte), konzeptionelle Präzisierungen & `DeepSurv`/`PyCox`-Leitfaden sowie Studierendenzeit als knappe Ressource (`AP 17` / `v5.11.0`).
+- [`2026_12_19_V512_to_V514_Reviews10to12_UCI_Pages_and_Extensions.md`](07_conversation_logs/2026_12_19_V512_to_V514_Reviews10to12_UCI_Pages_and_Extensions.md): `K`-Konvergenz-Audit, einheitliche `R = 50`-Basis, prospektive Stundenbudgets (`AP 18`), Clean-Commit-Lauf `6ee46a4`, 2-Minuten-Vertrauensspur & `0/1-Knapsack` (`AP 19`), sowie UCI-Realdaten-Anker, E-Values, Fairness-Audit, 16-Sem.-g-Formula & Repo-Hygiene (`AP 20` / `v5.14.0`).
+- [`2026_12_21_V515_AP21_Review13_Registry_Explorer_and_Crowding.md`](07_conversation_logs/2026_12_21_V515_AP21_Review13_Registry_Explorer_and_Crowding.md): Knapsack-Strict-Vertrag (`280/280 optimal`, `0` Reparaturen), kanonische Schlüssel, zentrales Ergebnisregister (`results_registry.json`), 3-Welten-Verzweigungs- & 2×2-Matrix-SVGs, `ENDPOINT_TERM_MISMATCH`-Prosa-Gate, geführter 3-Ansichten-Explorer, Fallstudien-Faktenblatt & Opt-in-Kapazitäts-Crowding-Experiment für `PythonLXC` (`AP 21` / `v5.15.0`).
 
 ---
 

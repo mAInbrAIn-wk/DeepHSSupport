@@ -4,6 +4,7 @@ on:
   push:
     branches: ["main"]
     paths:
+      - "scripts/build_results_registry.py"
       - "scripts/build_static_site.py"
       - "docs/site/**"
       - "outputs/**/metrics/*.json"
@@ -32,7 +33,7 @@ jobs:
       - name: Verify static site bundle
         run: |
           test -f docs/site/index.html
-          test -f docs/site/data.json
+          test -f docs/site/results_registry.json
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

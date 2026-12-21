@@ -1,16 +1,16 @@
 ---
 created: 2026-09-04
-last_updated: 2026-12-15
+last_updated: 2026-12-21
 status: abgeschlossen
-tags: [projektentwicklung, legacy, evolution, v4.2, dgp-v5.1, v5.11, provenance]
+tags: [projektentwicklung, legacy, evolution, v4.2, dgp-v5.1, v5.15, provenance]
 ---
 
 # DeepSupport: Projektentwicklung & Methodische Evolution
 
-**Erstellt:** September 2026 | **Aktualisiert:** Dezember 2026 (Stand **DGP V5.1 / Release `v5.11.0`**)
+**Erstellt:** September 2026 | **Aktualisiert:** Dezember 2026 (Stand **DGP V5.1 / Release `v5.15.0`**)
 **Basis:** Gesamtprojekt inkl. Legacy-Submodule (`DE`, `DA`, `DL`) & `DGP V5.1`-Benchmark-Suite
 
-> Dieses Dokument zeichnet die intellektuelle und technische Reise des Projekts von seinen Ursprüngen im Data-Engineering-Kurs bis zum konsolidierten Stand **DGP V5.1 (`v5.11.0`)** nach. Die Legacy-Phasen DE, DA und DL sind als Git-Submodule unter `legacy_projects/` vollständig erhalten und lesbar.
+> Dieses Dokument zeichnet die intellektuelle und technische Reise des Projekts von seinen Ursprüngen im Data-Engineering-Kurs bis zum konsolidierten Stand **DGP V5.1 (`v5.15.0`)** nach. Die Legacy-Phasen DE, DA und DL sind als Git-Submodule unter `legacy_projects/` vollständig erhalten und lesbar.
 
 ---
 
@@ -240,6 +240,8 @@ Durch eine Serie unabhängiger statischer Code- und Methoden-Reviews (`Reviews #
    - Strenge Masken-/Outcome-/Stunden-Validierung und strikter Budgetvertrag (`budget_tol=0.0`, stetiges Nullbudget) in `allocation.py`, Missingness-/Typ-Vertrag in `alignment.py`, Wegfall des mehrdeutigen Top-Level-Alias `dropout_rates` zugunsten verifizierter `endpoint_counting_identities`, kanonischer Clean-Commit-Referenzlauf (`6ee46a4`, `git_dirty: false`, `max_abs_diff = 0,0`), 2-Minuten-Vertrauensspur (`VERIFICATION_WALKTHROUGH.md`) sowie `R = 20`-Zerlegung von Greedy vs. exakter HiGHS-`0/1-Knapsack`-Optimierung und Kosten-Fehlschätzungs-Stresstest.
 7. **Review #12-Ausbau, UCI-Realdaten-Anker, E-Values, Fairness, 16-Sem.-g-Formula & statische GitHub-Pages-Website (`AP 20` / `v5.14.0`):**
    - Strenger Knapsack-Solver-Optimalitätsvertrag (`mip_rel_gap=0.0`, `proven_optimal`), Entfernung des IV-Alias `y_dropout`, `CLAIM_WITHOUT_INTERVAL`-Prosa-Gate, Greenland-&-Robins-Terminologie (`immune`/`helped`/`doomed`/`hurt`), „Eingebaut vs. Emergent“-Tabelle, drei neue deterministische SVGs, externer UCI-Realdaten-Anker (`N = 4.424`, CC BY 4.0), E-Value- vs. Bounding-Faktor-Diagnose auf `psychosozial`, Subgruppen-Fairness-Audit (`erstakademiker`, `migrationshintergrund`, `R = 20`), parametrische 16-Semester-g-Formula auf dem exakten `Welt A/B`-Estimand, statische GitHub-Pages-Erklärseite (`docs/site/index.html`) sowie umfassende Repo-Hygiene (`outputs/_archive/`, zweckbenannte `scripts/`).
+8. **Review #13-Architektur, eine Ergebniswahrheit (`results_registry.json`), geführter Ergebnisexplorer & Kapazitäts-Crowding (`AP 21` / `v5.15.0`):**
+   - Reparatur des Knapsack-Strict-Modus in `allocation.py` (einmalige Neulösung mit verschärfter Kapazität statt stiller Reparatur; differenzierter `optimality_status` mit `optimal`, `optimal_within_requested_gap`, `feasible_repaired`; `280/280` bewiesen optimal ohne Reparatur), kanonische Schlüsselnamen ohne Alt-Aliasse (`AP 21.2`), einheitliches `[dev]`-Onboarding (`AP 21.3`), zentrales geprüftes Ergebnisregister `docs/site/results_registry.json` als einzige Wahrheitsquelle für zwei neue SVGs (`worlds_branching_timeline_v51.svg` & `individual_effect_2x2_v51.svg`) und den komplett umgebauten geführten 3-Ansichten-Ergebnisexplorer (`docs/site/index.html`: Beobachter-Sicht-Schalter, skalengetrennte `RR`- vs. `HR`-Adjustierungsleiter, Differenz zur 2-Variablen-Regel mit Mittelwert-KI- vs. Kohorten-Quantil-Umschalter), `ENDPOINT_TERM_MISMATCH`-Prosa-Gate, Freigabe-Entwurf für das 3-Pfade-README (`DE`/`EN`), Faktenblatt für die eigene `Welt B_t2`-Fallstudie sowie der Hash-invariante Opt-in-Schalter `crowding_efficacy_factor` samt `PythonLXC`-Runner (`AP 21.9`).
 
 ---
 
@@ -268,6 +270,7 @@ Mit `docs/site/index.html` (`AP 20.10`) steht die statische GitHub-Pages-Erklär
 | [Kausalarchitektur & Rückkopplungslogik DGP V5.1](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) | Strukturelle Rolle und Rückkopplung der drei Förderkanäle im Simulator |
 | [Revisions-Berichtsheft Zahlen & Prosa](../03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) | Dokumentierte Zahlen-Provenienz- und Prosa-Qualitätsprüfung (`AP 0` – `AP 19`) |
 | [Executive Summary (EN)](../EXECUTIVE_SUMMARY_EN.md) | Zweiseitige englischsprachige Projektzusammenfassung |
+| [Konversationsprotokoll Dez. 2026 (`V5.15` / `AP 21`)](../07_conversation_logs/2026_12_21_V515_AP21_Review13_Registry_Explorer_and_Crowding.md) | Entwicklungsprotokoll zu Review #13: Knapsack-Strict-Fix, zentrales Ergebnisregister, 3-Ansichten-Explorer, 2 neue SVGs & Kapazitäts-Crowding-Vorbereitung |
 | [Konversationsprotokoll Dez. 2026 (`V5.12`–`V5.14`)](../07_conversation_logs/2026_12_19_V512_to_V514_Reviews10to12_UCI_Pages_and_Extensions.md) | Vollständiges Entwicklungsprotokoll von `AP 18` bis `AP 20` inkl. Knapsack, UCI-Realdaten-Anker, E-Values, Fairness, g-Formula & GitHub Pages |
 | [Konversationsprotokoll Dez. 2026 (`V5.8`–`V5.11`)](../07_conversation_logs/2026_12_15_V58_to_V511_Reviews7to9_LearningCurves_StudentTime_and_README.md) | Vollständiges Entwicklungsprotokoll von `AP 13` bis `AP 17` inkl. Review-Härtungen und konzeptionellen Präzisierungen |
 | [Konversationsprotokoll Dez. 2026 (V5.2)](../07_conversation_logs/2026_12_07_V52_Master_Audit_Multiseed_Grid_and_Review_Hardening.md) | Entwicklungsprotokoll der V5.2-Konsolidierung & frühen Review-Härtung |

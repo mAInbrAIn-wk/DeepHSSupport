@@ -1,22 +1,28 @@
 {
   "dgp_version": "5.1",
-  "package_version": "5.14.0",
+  "package_version": "5.15.0",
   "endpoint": "y_noncompletion_h16",
   "budget_mode": "prospective_training_based",
   "n_seeds": 20,
   "n_students_per_seed": 20000,
   "base_seed": 89000,
   "knapsack_solver_contract": {
+    "mip_rel_gap_requested": 0.0,
     "mip_rel_gap_target": 0.0,
-    "time_limit_s": 30.0,
+    "time_limit_s": 120.0,
     "allow_suboptimal": false,
     "total_knapsack_solves": 280,
-    "n_proven_optimal": 279,
-    "all_proven_optimal": false,
+    "n_proven_optimal": 280,
+    "n_repaired_solves": 0,
+    "all_proven_optimal": true,
     "max_mip_gap": 0.0,
+    "max_mip_gap_achieved": 0.0,
     "solver_statuses_seen": [
       0
-    ]
+    ],
+    "optimality_statuses_counts": {
+      "optimal": 280
+    }
   },
   "algorithm_comparison": {
     "budget_10pct_equiv_hours": {
@@ -2736,12 +2742,12 @@
           },
           "realized_vs_budget_pct": {
             "n": 20,
-            "mean": 44.74,
-            "sd": 6.42,
+            "mean": 44.69,
+            "sd": 6.44,
             "se_mean": 1.44,
             "ci95_mean": [
-              41.73,
-              47.74
+              41.67,
+              47.7
             ],
             "p2_5": 33.68,
             "p97_5": 56.97,
@@ -2792,5 +2798,5 @@
       }
     }
   },
-  "elapsed_seconds": 593.75
+  "elapsed_seconds": 0.63
 }

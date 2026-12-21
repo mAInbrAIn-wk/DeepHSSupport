@@ -33,6 +33,8 @@ from deepsupport.evaluation.readme_renderer import render_concise_readme
 from deepsupport.evaluation.svg_charts import (
     render_causal_forest_plot_svg,
     render_deepsurv_cif_calibration_svg,
+    render_individual_effect_2x2_svg,
+    render_worlds_branching_timeline_svg,
     render_worlds_waterfall_and_strata_svg,
 )
 from deepsupport.evaluation.table_renderer import (
@@ -1789,13 +1791,28 @@ def render_master_synopse_v5() -> Path:
             )
             ks_contract = ks_d.get("knapsack_solver_contract") or {}
             ks_all_opt = bool(ks_contract.get("all_proven_optimal", False))
+            ks_n_rep = int(ks_contract.get("n_repaired_solves", 0))
             ks_col_title = "Exakter `0/1-Knapsack` (HiGHS)" if ks_all_opt else "`0/1-Knapsack` (HiGHS MILP)"
-            ks_opt_note = (
-                f" *(Solver-Optimalitätsvertrag `AP 20.1`: {_pv(KNAPSACK_STRESS_JSON, 'knapsack_solver_contract.n_proven_optimal', decimals=0)}/"
-                f"{_pv(KNAPSACK_STRESS_JSON, 'knapsack_solver_contract.total_knapsack_solves', decimals=0)} Lösungen direkt bewiesen optimal bei `status = 0` und `max_mip_gap = ` {_pv(KNAPSACK_STRESS_JSON, 'knapsack_solver_contract.max_mip_gap', decimals=4)}; übrige mit strenger `0,0`-Budget-Gleitkommakorrektur)*"
-                if ks_contract
-                else ""
+            ks_gap_key = (
+                "knapsack_solver_contract.max_mip_gap_achieved"
+                if "max_mip_gap_achieved" in ks_contract
+                else "knapsack_solver_contract.max_mip_gap"
             )
+            if ks_contract and ks_all_opt and ks_n_rep == 0:
+                ks_opt_note = (
+                    f" *(Solver-Optimalitätsvertrag `AP 21.1`: alle {_pv(KNAPSACK_STRESS_JSON, 'knapsack_solver_contract.n_proven_optimal', decimals=0)}/"
+                    f"{_pv(KNAPSACK_STRESS_JSON, 'knapsack_solver_contract.total_knapsack_solves', decimals=0)} Lösungen direkt bewiesen optimal bei `status = 0`, "
+                    f"`max_mip_gap_achieved = ` {_pv(KNAPSACK_STRESS_JSON, ks_gap_key, decimals=4)} und "
+                    f"{_pv(KNAPSACK_STRESS_JSON, 'knapsack_solver_contract.n_repaired_solves', decimals=0)} Reparaturfällen)*"
+                )
+            elif ks_contract:
+                ks_opt_note = (
+                    f" *(Solver-Optimalitätsvertrag `AP 21.1`: {_pv(KNAPSACK_STRESS_JSON, 'knapsack_solver_contract.n_proven_optimal', decimals=0)}/"
+                    f"{_pv(KNAPSACK_STRESS_JSON, 'knapsack_solver_contract.total_knapsack_solves', decimals=0)} Lösungen direkt bewiesen optimal bei `status = 0` und `max_mip_gap = ` {_pv(KNAPSACK_STRESS_JSON, ks_gap_key, decimals=4)}; "
+                    f"{_pv(KNAPSACK_STRESS_JSON, 'knapsack_solver_contract.n_repaired_solves', decimals=0)} Reparaturfälle)*"
+                )
+            else:
+                ks_opt_note = ""
             ks_block = (
                 "\n\n**Zerlegung Modell vs. Auswahlalgorithmus (`0/1-Knapsack` via HiGHS MILP) & Kosten-Fehlschätzungs-Stresstest (`AP 19.4` / `AP 20.1`, $R = $ "
                 + f"{_pv(KNAPSACK_STRESS_JSON, 'n_seeds', decimals=0)} unabhängige Populationen):**{ks_opt_note}\n\n"
@@ -2871,7 +2888,7 @@ def render_master_synopse_v5() -> Path:
         f"# Master-Synopse DeepSupport V{PKG_MAJOR_MINOR} (DGP V5.1): Kausale Parallelwelten, Multi-Seed-ADEMP & Systematischer Modell-Benchmark",
         "",
         "> [!IMPORTANT]",
-        f"> **Versions- & Referenzkopf (`AP 0` – `AP 19`):** **Aktiver Referenzbericht** · Simulator **`DGP V5.1`** · Paket-Release **`v{PKG_VERSION}`** · Primärer Endpunkt **`y_noncompletion_h16`** (Nicht-Abschluss bis Sem. 16 inkl. am Horizont Aktiver; Sensitivität `y_observed_dropout` getrennt ausgewiesen) · Kanonisches Referenz-Manifest [`outputs/S01_baseline_v51/run_manifest.json`](../../outputs/S01_baseline_v51/run_manifest.json) (Commit `{v5_man_commit}`, {v5_man_clean_label}) · Historische Vorgängerstände (`DGP V4.1 / V5.0`) liegen ausschließlich im [Versionsvergleich V4.1 vs. V5.0](modell_gegenueberstellung_v41_vs_v50.md).  ",
+        f"> **Versions- & Referenzkopf (`AP 0` – `AP 21`):** **Aktiver Referenzbericht** · Simulator **`DGP V5.1`** · Paket-Release **`v{PKG_VERSION}`** · Primärer Endpunkt **`y_noncompletion_h16`** (Nicht-Abschluss bis Sem. 16 inkl. am Horizont Aktiver; Sensitivität `y_observed_dropout` getrennt ausgewiesen) · Kanonisches Referenz-Manifest [`outputs/S01_baseline_v51/run_manifest.json`](../../outputs/S01_baseline_v51/run_manifest.json) (Commit `{v5_man_commit}`, {v5_man_clean_label}) · Historische Vorgängerstände (`DGP V4.1 / V5.0`) liegen ausschließlich im [Versionsvergleich V4.1 vs. V5.0](modell_gegenueberstellung_v41_vs_v50.md).  ",
         "> **Synthetischer Geltungsbereich:** Sämtliche Ergebnisse dieses Berichts beschreiben den synthetischen Studierendensimulator und erlauben **keine** unmittelbaren kausalen Aussagen über reale Hochschulen. Automatisierte Prüfungen (`provenance_auditor.py --strict`, `prose_auditor.py --strict`) sichern Zahlen-Identität, Vorzeichen und Sprache gegen das [Revisions-Berichtsheft](audit_berichtsheft_zahlen_und_prosa.md), ersetzen jedoch keine fachliche Prüfung der Estimand-Passung (siehe Abschnitt 2.1 und [`VERIFICATION_WALKTHROUGH.md`](../VERIFICATION_WALKTHROUGH.md)).",
         "",
         "---",
@@ -2881,6 +2898,8 @@ def render_master_synopse_v5() -> Path:
         "Im Referenzszenario `S01_baseline` durchlaufen identische synthetische Studierende (`N = 50.000`, `population_seed = 99999`) zehn synchronisierte Parallelwelten (`Welt A` bis `Welt H` sowie die beiden Kontrollwelten `Welt I` und `Welt B_t2`). Prüfungsrauschen sowie personenspezifische Semester-Streams sind deterministisch synchronisiert, sodass Unterschiede zwischen den Welten ausschließlich aus dem jeweiligen institutionellen Förderregime resultieren ([`dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](../04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md)).",
         "",
         "### 1.1 Parallelwelten `A–H`, 3-Zustands-Endpunktvertrag (`AP 11.1`) & Regimezerlegung",
+        "",
+        "![Zeitliche Verzweigung der drei Kernwelten B, A und B_t2](../assets/worlds_branching_timeline_v51.svg)",
         "",
         tbl_worlds,
         "",
@@ -2904,6 +2923,8 @@ def render_master_synopse_v5() -> Path:
         *([vol_note] if vol_note else []),
         "",
         "### 1.2 Outcome-Response-Typen (Greenland & Robins, 1986; Principal Stratification): „Verlängertes Leiden“ vs. beidseitiger Kompositionswechsel",
+        "",
+        "![2x2-Wirkungsmatrix der Parallelwelten im Vergleich zur realen Beobachtbarkeit](../assets/individual_effect_2x2_v51.svg)",
         "",
         "![Parallelwelten-Zerlegung B nach I nach A und vier Outcome-Response-Typen](../assets/worlds_waterfall_and_strata_v51.svg)",
         "",
@@ -4205,13 +4226,28 @@ def main() -> None:
         project_root=PROJECT_ROOT,
         cif_json=DEEPSURV_CIF_V51_JSON,
     )
+    registry_json = PROJECT_ROOT / "docs" / "site" / "results_registry.json"
+    p_branch = None
+    p_2x2 = None
+    if registry_json.exists():
+        p_branch = render_worlds_branching_timeline_svg(
+            project_root=PROJECT_ROOT,
+            registry_json=registry_json,
+        )
+        p_2x2 = render_individual_effect_2x2_svg(
+            project_root=PROJECT_ROOT,
+            registry_json=registry_json,
+        )
     p1 = render_master_synopse_v5()
     p2 = render_v41_vs_v50_comparison()
     p3 = render_readme()
     p4 = render_executive_summary_en()
     p5 = render_limitations_md()
     p6 = render_selection_bias_overview_md()
-    print(f"[OK] Gerendert:\n  0a. {p_svg}\n  0b. {p_forest}\n  0c. {p_wf}\n  0d. {p_cif}\n  1. {p1}\n  2. {p2}\n  3. {p3}\n  4. {p4}\n  5. {p5}\n  6. {p6}")
+    print(
+        f"[OK] Gerendert:\n  0a. {p_svg}\n  0b. {p_forest}\n  0c. {p_wf}\n  0d. {p_cif}\n"
+        f"  0e. {p_branch}\n  0f. {p_2x2}\n  1. {p1}\n  2. {p2}\n  3. {p3}\n  4. {p4}\n  5. {p5}\n  6. {p6}"
+    )
 
 
 if __name__ == "__main__":

@@ -3,6 +3,27 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [V5.15.0 KI-gestütztes Code-/Methoden-Review #13 (`AP 21`): Knapsack-Strict-Vertrag (`280/280 optimal`), Zentrales Ergebnisregister (`results_registry.json`), 2 neue Kern-SVGs, Geführter 3-Ansichten-Explorer, `ENDPOINT_TERM_MISMATCH`-Gate & Opt-in-Kapazitäts-Crowding] - 2026-12-21
+### Added
+- **Zentrales, maschinell geprüftes Ergebnisregister (`AP 21.4` in `scripts/build_results_registry.py` -> `docs/site/results_registry.json`):**
+  - Einzige kanonische Datenquelle (`119` geprüfte Kennzahlen via `resolve_json_keypath`) mit vollständigen Estimand-Metadaten (`question`, `population`, `decision_time`, `intervention`, `comparison`, `endpoint`, `unit`, `uncertainty_type`, `n_seeds`, `artifact_path`, `json_keypath`, `what_not_to_conclude`) sowie explizit dokumentierter Übersetzungstabelle für die eingefrorenen Alt-Strata-Schlüssel des Clean-Commit-Referenzlaufs `S01_baseline_v51` (`6ee46a4`). Das frühere Zweit-Bundle `docs/site/data.json` wurde vollständig entfernt.
+- **Zwei neue deterministische Kern-SVGs aus dem Register (`AP 21.5` in `src/deepsupport/evaluation/svg_charts.py`):**
+  - `docs/assets/worlds_branching_timeline_v51.svg`: Vereinfachte Startgrafik auf die drei Kernwelten `Welt B`, `Welt A` und `Welt B_t2` mit den zwei zentralen Vergleichen (ab Studienbeginn vs. Verzweigung nach Semester 2).
+  - `docs/assets/individual_effect_2x2_v51.svg`: 2×2-Wirkungsmatrix (`+3.940` *Helped*, `48` *Hurt*, Netto `+3.892` = `+7,78 pp`, beobachteter Abbruch `+7,67 pp`, Verweildauer-Paradoxon `+0,23` vs. `−0,39 Sem.`) direkt neben der ausgegrauten Beobachter-Sicht.
+- **Geführter 3-Ansichten-Ergebnisexplorer (`AP 21.7` in `scripts/build_static_site.py` -> `docs/site/index.html`, `.github/workflows/pages.yml`):**
+  - Liest ausschließlich aus `results_registry.json`; strukturiert nach den drei Leitfragen (*Risiko · Wirkung · Vergabe*) mit interaktiver 2×2-Beobachter-Umschaltung, streng skalengetrennter Adjustierungsleiter (`RR`-Panel vs. `HR`-Panel ohne Achsenmischung), Differenz zur 2-Variablen-Regel mit diskreten Budget-Buttons (`5/10/15/20 %`), Kopfzahl (`R = 50`) vs. Stunden (`R = 20`), Unsicherheits-Umschalter (*Mittelwert-KI* vs. *Kohorten-Quantile `p2,5–p97,5`*), zugänglichen Wertetabellen, aufklappbarem Register-Nachweis und *„Was darf ich daraus nicht schließen?“*-Boxen.
+- **Terminologie-Gate `ENDPOINT_TERM_MISMATCH` (`AP 21.6` in `prose_auditor.py`) & Vertragstests (`tests/test_ap21_review13_contracts.py`):**
+  - Meldet unscharfe Endpunkt- oder Interventionsbegriffe gegen inline `@prov`-Schlüssel (`Abbruchquote` auf `noncompletion_rates_h16`, `Nicht-Abschlussquote` auf `observed_dropout_rates`, `reiner Teilnahmeeffekt` auf Angebotsregimes) sowie einen Quelltext-Guard gegen Alt-Aliasse (`always_dropouts`, `rescued_compliers`, `harmed_defiers`, `dropout_rates`) in Quickstart, Website und neuen SVGs.
+- **Opt-in-Kapazitäts-Crowding-Erweiterung & `PythonLXC`-Runner (`AP 21.9` in `config.py`, `engine.py`, `scripts/bench_capacity_crowding_lxc.py`, `scripts/run_lxc_v515_capacity_crowding.sh`):**
+  - Hash-invariante Laufzeitschalter `crowding_efficacy_factor` und `crowding_after_fachsem` in `ALLOWED_SIM_RUNTIME_KEYS` (`FROZEN_CONFIG_SHA256` 100 % unverändert, bei `1.0` bit-identisch zu `DGP V5.1`), lokal per Smoke-Test und Vertragstest verifiziert und bereit für den `R = 20`-Lauf auf `PythonLXC`.
+
+### Fixed
+- **Knapsack-Strict-Modus & differenzierter `optimality_status` (`AP 21.1` in `allocation.py`, `scripts/bench_knapsack_cost_stress.py`):**
+  - Im `v5.14.0`-Lauf war genau **`1/280`** Lösungen (`per_seed/seed_14_89014.json`, HiGHS-Gleitkommaüberlauf `1,20e-6 h` bei `limit = 8091,17 h`) über die nachträgliche Gleitkomma-Reparatur (`proven_optimal=False`) gelaufen und trotzdem unter `allow_suboptimal=False` zurückgegeben worden.
+  - Der gefixte Strict-Vertrag löst bei minimalem Gleitkommaüberlauf mit sauber dimensionierter Kapazitäts-Nachschärfung neu und wirft bei Scheitern unter `allow_suboptimal=False` hart `RuntimeError`; zusätzlich unterscheidet `HourAllocationResult` nun `optimality_status ∈ {"optimal", "optimal_within_requested_gap", "feasible_repaired", "time_limit_feasible", "trivial"}` nebst `mip_rel_gap_requested` und `mip_gap_achieved` (`proven_optimal=True` ausschließlich für `optimal`/`trivial`). Der neue `R = 20`-Lauf erreicht **`280/280` bewiesen optimal (`0` Reparaturfälle, `max_mip_gap_achieved = 0,0`)**.
+- **Kanonische Schlüsselnamen im Quickstart (`AP 21.2` in `run_quickstart_demo.py`) & einheitliches `[dev]`-Onboarding (`AP 21.3` in `readme_renderer.py`):**
+  - Quickstart liest nun kanonisch `outcome_response_types.doomed` statt `always_dropouts`; Linux/macOS und Windows PowerShell installieren beide zuerst `pip install -e ".[dev]"` mit ausdrücklich auf den Demolauf bezogenen `~3 Minuten`.
+
 ## [V5.14.0 KI-gestütztes Code-/Methoden-Review #12 (`AP 20`): Knapsack-Optimalitätsvertrag, UCI-Realdaten-Anker, E-Values, Fairness-Audit, 16-Sem.-g-Formula, 3 neue SVGs, Statische GitHub-Pages-Site & Repo-Hygiene] - 2026-12-19
 ### Added
 - **Externer Realdaten-Anker auf UCI-Hochschuldaten (`AP 20.14` in `scripts/bench_uci_real_data_anchor.py`, `data/uci_student_dropout/`, `outputs/uci_real_data_anchor/`, `docs/assets/uci_vs_simulator_calibration_v51.svg`):**

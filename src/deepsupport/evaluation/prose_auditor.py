@@ -97,6 +97,44 @@ INTERVAL_OR_COVERAGE_RE = re.compile(
     re.IGNORECASE,
 )
 
+# AP 21.6: Endpunkt- & Interventions-Terminologie-Gate (`ENDPOINT_TERM_MISMATCH`)
+PROV_NONCOMP_RE = re.compile(
+    r"<!--\s*@prov(?:-calc)?:\s*[^>]*(?:noncompletion_rates_h16|y_noncompletion_h16|noncomp)[^>]*-->",
+    re.IGNORECASE,
+)
+PROV_OBS_DROPOUT_RE = re.compile(
+    r"<!--\s*@prov(?:-calc)?:\s*[^>]*(?:observed_dropout_rates|y_observed_dropout|observed_dropout_sensitivity)[^>]*-->",
+    re.IGNORECASE,
+)
+PROV_OFFER_REGIME_RE = re.compile(
+    r"<!--\s*@prov(?:-calc)?:\s*[^>]*(?:full_access_vs_no_access|knockout_arr_pp\.total_A_vs_B|strategies_prevented_per_1000)[^>]*-->",
+    re.IGNORECASE,
+)
+BARE_DROPOUT_RATE_PROSE_RE = re.compile(
+    r"\b(?:Abbruchquote|Abbruchrate|Abbruchwahrscheinlichkeit|dropout\s+rate)\b",
+    re.IGNORECASE,
+)
+NONCOMP_DISAMBIG_RE = re.compile(
+    r"\b(?:Nicht-Abschluss|Non-Completion|noncompletion|inkl\.|Horizont|beobachtet|observed|Sensitivität|Verweildauer|zeitueberschreitung)\b",
+    re.IGNORECASE,
+)
+BARE_NONCOMP_RATE_PROSE_RE = re.compile(
+    r"\b(?:Nicht-Abschlussquote|Nicht-Abschlussrate|non-completion\s+rate)\b",
+    re.IGNORECASE,
+)
+OBS_DISAMBIG_RE = re.compile(
+    r"\b(?:beobachtet|observed|ohne\s+Horizont|Sensitivität|gegenüber|vs\.|statt)\b",
+    re.IGNORECASE,
+)
+PURE_PARTICIPATION_EFFECT_RE = re.compile(
+    r"\b(?:reiner?\s+Teilnahmeeffekt|Effekt\s+einer\s+Teilnahme|Teilnahme-Effekt|effect\s+of\s+participation)\b",
+    re.IGNORECASE,
+)
+OFFER_DISAMBIG_RE = re.compile(
+    r"\b(?:Angebot|Zugang|Regime|nicht|kein|statt|vs\.|offer|access|regime|not)\b",
+    re.IGNORECASE,
+)
+
 # Backtick-Identifier, die wie Simulator-/Config-Parameter aussehen
 SIM_PARAM_PREFIX_RE = re.compile(
     r"^(?:gewicht_|support_|kappa_|hzb_|alter_|erwerb_|motivation_|integration_|"
@@ -291,6 +329,47 @@ def audit_prose_file(
                     suggestion="Behauptung 'trifft/hits/recovers' bei Effektschätzungen nur mit 95-%-KI oder Multi-Seed-Coverage im selben Satz verwenden.",
                     auto_fixable=False,
                 ))
+
+        # AP 21.6: Terminologie-Gate (`ENDPOINT_TERM_MISMATCH`) — prüft @prov-Endpunkt gegen Satzprosa
+        if not stripped.startswith("|"):
+            for raw_sent in re.split(r"(?<=[.!?])\s+", working_line):
+                clean_sent = re.sub(r"<!--.*?-->", " ", re.sub(r"`[^`]*`", " ", raw_sent))
+                has_nc_prov = bool(PROV_NONCOMP_RE.search(raw_sent))
+                has_obs_prov = bool(PROV_OBS_DROPOUT_RE.search(raw_sent))
+                has_offer_prov = bool(PROV_OFFER_REGIME_RE.search(raw_sent))
+                if has_nc_prov and not has_obs_prov:
+                    m_dr = BARE_DROPOUT_RATE_PROSE_RE.search(clean_sent)
+                    if m_dr and not NONCOMP_DISAMBIG_RE.search(clean_sent):
+                        findings.append(ProseFinding(
+                            file_path=rel_md,
+                            line_no=idx,
+                            category="ENDPOINT_TERM_MISMATCH",
+                            matched_text=m_dr.group(0),
+                            suggestion="Der `@prov`-Schlüssel verweist auf `y_noncompletion_h16` (Nicht-Abschluss inkl. Horizont-Aktive); im Satz präzise 'Nicht-Abschlussquote' statt bloß 'Abbruchquote' verwenden.",
+                            auto_fixable=False,
+                        ))
+                if has_obs_prov and not has_nc_prov:
+                    m_nc = BARE_NONCOMP_RATE_PROSE_RE.search(clean_sent)
+                    if m_nc and not OBS_DISAMBIG_RE.search(clean_sent):
+                        findings.append(ProseFinding(
+                            file_path=rel_md,
+                            line_no=idx,
+                            category="ENDPOINT_TERM_MISMATCH",
+                            matched_text=m_nc.group(0),
+                            suggestion="Der `@prov`-Schlüssel verweist auf `y_observed_dropout` (nur beobachteter Abbruch); im Satz präzise als beobachteten Abbruch benennen.",
+                            auto_fixable=False,
+                        ))
+                if has_offer_prov:
+                    m_part = PURE_PARTICIPATION_EFFECT_RE.search(clean_sent)
+                    if m_part and not OFFER_DISAMBIG_RE.search(clean_sent):
+                        findings.append(ProseFinding(
+                            file_path=rel_md,
+                            line_no=idx,
+                            category="ENDPOINT_TERM_MISMATCH",
+                            matched_text=m_part.group(0),
+                            suggestion="Der `@prov`-Schlüssel misst ein Angebots-/Zugangsregime (ITT), nicht den Effekt einer einzelnen Teilnahme; präzise als Angebots-/Regime-Effekt bezeichnen.",
+                            auto_fixable=False,
+                        ))
 
         # 5. "Weil-Kausalitäts"-Check für Backtick-Simulatorparameter gegen echten Code-AST
         for code_match in re.finditer(r"`([a-z][a-z0-9_]*)`", working_line):

@@ -33,6 +33,9 @@ class HourAllocationResult:
     solver_message: Optional[str] = None
     mip_gap: Optional[float] = None
     proven_optimal: Optional[bool] = None
+    optimality_status: Optional[str] = None
+    mip_rel_gap_requested: Optional[float] = None
+    mip_gap_achieved: Optional[float] = None
 
 
 def _validate_binary_mask(selected_mask: Any) -> np.ndarray:
@@ -270,14 +273,26 @@ def allocate_optimal_knapsack_under_hour_budget(
     mask = np.zeros(n, dtype=bool)
     min_sc = float(min_positive_score)
     if n == 0:
-        return HourAllocationResult(mask, 0, 0.0, bud, 0, 0, solver_status=0, solver_message="trivial_empty", mip_gap=0.0, proven_optimal=True)
+        return HourAllocationResult(
+            mask, 0, 0.0, bud, 0, 0,
+            solver_status=0, solver_message="trivial_empty", mip_gap=0.0, proven_optimal=True,
+            optimality_status="trivial", mip_rel_gap_requested=gap_req, mip_gap_achieved=0.0,
+        )
 
     elig = np.flatnonzero(scores > min_sc)
     n_excluded_nonpos = int(n - len(elig))
     if len(elig) == 0:
-        return HourAllocationResult(mask, 0, 0.0, bud, 0, n_excluded_nonpos, solver_status=0, solver_message="trivial_no_eligible", mip_gap=0.0, proven_optimal=True)
+        return HourAllocationResult(
+            mask, 0, 0.0, bud, 0, n_excluded_nonpos,
+            solver_status=0, solver_message="trivial_no_eligible", mip_gap=0.0, proven_optimal=True,
+            optimality_status="trivial", mip_rel_gap_requested=gap_req, mip_gap_achieved=0.0,
+        )
     if bud == 0.0 and not allow_zero_cost_at_zero_budget:
-        return HourAllocationResult(mask, 0, 0.0, bud, int(len(elig)), n_excluded_nonpos, solver_status=0, solver_message="trivial_zero_budget", mip_gap=0.0, proven_optimal=True)
+        return HourAllocationResult(
+            mask, 0, 0.0, bud, int(len(elig)), n_excluded_nonpos,
+            solver_status=0, solver_message="trivial_zero_budget", mip_gap=0.0, proven_optimal=True,
+            optimality_status="trivial", mip_rel_gap_requested=gap_req, mip_gap_achieved=0.0,
+        )
 
     limit = bud + tol
     zero_cost_idx = elig[exp_h[elig] == 0.0]
@@ -288,6 +303,7 @@ def allocate_optimal_knapsack_under_hour_budget(
     solver_message = "trivial_no_positive_cost_items"
     actual_gap = 0.0
     proven_opt = True
+    opt_status = "trivial"
 
     rem_idx = elig[(exp_h[elig] > 0.0) & (exp_h[elig] <= limit)]
     if len(rem_idx) > 0 and limit > 0.0:
@@ -295,65 +311,116 @@ def allocate_optimal_knapsack_under_hour_budget(
         a_mat = exp_h[rem_idx].reshape(1, -1)
         integrality = np.ones(len(rem_idx), dtype=int)
         bounds = Bounds(lb=0.0, ub=1.0)
-        constraints = LinearConstraint(a_mat, lb=-np.inf, ub=limit)
-        res = milp(
-            c=c,
-            integrality=integrality,
-            bounds=bounds,
-            constraints=constraints,
-            options={"mip_rel_gap": gap_req, "time_limit": t_lim},
-        )
-        solver_status = int(res.status)
-        solver_message = str(res.message)
-        raw_gap = getattr(res, "mip_gap", None)
-        if raw_gap is not None and np.isfinite(float(raw_gap)):
-            actual_gap = float(raw_gap)
-        elif hasattr(res, "mip_dual_bound") and res.fun is not None:
-            dual_b = float(res.mip_dual_bound)
-            prim_v = float(res.fun)
-            if np.isfinite(dual_b) and np.isfinite(prim_v):
-                actual_gap = abs(prim_v - dual_b) / max(abs(prim_v), 1e-12)
-            else:
-                actual_gap = float("inf")
-        else:
-            actual_gap = 0.0 if solver_status == 0 else float("inf")
+        machine_opt_tol = 1e-6 + 1e-12
+        req_opt_tol = max(gap_req, 1e-6) + 1e-12
 
+        def _run_milp(cap_ub: float):
+            constraints = LinearConstraint(a_mat, lb=-np.inf, ub=cap_ub)
+            res_loc = milp(
+                c=c,
+                integrality=integrality,
+                bounds=bounds,
+                constraints=constraints,
+                options={"mip_rel_gap": gap_req, "time_limit": t_lim},
+            )
+            st_loc = int(res_loc.status)
+            msg_loc = str(res_loc.message)
+            rg = getattr(res_loc, "mip_gap", None)
+            if rg is not None and np.isfinite(float(rg)):
+                g_loc = float(rg)
+            elif hasattr(res_loc, "mip_dual_bound") and res_loc.fun is not None:
+                db = float(res_loc.mip_dual_bound)
+                pv = float(res_loc.fun)
+                g_loc = (abs(pv - db) / max(abs(pv), 1e-12)) if (np.isfinite(db) and np.isfinite(pv)) else float("inf")
+            else:
+                g_loc = 0.0 if st_loc == 0 else float("inf")
+            return res_loc, st_loc, msg_loc, g_loc
+
+        res, solver_status, solver_message, actual_gap = _run_milp(limit)
         if res.x is None:
             raise RuntimeError(f"HiGHS MILP lieferte keine zulässige Lösung (status={solver_status}: {solver_message}).")
 
-        # HiGHS beweist Optimalität (Status 7 / scipy status=0) bis zur internen
-        # Gleitkomma-Toleranz (mip_abs_gap = 1e-6, typischerweise mip_gap ~ 1e-9).
-        opt_gap_tol = max(gap_req, 1e-6) + 1e-12
-        is_exact_opt = (solver_status == 0) and (actual_gap <= opt_gap_tol)
-        if not is_exact_opt and not allow_suboptimal:
+        is_within_req_gap = (solver_status == 0) and (actual_gap <= req_opt_tol)
+        if not is_within_req_gap and not allow_suboptimal:
             raise RuntimeError(
                 f"HiGHS MILP erreichte keine bewiesene Optimalität "
                 f"(status={solver_status}, mip_gap={actual_gap:.6g}, time_limit_s={t_lim}): {solver_message}. "
                 f"Setze allow_suboptimal=True für eine explizit als suboptimal markierte Lösung."
             )
-        proven_opt = bool(solver_status == 0 and actual_gap <= opt_gap_tol)
 
-        chosen_local = np.flatnonzero(res.x >= 0.5)
-        chosen_idx = rem_idx[chosen_local]
-        # Strikter Gleitkomma-Vertrag: falls interne Solver-Toleranz (1e-7) `limit` minimal überschreitet,
-        # entferne deterministisch das Item mit geringstem Nutzen/Stunde bis sum <= limit.
+        chosen_idx = rem_idx[np.flatnonzero(res.x >= 0.5)]
+        repaired = False
+
+        # AP 21.1: Strikter Budget- & Optimalitätsvertrag!
+        # Falls interne Solver-Toleranz (primal/mip_feasibility_tolerance ~1e-6)
+        # nach Rundung auf {0, 1} `limit` minimal überschreitet, löse mit minimal
+        # verschärfter Kapazität neu (ohne Vergleich gegen den unzulässigen Dual-Bound
+        # der verletzten Schranke), sodass die Lösung strikt `<= limit` UND bei
+        # `status == 0` bewiesen optimal auf der nachgeschärften Schranke bleibt.
         if len(chosen_idx) > 0 and float(np.sum(exp_h[chosen_idx])) > limit:
-            ratios = scores[chosen_idx] / np.maximum(exp_h[chosen_idx], 1e-12)
-            drop_order = np.argsort(ratios, kind="mergesort")
-            keep = np.ones(len(chosen_idx), dtype=bool)
-            running_sum = float(np.sum(exp_h[chosen_idx]))
-            for di in drop_order:
-                if running_sum <= limit:
-                    break
-                keep[di] = False
-                running_sum -= float(exp_h[chosen_idx[di]])
-            chosen_idx = chosen_idx[keep]
+            overshoot = float(np.sum(exp_h[chosen_idx])) - limit
+            candidate_margins = (
+                max(2.0 * overshoot, 1e-5),
+                max(5.0 * overshoot, 1e-4),
+                max(10.0 * overshoot, limit * 1e-6),
+            )
+            resolved_tight = False
+            last_st2, last_gap2 = solver_status, actual_gap
+            for margin in candidate_margins:
+                tightened_cap = max(0.0, limit - margin)
+                res2, st2, msg2, gap2 = _run_milp(tightened_cap)
+                last_st2, last_gap2 = st2, gap2
+                if res2.x is None or st2 != 0 or gap2 > req_opt_tol:
+                    continue
+                cand_idx = rem_idx[np.flatnonzero(res2.x >= 0.5)]
+                if len(cand_idx) > 0 and float(np.sum(exp_h[cand_idx])) > limit:
+                    continue
+                res = res2
+                solver_status = st2
+                solver_message = f"{msg2} [tightened_cap_margin={margin:.3g}]"
+                actual_gap = gap2
+                chosen_idx = cand_idx
+                resolved_tight = True
+                break
+            if not resolved_tight:
+                if not allow_suboptimal:
+                    raise RuntimeError(
+                        f"HiGHS MILP überschritt trotz Kapazitäts-Nachschärfung das strikte Budget "
+                        f"limit={limit:.6g} (overshoot={overshoot:.6g}; Gleitkomma-Reparatur bei "
+                        f"allow_suboptimal=False unzulässig; status={last_st2}, mip_gap={last_gap2:.6g})."
+                    )
+                ratios = scores[chosen_idx] / np.maximum(exp_h[chosen_idx], 1e-12)
+                drop_order = np.argsort(ratios, kind="mergesort")
+                keep = np.ones(len(chosen_idx), dtype=bool)
+                running_sum = float(np.sum(exp_h[chosen_idx]))
+                for di in drop_order:
+                    if running_sum <= limit:
+                        break
+                    keep[di] = False
+                    running_sum -= float(exp_h[chosen_idx[di]])
+                chosen_idx = chosen_idx[keep]
+                repaired = True
+
+        # Differenzierte Status-Semantik (`AP 21.1`):
+        # `proven_optimal=True` gilt ausschließlich für bewiesene Optimalität (gap <= 1e-6) ohne Reparatur.
+        if repaired:
+            opt_status = "feasible_repaired"
+            proven_opt = False
+        elif solver_status != 0 or actual_gap > req_opt_tol:
+            opt_status = "time_limit_feasible"
+            proven_opt = False
+        elif actual_gap <= machine_opt_tol:
+            opt_status = "optimal"
+            proven_opt = True
+        else:
+            opt_status = "optimal_within_requested_gap"
             proven_opt = False
         mask[chosen_idx] = True
 
     cum_exp_h = float(np.sum(exp_h[mask])) if np.any(mask) else 0.0
     n_off = int(np.sum(mask))
     n_skipped = int(len(elig) - n_off)
+    achieved_gap_r = round(actual_gap, 10) if np.isfinite(actual_gap) else None
     return HourAllocationResult(
         selected_mask=mask,
         n_offered=n_off,
@@ -363,8 +430,11 @@ def allocate_optimal_knapsack_under_hour_budget(
         n_excluded_nonpositive=n_excluded_nonpos,
         solver_status=solver_status,
         solver_message=solver_message,
-        mip_gap=round(actual_gap, 10) if np.isfinite(actual_gap) else None,
+        mip_gap=achieved_gap_r,
         proven_optimal=proven_opt,
+        optimality_status=opt_status,
+        mip_rel_gap_requested=round(gap_req, 10),
+        mip_gap_achieved=achieved_gap_r,
     )
 
 
