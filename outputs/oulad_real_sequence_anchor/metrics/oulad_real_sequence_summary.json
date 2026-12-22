@@ -1,0 +1,140 @@
+{
+  "schema_version": "1.0",
+  "package_version": "5.16.0",
+  "dataset": {
+    "name": "Open University Learning Analytics Dataset (OULAD)",
+    "citation": "Kuzilek, Hlosta & Zdrahal (2017), Scientific Data 4:170171",
+    "license": "CC BY 4.0",
+    "cv_scheme": "5-Fold StratifiedGroupKFold (gruppiert nach id_student, Landmark Tag <= 60)",
+    "epistemic_scope": "Ankert ausschließlich Prognose-, Sequenz- und Kalibrierungsfragen (Q1) auf realen Längsschnittdaten; enthält keine Förderangebote oder Potential Outcomes.",
+    "total_raw_enrollments": 32593,
+    "landmark_active_enrollments": 26361,
+    "unique_students_landmark": 23985,
+    "landmark_day": 60,
+    "raw_four_state_distribution": {
+      "Pass": 12361,
+      "Withdrawn": 10156,
+      "Fail": 7052,
+      "Distinction": 3024
+    },
+    "landmark_four_state_distribution": {
+      "Pass": 12361,
+      "Fail": 7044,
+      "Withdrawn": 3932,
+      "Distinction": 3024
+    },
+    "noncompletion_rate_pct": 41.64,
+    "withdrawn_rate_pct": 14.92,
+    "studentInfo_sha256": "815fbc3e2de29f79900bc63f0345a35db62c9146afaa1d86e7107b8b3beffc60"
+  },
+  "scopes": {
+    "full_with_scores": {
+      "admin_rule_2var": {
+        "roc_auc": 0.7821,
+        "pr_auc_noncompletion": 0.7475,
+        "pr_auc_completion": 0.8073,
+        "prevalence_pi0": 0.4164,
+        "brier_score": 0.1864,
+        "brier_skill_score": 0.2328,
+        "ece_10bin": 0.054,
+        "top10pct_precision_pct": 92.22,
+        "elapsed_s": 0.08
+      },
+      "logistic_regression": {
+        "roc_auc": 0.8284,
+        "pr_auc_noncompletion": 0.8046,
+        "pr_auc_completion": 0.8505,
+        "prevalence_pi0": 0.4164,
+        "brier_score": 0.1618,
+        "brier_skill_score": 0.3342,
+        "ece_10bin": 0.006,
+        "top10pct_precision_pct": 96.81,
+        "elapsed_s": 0.71
+      },
+      "hist_gbdt": {
+        "roc_auc": 0.8402,
+        "pr_auc_noncompletion": 0.8187,
+        "pr_auc_completion": 0.8588,
+        "prevalence_pi0": 0.4164,
+        "brier_score": 0.1557,
+        "brier_skill_score": 0.3592,
+        "ece_10bin": 0.0062,
+        "top10pct_precision_pct": 97.34,
+        "elapsed_s": 5.4
+      },
+      "xgboost": {
+        "roc_auc": 0.8424,
+        "pr_auc_noncompletion": 0.8214,
+        "pr_auc_completion": 0.8625,
+        "prevalence_pi0": 0.4164,
+        "brier_score": 0.1547,
+        "brier_skill_score": 0.3634,
+        "ece_10bin": 0.0072,
+        "top10pct_precision_pct": 97.84,
+        "elapsed_s": 4.43
+      },
+      "pytorch_weekly_gru": {
+        "roc_auc": 0.8393,
+        "pr_auc_noncompletion": 0.8181,
+        "pr_auc_completion": 0.859,
+        "prevalence_pi0": 0.4164,
+        "brier_score": 0.1563,
+        "brier_skill_score": 0.3569,
+        "ece_10bin": 0.0073,
+        "top10pct_precision_pct": 97.57,
+        "elapsed_s": 118.36
+      },
+      "delta_gru_minus_xgb_roc_auc": -0.0031,
+      "delta_gru_minus_xgb_bss": -0.0065
+    },
+    "gradeblind_activity_only": {
+      "logistic_regression": {
+        "roc_auc": 0.7993,
+        "pr_auc_noncompletion": 0.7766,
+        "pr_auc_completion": 0.8238,
+        "prevalence_pi0": 0.4164,
+        "brier_score": 0.1739,
+        "brier_skill_score": 0.2844,
+        "ece_10bin": 0.0052,
+        "top10pct_precision_pct": 96.21,
+        "elapsed_s": 0.59
+      },
+      "hist_gbdt": {
+        "roc_auc": 0.81,
+        "pr_auc_noncompletion": 0.788,
+        "pr_auc_completion": 0.8317,
+        "prevalence_pi0": 0.4164,
+        "brier_score": 0.1694,
+        "brier_skill_score": 0.303,
+        "ece_10bin": 0.0058,
+        "top10pct_precision_pct": 96.89,
+        "elapsed_s": 2.89
+      },
+      "xgboost": {
+        "roc_auc": 0.8117,
+        "pr_auc_noncompletion": 0.7892,
+        "pr_auc_completion": 0.8342,
+        "prevalence_pi0": 0.4164,
+        "brier_score": 0.1688,
+        "brier_skill_score": 0.3055,
+        "ece_10bin": 0.0048,
+        "top10pct_precision_pct": 96.85,
+        "elapsed_s": 3.54
+      },
+      "pytorch_weekly_gru": {
+        "roc_auc": 0.8047,
+        "pr_auc_noncompletion": 0.7822,
+        "pr_auc_completion": 0.8282,
+        "prevalence_pi0": 0.4164,
+        "brier_score": 0.1717,
+        "brier_skill_score": 0.2936,
+        "ece_10bin": 0.0066,
+        "top10pct_precision_pct": 96.81,
+        "elapsed_s": 89.32
+      },
+      "delta_gru_minus_xgb_roc_auc": -0.007,
+      "delta_gru_minus_xgb_bss": -0.0119
+    }
+  },
+  "elapsed_seconds": 248.36
+}

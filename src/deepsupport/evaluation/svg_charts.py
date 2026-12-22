@@ -839,3 +839,147 @@ def render_capacity_crowding_svg(
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_text("\n".join(svg), encoding="utf-8")
     return out_p
+
+
+# =============================================================================
+# 7. Off-Policy Evaluation (OPE) ohne Parallelwelten (AP 22.6, R = 20 Seeds)
+# =============================================================================
+
+def render_off_policy_evaluation_svg(
+    *,
+    project_root: Path,
+    registry_json: Path,
+) -> Path:
+    """
+    Rendert `docs/assets/off_policy_evaluation_v51.svg` ausschließlich aus dem zentralen
+    Ergebnisregister (`structured_views.off_policy_evaluation_r20`, `R = 20` Seeds):
+      - Panel A (links): Geschätzter Politikwert (`10 %` Kontingent, verhinderte Nicht-Abschlüsse / 1.000)
+        für 4 Strategien — Wahrheit (Parallelwelten) vs. Beobachtungs-DR-OPE (`Welt A`) vs.
+        randomisiertes `50/50`-Pilot-DR-OPE (nur 1 beobachteter Ausgang je Person!).
+      - Panel B (rechts): Genauigkeit & Effizienz auf `DR-AIPW` (`10 %`): `95 %-KI`-Überdeckung
+        und Varianzreduktion von `DR-OPE` gegenüber `IPW`, sowie Spearman-Rangkorrelation.
+    """
+    reg = _load(registry_json)
+    ope = reg["structured_views"].get("off_policy_evaluation_r20") or {}
+    b10 = (ope.get("budgets") or {}).get("budget_10pct")
+    if not b10:
+        raise ValueError("structured_views.off_policy_evaluation_r20.budgets.budget_10pct fehlt im Register.")
+
+    pols = [
+        ("admin_rule_2var", "2-Var.-Regel"),
+        ("ml_risk_score", "ML-Risiko"),
+        ("dr_aipw_cate", "DR-AIPW"),
+        ("pilot_regime_cate", "50/50-Pilot"),
+    ]
+    trues = [float(b10["policies"][k]["true_prevented_per_1000"]["mean"]) for k, _ in pols]
+    obs_dr = [float(b10["policies"][k]["observational_world_A_ope"]["dr_ope"]["mean_est"]) for k, _ in pols]
+    pil_dr = [float(b10["policies"][k]["pilot_50_50_ope"]["dr_ope"]["mean_est"]) for k, _ in pols]
+
+    dr_p = b10["policies"]["dr_aipw_cate"]
+    cov_obs = float(dr_p["observational_world_A_ope"]["dr_ope"]["coverage_95_pct"])
+    cov_ipw = float(dr_p["pilot_50_50_ope"]["ipw"]["coverage_95_pct"])
+    cov_pdr = float(dr_p["pilot_50_50_ope"]["dr_ope"]["coverage_95_pct"])
+    var_red = float(dr_p["pilot_50_50_ope"]["dr_variance_reduction_vs_ipw_pct"])
+    rmse_ipw = float(dr_p["pilot_50_50_ope"]["ipw"]["rmse"])
+    rmse_pdr = float(dr_p["pilot_50_50_ope"]["dr_ope"]["rmse"])
+    rmse_obs = float(dr_p["observational_world_A_ope"]["dr_ope"]["rmse"])
+    rho_obs = float(b10["ranking"]["observational_world_A_ope"]["dr_ope"]["mean_spearman_rho"])
+    rho_pil = float(b10["ranking"]["pilot_50_50_ope"]["dr_ope"]["mean_spearman_rho"])
+
+    W, H = 1120, 430
+    svg: List[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Off-Policy Evaluation ohne Parallelwelten über R = 20 Seeds">',
+        "  <style>",
+        "    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; fill: #0f172a; }",
+        "    .title { font-size: 16px; font-weight: 700; }",
+        "    .sub { font-size: 11px; fill: #475569; }",
+        "    .ptitle { font-size: 13px; font-weight: 700; }",
+        "    .val { font-size: 10px; font-weight: 700; }",
+        "    .small { font-size: 9.8px; fill: #475569; }",
+        "  </style>",
+        f'  <rect x="0" y="0" width="{W}" height="{H}" fill="#ffffff" rx="10"/>',
+        '  <text x="24" y="28" class="title">Politikbewertung ohne Parallelwelten: Off-Policy Evaluation (OPE, R = 20 Seeds)</text>',
+        '  <text x="24" y="46" class="sub">Synthetischer Simulator DGP V5.1 (10 % Kopfzahlkontingent) · Beobachtungs-OPE (Welt A) vs. realistisches 50/50-Pilot-OPE (1 Ausgang pro Person)</text>',
+        '  <rect x="24" y="56" width="1072" height="1" fill="#e2e8f0"/>',
+    ]
+
+    # Panel A (links): Gruppierte Balken Wahr vs. Beobachtungs-DR vs. 50/50-Pilot-DR
+    lx0, ly0, lw, lh = 24, 68, 610, 342
+    svg.append(f'  <rect x="{lx0}" y="{ly0}" width="{lw}" height="{lh}" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>')
+    svg.append(f'  <text x="{lx0 + 16}" y="{ly0 + 23}" class="ptitle">A. Geschätzte verhinderte Nicht-Abschlüsse / 1.000 (10 % Budget)</text>')
+
+    all_vals = trues + obs_dr + pil_dr
+    y_min_a = min(0.0, math.floor(min(all_vals) / 5.0) * 5.0)
+    y_max_a = max(22.0, math.ceil((max(all_vals) + 2.5) / 5.0) * 5.0)
+    ax_l, ax_r = lx0 + 54.0, lx0 + lw - 20.0
+    ay_t, ay_b = ly0 + 52.0, ly0 + 276.0
+
+    def _ya(v: float) -> float:
+        return ay_b - ((v - y_min_a) / max(1.0, y_max_a - y_min_a)) * (ay_b - ay_t)
+
+    y_zero = _ya(0.0)
+    step_a = 5 if (y_max_a - y_min_a) <= 35 else 10
+    for tk in range(int(y_min_a), int(y_max_a) + 1, step_a):
+        yt = _ya(float(tk))
+        svg.append(f'  <line x1="{ax_l:.1f}" y1="{yt:.1f}" x2="{ax_r:.1f}" y2="{yt:.1f}" stroke="{"#0f172a" if tk == 0 else "#e2e8f0"}" stroke-width="{"1.4" if tk == 0 else "1"}"/>')
+        svg.append(f'  <text x="{ax_l - 8:.1f}" y="{yt + 3.5:.1f}" text-anchor="end" class="small">{tk}</text>')
+
+    grp_w = (ax_r - ax_l) / float(len(pols))
+    bw = 26.0
+    bgap = 5.0
+    bar_cols = ["#0f172a", "#dc2626", "#059669"]
+    for gi, (_pk, plbl) in enumerate(pols):
+        gx = ax_l + gi * grp_w + (grp_w - (3 * bw + 2 * bgap)) / 2.0
+        vals_g = [trues[gi], obs_dr[gi], pil_dr[gi]]
+        for bi, (bv, col) in enumerate(zip(vals_g, bar_cols)):
+            bx = gx + bi * (bw + bgap)
+            yv = _ya(bv)
+            top = min(yv, y_zero)
+            h_bar = max(1.5, abs(y_zero - yv))
+            svg.append(f'  <rect x="{bx:.1f}" y="{top:.1f}" width="{bw:.1f}" height="{h_bar:.1f}" fill="{col}" rx="3"/>')
+            ty = (top - 4.0) if bv >= 0 else (top + h_bar + 10.5)
+            svg.append(f'  <text x="{bx + bw / 2.0:.1f}" y="{ty:.1f}" text-anchor="middle" class="val" fill="{col}">{_de(bv, 1)}</text>')
+        svg.append(f'  <text x="{gx + (3 * bw + 2 * bgap) / 2.0:.1f}" y="{ay_b + 18:.1f}" text-anchor="middle" class="small" font-weight="600">{_esc(plbl)}</text>')
+
+    # Legende Panel A unten
+    leg_items = [
+        ("Wahrheit (Parallelwelten)", "#0f172a"),
+        ("Beobachtungs-DR-OPE (Welt A)", "#dc2626"),
+        ("50/50-Pilot DR-OPE (1 Ausgang/Person)", "#059669"),
+    ]
+    lx_cur = lx0 + 20.0
+    for llbl, lcol in leg_items:
+        svg.append(f'  <rect x="{lx_cur:.1f}" y="{ly0 + 312:.1f}" width="11" height="11" fill="{lcol}" rx="2"/>')
+        svg.append(f'  <text x="{lx_cur + 16:.1f}" y="{ly0 + 321.5:.1f}" class="small" fill="#0f172a">{_esc(llbl)}</text>')
+        lx_cur += 192.0 if "Pilot" not in llbl else 210.0
+
+    # Panel B (rechts): Kennzahlen-Karten (Überdeckung, RMSE, Varianzreduktion, Rang-Korrelation)
+    rx0, ry0, rw, rh = 654, 68, 442, 342
+    svg.append(f'  <rect x="{rx0}" y="{ry0}" width="{rw}" height="{rh}" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>')
+    svg.append(f'  <text x="{rx0 + 16}" y="{ry0 + 23}" class="ptitle">B. Bewertungsqualität auf DR-AIPW (10 %, R = 20)</text>')
+
+    cards = [
+        ("95 %-KI-Überdeckung des wahren Politikwerts (Ziel: ~95 %)",
+         f"Beobachtungs-DR: {_de(cov_obs, 1)} %   ·   Pilot-IPW: {_de(cov_ipw, 1)} %   ·   Pilot-DR: {_de(cov_pdr, 1)} %",
+         "#ecfdf5", "#059669", "#065f46"),
+        ("RMSE gegenüber wahrer Wirkung (pro 1.000 Berechtigte)",
+         f"Beobachtungs-DR: {_de(rmse_obs, 2)}   ·   Pilot-IPW: {_de(rmse_ipw, 2)}   ·   Pilot-DR: {_de(rmse_pdr, 2)}",
+         "#f0f9ff", "#0284c7", "#075985"),
+        ("Varianzreduktion durch Outcome-Modell (Pilot-DR vs. Pilot-IPW)",
+         f"−{_de(var_red, 1)} % geringere Schätzvarianz bei gleicher Pilotgröße",
+         "#f5f3ff", "#7c3aed", "#5b21b6"),
+        ("Mittlere Rang-Korrelation (Spearman ρ über 5 Strategien)",
+         f"Beobachtungs-DR: ρ = {_de(rho_obs, 3)}   vs.   50/50-Pilot-DR: ρ = {_de(rho_pil, 3)}",
+         "#fffbeb", "#d97706", "#92400e"),
+    ]
+    for ci, (ctitle, cbody, bg, bd, fg) in enumerate(cards):
+        cy = ry0 + 42 + ci * 71
+        svg.append(f'  <rect x="{rx0 + 16}" y="{cy}" width="{rw - 32}" height="59" fill="{bg}" stroke="{bd}" rx="6"/>')
+        svg.append(f'  <text x="{rx0 + 26}" y="{cy + 21}" class="small" font-weight="700" fill="{fg}">{_esc(ctitle)}</text>')
+        svg.append(f'  <text x="{rx0 + 26}" y="{cy + 43}" class="val" fill="#0f172a">{_esc(cbody)}</text>')
+
+    svg.append("</svg>")
+    out_p = project_root / "docs" / "assets" / "off_policy_evaluation_v51.svg"
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    out_p.write_text("\n".join(svg), encoding="utf-8")
+    return out_p

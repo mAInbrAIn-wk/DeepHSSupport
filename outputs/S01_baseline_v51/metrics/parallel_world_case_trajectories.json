@@ -1,0 +1,576 @@
+{
+  "schema_version": "1.0",
+  "dgp_version": "5.1",
+  "package_version": "5.16.0",
+  "source_world_pair": "S01_baseline_v51 (Welt A vs. Welt B, population_seed=99999, N=50.000)",
+  "selection_note": "Deterministisch aus der realen DGP-V5.1-Referenzkohorte ausgewählte Einzelpersonen (identisches Prüfungsrauschen & Startprofil in Welt A und Welt B) zur Veranschaulichung der drei zentralen kontrafaktischen Wirktypen.",
+  "cases": {
+    "helped": {
+      "archetype": "helped",
+      "title": "Gerettet (Helped): Ohne Angebot Abbruch — mit Angebot Abschluss",
+      "takeaway": "Identisches Startprofil und identisches Prüfungsrauschen: In Welt A stabilisiert rechtzeitige Unterstützung Noten und Fortschritt bis zum Abschluss; in Welt B kippt derselbe Verlauf in den Abbruch.",
+      "studierenden_id": "STUD001474",
+      "baseline_profile": {
+        "studiengang": "BWL",
+        "hzb_note": 2.0,
+        "erwerbstaetigkeit_std": 17.0,
+        "erstakademiker": false,
+        "alter_immatrikulation": 19
+      },
+      "delta_duration_A_minus_B": 2,
+      "world_B_no_support": {
+        "outcome": "beobachteter_abbruch",
+        "y_noncompletion_h16": 1,
+        "duration_semesters": 5,
+        "total_cp": 63,
+        "total_support_uses": 0,
+        "total_support_hours": 0.0,
+        "total_modules_dropped": 4,
+        "semesters": [
+          {
+            "fachsemester": 1,
+            "cp_earned_sem": 12,
+            "cp_cum": 12,
+            "exams_n": 3,
+            "fails_sem": 1,
+            "gpa_sem": 3.67,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.338,
+            "mean_overload_h": 70.0
+          },
+          {
+            "fachsemester": 2,
+            "cp_earned_sem": 6,
+            "cp_cum": 18,
+            "exams_n": 3,
+            "fails_sem": 2,
+            "gpa_sem": 4.43,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.288,
+            "mean_overload_h": 70.0
+          },
+          {
+            "fachsemester": 3,
+            "cp_earned_sem": 9,
+            "cp_cum": 27,
+            "exams_n": 4,
+            "fails_sem": 3,
+            "gpa_sem": 4.58,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.188,
+            "mean_overload_h": 250.0
+          },
+          {
+            "fachsemester": 4,
+            "cp_earned_sem": 18,
+            "cp_cum": 45,
+            "exams_n": 4,
+            "fails_sem": 1,
+            "gpa_sem": 3.25,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.05,
+            "mean_overload_h": 160.0
+          },
+          {
+            "fachsemester": 5,
+            "cp_earned_sem": 18,
+            "cp_cum": 63,
+            "exams_n": 3,
+            "fails_sem": 0,
+            "gpa_sem": 2.37,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.05,
+            "mean_overload_h": 0.0
+          }
+        ]
+      },
+      "world_A_voluntary_support": {
+        "outcome": "abschluss",
+        "y_noncompletion_h16": 0,
+        "duration_semesters": 7,
+        "total_cp": 120,
+        "total_support_uses": 2,
+        "total_support_hours": 0.0,
+        "total_modules_dropped": 0,
+        "semesters": [
+          {
+            "fachsemester": 1,
+            "cp_earned_sem": 21,
+            "cp_cum": 21,
+            "exams_n": 3,
+            "fails_sem": 0,
+            "gpa_sem": 3.1,
+            "support_types": [
+              "ueberfachlich"
+            ],
+            "support_hours": 0.0,
+            "mean_motivation": 0.438,
+            "mean_overload_h": 80.0
+          },
+          {
+            "fachsemester": 2,
+            "cp_earned_sem": 15,
+            "cp_cum": 36,
+            "exams_n": 3,
+            "fails_sem": 1,
+            "gpa_sem": 3.9,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.458,
+            "mean_overload_h": 70.0
+          },
+          {
+            "fachsemester": 3,
+            "cp_earned_sem": 18,
+            "cp_cum": 54,
+            "exams_n": 3,
+            "fails_sem": 0,
+            "gpa_sem": 3.1,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.408,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 4,
+            "cp_earned_sem": 24,
+            "cp_cum": 78,
+            "exams_n": 4,
+            "fails_sem": 0,
+            "gpa_sem": 2.33,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.428,
+            "mean_overload_h": 160.0
+          },
+          {
+            "fachsemester": 5,
+            "cp_earned_sem": 18,
+            "cp_cum": 96,
+            "exams_n": 3,
+            "fails_sem": 0,
+            "gpa_sem": 1.9,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.448,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 6,
+            "cp_earned_sem": 12,
+            "cp_cum": 108,
+            "exams_n": 1,
+            "fails_sem": 0,
+            "gpa_sem": 3.7,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.468,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 7,
+            "cp_earned_sem": 12,
+            "cp_cum": 120,
+            "exams_n": 1,
+            "fails_sem": 0,
+            "gpa_sem": 1.0,
+            "support_types": [
+              "fachlich"
+            ],
+            "support_hours": 0.0,
+            "mean_motivation": 0.488,
+            "mean_overload_h": 0.0
+          }
+        ]
+      }
+    },
+    "hurt": {
+      "archetype": "hurt",
+      "title": "Geschädigt (Hurt): Nebenwirkung durch knappe Studierendenzeit",
+      "takeaway": "Die 48 Geschädigten in S01 entstehen nicht durch schlechten Inhalt, sondern durch feste Wochenstunden: Zusätzlicher Support-Zeitaufwand löst bei knappem Zeitpuffer Modulabwürfe aus.",
+      "studierenden_id": "STUD036243",
+      "baseline_profile": {
+        "studiengang": "BWL",
+        "hzb_note": 1.4,
+        "erwerbstaetigkeit_std": 19.0,
+        "erstakademiker": true,
+        "alter_immatrikulation": 19
+      },
+      "delta_duration_A_minus_B": 1,
+      "world_B_no_support": {
+        "outcome": "abschluss",
+        "y_noncompletion_h16": 0,
+        "duration_semesters": 7,
+        "total_cp": 120,
+        "total_support_uses": 0,
+        "total_support_hours": 0.0,
+        "total_modules_dropped": 1,
+        "semesters": [
+          {
+            "fachsemester": 1,
+            "cp_earned_sem": 21,
+            "cp_cum": 21,
+            "exams_n": 3,
+            "fails_sem": 0,
+            "gpa_sem": 1.57,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.569,
+            "mean_overload_h": 110.0
+          },
+          {
+            "fachsemester": 2,
+            "cp_earned_sem": 12,
+            "cp_cum": 33,
+            "exams_n": 2,
+            "fails_sem": 0,
+            "gpa_sem": 1.35,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.589,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 3,
+            "cp_earned_sem": 18,
+            "cp_cum": 51,
+            "exams_n": 3,
+            "fails_sem": 0,
+            "gpa_sem": 1.2,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.609,
+            "mean_overload_h": 20.0
+          },
+          {
+            "fachsemester": 4,
+            "cp_earned_sem": 27,
+            "cp_cum": 78,
+            "exams_n": 4,
+            "fails_sem": 0,
+            "gpa_sem": 2.17,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.629,
+            "mean_overload_h": 290.0
+          },
+          {
+            "fachsemester": 5,
+            "cp_earned_sem": 18,
+            "cp_cum": 96,
+            "exams_n": 3,
+            "fails_sem": 0,
+            "gpa_sem": 1.0,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.649,
+            "mean_overload_h": 20.0
+          },
+          {
+            "fachsemester": 6,
+            "cp_earned_sem": 12,
+            "cp_cum": 108,
+            "exams_n": 1,
+            "fails_sem": 0,
+            "gpa_sem": 1.0,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.669,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 7,
+            "cp_earned_sem": 12,
+            "cp_cum": 120,
+            "exams_n": 1,
+            "fails_sem": 0,
+            "gpa_sem": 1.0,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.689,
+            "mean_overload_h": 0.0
+          }
+        ]
+      },
+      "world_A_voluntary_support": {
+        "outcome": "beobachteter_abbruch",
+        "y_noncompletion_h16": 1,
+        "duration_semesters": 8,
+        "total_cp": 108,
+        "total_support_uses": 3,
+        "total_support_hours": 0.0,
+        "total_modules_dropped": 5,
+        "semesters": [
+          {
+            "fachsemester": 1,
+            "cp_earned_sem": 21,
+            "cp_cum": 21,
+            "exams_n": 3,
+            "fails_sem": 0,
+            "gpa_sem": 1.57,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.569,
+            "mean_overload_h": 110.0
+          },
+          {
+            "fachsemester": 2,
+            "cp_earned_sem": 12,
+            "cp_cum": 33,
+            "exams_n": 2,
+            "fails_sem": 0,
+            "gpa_sem": 1.35,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.589,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 3,
+            "cp_earned_sem": 18,
+            "cp_cum": 51,
+            "exams_n": 3,
+            "fails_sem": 0,
+            "gpa_sem": 1.2,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.609,
+            "mean_overload_h": 20.0
+          },
+          {
+            "fachsemester": 4,
+            "cp_earned_sem": 12,
+            "cp_cum": 63,
+            "exams_n": 2,
+            "fails_sem": 0,
+            "gpa_sem": 1.5,
+            "support_types": [
+              "psychosozial",
+              "ueberfachlich"
+            ],
+            "support_hours": 0.0,
+            "mean_motivation": 0.804,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 5,
+            "cp_earned_sem": 18,
+            "cp_cum": 81,
+            "exams_n": 3,
+            "fails_sem": 0,
+            "gpa_sem": 1.0,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.824,
+            "mean_overload_h": 20.0
+          },
+          {
+            "fachsemester": 6,
+            "cp_earned_sem": 12,
+            "cp_cum": 93,
+            "exams_n": 1,
+            "fails_sem": 0,
+            "gpa_sem": 1.0,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.844,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 7,
+            "cp_earned_sem": 0,
+            "cp_cum": 93,
+            "exams_n": 0,
+            "fails_sem": 0,
+            "gpa_sem": null,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": null,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 8,
+            "cp_earned_sem": 15,
+            "cp_cum": 108,
+            "exams_n": 2,
+            "fails_sem": 0,
+            "gpa_sem": 1.0,
+            "support_types": [
+              "psychosozial"
+            ],
+            "support_hours": 0.0,
+            "mean_motivation": 0.939,
+            "mean_overload_h": 0.0
+          }
+        ]
+      }
+    },
+    "doomed": {
+      "archetype": "doomed",
+      "title": "Verlängertes Scheitern (Doomed): Konkretes Verweildauer-Paradoxon",
+      "takeaway": "In beiden Welten kein Abschluss — aber das Angebot hält diese Person in Welt A zwei Semester länger im Studium. Auf Gruppenebene wirkt die mittlere Abbruchdauer dennoch kürzer, weil späte Rettungen den Nenner verlassen.",
+      "studierenden_id": "STUD006064",
+      "baseline_profile": {
+        "studiengang": "Psychologie",
+        "hzb_note": 3.1,
+        "erwerbstaetigkeit_std": 19.0,
+        "erstakademiker": false,
+        "alter_immatrikulation": 19
+      },
+      "delta_duration_A_minus_B": 2,
+      "world_B_no_support": {
+        "outcome": "beobachteter_abbruch",
+        "y_noncompletion_h16": 1,
+        "duration_semesters": 4,
+        "total_cp": 27,
+        "total_support_uses": 0,
+        "total_support_hours": 0.0,
+        "total_modules_dropped": 5,
+        "semesters": [
+          {
+            "fachsemester": 1,
+            "cp_earned_sem": 6,
+            "cp_cum": 6,
+            "exams_n": 2,
+            "fails_sem": 1,
+            "gpa_sem": 4.15,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.364,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 2,
+            "cp_earned_sem": 9,
+            "cp_cum": 15,
+            "exams_n": 2,
+            "fails_sem": 1,
+            "gpa_sem": 4.5,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.314,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 3,
+            "cp_earned_sem": 12,
+            "cp_cum": 27,
+            "exams_n": 3,
+            "fails_sem": 1,
+            "gpa_sem": 3.67,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.264,
+            "mean_overload_h": 20.0
+          },
+          {
+            "fachsemester": 4,
+            "cp_earned_sem": 0,
+            "cp_cum": 27,
+            "exams_n": 4,
+            "fails_sem": 4,
+            "gpa_sem": 5.0,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.22,
+            "mean_overload_h": 290.0
+          }
+        ]
+      },
+      "world_A_voluntary_support": {
+        "outcome": "beobachteter_abbruch",
+        "y_noncompletion_h16": 1,
+        "duration_semesters": 6,
+        "total_cp": 33,
+        "total_support_uses": 3,
+        "total_support_hours": 0.0,
+        "total_modules_dropped": 6,
+        "semesters": [
+          {
+            "fachsemester": 1,
+            "cp_earned_sem": 6,
+            "cp_cum": 6,
+            "exams_n": 2,
+            "fails_sem": 1,
+            "gpa_sem": 4.15,
+            "support_types": [
+              "ueberfachlich"
+            ],
+            "support_hours": 0.0,
+            "mean_motivation": 0.464,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 2,
+            "cp_earned_sem": 9,
+            "cp_cum": 15,
+            "exams_n": 2,
+            "fails_sem": 1,
+            "gpa_sem": 4.35,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.414,
+            "mean_overload_h": 0.0
+          },
+          {
+            "fachsemester": 3,
+            "cp_earned_sem": 12,
+            "cp_cum": 27,
+            "exams_n": 3,
+            "fails_sem": 1,
+            "gpa_sem": 3.43,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.364,
+            "mean_overload_h": 20.0
+          },
+          {
+            "fachsemester": 4,
+            "cp_earned_sem": 6,
+            "cp_cum": 33,
+            "exams_n": 4,
+            "fails_sem": 3,
+            "gpa_sem": 4.5,
+            "support_types": [
+              "fachlich"
+            ],
+            "support_hours": 0.0,
+            "mean_motivation": 0.323,
+            "mean_overload_h": 320.0
+          },
+          {
+            "fachsemester": 5,
+            "cp_earned_sem": 0,
+            "cp_cum": 33,
+            "exams_n": 5,
+            "fails_sem": 5,
+            "gpa_sem": 5.0,
+            "support_types": [
+              "ueberfachlich"
+            ],
+            "support_hours": 0.0,
+            "mean_motivation": 0.273,
+            "mean_overload_h": 570.0
+          },
+          {
+            "fachsemester": 6,
+            "cp_earned_sem": 0,
+            "cp_cum": 33,
+            "exams_n": 6,
+            "fails_sem": 6,
+            "gpa_sem": 5.0,
+            "support_types": [],
+            "support_hours": 0.0,
+            "mean_motivation": 0.05,
+            "mean_overload_h": 740.0
+          }
+        ]
+      }
+    }
+  }
+}

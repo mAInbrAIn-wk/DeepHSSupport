@@ -1,0 +1,2398 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 0fe7b6d..a4a9daf 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
+ 
+ [project]
+ name = "deepsupport"
+-version = "5.15.0"
++version = "5.16.0"
+ description = "Synthetic Multi-Universe Benchmark for Risk Prediction, Causal Identification, and Scarce Support Allocation in Higher Education"
+ readme = "README.md"
+ requires-python = ">=3.11"
+@@ -39,14 +39,10 @@ dev = [
+     "pytest>=8.0",
+     "squarify>=0.4.4",
+     "markdown-it-py>=3.0",
+-]
+-dashboard = [
+-    "dash>=2.17",
+-    "dash-bootstrap-components>=1.6",
+-    "plotly>=5.22",
++    "ruff>=0.8",
+ ]
+ all = [
+-    "deepsupport[dl,dev,dashboard]",
++    "deepsupport[dl,dev]",
+ ]
+ 
+ [project.scripts]
+diff --git a/scripts/README.md b/scripts/README.md
+index e7a3902..49a6974 100644
+--- a/scripts/README.md
++++ b/scripts/README.md
+@@ -1,12 +1,15 @@
+ # Ausführungs- und Verifikationsskripte (`scripts/`)
+ 
+-Dieses Verzeichnis bündelt die aktiven reproduzierbaren Benchmark-, Analyse- und Build-Skripte auf **`DGP V5.1` (`DeepSupport v5.15.0`)**, benannt nach ihrem fachlichen Zweck:
++Dieses Verzeichnis bündelt die aktiven reproduzierbaren Benchmark-, Analyse- und Build-Skripte auf **`DGP V5.1` (`DeepSupport v5.16.0`)**, benannt nach ihrem fachlichen Zweck:
+ 
+ | Skript | Zweck & Ziel-Artefakte |
+ | :--- | :--- |
++| `bench_off_policy_evaluation.py` | **Off-Policy Evaluation ohne Parallelwelten (`AP 22.6`):** Vergleicht Beobachtungs-OPE (`Welt A`) und `50/50`-Evaluationspilot-OPE (`IPW`, `SNIPS`, `DM`, `Cross-Fitted DR-OPE`) über `R = 20` Seeds gegen die wahre kontrafaktische Policy-Wirkung (`outputs/off_policy_evaluation_v51/`, `docs/assets/off_policy_evaluation_v51.svg`). |
++| `bench_oulad_real_sequence_anchor.py` | **Längsschnitt-Realdaten-Anker OULAD (`AP 22.7`):** Leckagefreier 5-Fold-`StratifiedGroupKFold`-Benchmark (`2-Var.`, `LogReg`, `HistGBDT`, `XGBoost`, `PyTorch Weekly GRU`) am Tag-60-Landmark auf realen Open-University-Verlaufsdaten (`CC BY 4.0`, `outputs/oulad_real_sequence_anchor/`, optionaler LXC-Starter: `scripts/run_lxc_v516_oulad.sh`). |
++| `build_explorer_trajectories_and_survival.py` | **4-Ansichten-Explorer-Daten (`AP 22.3`):** Extrahiert reale Einzelfall-Trajektorien (`Helped`, `Hurt`, `Doomed`) aus `Welt A` vs. `Welt B` sowie die `DeepSurv`-Risikogruppen-Überlebenskurven (`naive` vs. `Aalen-Johansen CIF`) für den interaktiven Ergebnisexplorer. |
+ | `bench_knapsack_cost_stress.py` | Modell-vs.-Algorithmus-Zerlegung & Kosten-Fehlschätzungs-Stresstest (`AP 19.4` / `AP 20.1` / `AP 21.1`): Vergleicht `greedy_by_score`, `greedy_by_benefit_per_hour` und bewiesen optimalen `0/1-Knapsack` (`scipy.optimize.milp` / HiGHS, `mip_rel_gap=0.0`, `optimality_status`- & Strict-Vertrag ohne stille Reparatur) über `R = 20` Seeds (`outputs/knapsack_and_cost_stress_v51/`). |
+-| `build_results_registry.py` | **Zentrales Ergebnisregister (`AP 21.4`):** Erzeugt `docs/site/results_registry.json` als einzige maschinell geprüfte Datenquelle (`resolve_json_keypath`) für die neuen SVGs (`AP 21.5`) und den geführten Ergebnisexplorer (`AP 21.7`). |
+-| `build_static_site.py` | **Geführter 3-Ansichten-Ergebnisexplorer (`AP 21.7`):** Kompiliert `docs/site/index.html` ausschließlich aus `docs/site/results_registry.json` (Risiko & Kalibrierung · Wirkung & 2×2-Matrix/skalengetrennte Leiter · Vergabe mit Mittelwert-KI vs. Kohorten-Quantilen). |
++| `build_results_registry.py` | **Zentrales Ergebnisregister (`AP 21.4` / `AP 22.3`):** Erzeugt `docs/site/results_registry.json` als einzige maschinell geprüfte Datenquelle (`resolve_json_keypath`) für die Register-SVGs und den geführten 4-Ansichten-Ergebnisexplorer. |
++| `build_static_site.py` | **Geführter 4-Ansichten-Ergebnisexplorer (`AP 21.7` / `AP 22.3`):** Kompiliert `docs/site/index.html` + `docs/site/results_registry.js` (für Doppelklick über `file://`) ausschließlich aus `docs/site/results_registry.json` (Risiko & Kalibrierung inkl. Überlebenskurven/UCI/OULAD · Wirkung & 2×2-Matrix/skalengetrennte Leiter · Vergabe inkl. Crowding & OPE · *„Eine Person, zwei Welten“*). |
+ | `bench_capacity_crowding_lxc.py` | **Kapazitäts-Crowding-Stresstest (`AP 21.9`):** Prüft über `R = 20` Seeds per Opt-in-Schalter `crowding_efficacy_factor`, ob die Rangfolge der Vergabestrategien bei gruppengrößenabhängiger Wirkungsabschwächung stabil bleibt (`outputs/capacity_crowding_v51/`, Starter: `scripts/run_lxc_v515_capacity_crowding.sh`). |
+ | `bench_uci_real_data_anchor.py` | **Realdaten-Anker (`AP 20.14`):** Prognose-, Kalibrierungs- (`BSS`) und 2-Variablen-Regel-Benchmark auf dem öffentlichen UCI-Hochschuldatensatz (*Realinho et al., 2022*, CC BY 4.0, `N = 4.424`) am Sem.-2-Landmark (`outputs/uci_real_data_anchor/`, `docs/assets/uci_vs_simulator_calibration_v51.svg`). |
+ | `bench_evalues_psychosozial.py` | **Sensitivitätsanalyse (`AP 20.11`):** Berechnet E-Values (VanderWeele & Ding, 2017) für `psychosozial` (`S01` & `S00`) und vergleicht sie direkt mit der wahren eingebauten Confounding-Stärke von `soziale_integration` (`outputs/evalues_psychosozial_v51/`). |
+diff --git a/scripts/bench_exante_k_and_hour_budget.py b/scripts/bench_exante_k_and_hour_budget.py
+index cef9349..e44747b 100644
+--- a/scripts/bench_exante_k_and_hour_budget.py
++++ b/scripts/bench_exante_k_and_hour_budget.py
+@@ -68,6 +68,7 @@ from deepsupport.simulation.engine import (
+     generiere_stammdaten,
+     generiere_studierende,
+     simuliere_verlaeufe,
++    spawn_simulation_rng,
+ )
+ from deepsupport.simulation.sensitivity_grid import get_or_create_validated_branched_landmark
+ 
+@@ -170,7 +171,7 @@ def _test_only_exante_replicate_worker(args: Tuple[int, int, Dict[str, Any], int
+     init_full_a = generiere_studierende(stamm_a, np.random.default_rng(pop_seed), cfg=cfg_a)
+     init_te_a = [s for s in init_full_a if s.studierenden_id in test_id_set]
+     studis_a = simuliere_verlaeufe(
+-        init_te_a, stamm_a, np.random.default_rng(pop_seed + 100), cfg=cfg_a, population_seed=pop_seed
++        init_te_a, stamm_a, spawn_simulation_rng(pop_seed), cfg=cfg_a, population_seed=pop_seed
+     )
+ 
+     cfg_b = copy.deepcopy(cfg_a)
+@@ -179,7 +180,7 @@ def _test_only_exante_replicate_worker(args: Tuple[int, int, Dict[str, Any], int
+     init_full_b = generiere_studierende(stamm_b, np.random.default_rng(pop_seed), cfg=cfg_b)
+     init_te_b = [s for s in init_full_b if s.studierenden_id in test_id_set]
+     studis_b = simuliere_verlaeufe(
+-        init_te_b, stamm_b, np.random.default_rng(pop_seed + 100), cfg=cfg_b, population_seed=pop_seed
++        init_te_b, stamm_b, spawn_simulation_rng(pop_seed), cfg=cfg_b, population_seed=pop_seed
+     )
+ 
+     map_a = {s.studierenden_id: s for s in studis_a}
+diff --git a/scripts/build_results_registry.py b/scripts/build_results_registry.py
+index 865e7fa..2b0fcff 100644
+--- a/scripts/build_results_registry.py
++++ b/scripts/build_results_registry.py
+@@ -151,6 +151,10 @@ def build_registry() -> Dict[str, Any]:
+     s2_p = "outputs/overnight_v51_extensions/stage2_multiseed_dl_and_policy/stage2_multiseed_summary.json"
+     cases_p = "outputs/S01_baseline_v51/metrics/exante_vs_expost_case_example.json"
+     crowding_p = "outputs/capacity_crowding_v51/metrics/capacity_crowding_summary.json"
++    surv_grp_p = "outputs/S01_baseline_v51/metrics/survival_risk_group_curves.json"
++    traj_p = "outputs/S01_baseline_v51/metrics/parallel_world_case_trajectories.json"
++    ope_p = "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json"
++    oulad_p = "outputs/oulad_real_sequence_anchor/metrics/oulad_real_sequence_summary.json"
+ 
+     entries: List[Dict[str, Any]] = []
+ 
+@@ -1138,6 +1142,179 @@ def build_registry() -> Dict[str, Any]:
+         ),
+     ])
+ 
++    # Off-Policy Evaluation (OPE) ohne Parallelwelten (AP 22.6, R = 20)
++    if (REPO_ROOT / ope_p).exists():
++        ope_note = (
++            "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: "
++            "Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt."
++        )
++        entries.extend([
++            _entry(
++                entry_id="ope_b10_dr_true",
++                question="Q3_allocation",
++                label="OPE (10 %): Wahrer kontrafaktischer Wert DR-AIPW (R = 20)",
++                population="Evaluationskohorten (40 %-Split, R = 20 Seeds à N = 20.000)",
++                decision_time="t0 = 2 (Ende Semester 2)",
++                intervention="10 %-Kopfzahlvergabe nach DR-AIPW",
++                comparison="Welt A vs. Welt B_t2 (unbeobachtete Referenz)",
++                endpoint="y_noncompletion_h16",
++                unit="Verhinderte pro 1.000 Berechtigte",
++                uncertainty_type="mean_ci95",
++                n_seeds=20,
++                artifact_path=ope_p,
++                json_keypath="budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.mean",
++                ci_low_keypath="budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.ci95_mean.0",
++                ci_high_keypath="budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.ci95_mean.1",
++                decimals=2,
++                what_not_to_conclude=ope_note,
++            ),
++            _entry(
++                entry_id="ope_b10_dr_obs_est",
++                question="Q3_allocation",
++                label="OPE (10 %): Beobachtungs-DR-OPE auf Welt A (ohne Pilot)",
++                population="Beobachtungswelt A ohne Parallelwelten (R = 20)",
++                decision_time="t0 = 2",
++                intervention="10 %-Kopfzahlvergabe nach DR-AIPW (geschätzt aus A_s3)",
++                comparison="Gegen wahren kontrafaktischen Wert",
++                endpoint="y_noncompletion_h16",
++                unit="Verhinderte pro 1.000 Berechtigte",
++                uncertainty_type="empirical_se",
++                n_seeds=20,
++                artifact_path=ope_p,
++                json_keypath="budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.mean_est",
++                decimals=2,
++                what_not_to_conclude=ope_note,
++            ),
++            _entry(
++                entry_id="ope_b10_dr_pilot_est",
++                question="Q3_allocation",
++                label="OPE (10 %): 50/50-Pilot DR-OPE (1 beobachteter Ausgang je Person)",
++                population="Randomisierter 50/50-Evaluationspilot ohne Parallelwelten (R = 20)",
++                decision_time="t0 = 2",
++                intervention="10 %-Kopfzahlvergabe nach DR-AIPW",
++                comparison="Gegen wahren kontrafaktischen Wert",
++                endpoint="y_noncompletion_h16",
++                unit="Verhinderte pro 1.000 Berechtigte",
++                uncertainty_type="empirical_se",
++                n_seeds=20,
++                artifact_path=ope_p,
++                json_keypath="budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.mean_est",
++                decimals=2,
++                what_not_to_conclude=ope_note,
++            ),
++            _entry(
++                entry_id="ope_b10_dr_pilot_cov_pct",
++                question="Q3_allocation",
++                label="OPE (10 %): 95 %-KI-Überdeckung von 50/50-Pilot DR-OPE",
++                population="R = 20 Evaluationspiloten",
++                decision_time="t0 = 2",
++                intervention="50/50-Pilot DR-OPE",
++                comparison="Anteil 95 %-KIs, die die wahre Wirkung einschließen",
++                endpoint="y_noncompletion_h16",
++                unit="%",
++                uncertainty_type="none_deterministic_cohort",
++                n_seeds=20,
++                artifact_path=ope_p,
++                json_keypath="budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.coverage_95_pct",
++                decimals=1,
++                what_not_to_conclude=ope_note,
++            ),
++            _entry(
++                entry_id="ope_b10_dr_pilot_varred_pct",
++                question="Q3_allocation",
++                label="OPE (10 %): Varianzreduktion Pilot DR-OPE vs. Pilot IPW",
++                population="R = 20 Evaluationspiloten",
++                decision_time="t0 = 2",
++                intervention="Cross-Fitted Outcome-Modell in DR-OPE vs. reines IPW",
++                comparison="Relative Reduktion der Schätzvarianz",
++                endpoint="y_noncompletion_h16",
++                unit="%",
++                uncertainty_type="none_deterministic_cohort",
++                n_seeds=20,
++                artifact_path=ope_p,
++                json_keypath="budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct",
++                decimals=1,
++                what_not_to_conclude=ope_note,
++            ),
++        ])
++
++    # OULAD Längsschnitt-Realdaten-Anker (AP 22.7, CC BY 4.0)
++    if (REPO_ROOT / oulad_p).exists():
++        oulad_note = (
++            "Ankert ausschließlich die Prognose-, Sequenz- und Kalibrierungsfrage (Q1) auf realen Längsschnittdaten "
++            "(Open University, CC BY 4.0); enthält keine Fördermaßnahmen oder Potential Outcomes."
++        )
++        entries.extend([
++            _entry(
++                entry_id="oulad_full_xgb_roc_auc",
++                question="Q1_risk",
++                label="OULAD Realdaten (Tag 60, mit Noten): XGBoost ROC-AUC",
++                population="Open University Kursbelegungen aktiv nach Tag 60 (5-Fold GroupKFold nach Studierendem)",
++                decision_time="Tag 60 (erste ~9 Kurswochen)",
++                intervention="Keine Intervention (reine Beobachtungsprognose)",
++                comparison="XGBoost vs. PyTorch Weekly GRU",
++                endpoint="oulad_y_noncompletion",
++                unit="ROC-AUC",
++                uncertainty_type="cv_5fold_grouped",
++                n_seeds=5,
++                artifact_path=oulad_p,
++                json_keypath="scopes.full_with_scores.xgboost.roc_auc",
++                decimals=4,
++                what_not_to_conclude=oulad_note,
++            ),
++            _entry(
++                entry_id="oulad_full_gru_roc_auc",
++                question="Q1_risk",
++                label="OULAD Realdaten (Tag 60, mit Noten): PyTorch Weekly GRU ROC-AUC",
++                population="Open University Kursbelegungen aktiv nach Tag 60",
++                decision_time="Tag 60 (10-Wochen-Sequenz)",
++                intervention="Keine Intervention",
++                comparison="PyTorch Weekly GRU vs. XGBoost",
++                endpoint="oulad_y_noncompletion",
++                unit="ROC-AUC",
++                uncertainty_type="cv_5fold_grouped",
++                n_seeds=5,
++                artifact_path=oulad_p,
++                json_keypath="scopes.full_with_scores.pytorch_weekly_gru.roc_auc",
++                decimals=4,
++                what_not_to_conclude=oulad_note,
++            ),
++            _entry(
++                entry_id="oulad_blind_xgb_roc_auc",
++                question="Q1_risk",
++                label="OULAD Realdaten (ohne Noten / gradeblind): XGBoost ROC-AUC",
++                population="Open University Kursbelegungen aktiv nach Tag 60 (nur Klick-/Abgabemuster)",
++                decision_time="Tag 60",
++                intervention="Keine Intervention",
++                comparison="XGBoost vs. PyTorch Weekly GRU ohne Punktzahlen",
++                endpoint="oulad_y_noncompletion",
++                unit="ROC-AUC",
++                uncertainty_type="cv_5fold_grouped",
++                n_seeds=5,
++                artifact_path=oulad_p,
++                json_keypath="scopes.gradeblind_activity_only.xgboost.roc_auc",
++                decimals=4,
++                what_not_to_conclude=oulad_note,
++            ),
++            _entry(
++                entry_id="oulad_blind_gru_roc_auc",
++                question="Q1_risk",
++                label="OULAD Realdaten (ohne Noten / gradeblind): PyTorch Weekly GRU ROC-AUC",
++                population="Open University Kursbelegungen aktiv nach Tag 60 (10-Wochen-Klicksequenz)",
++                decision_time="Tag 60",
++                intervention="Keine Intervention",
++                comparison="PyTorch Weekly GRU vs. XGBoost ohne Punktzahlen",
++                endpoint="oulad_y_noncompletion",
++                unit="ROC-AUC",
++                uncertainty_type="cv_5fold_grouped",
++                n_seeds=5,
++                artifact_path=oulad_p,
++                json_keypath="scopes.gradeblind_activity_only.pytorch_weekly_gru.roc_auc",
++                decimals=4,
++                what_not_to_conclude=oulad_note,
++            ),
++        ])
++
+     # Strukturierte Hilfsdaten für interaktive Kurven (alle direkt aus geprüften JSONs)
+     uci_d = _load_json(uci_p)
+     cif_d = _load_json(cif_p)
+@@ -1149,6 +1326,10 @@ def build_registry() -> Dict[str, Any]:
+     gf_d = _load_json(gfor_p)
+     iv_d = _load_json(iv_p)
+     crowd_d = _load_json(crowding_p)
++    surv_grp_d = _load_json(surv_grp_p) if (REPO_ROOT / surv_grp_p).exists() else None
++    traj_d = _load_json(traj_p) if (REPO_ROOT / traj_p).exists() else None
++    ope_d = _load_json(ope_p) if (REPO_ROOT / ope_p).exists() else None
++    oulad_d = _load_json(oulad_p) if (REPO_ROOT / oulad_p).exists() else None
+ 
+     # Kompakte Crowding-Ansicht ohne per_seed-Rohdaten (für SVG & Explorer)
+     crowd_part_a_compact: Dict[str, Any] = {}
+@@ -1268,6 +1449,22 @@ def build_registry() -> Dict[str, Any]:
+                 "direct_efficacy_decay": crowd_part_a_compact,
+                 "endogenous_load_crowding": crowd_d.get("endogenous_load_crowding"),
+             },
++            "survival_risk_groups": {
++                "source_artifact": surv_grp_p,
++                **(surv_grp_d or {}),
++            },
++            "parallel_world_trajectories": {
++                "source_artifact": traj_p,
++                **(traj_d or {}),
++            },
++            "off_policy_evaluation_r20": {
++                "source_artifact": ope_p,
++                **(ope_d or {}),
++            },
++            "oulad_sequence_anchor": {
++                "source_artifact": oulad_p,
++                **(oulad_d or {}),
++            },
+         },
+     }
+     return registry
+diff --git a/scripts/build_static_site.py b/scripts/build_static_site.py
+index 8008115..5aef0c7 100644
+--- a/scripts/build_static_site.py
++++ b/scripts/build_static_site.py
+@@ -38,8 +38,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
+ <head>
+   <meta charset="UTF-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+-  <title>DeepSupport — Geführter Ergebnisexplorer (Risiko · Wirkung · Vergabe)</title>
++  <title>DeepSupport — Geführter 4-Ansichten-Ergebnisexplorer (Risiko · Wirkung · Vergabe · Einzelfälle)</title>
+   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
++  <script src="results_registry.js"></script>
+   <style>
+     :root {
+       --bg: #f8fafc;
+@@ -266,11 +267,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
+   </div>
+ </header>
+ 
+-<nav class="tabs" aria-label="Drei Leitfragen">
++<nav class="tabs" aria-label="Vier Ansichten">
+   <div class="wrap">
+     <button class="tab-btn active" data-tab="risk">1. Wer ist gefährdet? (Risiko)</button>
+     <button class="tab-btn" data-tab="effect">2. Was bewirkt das Angebot? (Wirkung)</button>
+     <button class="tab-btn" data-tab="alloc">3. Wem einen Platz anbieten? (Vergabe)</button>
++    <button class="tab-btn" data-tab="cases">4. Eine Person, zwei Welten (Verläufe)</button>
+     <span class="nav-meta" id="registry-meta">Register wird geladen …</span>
+   </div>
+ </nav>
+@@ -321,15 +323,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
+           <div id="table-risk-uci"></div>
+           <h3 style="margin-top:1.1rem;">Kontrast im Simulator: Mit vs. ohne Einzelnoten (<code>gradeblind</code>)</h3>
+           <div id="table-risk-gradeblind"></div>
++          <h3 style="margin-top:1.1rem;">Zweiter Realdaten-Anker: Längsschnitt-Sequenzen (OULAD, Tag 60)</h3>
++          <div id="table-risk-oulad"></div>
+         </div>
+       </div>
+ 
+       <details class="drill">
+-        <summary>Drill-down Survival-Kalibrierung: Warum DeepSurv ohne Competing-Risk-CIF systematisch überschätzt</summary>
++        <summary>Drill-down Survival &amp; Cox: Verlaufskurven nach Risikogruppe (Naiv vs. Competing-Risk CIF)</summary>
+         <p class="sub" style="margin-top:0.55rem;">
+-          Wenn reguläre Studienabschlüsse (Semester 6–9) als neutrale Rechtszensierung behandelt werden, überschätzt die naive Breslow-Formel das Abbruchrisiko bis Semester 16 deutlich — bei nahezu identischer <code>ROC-AUC</code>. Erst die Aalen-Johansen Competing-Risk-CIF korrigiert den Brier Skill Score (<code>BSS</code>).
++          Wenn reguläre Studienabschlüsse (Semester 6–9) als neutrale Rechtszensierung behandelt werden, überschätzt die naive Breslow-Formel das Abbruchrisiko bis Semester 16 deutlich — besonders im niedrigen und mittleren Risikoterzil, wo fast alle abschließen. Erst die Competing-Risk-CIF (Aalen-Johansen) korrigiert die Verlaufskurve und den Brier Skill Score (<code>BSS</code>).
+         </p>
+-        <div id="plot-risk-cif" class="plot" style="min-height:290px;"></div>
++        <div class="controls">
++          <div class="ctrl-group">
++            <span>Risikogruppe am Ende von Semester 2:</span>
++            <button class="seg-btn" data-surv-grp="low_risk">Niedriges Risiko</button>
++            <button class="seg-btn active" data-surv-grp="mid_risk">Mittleres Risiko</button>
++            <button class="seg-btn" data-surv-grp="high_risk">Hohes Risiko</button>
++            <button class="seg-btn" data-surv-grp="all_test">Gesamte Testkohorte</button>
++          </div>
++        </div>
++        <div class="grid-2">
++          <div id="plot-risk-surv-groups" class="plot" style="min-height:310px;"></div>
++          <div id="plot-risk-cif" class="plot" style="min-height:310px;"></div>
++        </div>
+       </details>
+ 
+       <details class="proof">
+@@ -345,6 +361,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
+   <!-- ANSICHT 2: WAS BEWIRKT DAS ANGEBOT? (WIRKUNG & BEOBACHTBARKEIT)        -->
+   <!-- ====================================================================== -->
+   <section id="panel-effect" class="panel" aria-label="Ansicht 2: Wirkung und Beobachtbarkeit">
++    <div class="card" id="naive-cox-trap-box" style="border-left:4px solid var(--red);background:#fef2f2;">
++      <h2 style="color:#991b1b;">Einstiegsfalle: Warum ein naiver Vergleich (und naives Cox) Förderung schädlich erscheinen lässt</h2>
++      <p style="margin:0.35rem 0 0;font-size:0.93rem;color:#7f1d1d;" id="naive-cox-trap-text">Lade Werte …</p>
++    </div>
++
+     <div class="card">
+       <h2>Ansicht 2 · Was bewirkt das Angebot? — 2×2-Wirkungsmatrix &amp; Grenze der Beobachtbarkeit</h2>
+       <div class="lead-interpret">
+@@ -497,6 +518,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
+         <div id="table-crowd"></div>
+       </details>
+ 
++      <details class="drill">
++        <summary>Drill-down: Politikbewertung ohne Parallelwelten — Off-Policy Evaluation (OPE, R = 20 Seeds)</summary>
++        <p class="sub" style="margin-top:0.55rem;">
++          In einer realen Hochschule gibt es keine Parallelwelten — für jede Person beobachtet man nur <strong>einen</strong> Ausgang. Wie genau schätzen reale Off-Policy-Verfahren (<code>IPW</code>, <code>SNIPS</code>, <code>Direct Method</code>, <code>Doubly-Robust OPE</code>) den wahren Politikwert aus Beobachtungsdaten (<code>Welt A</code>) vs. einem realistischen <code>50/50</code>-Piloten?
++        </p>
++        <div class="controls">
++          <div class="ctrl-group">
++            <span>Budgetstufe (OPE, R = 20):</span>
++            <button class="seg-btn active" data-ope-budget="budget_10pct">10 % Kopfzahl</button>
++            <button class="seg-btn" data-ope-budget="budget_20pct">20 % Kopfzahl</button>
++          </div>
++        </div>
++        <div id="plot-ope-compare" class="plot" style="min-height:320px;"></div>
++        <div id="table-ope"></div>
++      </details>
++
+       <details class="proof">
+         <summary>Nachweis aus dem Ergebnisregister (exakte JSON-Pfade &amp; Quellen für Ansicht 3)</summary>
+         <div id="proof-alloc"></div>
+@@ -505,6 +542,38 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
+       <div class="dont-conclude" id="dont-alloc"></div>
+     </div>
+   </section>
++
++  <!-- ====================================================================== -->
++  <!-- ANSICHT 4: EINE PERSON, ZWEI WELTEN (EINZELVERLÄUFE SEM. FÜR SEM.)     -->
++  <!-- ====================================================================== -->
++  <section id="panel-cases" class="panel" aria-label="Ansicht 4: Eine Person, zwei Welten">
++    <div class="card">
++      <h2>Ansicht 4 · Eine Person, zwei Welten — Identische Studierende Semester für Semester</h2>
++      <div class="lead-interpret">
++        <strong>Warum Parallelwelten sofort einleuchten:</strong> Jede Person unten startet mit exakt demselben Profil und demselben Prüfungsrauschen einmal <strong>ohne Angebot (Welt B)</strong> und einmal <strong>mit freiwilligem Zugang (Welt A)</strong>. So werden Rettung, Zeitüberlastungs-Schaden und das Verweildauer-Paradoxon konkret am einzelnen Lebenslauf sichtbar.
++      </div>
++      <div class="controls">
++        <div class="ctrl-group">
++          <span>Wirktyp aus S01 (N = 50.000, Seed 99999) wählen:</span>
++          <button class="seg-btn active" data-case-type="helped">1 · Gerettet (Helped)</button>
++          <button class="seg-btn warn" data-case-type="hurt">2 · Geschädigt durch Zeitlast (Hurt)</button>
++          <button class="seg-btn" data-case-type="doomed">3 · Verlängertes Scheitern (Doomed)</button>
++        </div>
++      </div>
++      <div id="case-profile-cards" class="grid-3"></div>
++      <div id="case-takeaway-box" class="unc-callout"></div>
++      <div id="plot-case-cp" class="plot" style="min-height:340px;"></div>
++      <h3>Semester-für-Semester-Vergleich (<code>Welt B</code> ohne Angebot vs. <code>Welt A</code> mit Angebot)</h3>
++      <div id="table-case-semesters"></div>
++      <div class="dont-conclude">
++        <strong>Was darf ich daraus nicht schließen?</strong>
++        <ul>
++          <li>Einzelverläufe veranschaulichen den Mechanismus im Simulator — sie ersetzen keine Kohortenstatistik und beweisen keine Wirkung realer Beratungsstellen.</li>
++          <li>In realen Hochschuldaten existiert für jede Person stets nur <em>eine</em> der beiden Spalten; die jeweilige Gegenwelt bleibt prinzipiell unbeobachtbar.</li>
++        </ul>
++      </div>
++    </div>
++  </section>
+ </main>
+ 
+ <footer>
+@@ -528,7 +597,10 @@ const STATE = {
+   uncMode: "mean_ci",
+   showPilot: false,
+   showRefs: false,
+-  crowdGamma: "gamma_1_0"
++  crowdGamma: "gamma_1_0",
++  survGroup: "mid_risk",
++  opeBudget: "budget_10pct",
++  caseType: "helped"
+ };
+ 
+ const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(d).replace(".", ",");
+@@ -666,6 +738,49 @@ function renderRiskView() {
+     paper_bgcolor: "transparent", plot_bgcolor: "transparent"
+   }, { responsive: true, displayModeBar: false });
+ 
++  // OULAD Längsschnitt-Tabelle (falls vorhanden)
++  const oulad = REG.structured_views.oulad_sequence_anchor || {};
++  const oScopes = oulad.scopes || {};
++  if (oScopes.full_with_scores && oScopes.gradeblind_activity_only) {
++    const fS = oScopes.full_with_scores;
++    const bS = oScopes.gradeblind_activity_only;
++    const oModels = [
++      ["logistic_regression", "Logistische Regression"],
++      ["hist_gbdt", "HistGBDT"],
++      ["xgboost", "XGBoost (flache Aggregate)"],
++      ["pytorch_weekly_gru", "PyTorch Weekly GRU (10-Wochen-Sequenz)"]
++    ].filter(([k]) => fS[k]);
++    document.getElementById("table-risk-oulad").innerHTML = `
++      <table>
++        <thead><tr><th>OULAD Realdaten (N = ${fmtInt((oulad.dataset || {}).landmark_active_enrollments)}, 5-Fold GroupCV)</th><th class="num">Mit Noten (AUC / BSS)</th><th class="num">Ohne Noten / Klicks (AUC / BSS)</th></tr></thead>
++        <tbody>
++          ${oModels.map(([k, n]) => `<tr><td>${n}</td><td class="num">${fmt(fS[k].roc_auc, 3)} / ${fmt(fS[k].brier_skill_score, 3)}</td><td class="num">${fmt(bS[k].roc_auc, 3)} / ${fmt(bS[k].brier_skill_score, 3)}</td></tr>`).join("")}
++        </tbody>
++      </table>
++    `;
++  } else {
++    document.getElementById("table-risk-oulad").innerHTML = "<p class='sub'>OULAD-Längsschnittdaten noch nicht geladen.</p>";
++  }
++
++  // Verlaufskurven nach Risikogruppe (Naiv vs. Competing-Risk CIF vs. Beobachtet)
++  const sg = REG.structured_views.survival_risk_groups || {};
++  const grpObj = (sg.groups || {})[STATE.survGroup];
++  if (grpObj && sg.semesters) {
++    Plotly.newPlot("plot-risk-surv-groups", [
++      { type: "scatter", mode: "lines+markers", name: "Beobachteter Abbruch (%)", x: sg.semesters, y: grpObj.observed_cum_dropout_pct, line: { color: "#0f172a", width: 2.8 } },
++      { type: "scatter", mode: "lines+markers", name: "Naiv Breslow (Abschluss zensiert)", x: sg.semesters, y: grpObj.naive_breslow_pct, line: { color: "#dc2626", width: 2.4, dash: "dash" } },
++      { type: "scatter", mode: "lines+markers", name: "Competing-Risk Aalen-Johansen CIF", x: sg.semesters, y: grpObj.competing_risk_cif_pct, line: { color: "#059669", width: 2.6 } },
++      { type: "scatter", mode: "lines", name: "Konkurrierendes Ereignis: Abschlüsse (%)", x: sg.semesters, y: grpObj.observed_cum_graduation_pct, line: { color: "#94a3b8", width: 1.8, dash: "dot" } }
++    ], {
++      title: { text: `${grpObj.label} (n = ${fmtInt(grpObj.n_students)}) · Naiv-Fehler H16: ${fmtSigned(grpObj.overshoot_h16_naive_minus_obs_pp, 2)} pp`, font: { size: 12.5 } },
++      xaxis: { title: "Fachsemester (Landmark Ende Sem. 2)", dtick: 2 },
++      yaxis: { title: "Kumulative Inzidenz (%)", rangemode: "tozero" },
++      legend: { orientation: "h", y: -0.28 },
++      margin: { t: 42, b: 84, l: 54, r: 16 },
++      paper_bgcolor: "transparent", plot_bgcolor: "transparent"
++    }, { responsive: true, displayModeBar: false });
++  }
++
+   const q1Entries = REG.entries.filter(e => e.question === "Q1_risk");
+   document.getElementById("proof-risk").innerHTML = renderProofTable(q1Entries);
+   renderDontBox("dont-risk", [
+@@ -677,6 +792,22 @@ function renderRiskView() {
+ }
+ 
+ function renderEffectView() {
++  // Einstiegsfalle: Naiver Vergleich & nur statisch adjustiertes Cox (Intensivstation-Paradoxon)
++  const s01Rungs = (REG.structured_views.selection_ladder_scale_separated.S01_baseline_active_effects || {}).rungs || [];
++  const r0 = s01Rungs[0] || {};
++  const r1 = s01Rungs[1] || {};
++  const nFach = ((r0.rr_scale || {}).naive_rr || {}).fachlich;
++  const nPsych = ((r0.rr_scale || {}).naive_rr || {}).psychosozial;
++  const cox1Fach = ((r1.hr_scale || {}).extended_cox_hr || {}).fachlich;
++  const cox1Psych = ((r1.hr_scale || {}).extended_cox_hr || {}).psychosozial;
++  document.getElementById("naive-cox-trap-text").innerHTML = `
++    Vergleicht man in Beobachtungsdaten (<code>Welt A</code>) einfach Teilnehmende mit Nicht-Teilnehmenden, wirkt freiwillige Förderung drastisch schädlich:
++    Fachtutorien zeigen naiv ein Risikoverhältnis von <strong>RR = ${fmt(nFach, 2)}</strong>, psychosoziale Beratung <strong>RR = ${fmt(nPsych, 2)}</strong> —
++    und selbst ein statisch auf Abiturnote und Erwerbstätigkeit adjustiertes Cox-Modell (Stufe 1) liefert noch scheinbares Mehr-Risiko
++    (<strong>HR = ${fmt(cox1Fach, 2)}</strong> fachlich, <strong>HR = ${fmt(cox1Psych, 2)}</strong> psychosozial).
++    Das ist das <em>Intensivstation-Paradoxon</em> (Selbstselektion in Krisen) — darunter zeigen die 2×2-Gegenwelt und die 7-Stufen-Adjustierungsleiter die Auflösung.
++  `;
++
+   const nImm = byId("sim_ort_immune_n").value;
+   const nHlp = byId("sim_ort_helped_n").value;
+   const nDmd = byId("sim_ort_doomed_n").value;
+@@ -1048,6 +1179,124 @@ function renderAllocationView() {
+     byId("crowd_g10_b15_dr_minus_admin")
+   ]);
+   renderCrowdingDrilldown();
++  renderOpeDrilldown();
++}
++
++function renderOpeDrilldown() {
++  const ope = REG.structured_views.off_policy_evaluation_r20 || {};
++  const bObj = (ope.budgets || {})[STATE.opeBudget];
++  if (!bObj) return;
++  const pols = [
++    ["admin_rule_2var", "2-Var.-Regel"],
++    ["ml_risk_score", "ML-Risiko"],
++    ["t_learner_cate", "T-Learner"],
++    ["dr_aipw_cate", "DR-AIPW"],
++    ["pilot_regime_cate", "50/50-Pilot"]
++  ];
++  const lbls = pols.map(([, n]) => n);
++  const trues = pols.map(([k]) => bObj.policies[k].true_prevented_per_1000.mean);
++  const obsDr = pols.map(([k]) => bObj.policies[k].observational_world_A_ope.dr_ope.mean_est);
++  const pilIpw = pols.map(([k]) => bObj.policies[k].pilot_50_50_ope.ipw.mean_est);
++  const pilDr = pols.map(([k]) => bObj.policies[k].pilot_50_50_ope.dr_ope.mean_est);
++
++  Plotly.newPlot("plot-ope-compare", [
++    { type: "bar", name: "Wahrheit (Parallelwelten)", x: lbls, y: trues, marker: { color: "#0f172a" }, text: trues.map(v => fmt(v, 1)), textposition: "outside" },
++    { type: "bar", name: "Beobachtungs-DR-OPE (Welt A)", x: lbls, y: obsDr, marker: { color: "#dc2626" }, text: obsDr.map(v => fmt(v, 1)), textposition: "outside" },
++    { type: "bar", name: "50/50-Pilot IPW", x: lbls, y: pilIpw, marker: { color: "#2563eb" }, text: pilIpw.map(v => fmt(v, 1)), textposition: "outside" },
++    { type: "bar", name: "50/50-Pilot DR-OPE", x: lbls, y: pilDr, marker: { color: "#059669" }, text: pilDr.map(v => fmt(v, 1)), textposition: "outside" }
++  ], {
++    barmode: "group",
++    title: { text: `Off-Policy Evaluation (${STATE.opeBudget === "budget_10pct" ? "10 %" : "20 %"} Kontingent, R = ${ope.n_seeds} Seeds)`, font: { size: 13 } },
++    yaxis: { title: "Geschätzte verhinderte / 1.000 Berechtigte" },
++    legend: { orientation: "h", y: -0.25 },
++    margin: { t: 42, b: 80, l: 56, r: 16 },
++    paper_bgcolor: "transparent", plot_bgcolor: "transparent"
++  }, { responsive: true, displayModeBar: false });
++
++  const dr = bObj.policies.dr_aipw_cate;
++  const rkO = bObj.ranking.observational_world_A_ope;
++  const rkP = bObj.ranking.pilot_50_50_ope;
++  document.getElementById("table-ope").innerHTML = `
++    <table>
++      <thead>
++        <tr>
++          <th>OPE-Verfahren (auf DR-AIPW, R = ${ope.n_seeds})</th>
++          <th class="num">Mittel (Wahr = ${fmt(dr.true_prevented_per_1000.mean, 2)})</th>
++          <th class="num">Bias</th>
++          <th class="num">RMSE</th>
++          <th class="num">95 %-KI-Überdeckung</th>
++          <th class="num">Spearman ρ (5 Strategien)</th>
++        </tr>
++      </thead>
++      <tbody>
++        <tr><td>Beobachtungs-DR-OPE (nur Welt A, kein Pilot)</td><td class="num">${fmt(dr.observational_world_A_ope.dr_ope.mean_est, 2)}</td><td class="num">${fmtSigned(dr.observational_world_A_ope.dr_ope.bias, 2)}</td><td class="num">${fmt(dr.observational_world_A_ope.dr_ope.rmse, 2)}</td><td class="num">${fmt(dr.observational_world_A_ope.dr_ope.coverage_95_pct, 1)} %</td><td class="num">${fmt(rkO.dr_ope.mean_spearman_rho, 3)}</td></tr>
++        <tr><td>50/50-Pilot IPW (1 Ausgang/Person)</td><td class="num">${fmt(dr.pilot_50_50_ope.ipw.mean_est, 2)}</td><td class="num">${fmtSigned(dr.pilot_50_50_ope.ipw.bias, 2)}</td><td class="num">${fmt(dr.pilot_50_50_ope.ipw.rmse, 2)}</td><td class="num">${fmt(dr.pilot_50_50_ope.ipw.coverage_95_pct, 1)} %</td><td class="num">${fmt(rkP.ipw.mean_spearman_rho, 3)}</td></tr>
++        <tr><td><strong>50/50-Pilot DR-OPE (Varianzreduktion −${fmt(dr.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct, 1)} % vs. IPW)</strong></td><td class="num"><strong>${fmt(dr.pilot_50_50_ope.dr_ope.mean_est, 2)}</strong></td><td class="num"><strong>${fmtSigned(dr.pilot_50_50_ope.dr_ope.bias, 2)}</strong></td><td class="num"><strong>${fmt(dr.pilot_50_50_ope.dr_ope.rmse, 2)}</strong></td><td class="num"><strong>${fmt(dr.pilot_50_50_ope.dr_ope.coverage_95_pct, 1)} %</strong></td><td class="num"><strong>${fmt(rkP.dr_ope.mean_spearman_rho, 3)}</strong></td></tr>
++      </tbody>
++    </table>
++  `;
++}
++
++function renderCasesView() {
++  const tr = REG.structured_views.parallel_world_trajectories || {};
++  const c = (tr.cases || {})[STATE.caseType];
++  if (!c) return;
++  const bp = c.baseline_profile;
++  const wB = c.world_B_no_support;
++  const wA = c.world_A_voluntary_support;
++  const outLbl = (o) => o === "abschluss" ? "Studienabschluss" : (o === "beobachteter_abbruch" ? "Beobachteter Abbruch" : "Am Horizont aktiv");
++
++  document.getElementById("case-profile-cards").innerHTML = `
++    <div class="kpi" style="border-color:var(--slate)">
++      <div class="k-lbl">Identisches Startprofil · ${c.studierenden_id}</div>
++      <div class="k-val">${bp.studiengang}</div>
++      <div class="k-note">HZB-Note ${fmt(bp.hzb_note, 2)} · Erwerb ${fmt(bp.erwerbstaetigkeit_std, 0)} h/Woche · ${bp.erstakademiker ? "Erstakademiker:in" : "Akademikerhaus"}</div>
++    </div>
++    <div class="kpi" style="border-color:${wB.y_noncompletion_h16 === 0 ? "var(--green)" : "var(--red)"}">
++      <div class="k-lbl">Welt B (ohne Angebot)</div>
++      <div class="k-val">${outLbl(wB.outcome)} (${wB.duration_semesters} Sem.)</div>
++      <div class="k-note">${wB.total_cp} CP erreicht · ${wB.total_modules_dropped} Modulabwürfe wegen Zeitlast</div>
++    </div>
++    <div class="kpi" style="border-color:${wA.y_noncompletion_h16 === 0 ? "var(--green)" : "var(--red)"}">
++      <div class="k-lbl">Welt A (freiwilliger Zugang)</div>
++      <div class="k-val">${outLbl(wA.outcome)} (${wA.duration_semesters} Sem.)</div>
++      <div class="k-note">${wA.total_cp} CP · ${wA.total_support_uses} Support-Nutzungen (${fmt(wA.total_support_hours, 0)} h) · ${wA.total_modules_dropped} Modulabwürfe</div>
++    </div>
++  `;
++  document.getElementById("case-takeaway-box").innerHTML = `<strong>${c.title}:</strong> ${c.takeaway}`;
++
++  const suppMarks = wA.semesters.filter(s => s.support_hours > 0);
++  Plotly.newPlot("plot-case-cp", [
++    { type: "scatter", mode: "lines+markers", name: `Welt B ohne Angebot (${outLbl(wB.outcome)})`, x: wB.semesters.map(s => s.fachsemester), y: wB.semesters.map(s => s.cp_cum), line: { color: "#64748b", width: 2.8, dash: "dash" }, marker: { size: 8 } },
++    { type: "scatter", mode: "lines+markers", name: `Welt A mit Angebot (${outLbl(wA.outcome)})`, x: wA.semesters.map(s => s.fachsemester), y: wA.semesters.map(s => s.cp_cum), line: { color: "#0f766e", width: 3.0 }, marker: { size: 8 } },
++    { type: "scatter", mode: "markers", name: "Support genutzt in Welt A", x: suppMarks.map(s => s.fachsemester), y: suppMarks.map(s => s.cp_cum), marker: { color: "#d97706", size: 13, symbol: "star" } }
++  ], {
++    title: { text: `Kumulierter Studienfortschritt (ECTS-CP) derselben Person ${c.studierenden_id}`, font: { size: 13.5 } },
++    xaxis: { title: "Fachsemester", dtick: 1 },
++    yaxis: { title: "Kumulierte Credit Points (Ziel: 180 CP)", rangemode: "tozero" },
++    legend: { orientation: "h", y: -0.24 },
++    margin: { t: 44, b: 78, l: 58, r: 16 },
++    paper_bgcolor: "transparent", plot_bgcolor: "transparent"
++  }, { responsive: true, displayModeBar: false });
++
++  const maxSem = Math.max(wA.duration_semesters, wB.duration_semesters);
++  const byFsB = Object.fromEntries(wB.semesters.map(s => [s.fachsemester, s]));
++  const byFsA = Object.fromEntries(wA.semesters.map(s => [s.fachsemester, s]));
++  const rows = [];
++  for (let fs = 1; fs <= maxSem; fs++) {
++    const rb = byFsB[fs];
++    const ra = byFsA[fs];
++    const cellB = rb ? `${rb.cp_cum} CP · Note ${fmt(rb.gpa_sem, 2)} · ${rb.fails_sem} Fehlvers.` : "<em>nicht mehr eingeschrieben</em>";
++    const suppTxt = (ra && ra.support_hours > 0) ? ` <span class="badge badge-amber">${ra.support_types.join("+")} (${fmt(ra.support_hours, 0)} h)</span>` : "";
++    const cellA = ra ? `${ra.cp_cum} CP · Note ${fmt(ra.gpa_sem, 2)} · ${ra.fails_sem} Fehlvers.${suppTxt}` : "<em>nicht mehr eingeschrieben</em>";
++    rows.push(`<tr><td><strong>Sem. ${fs}</strong></td><td>${cellB}</td><td>${cellA}</td></tr>`);
++  }
++  document.getElementById("table-case-semesters").innerHTML = `
++    <table>
++      <thead><tr><th>Fachsemester</th><th>Welt B (ohne Angebot)</th><th>Welt A (mit freiwilligem Angebot)</th></tr></thead>
++      <tbody>${rows.join("")}</tbody>
++    </table>
++  `;
+ }
+ 
+ function renderCrowdingDrilldown() {
+@@ -1139,9 +1388,18 @@ function switchTab(tabId) {
+ }
+ 
+ async function init() {
+-  const res = await fetch("results_registry.json");
+-  REG = await res.json();
+-  const ver = "v" + (REG.package_version || "5.15.0");
++  try {
++    const res = await fetch("results_registry.json");
++    if (!res.ok) throw new Error("HTTP " + res.status);
++    REG = await res.json();
++  } catch (_err) {
++    if (window.__DEEPSUPPORT_REGISTRY__) {
++      REG = window.__DEEPSUPPORT_REGISTRY__;
++    } else {
++      throw _err;
++    }
++  }
++  const ver = "v" + (REG.package_version || "5.16.0");
+   document.getElementById("meta-ver").textContent = ver;
+   document.getElementById("foot-ver").textContent = ver;
+   document.getElementById("registry-meta").textContent = `${REG.n_entries} geprüfte Kennzahlen · ${ver}`;
+@@ -1191,11 +1449,27 @@ async function init() {
+     document.querySelectorAll("[data-crowd-gamma]").forEach(b => b.classList.toggle("active", b === btn));
+     renderCrowdingDrilldown();
+   }));
++  document.querySelectorAll("[data-surv-grp]").forEach(btn => btn.addEventListener("click", () => {
++    STATE.survGroup = btn.dataset.survGrp;
++    document.querySelectorAll("[data-surv-grp]").forEach(b => b.classList.toggle("active", b === btn));
++    renderRiskView();
++  }));
++  document.querySelectorAll("[data-ope-budget]").forEach(btn => btn.addEventListener("click", () => {
++    STATE.opeBudget = btn.dataset.opeBudget;
++    document.querySelectorAll("[data-ope-budget]").forEach(b => b.classList.toggle("active", b === btn));
++    renderOpeDrilldown();
++  }));
++  document.querySelectorAll("[data-case-type]").forEach(btn => btn.addEventListener("click", () => {
++    STATE.caseType = btn.dataset.caseType;
++    document.querySelectorAll("[data-case-type]").forEach(b => b.classList.toggle("active", b === btn));
++    renderCasesView();
++  }));
+ 
+   renderCoreWorldsOverview();
+   renderRiskView();
+   renderEffectView();
+   renderAllocationView();
++  renderCasesView();
+ }
+ 
+ window.addEventListener("DOMContentLoaded", init);
+@@ -1211,7 +1485,8 @@ def main() -> None:
+             f"Ergebnisregister fehlt ({REGISTRY_PATH}). Bitte zuerst `scripts/build_results_registry.py` ausführen."
+         )
+     # Prüfe, dass das Register valides JSON ist
+-    reg = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
++    raw_json_text = REGISTRY_PATH.read_text(encoding="utf-8")
++    reg = json.loads(raw_json_text)
+     if not reg.get("entries") or not reg.get("by_id"):
+         raise ValueError(f"Ergebnisregister {REGISTRY_PATH} ist unvollständig.")
+ 
+@@ -1219,14 +1494,18 @@ def main() -> None:
+     html_path = SITE_DIR / "index.html"
+     html_path.write_text(HTML_TEMPLATE, encoding="utf-8")
+ 
++    # Dünner JS-Wrapper aus derselben Einzelquelle für lokalen Doppelklick (file://)
++    js_path = SITE_DIR / "results_registry.js"
++    js_path.write_text(f"window.__DEEPSUPPORT_REGISTRY__ = {raw_json_text.strip()};\n", encoding="utf-8")
++
+     # Entferne veraltetes Zweit-Bundle `data.json`, damit `results_registry.json` die einzige Wahrheit bleibt
+     legacy_data = SITE_DIR / "data.json"
+     if legacy_data.exists():
+         legacy_data.unlink()
+ 
+     print(
+-        f"[OK] Geführter Ergebnisexplorer gebaut: {html_path} ({html_path.stat().st_size} B) "
+-        f"auf Basis von {REGISTRY_PATH.name} ({reg['n_entries']} Kennzahlen)"
++        f"[OK] Geführter 4-Ansichten-Ergebnisexplorer gebaut: {html_path} ({html_path.stat().st_size} B) "
++        f"+ {js_path.name} auf Basis von {REGISTRY_PATH.name} ({reg['n_entries']} Kennzahlen)"
+     )
+ 
+ 
+diff --git a/src/deepsupport/causal/iv_encouragement.py b/src/deepsupport/causal/iv_encouragement.py
+index 0abd6b3..0f36b25 100644
+--- a/src/deepsupport/causal/iv_encouragement.py
++++ b/src/deepsupport/causal/iv_encouragement.py
+@@ -59,6 +59,7 @@ from deepsupport.simulation.engine import (
+     generiere_stammdaten,
+     generiere_studierende,
+     simuliere_verlaeufe,
++    spawn_simulation_rng,
+ )
+ 
+ REPO_ROOT = resolve_repo_root(__file__)
+@@ -234,7 +235,7 @@ def _simulate_single_iv_world_worker(args: tuple) -> pd.DataFrame:
+     stamm = generiere_stammdaten(cfg_w)
+     init_s = generiere_studierende(stamm, np.random.default_rng(population_seed), cfg=cfg_w)
+     res_s = simuliere_verlaeufe(
+-        init_s, stamm, np.random.default_rng(population_seed + 100), cfg=cfg_w, population_seed=population_seed
++        init_s, stamm, spawn_simulation_rng(population_seed), cfg=cfg_w, population_seed=population_seed
+     )
+     return _extract_student_iv_table(res_s, target_angebot_id=target_angebot_id, target_fachsem=1, max_sem=max_sem)
+ 
+diff --git a/src/deepsupport/evaluation/allocation.py b/src/deepsupport/evaluation/allocation.py
+index b346511..ca073cd 100644
+--- a/src/deepsupport/evaluation/allocation.py
++++ b/src/deepsupport/evaluation/allocation.py
+@@ -145,8 +145,8 @@ def compute_prospective_hour_budget(
+         "budget_frac": float(budget_frac),
+         "n_eligible_target": int(n_eligible_target),
+         "reference_headcount_slots": int(k_slots),
+-        "mean_hours_per_offer_train": round(mean_h_per_offer_train, 4),
+-        "target_hour_budget_h": round(budget_h, 2),
++        "mean_hours_per_offer_train": float(mean_h_per_offer_train),
++        "target_hour_budget_h": float(budget_h),
+     }
+ 
+ 
+diff --git a/src/deepsupport/evaluation/readme_renderer.py b/src/deepsupport/evaluation/readme_renderer.py
+index 8f114c2..99aab48 100644
+--- a/src/deepsupport/evaluation/readme_renderer.py
++++ b/src/deepsupport/evaluation/readme_renderer.py
+@@ -1,22 +1,22 @@
+ """
+-Schlanker, @prov-gesicherter Schaufenster-Renderer für `README.md` (`AP 18.5`).
++Bildergeschichten-Renderer für `README.md` (DE) & `README_EN.md` (EN) — AP 22.4
+ ===============================================================================
+-Hält die Startseite auf eine schnell lesbare, allgemeinverständliche Einstiegsseite
+-(Prognose, Kausale Identifikation, Allokation knapper Plätze & Studierendenzeit),
+-während sämtliche Detailtabellen in `docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`
+-und den spezialisierten Methodendokumenten liegen.
+-
+-Jede empirische Kennzahl wird deterministisch aus den versionierten DGP-V5.1-JSONs
+-mit `<!-- @prov: ... -->` gerendert; die Haupttabelle nutzt durchgängig eine einzige
+-einheitliche Multi-Seed-Basis (`policy_R50_summary.json`, `R = 50` Seeds, kein Mischen
+-mit `R = 20`).
++Erzeugt deterministisch und zu 100 % `@prov`-geprüft beide Einstiegsseiten des
++Repositories direkt aus den versionierten Ergebnis-JSONs:
++  - `README.md`: Zugängliche deutschsprachige Bildergeschichte mit Live-Explorer-
++    Button (`https://mainbrain-wk.github.io/DeepHSSupport/`), Open-in-Colab-Button,
++    3-Zeilen-English-Intro, Lesepfaden (2 Min. / 20 Min. / 2 Std.), offenem
++    Transparenz-Hinweis ganz oben, 3-Kanal-Mermaid-Wirkdiagramm, vorhandenen SVGs,
++    höchstens einer Nachkommastelle im Fließtext, einheitlicher Vorzeichen-Konvention,
++    0 internen AP-Nummern oder Dateinamen im Fließtext und 10-Begriffe-Glossar.
++  - `README_EN.md`: Gleichwertige englischsprachige Einstiegsseite.
+ """
+ 
+ from __future__ import annotations
+ 
+ import json
+ from pathlib import Path
+-from typing import Any, Dict, List
++from typing import Any, Dict, List, Optional
+ 
+ from deepsupport.evaluation.table_renderer import (
+     prov_calc,
+@@ -25,31 +25,23 @@ from deepsupport.evaluation.table_renderer import (
+     render_markdown_table,
+ )
+ 
++LIVE_EXPLORER_URL = "https://mainbrain-wk.github.io/DeepHSSupport/"
++COLAB_NOTEBOOK_URL = (
++    "https://colab.research.google.com/github/mAInbrAIn-wk/DeepHSSupport/blob/main/"
++    "notebooks/deepsupport_quickstart.ipynb"
++)
++
+ 
+ def _load_json(path: Path) -> Any:
+     return json.loads(path.read_text(encoding="utf-8"))
+ 
+ 
+-def render_concise_readme(
+-    *,
+-    project_root: Path,
+-    gt_json: Path,
+-    pol_r50_json: Path,
+-    stage2_json: Path,
+-    stage3_json: Path,
+-    iv_json: Path,
+-    decision_map_json: Path,
+-    student_time_json: Path,
+-    hour_budget_ms_json: Path,
+-    knapsack_stress_json: Path | None = None,
+-) -> Path:
+-    pkg_version = read_package_version(project_root)
+-
++def _make_helpers(project_root: Path, *, decimal_comma: bool):
+     def _pv(
+         jpath: Path,
+         keypath: str,
+         *,
+-        decimals: int = 4,
++        decimals: int = 1,
+         signed: bool = False,
+         thousand_sep: bool = False,
+         scale: float = 1.0,
+@@ -60,7 +52,7 @@ def render_concise_readme(
+             jpath,
+             keypath,
+             decimals=decimals,
+-            decimal_comma=True,
++            decimal_comma=decimal_comma,
+             signed=signed,
+             thousand_sep=thousand_sep,
+             scale=scale,
+@@ -73,7 +65,7 @@ def render_concise_readme(
+         expr: str,
+         sources: Dict[str, tuple[Path, str]],
+         *,
+-        decimals: int = 2,
++        decimals: int = 1,
+         signed: bool = False,
+         suffix: str = "",
+         bold: bool = False,
+@@ -82,17 +74,48 @@ def render_concise_readme(
+             expr,
+             sources,
+             decimals=decimals,
+-            decimal_comma=True,
++            decimal_comma=decimal_comma,
+             signed=signed,
+             suffix=suffix,
+             bold=bold,
+             project_root=project_root,
+         )
+ 
+-    def _ci_pair(jpath: Path, k_lo: str, k_hi: str, *, decimals: int = 2, signed: bool = False) -> str:
++    def _ci_pair(jpath: Path, k_lo: str, k_hi: str, *, decimals: int = 1, signed: bool = False) -> str:
+         return f"[{_pv(jpath, k_lo, decimals=decimals, signed=signed)}; {_pv(jpath, k_hi, decimals=decimals, signed=signed)}]"
+ 
+-    # --- Einheitliche Multi-Seed-Quelle für die Haupttabelle (strikt R = 50, kein Mischen mit R = 20!) ---
++    return _pv, _pc, _ci_pair
++
++
++def render_concise_readme(
++    *,
++    project_root: Path,
++    gt_json: Path,
++    pol_r50_json: Path,
++    stage2_json: Path,
++    stage3_json: Path,
++    iv_json: Path,
++    decision_map_json: Path,
++    student_time_json: Path,
++    hour_budget_ms_json: Path,
++    knapsack_stress_json: Optional[Path] = None,
++    uci_anchor_json: Optional[Path] = None,
++    cif_json: Optional[Path] = None,
++    crowding_json: Optional[Path] = None,
++    ope_json: Optional[Path] = None,
++    oulad_json: Optional[Path] = None,
++) -> Path:
++    pkg_version = read_package_version(project_root)
++    _pv, _pc, _ci_pair = _make_helpers(project_root, decimal_comma=True)
++
++    # Fallback-Pfade automatisch auflösen, falls vom Aufrufer nicht explizit übergeben
++    uci_p = uci_anchor_json or (project_root / "outputs" / "uci_real_data_anchor" / "metrics" / "uci_real_data_anchor_summary.json")
++    cif_p = cif_json or (project_root / "outputs" / "S01_baseline_v51" / "metrics" / "deepsurv_competing_risk_cif_calibration.json")
++    crowd_p = crowding_json or (project_root / "outputs" / "capacity_crowding_v51" / "metrics" / "capacity_crowding_summary.json")
++    ope_p = ope_json or (project_root / "outputs" / "off_policy_evaluation_v51" / "metrics" / "ope_benchmark_summary.json")
++    oulad_p = oulad_json or (project_root / "outputs" / "oulad_real_sequence_anchor" / "metrics" / "oulad_real_sequence_summary.json")
++
++    # Einheitliche R = 50 Policy-Quelle (kein Mischen von R = 20 & R = 50 in derselben Tabelle)
+     pol_json = pol_r50_json if pol_r50_json.exists() else stage2_json
+     pol_d = _load_json(pol_json)
+     pol_root = (
+@@ -100,42 +123,31 @@ def render_concise_readme(
+         if "policy_t2_multi_budget_R50_summary" in pol_d
+         else "policy_t2_multi_budget_summary"
+     )
+-    mb_d = pol_d[pol_root]
+-    b10_d = mb_d["budget_10pct"]
+-    b20_d = mb_d["budget_20pct"]
++    b10_d = pol_d[pol_root]["budget_10pct"]
+     has_res = "strategies_resource_accounting" in b10_d
+     r_cnt_str = _pv(pol_json, "n_completed_seeds", decimals=0)
+-    k_rep_str = _pv(pol_json, "exante_future_replicates_K", decimals=0) if "exante_future_replicates_K" in pol_d else "`12`"
+-    obs_best_20 = max(
+-        float(b20_d["strategies_prevented_per_1000"][k]["mean"])
+-        for k in ("admin_rule_2var", "ml_risk_score", "t_learner_cate", "dr_aipw_cate")
+-    )
+ 
+-    def _delta_vs_admin_cell(strat_k: str) -> str:
++    def _delta_10(strat_k: str) -> str:
+         p10 = f"{pol_root}.budget_10pct.paired_deltas_per_1000"
+         if strat_k == "admin_rule_2var":
+             return "Referenz (`0,0`)"
+         if strat_k == "ml_risk_score":
+-            m_s = _pc("-x", {"x": (pol_json, f"{p10}.admin_2var_minus_ml_risk.mean")}, decimals=2, signed=True)
+-            if "ci95_mean" in b10_d["paired_deltas_per_1000"]["admin_2var_minus_ml_risk"]:
+-                lo_s = _pc("-hi", {"hi": (pol_json, f"{p10}.admin_2var_minus_ml_risk.ci95_mean.1")}, decimals=2, signed=True)
+-                hi_s = _pc("-lo", {"lo": (pol_json, f"{p10}.admin_2var_minus_ml_risk.ci95_mean.0")}, decimals=2, signed=True)
+-                return f"{m_s} [{lo_s}; {hi_s}]"
+-            return m_s
+-        key_map = {
++            m_s = _pc("-x", {"x": (pol_json, f"{p10}.admin_2var_minus_ml_risk.mean")}, decimals=1, signed=True)
++            lo_s = _pc("-hi", {"hi": (pol_json, f"{p10}.admin_2var_minus_ml_risk.ci95_mean.1")}, decimals=1, signed=True)
++            hi_s = _pc("-lo", {"lo": (pol_json, f"{p10}.admin_2var_minus_ml_risk.ci95_mean.0")}, decimals=1, signed=True)
++            return f"{m_s} [{lo_s}; {hi_s}]"
++        kmap = {
+             "t_learner_cate": "t_learner_minus_admin_2var",
+             "dr_aipw_cate": "dr_aipw_minus_admin_2var",
+             "pilot_regime_cate": "pilot_regime_minus_admin_2var",
+         }
+-        dk = key_map.get(strat_k)
+-        if dk is None or dk not in b10_d["paired_deltas_per_1000"]:
++        dk = kmap.get(strat_k)
++        if not dk or dk not in b10_d["paired_deltas_per_1000"]:
+             return "—"
+-        m_s = _pv(pol_json, f"{p10}.{dk}.mean", decimals=2, signed=True, bold=True)
+-        if "ci95_mean" in b10_d["paired_deltas_per_1000"][dk]:
+-            return f"{m_s} {_ci_pair(pol_json, f'{p10}.{dk}.ci95_mean.0', f'{p10}.{dk}.ci95_mean.1', decimals=2, signed=True)}"
+-        return m_s
++        m_s = _pv(pol_json, f"{p10}.{dk}.mean", decimals=1, signed=True, bold=True)
++        return f"{m_s} {_ci_pair(pol_json, f'{p10}.{dk}.ci95_mean.0', f'{p10}.{dk}.ci95_mean.1', decimals=1, signed=True)}"
+ 
+-    def _eff_h_cell(strat_k: str, *, bold: bool = False) -> str:
++    def _eff_h(strat_k: str, *, bold: bool = False) -> str:
+         if not has_res or strat_k not in b10_d["strategies_resource_accounting"]:
+             return "—"
+         return _pv(
+@@ -145,297 +157,268 @@ def render_concise_readme(
+             bold=bold,
+         )
+ 
+-    rows_spec = [
+-        (
+-            "random_lottery",
+-            "**Zufallsvergabe (Lotterie)**",
+-            False,
+-            False,
+-            "Uninformierte Basislinie",
+-        ),
+-        (
+-            "admin_rule_2var",
+-            "**Einfache 2-Variablen-Regel** (Notenschnitt + `0,5 ×` Fehlversuche)",
+-            False,
+-            float(b20_d["strategies_prevented_per_1000"]["admin_rule_2var"]["mean"]) >= obs_best_20 - 1e-6,
+-            "Transparent, varianzfrei und ab `15–20 %` Budget stark",
+-        ),
+-        (
+-            "ml_risk_score",
+-            "**Reines ML-Abbruchrisiko**",
+-            False,
+-            float(b20_d["strategies_prevented_per_1000"]["ml_risk_score"]["mean"]) >= obs_best_20 - 1e-6,
+-            "Wichtiger Baustein, wählt bei `5–10 %` allein aber zu viele überlastete Fälle",
+-        ),
+-        (
+-            "t_learner_cate",
+-            "**Beobachtungs-Priorisierungsscore (T-Learner)**",
+-            True,
+-            False,
+-            "Bei `5–10 %` Budget vorn; verliert ab `15–20 %` und bei hohem Rauschen",
+-        ),
+-        (
+-            "dr_aipw_cate",
+-            "**Beobachtungs-Priorisierungsscore (DR-AIPW)**",
+-            True,
+-            False,
+-            "Cross-Fitted auf Sem.-3-Teilnahme; hohe IPW-Varianz bei kleinem *N*",
+-        ),
+-        (
+-            "pilot_regime_cate",
+-            "**50/50-Pilot-Priorisierungsscore** (aus Zufallspilot)",
+-            True,
+-            True,
+-            "Vorteil der Datenlage: trainiert direkt auf dem mehrsemestrigen Angebot",
+-        ),
+-        (
+-            "oracle_features_paired_learner",
+-            "*Gepaarter Orakel-Feature-Lerner (latente Zustände)*",
+-            False,
+-            False,
+-            "Glattes GBDT auf vollständigen Zuständen an Sem. 2 (nicht real beobachtbar)",
+-        ),
+-        (
+-            "exante_conditional_oracle_bound",
+-            f"*Ex-ante-MC-Referenz (`K =` {k_rep_str} Zukunftsreplikate)*",
+-            False,
+-            False,
+-            "Vor künftigem Prüfungsrauschen; bei `20 %` durch diskrete `1/K`-Quantisierung leicht gedämpft",
+-        ),
+-        (
+-            "omniscient_outcome_bound",
+-            "*Ex-post-Voraussicht (künftiger Verlauf bekannt)*",
+-            False,
+-            False,
+-            "Theoretische Voraussicht realisierter Einzelverläufe (praktisch unerreichbar)",
+-        ),
++    pol_specs = [
++        ("random_lottery", "Zufallslotterie", False, False, "Ungezielte Basislinie"),
++        ("admin_rule_2var", "**Einfache 2-Variablen-Regel** (Note + Fehlversuche)", False, True, "Ab `15–20 %` Kopfzahl & bei hohem Rauschen vorn"),
++        ("ml_risk_score", "Reines ML-Risikomodell", False, False, "Wählt bei `5–10 %` zu viele überlastete Fälle"),
++        ("t_learner_cate", "Beobachtungs-Uplift (T-Learner)", True, False, "Vorn bei `5–10 %`; verliert ab `15–20 %`"),
++        ("dr_aipw_cate", "**Beobachtungs-Uplift (DR-AIPW)**", True, False, "Stundenschonend; gewinnt unter Stundenbudget & Überfüllung"),
++        ("pilot_regime_cate", "**50/50-Zufallspilot-Score** (bessere Datenlage)", True, True, "Größter Sprung über alle Budgets & Rauschstufen"),
++        ("omniscient_outcome_bound", "*Theoretische Ex-post-Voraussicht*", False, False, "Künftige Prüfungen bekannt (unerreichbare Referenz)"),
+     ]
+-
+     pol_rows: List[List[str]] = []
+-    for sk, lbl, b10, b20, note in rows_spec:
++    for sk, lbl, b10, b20, note in pol_specs:
+         if sk not in b10_d["strategies_prevented_per_1000"]:
+             continue
+         pol_rows.append([
+             lbl,
+-            _pv(pol_json, f"{pol_root}.budget_10pct.strategies_prevented_per_1000.{sk}.mean", decimals=2, bold=b10),
+-            _delta_vs_admin_cell(sk),
+-            _pv(pol_json, f"{pol_root}.budget_20pct.strategies_prevented_per_1000.{sk}.mean", decimals=2, bold=b20),
+-            _eff_h_cell(sk, bold=b10),
++            _pv(pol_json, f"{pol_root}.budget_10pct.strategies_prevented_per_1000.{sk}.mean", decimals=1, bold=b10),
++            _delta_10(sk),
++            _pv(pol_json, f"{pol_root}.budget_20pct.strategies_prevented_per_1000.{sk}.mean", decimals=1, bold=b20),
++            _eff_h(sk, bold=b10),
+             note,
+         ])
+-
+     tbl_pol = render_markdown_table(
+         [
+-            f"Strategie nach Semester 2 (Mittel über {r_cnt_str} simulierte Kohorten)",
++            f"Vergabestrategie nach Semester 2 (Mittel über {r_cnt_str} Kohorten)",
+             "Verhindert / `1.000` (`10 %`)",
+             "$\\Delta$ vs. Regel (`95 %-KI`)",
+             "… bei `20 %`",
+-            "Verhindert / `1.000 h` (`10 %`)",
++            "Je `1.000 h` (`10 %`)",
+             "Einordnung im Simulator",
+         ],
+         pol_rows,
+         alignments=["left", "right", "right", "right", "right", "left"],
+     )
+ 
+-    # --- GT & IV Kennzahlen ---
+     gt_d = _load_json(gt_json)
+     gt_sim = gt_d.get("simulator_ground_truth", {})
+     nc_key = "noncompletion_rates_h16" if "noncompletion_rates_h16" in gt_sim else "dropout_rates"
+-
+     iv_d = _load_json(iv_json)
+     iv_rk = "reference_run" if "reference_run" in iv_d else "reference_run_N50000"
+     iv_mk = next((k for k in ("multiseed", "multiseed_ademp", "multiseed_summary") if k in iv_d), "multiseed")
+-    iv_lk = (
+-        "true_treatment_late_pp"
+-        if "true_treatment_late_pp" in iv_d[iv_rk]["ground_truth"]
+-        else "true_late_pp"
+-    )
++    iv_lk = "true_treatment_late_pp" if "true_treatment_late_pp" in iv_d[iv_rk]["ground_truth"] else "true_late_pp"
++
++    uci_bullet = ""
++    if uci_p.exists():
++        uci_bullet = (
++            f"- **Statischer Realdaten-Anker (UCI, N = {_pv(uci_p, 'dataset.n_students', decimals=0, thousand_sep=True)}):** "
++            f"Am Ende von Semester 2 erreicht bereits die einfache 2-Variablen-Regel eine `ROC-AUC` von "
++            f"{_pv(uci_p, 'binary_endpoints.y_noncompletion.full_tabular_s12.admin_rule_2var_academic.roc_auc', decimals=2)} "
++            f"(`BSS` {_pv(uci_p, 'binary_endpoints.y_noncompletion.full_tabular_s12.admin_rule_2var_academic.brier_skill_score', decimals=2)}). "
++            f"`XGBoost` schärft vor allem die Kalibrierung (`ROC-AUC` "
++            f"{_pv(uci_p, 'binary_endpoints.y_noncompletion.full_tabular_s12.xgboost.roc_auc', decimals=2)}, `BSS` "
++            f"{_pv(uci_p, 'binary_endpoints.y_noncompletion.full_tabular_s12.xgboost.brier_skill_score', decimals=2, bold=True)})."
++        )
+ 
+-    # --- Optionale kompakte Sätze für Entscheidungskarte, Stundenbudget & Studierendenzeit ---
+-    dm_clause = ""
+-    if decision_map_json.exists():
+-        dm_d = _load_json(decision_map_json)
+-        dm_cells = dm_d.get("cells", {})
+-        low_cells = [
+-            (ck, float(cv["budgets"]["budget_10pct"]["paired_deltas_per_1000"]["dr_aipw_minus_admin_2var"]["mean"]))
+-            for ck, cv in dm_cells.items()
+-            if abs(float(cv.get("noise_scale", -1.0)) - 0.5) < 1e-6
+-        ]
+-        high_cells = [
+-            (ck, float(cv["budgets"]["budget_10pct"]["paired_deltas_per_1000"]["dr_aipw_minus_admin_2var"]["mean"]))
+-            for ck, cv in dm_cells.items()
+-            if abs(float(cv.get("noise_scale", -1.0)) - 2.0) < 1e-6
+-        ]
+-        low_min_k = min(low_cells, key=lambda t: t[1])[0]
+-        low_max_k = max(low_cells, key=lambda t: t[1])[0]
+-        high_min_k = min(high_cells, key=lambda t: t[1])[0]
+-        high_max_k = max(high_cells, key=lambda t: t[1])[0]
+-        dm_clause = (
+-            " Über eine zweidimensionale Entscheidungskarte aus "
+-            f"{_pv(decision_map_json, 'n_cells', decimals=0)} "
+-            "Kombinationen von Prüfungsrauschen und Kanal-Mix zeigt sich das Prüfungsrauschen als primäre Kippgrenze "
+-            "(bei `10 %` Budget liegt `DR-AIPW` bei halbiertem Rauschen mit "
+-            f"{_pv(decision_map_json, f'cells.{low_min_k}.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} bis "
+-            f"{_pv(decision_map_json, f'cells.{low_max_k}.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} vorn, "
+-            "fällt bei verdoppeltem Rauschen aber mit "
+-            f"{_pv(decision_map_json, f'cells.{high_min_k}.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} bis "
+-            f"{_pv(decision_map_json, f'cells.{high_max_k}.budgets.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} "
+-            "pro `1.000` hinter die 2-Variablen-Regel zurück)."
++    oulad_bullet = ""
++    if oulad_p.exists():
++        oulad_bullet = (
++            f"- **Längsschnitt-Realdaten-Anker (Open University / OULAD, N = {_pv(oulad_p, 'dataset.landmark_active_enrollments', decimals=0, thousand_sep=True)} aktive Kurse nach Tag 60):** "
++            f"Auf wöchentlichen Lernplattform- und Abgabesequenzen liegen `XGBoost` (`ROC-AUC` "
++            f"{_pv(oulad_p, 'scopes.full_with_scores.xgboost.roc_auc', decimals=3)} mit Noten / "
++            f"{_pv(oulad_p, 'scopes.gradeblind_activity_only.xgboost.roc_auc', decimals=3)} ohne Noten) und eine `PyTorch Weekly GRU` "
++            f"({_pv(oulad_p, 'scopes.full_with_scores.pytorch_weekly_gru.roc_auc', decimals=3)} / "
++            f"{_pv(oulad_p, 'scopes.gradeblind_activity_only.pytorch_weekly_gru.roc_auc', decimals=3)}) nah beieinander — "
++            "beide realen Datensätze enthalten keine Fördermaßnahmen und prüfen daher gezielt die Prognose- und Kalibrierungsstufe."
+         )
+ 
+-    hb_clause = ""
+-    if hour_budget_ms_json.exists():
+-        hb_clause = (
+-            " Hält man statt der Kopfzahl ein rein aus Trainingsdaten abgeleitetes **prospektives Stundenbudget** konstant ($R = $ "
+-            f"{_pv(hour_budget_ms_json, 'n_seeds', decimals=0)} Seeds), kehrt sich auch der `20 %`-Vorsprung der 2-Variablen-Regel um — "
+-            "da die Regel deutlich stundenintensivere Studierende auswählt, liegen `T-Learner` und `DR-AIPW` über alle vier Stundenbudgets vorn "
+-            "(`DR-AIPW − 2-Var.-Regel`: "
+-            f"{_pv(hour_budget_ms_json, 'budgets.budget_10pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=2, signed=True)} "
+-            f"{_ci_pair(hour_budget_ms_json, 'budgets.budget_10pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.0', 'budgets.budget_10pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.1', decimals=2, signed=True)} "
+-            "bei `10 %`-Äquiv. bzw. "
+-            f"{_pv(hour_budget_ms_json, 'budgets.budget_20pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=2, signed=True)} "
+-            f"{_ci_pair(hour_budget_ms_json, 'budgets.budget_20pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.0', 'budgets.budget_20pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.1', decimals=2, signed=True)} "
+-            "pro `1.000` bei `20 %`-Äquiv.)."
++    cif_bullet = ""
++    if cif_p.exists():
++        cif_bullet = (
++            f"- **Konkurrierende Risiken im Simulator:** Wer reguläre Studienabschlüsse wie neutrale Zensierung behandelt, überschätzt das Abbruchrisiko bis Semester 16 im Mittel um "
++            f"{_pv(cif_p, 'delta_mean_pred_naive_minus_observed_pp', decimals=1, signed=True, suffix=' pp', bold=True)} "
++            f"(bei nahezu gleicher `ROC-AUC`). Erst die Competing-Risk-Kalibrierung (`Aalen-Johansen CIF`) stellt die Wahrscheinlichkeitskalibrierung wieder her "
++            f"(`BSS` von {_pv(cif_p, 'naive_net_risk_calibration.brier_skill_score', decimals=2)} auf "
++            f"{_pv(cif_p, 'cif_calibration.brier_skill_score', decimals=2, bold=True)})."
+         )
+ 
+-    ks_clause = ""
+-    if knapsack_stress_json is not None and knapsack_stress_json.exists():
+-        ks_d = _load_json(knapsack_stress_json)
+-        dr_d = float(ks_d["algorithm_comparison"]["budget_10pct_equiv_hours"]["dr_aipw_cate"]["paired_deltas_per_1000"]["knapsack_minus_greedy_score"]["mean"])
+-        pil_d = float(ks_d["algorithm_comparison"]["budget_10pct_equiv_hours"]["pilot_regime_cate"]["paired_deltas_per_1000"]["knapsack_minus_greedy_score"]["mean"])
+-        dr_w = "verbessert" if dr_d > 0.1 else ("verschlechtert" if dr_d < -0.1 else "verändert kaum")
+-        pil_w = "steigert" if pil_d > 0.1 else ("senkt" if pil_d < -0.1 else "verändert kaum")
+-        ks_clause = (
+-            " Ein Vergleich mit exakter diskreter `0/1-Knapsack`-Optimierung (`HiGHS`, $R = $ "
+-            f"{_pv(knapsack_stress_json, 'n_seeds', decimals=0)} Seeds) trennt dabei Modell- von Algorithmuseffekt: "
+-            f"Am `10 %`-Stundenäquivalent {dr_w} exakte Budgetoptimierung den 1-Sem.-Proxy (`DR-AIPW`: "
+-            f"{_pv(knapsack_stress_json, 'algorithm_comparison.budget_10pct_equiv_hours.dr_aipw_cate.paired_deltas_per_1000.knapsack_minus_greedy_score.mean', decimals=2, signed=True)} / `1.000`) "
+-            f"und {pil_w} das kalibrierte `50/50-Pilot-Regime` ("
+-            f"{_pv(knapsack_stress_json, 'algorithm_comparison.budget_10pct_equiv_hours.pilot_regime_cate.paired_deltas_per_1000.knapsack_minus_greedy_score.mean', decimals=2, signed=True)} / `1.000`); "
+-            "auch unter systematischen Kostenschätzfehlern (`0,7×` bis `1,3×`) bleibt die Rangfolge von `DR-AIPW` gegenüber der 2-Variablen-Regel stabil."
++    ope_bullet = ""
++    if ope_p.exists():
++        ope_bullet = (
++            f"- **Politikbewertung ohne Parallelwelten (Off-Policy Evaluation, R = {_pv(ope_p, 'n_seeds', decimals=0)}):** "
++            f"Weil es in der Praxis keine Gegenwelt gibt, prüft der Simulator auch die reale Bewertbarkeit: "
++            f"Aus reinen Beobachtungsdaten unterschätzt `DR-OPE` den Nutzen bei `10 %` Kontingent "
++            f"({_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.mean_est', decimals=1)} statt wahr "
++            f"{_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.mean', decimals=1)} / `1.000`, Überdeckung "
++            f"{_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.coverage_95_pct', decimals=0, suffix=' %')}). "
++            f"Aus einem realistischen `50/50`-Evaluationspiloten (nur ein Ausgang pro Person) trifft `Pilot DR-OPE` den wahren Wert unverzerrt "
++            f"({_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.mean_est', decimals=1)}, Überdeckung "
++            f"{_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.coverage_95_pct', decimals=0, suffix=' %')}) "
++            f"und senkt die Schätzvarianz gegenüber reinem `IPW` um "
++            f"{_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct', decimals=0, suffix=' %', bold=True)}."
+         )
+ 
+-    student_time_para = ""
+-    if student_time_json.exists():
+-        student_time_para = (
+-            "\n**Komplementäre Perspektive — Studierendenzeit als knappe Ressource (offener Zugang ohne Platzdeckelung):** "
+-            "Selbst wenn ausreichend Plätze vorhanden sind, konkurrieren zeitintensive `30 h`-Tutorien mit Erwerbstätigkeit und regulären Prüfungen: "
+-            "Der Anteil Studierender mit zusätzlichen supportbedingten Modulverschiebungen steigt im Simulator von "
+-            f"{_pv(student_time_json, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_0h.share_extra_module_drop_A_pct', decimals=2, suffix=' %')} (`0 h/Woche` Erwerb) auf "
+-            f"{_pv(student_time_json, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_ge_25h.share_extra_module_drop_A_pct', decimals=2, suffix=' %', bold=True)} (`>= 25 h/Woche`). "
+-            "Bereits reine Prüfungsamtsdaten ohne Kenntnis der Erwerbstätigkeit (`realistic` / DSGVO) sagen supportbedingte Modulabwürfe mit `ROC-AUC` "
+-            f"{_pv(student_time_json, 'exante_predictability_t2.modes.realistic.binary_tasks.ap17_extra_module_drop_rep0.roc_auc')} "
+-            f"(vs. `standard` {_pv(student_time_json, 'exante_predictability_t2.modes.standard.binary_tasks.ap17_extra_module_drop_rep0.roc_auc')}) über unverschuldeten frühen CP-Rückstand voraus. "
+-            "Bei offenem Zugang ($R = $ "
+-            f"{_pv(student_time_json, 'open_access_proactive_nudge_multiseed.n_seeds', decimals=0)} Seeds) löst pauschales `30 h`-Nudging "
+-            f"{_pv(student_time_json, 'open_access_proactive_nudge_multiseed.policies.blanket_fachlich_nudge.newly_harmed_vs_open_per_1000.mean', decimals=2)} neu Geschädigte pro `1.000` aus "
+-            f"({_pv(student_time_json, 'open_access_proactive_nudge_multiseed.policies.blanket_fachlich_nudge.net_prevented_vs_open_per_1000.mean', decimals=2, signed=True)} netto, "
+-            f"{_pv(student_time_json, 'open_access_proactive_nudge_multiseed.policies.blanket_fachlich_nudge.net_prevented_per_1000_extra_hours.mean', decimals=2)} je `1.000` Zusatz-Std.), "
+-            "während **zeitbewusstes Kanal-Routing** (`30 h`-Fachtutorium bei freiem Zeitkonto, zeitarme `10 h`-Beratung bei Überlastungsgefahr) "
+-            f"{_pv(student_time_json, 'open_access_proactive_nudge_multiseed.policies.time_aware_channel_routing.net_prevented_vs_open_per_1000.mean', decimals=2, signed=True, bold=True)} "
+-            f"verhinderte Nicht-Abschlüsse pro `1.000` ({_pv(student_time_json, 'open_access_proactive_nudge_multiseed.policies.time_aware_channel_routing.net_prevented_per_1000_extra_hours.mean', decimals=2, bold=True)} je `1.000` Zusatz-Std.) erreicht."
++    crowd_bullet = ""
++    if crowd_p.exists():
++        crowd_bullet = (
++            f"- **Überfüllung knapper Beratungskapazität (R = {_pv(crowd_p, 'n_seeds', decimals=0)}):** "
++            f"Dämpft Überlastung die Förderqualität bei unveränderten Wochenstunden der Studierenden, steigen Zeitüberlastungs-Schäden im Vollzugang von "
++            f"{_pv(crowd_p, 'direct_efficacy_decay.eff_100pct.full_access_harmed_per_1000.mean', decimals=1)} auf "
++            f"{_pv(crowd_p, 'direct_efficacy_decay.eff_020pct.full_access_harmed_per_1000.mean', decimals=1)} pro `1.000`. "
++            f"Unter starker endogener Überfüllung verläuft die Budgetkurve nicht-monoton (mehr Angebote senken die Gesamtzahl geretteter Abschlüsse), "
++            f"und das stundenschonendere `DR-AIPW` dreht den `15 %`-Vergleich wieder klar vor die 2-Variablen-Regel "
++            f"({_pv(crowd_p, 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.mean', decimals=1, signed=True)} "
++            f"{_ci_pair(crowd_p, 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.0', 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.1', decimals=1, signed=True)})."
+         )
+ 
+-    lines = [
+-        "# DeepSupport: Prognose, Kausalität und Ressourcenallokation bei Studienunterstützung",
++    lines: List[str] = [
++        "# DeepSupport: Risiko, kausale Wirkung und Fördervergabe im Hochschulsimulator",
+         "",
+         '<p align="left">',
++        f'  <a href="{LIVE_EXPLORER_URL}"><img src="https://img.shields.io/badge/Interaktiv-4--Ansichten--Explorer_öffnen-0f766e?style=for-the-badge" alt="Interaktiver 4-Ansichten-Explorer"></a>',
++        f'  <a href="{COLAB_NOTEBOOK_URL}"><img src="https://img.shields.io/badge/Google_Colab-3--Min--Quickstart-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white" alt="Open In Colab"></a>',
++        '  <a href="README_EN.md"><img src="https://img.shields.io/badge/Language-English_README-2563eb?style=for-the-badge" alt="English README"></a>',
++        "</p>",
++        '<p align="left">',
+         '  <a href="https://github.com/mAInbrAIn-wk/DeepHSSupport/actions/workflows/ci.yml"><img src="https://github.com/mAInbrAIn-wk/DeepHSSupport/actions/workflows/ci.yml/badge.svg" height="20" alt="CI: Tests & Zahlen-Provenienz"></a>',
+-        '  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11_%7C_3.12-3776AB?style=flat-square&logo=python&logoColor=white" height="20" alt="Supported Python versions"></a>',
+-        '  <a href="docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md"><img src="https://img.shields.io/badge/Simulator-DGP_V5.1_(10_Welten)-10B981?style=flat-square" height="20" alt="DGP V5.1"></a>',
+-        '  <a href="docs/EXECUTIVE_SUMMARY_EN.md"><img src="https://img.shields.io/badge/Summary-English_Brief-0EA5E9?style=flat-square" height="20" alt="English Executive Summary"></a>',
++        '  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11_%7C_3.12-3776AB?style=flat-square&logo=python&logoColor=white" height="20" alt="Python 3.11 | 3.12"></a>',
++        f'  <a href="docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md"><img src="https://img.shields.io/badge/Simulator-DGP_V5.1_·_v{pkg_version}-10B981?style=flat-square" height="20" alt="DGP V5.1"></a>',
++        '  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-slate?style=flat-square" height="20" alt="MIT License"></a>',
+         "</p>",
+         "",
+-        "## Worum geht es – und wie das Projekt entstanden ist",
++        "> **English visitors:** DeepSupport is a controlled synthetic higher-education benchmark (`DGP V5.1`) that separates *dropout risk prediction*, *causal effect estimation under self-selection*, and *scarce support allocation* — anchored on the predictive tier by two real public university datasets (`UCI` & `OULAD`). Read the full [**English README (`README_EN.md`)**](README_EN.md) or launch the [**Interactive 4-View Result Explorer**](https://mainbrain-wk.github.io/DeepHSSupport/).",
+         "",
+-        "Die Motivation zu **DeepSupport** stammt aus meiner eigenen Hochschulpraxis: Bis Ende 2025 habe ich im Projekt **SoliD** an der **Hochschule Kaiserslautern (HSKL)** ein hybrides Mathematik-Unterstützungsangebot mitentwickelt und durchgeführt. Aus dieser praktischen Arbeit ergaben sich drei aufeinander aufbauende Fragen, die dieses Projekt systematisch auseinanderhält und miteinander verbindet:",
++        "> **Transparenz & Arbeitsweise:** Konzeption, Forschungsfragen, Simulator-Modellierung, Methodensteuerung und inhaltliche Abnahme stammen von **Wilfried Keller**. Code-Implementierung, Test-Härtung, Großlauf-Orchestrierung und Berichtsautomatisierung entstanden in offen dokumentierter Paarprogrammierung mit KI-Agenten (Antigravity IDE, Claude, Gemini) — inklusive aller Agenten-Regeln und Gesprächsprotokolle, die bewusst transparent im Repository stehenbleiben.",
+         "",
+-        "1. **Vorhersage (Risiko):** *Wer droht, das Studium ohne Abschluss zu beenden?*",
+-        "2. **Kausale Wirkung unter Selbstselektion:** *Wie lässt sich aus Beobachtungsdaten feststellen, ob und wie stark ein Förderangebot hilft – gegeben, dass wahrscheinlicherweise (und sinnvollerweise) vor allem diejenigen teilnehmen, die tatsächlich Unterstützung brauchen?*",
+-        "3. **Gezielte Empfehlung & Platzvergabe (Knappe Ressourcen):** *Wem sollte man ein Angebot aktiv empfehlen oder bei begrenztem Budget zuweisen – sowohl wenn Plätze seitens der Hochschule knapp sind als auch wenn vor allem die **Zeit der Studierenden** die knappe Ressource ist?*",
++        "> **Drei Einstiege je nach Zeitbudget:**",
++        f"> - **2 Minuten:** Lies diese Bildergeschichte und klicke im [**Live-Explorer**]({LIVE_EXPLORER_URL}) durch Ansicht 4 (*„Eine Person, zwei Welten“*).",
++        "> - **20 Minuten:** Verfolge eine einzelne Hauptzahl in der [**2-Minuten-Vertrauensspur**](docs/VERIFICATION_WALKTHROUGH.md) und starte den 3-Minuten-Schnellstart in [**Google Colab**](https://colab.research.google.com/github/mAInbrAIn-wk/DeepHSSupport/blob/main/notebooks/deepsupport_quickstart.ipynb).",
++        "> - **2 Stunden:** Lies die vollständige [**Master-Synopse**](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) und die [**Limitationen & „Eingebaut vs. Emergent“-Analyse**](LIMITATIONEN_FUTURE_WORK.md).",
++        "",
++        "---",
+         "",
+-        "Eine Parallele aus der **Medizin** macht die Rollenverteilung der drei Fragen anschaulich:",
+-        "- **Diagnostik und Prognose** schätzen das Risiko für einen ungünstigen Verlauf – sie sind eine wichtige Grundlage, beantworten allein aber noch nicht, welche Therapie wirkt.",
+-        "- **Klinische Wirksamkeitsforschung** muss den *Indikationsbias* auflösen: Dass auf der Intensivstation die Sterblichkeit höher ist als auf der Normalstation, spricht nicht gegen die Intensivstation, sondern zeigt, dass dort die schwersten Fälle behandelt werden.",
+-        "- **Therapieentscheidung und Triage** wägen schließlich individuellen Nutzen, Nebenwirkungen (im Studium: zusätzliche Zeitbelastung bei hoher Erwerbstätigkeit) und knappe Kapazitäten gegeneinander ab.",
++        "## Worum es geht — und warum es drei getrennte Fragen sind",
+         "",
+-        "Auch dieses Projekt hat mit Vorhersagemodellen begonnen und Schritt für Schritt die kausale Identifikation sowie die Allokationsfrage ergänzt. Weil in echten Hochschuldaten Datenschutzgrenzen eng sind und man denselben Studierenden nicht gleichzeitig *mit* und *ohne* Förderung beobachten kann, nutzt DeepSupport einen **synthetischen Studierendensimulator mit zehn synchronisierten Parallelwelten** (`DGP V5.1`, Release `v" + pkg_version + "`). Identische simulierte Kohorten durchlaufen darin verschiedene Förderregime, sodass sich Vorhersagemodelle, Kausalschätzer und Entscheidungsregeln an einer bekannten Referenz prüfen lassen.",
++        "Dieses Projekt entstand aus meiner eigenen Hochschulpraxis, in der ich bis Ende 2025 im Projekt **SoliD** an der **Hochschule Kaiserslautern** ein hybrides Mathematik-Unterstützungsangebot mitentwickelt habe. In der Praxis – genau wie in der Medizin – treffen drei Fragen aufeinander, die sauber auseinandergehalten werden sollten:",
++        "",
++        "1. **Risiko (Prognose):** *Wer droht, das Studium ohne Abschluss zu beenden?* (Wie eine medizinische Diagnose.)",
++        "2. **Wirkung (Kausalität):** *Hilft ein freiwilliges Förderangebot wirklich – gegeben, dass sinnvollerweise vor allem Studierende in einer Krise teilnehmen?* (Wie das Intensivstation-Paradoxon: höhere Sterblichkeit dort bedeutet nicht, dass die Intensivstation schadet.)",
++        "3. **Vergabe (knappe Plätze & knappe Studierendenzeit):** *Wem verändert ein Angebot den Ausgang am ehesten – und wem schadet der zusätzliche Zeitaufwand sogar?*",
+         "",
+         "> [!IMPORTANT]",
+-        "> **Wichtige Einordnung:** Sämtliche Zahlen in diesem Repository beschreiben den synthetischen Simulator (**DGP V5.1**). DeepSupport ist **keine** empirische Studie über reale Hochschulen, sondern ein kontrolliertes Methodenlabor: Es prüft, was statistische und maschinelle Verfahren unter bekannten Spielregeln aus Beobachtungsdaten rekonstruieren können – und wo ihre Grenzen liegen.",
++        "> **Klare Grenze der Aussagekraft:** Alle kausalen Effekte und Vergabegewinne entstammen einem **synthetischen Hochschulsimulator** (`DGP V5.1`, Release `v" + pkg_version + "`) mit gekoppeltem Prüfungsrauschen — **keine empirische Wirkungsstudie** realer Hochschulprogramme. Zwei öffentliche Realdatensätze (`UCI` und `OULAD`) ankern gezielt nur die Prognose- und Kalibrierungsstufe.",
++        "",
++        "![Zeitliche Verzweigung der drei Kernwelten B, A und B_t2](docs/assets/worlds_branching_timeline_v51.svg)",
++        "",
++        "### Wie die drei Förderkanäle im Simulator unterschiedlich wirken (und beobachtbar sind)",
++        "",
++        "```mermaid",
++        "flowchart LR",
++        '  G["Noten & Fehlversuche<br/>(beobachtbar)"] -->|"löst aus"| F["Fachliches Tutorium (30 h)"]',
++        '  F -->|"bessere Note"| G',
++        '  G -->|"CP & Drittversuch"| Y["Studienabschluss vs.<br/>Nicht-Abschluss (Sem. 16)"]',
++        '  M["Motivation<br/>(latent)"] -.->|"löst aus"| U["Überfachliches Coaching (10 h)"]',
++        '  U -->|"stärkt"| M',
++        '  M -.->|"wirkt auf Note & Abbruch"| Y',
++        '  M -.->|"Rückkopplung"| G',
++        '  S["Soziale Integration<br/>(latent, Random Walk)"] -.->|"löst aus"| P["Psychosoziale Beratung (5–15 h)"]',
++        '  P -->|"stabilisiert"| S',
++        '  S -.->|"direkter Abbruchpfad"| Y',
++        '  F -->|"−30 h Zeitkonto"| T["Studierendenzeit<br/>(Erwerb & Zeitpuffer)"]',
++        '  T -->|"Überlast -> Modulabwurf"| Y',
++        "  style M stroke-dasharray: 5 5",
++        "  style S stroke-dasharray: 5 5",
++        "  style T stroke-dasharray: 5 5",
++        "```",
++        "",
++        "---",
++        "",
++        "## Drei visuelle Hauptergebnisse",
++        "",
++        "### 1 · Risiko & Kalibrierung: Warum gute Rangordnung allein nicht reicht",
++        "",
++        "![DeepSurv Kalibrierung unter konkurrierendem Studienabschluss](docs/assets/deepsurv_cif_calibration_v51.svg)",
++        "",
++        "**Ein-Satz-Befund:** Eine hohe Sortiergüte (`ROC-AUC`) garantiert keine verlässlichen Abbruchwahrscheinlichkeiten — erst konkurrierende Abschlüsse explizit zu modellieren, kalibriert Überlebensmodelle sauber.",
++        "",
++        *([cif_bullet] if cif_bullet else []),
++        *([uci_bullet] if uci_bullet else []),
++        *([oulad_bullet] if oulad_bullet else []),
+         "",
+         "---",
+         "",
+-        "## Was wir auf den drei Ebenen untersuchen – und was die Modelle tatsächlich herausfinden",
+-        "",
+-        "### 1. Prognose: Tabellenmodelle, Sequenzmodelle und konkurrierende Risiken",
+-        "",
+-        "Auf vollständigen Prüfungs- und Stammdaten sind baumbasierte Modelle (`XGBoost`, `HistGBDT`) sehr konkurrenzfähig und liegen bei der Vorhersage einzelner Klausuren praktisch gleichauf mit rekurrenten Netzen und Transformern. Sequenzmodelle (`GRU`, `Transformer`) bringen im Simulator vor allem dort einen Mehrwert, wo **Einzelnoten fehlen (`gradeblind`) und starkes Prüfungsrauschen über längere Belegungs- und Fehlversuchsverläufe geglättet werden muss**, sowie bei der **Präzision und Kalibrierung seltener Abbruchereignisse (`PR-AUC`, `BSS`)** auf prüfungsfeinen Verlaufsdaten.",
+-        "",
+-        "Für klassische Survival-Modelle (`DeepSurv`) zeigt der Benchmark zudem einen wichtigen Kalibrierungseffekt: Wer Studienabschlüsse in den Semestern 6–9 wie gewöhnliche Rechtszensierung behandelt, überschätzt die Abbruchwahrscheinlichkeit am Horizont deutlich; erst eine Modellierung als **konkurrierendes Risiko (`Aalen-Johansen CIF`)** führt zu sauber kalibrierten Wahrscheinlichkeiten (ausführlich erklärt in [`deepsurv_kalibrierung_competing_risks_und_pycox.md`](docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md)). Dabei werden **Rangordnung** (`ROC-AUC`/`PR-AUC`), **Wahrscheinlichkeitskalibrierung** (`BSS`) und **Entscheidungswirkung bei knappem Budget** im Projekt bewusst als drei getrennte Bewertungsstufen ausgewiesen.",
+-        "",
+-        "### 2. Kausale Identifikation: Unbeobachtbare Referenz vs. das, was Kausalanalyse rekonstruiert",
+-        "",
+-        "Um zu beurteilen, was Beobachtungsschätzer leisten, trennt das Projekt strikt zwischen der **wahren Wirkung im Simulator** (aus dem Vergleich der Parallelwelten, in der Realität unsichtbar) und dem, **was Schätzer allein aus den Beobachtungsdaten einer einzigen Welt (`Welt A`) zurückgewinnen**:",
+-        "",
+-        "- **Was im Simulator wahr ist (Parallelwelten-Referenz auf `S01_baseline`, $N = $ "
+-        f"{_pv(gt_json, 'simulator_ground_truth.three_state_breakdown.A.n_total', decimals=0, thousand_sep=True)}):** Das freiwillige Förderangebot senkt den Nicht-Abschluss bis Semester 16 (`y_noncompletion_h16`) von "
+-        f"{_pv(gt_json, f'simulator_ground_truth.{nc_key}.B', decimals=2, scale=100.0, suffix=' %', bold=True)} (`Welt B`, kein Angebot) auf "
+-        f"{_pv(gt_json, f'simulator_ground_truth.{nc_key}.A', decimals=2, scale=100.0, suffix=' %', bold=True)} (`Welt A`, Differenz "
+-        f"{_pv(gt_json, 'simulator_ground_truth.knockout_arr_pp.total_A_vs_B', decimals=2, signed=True, suffix=' pp', bold=True)}). "
+-        "Gleichzeitig entsteht ein *Verweildauer-Paradoxon* über die vier Outcome-Response-Typen (Greenland & Robins, 1986): Bei den "
+-        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.n', decimals=0, thousand_sep=False)} in beiden Welten Nicht-Abschließenden (`doomed`) verlängert Förderung das Studium im Mittel um "
+-        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.mean_delta_A_minus_B', decimals=2, signed=True, suffix=' Sem.', bold=True)}; "
+-        "der unstratifizierte Durchschnitt aller Nicht-Abschließenden sinkt nur deshalb, weil "
+-        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.n', decimals=0, thousand_sep=False)} spät gefährdete Gerettete (`helped`) durch die Förderung den Abschluss erreichen und aus der Abbrechergruppe ausscheiden (während "
+-        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.harmed_defiers.n', decimals=0, thousand_sep=False)} stark belastete Personen — `hurt` — umgekehrt erst durch die zusätzliche Zeitbelastung des Supports scheitern).",
+-        "- **Wie weit unsere Kausalschätzer allein aus Beobachtungsdaten (`Welt A`) kommen:**",
+-        "  - *Vorzeichenumkehr als Mindestkriterium:* Ein naiver Vergleich in `Welt A` suggeriert wegen der Krisen-Selbstselektion einen starken Scheinschaden (rohes Risikoverhältnis "
+-        f"{_pv(gt_json, 'estimators_standard.naive_unadjusted.fachlich', decimals=2, bold=True)} bei Fachtutorien). Zeitverzögerte Kausalmodelle (`Extended Cox`, `MSM/IPTW`, `Cross-Fitted Robinson-DML`, `G-Computation`) drehen das Vorzeichen aus reinen Beobachtungsdaten in die Schutzrichtung (`< 1,0`) — das ist allerdings nur eine niedrige Mindestanforderung; ob auch die Effektgröße stimmt, hängt stark vom jeweiligen Wirk- und Informationspfad ab (und scheitert im estimand-gleichen `do(A_2=1)`-Test auf `fachlich` wegen Positivitätsverletzung bei `30 h`-Tutorien).",
+-        "  - *Abhängigkeit vom Wirk- und Informationspfad der drei Förderarten im Simulator (siehe auch „Eingebaut vs. Emergent“ in [`LIMITATIONEN_FUTURE_WORK.md`](LIMITATIONEN_FUTURE_WORK.md)):*",
+-        "    1. **Fachliche Tutorien (`30 h`)** werden durch **vorangegangene** Fehlversuche und schwache Notenerwartungen ausgelöst und verbessern im **aktuellen** Semester direkt die Klausurnote (mit Teil-Carry-over in Folgesemester), während sie auf den Abbruch nur indirekt über bestandene Prüfungen und geringeren CP-Rückstand wirken. Deshalb muss man zwingend auf die Leistungsdaten **vorheriger** Semester ($t-1$) konditionieren: Sie kontrollieren den Auslöser der Teilnahme. Konditioniert man dagegen auf die Prüfungsnote **desselben** Semesters $t$, hält man das bereits vom Tutorium verbesserte Klausurergebnis künstlich fest (*Post-Treatment-Mediator*) – übrig bleibt dann im Modell nur die 30-Stunden-Zeitbelastung.",
+-        "    2. **Überfachliches Coaching (`10 h`)** wird durch niedrige latente Motivation ausgelöst und hebt die Motivation noch im selben Semester vor Prüfungen und Abbruchentscheidung an. Da frühere Prüfungsnoten und Motivation wechselseitig aufeinander wirken, tragen verzögerte Noten ein verrauschtes Teilsignal: Beobachtungsschätzer erkennen den Schutzeffekt, unterschätzen seine Stärke ohne Kenntnis der wahren Motivation aber leicht.",
+-        "    3. **Psychosoziale Beratung (`5–15 h`)** dient im Basismodell als konstruierter Stresstest für unbeobachtetes Confounding: Die latente soziale Integration beeinflusst zwar (schwach) die Prüfungsleistung und direkt den Abbruch, erhält im Basismodell aber **keine Rückwirkung aus Prüfungsnoten**, sondern folgt ohne Beratung einem exogenen Random Walk. Vorherige Noten verraten daher kaum, wer gerade akut isoliert ist – hier bleibt selbst `DML` deutlich verzerrt (Nullwelt `S00_placebo_null`: "
+-        f"{_pv(stage3_json, 'falsification_summary.S00_placebo_null.estimators.dml_robinson_bin_std.psychosozial.mean_est')}, also ein Scheinrisiko größer als der 1-Semester-Angebotseffekt "
+-        f"{_pv(stage2_json, 'gcomp_estimand_resolution_summary.psychosozial.true_step2_offer_itt_rr.mean')} auf derselben Skala). Erst eine **zufällige Beratungseinladung (Encouragement-Design / Instrumentvariable `2SLS`)** erreicht den wahren lokalen Teilnahmeeffekt ("
+-        f"{_pv(iv_json, f'{iv_rk}.ground_truth.{iv_lk}', decimals=2, signed=True, suffix=' pp')}) im Konfidenzintervall allein aus beobachtbaren Daten ("
+-        f"{_pv(iv_json, f'{iv_rk}.estimates.twosls_adjusted.effect_pp', decimals=2, signed=True, suffix=' pp', bold=True)}, `95 %-KI` "
+-        f"{_ci_pair(iv_json, f'{iv_rk}.estimates.twosls_adjusted.ci95_pp.0', f'{iv_rk}.estimates.twosls_adjusted.ci95_pp.1', decimals=2, signed=True)}; "
+-        f"Überdeckung über `R =` {_pv(iv_json, f'{iv_mk}.n_seeds', decimals=0)} Seeds: "
+-        f"{_pv(iv_json, f'{iv_mk}.estimators.twosls_adjusted.coverage_95_pct', decimals=1, suffix=' %')}).",
+-        "  - *Was Beobachtungsdaten allein nicht preisgeben:* Die individuelle Vier-Gruppen-Zerlegung des Verweildauer-Paradoxons (*wer* wird gerettet, *wer* scheitert in beiden Welten später, *wem* schadet die Zeitbelastung?) ist aus einer einzelnen Beobachtungswelt ohne experimentelle Variation oder starke Zusatzannahmen nicht direkt ablesbar.",
+-        "",
+-        "### 3. Knappe Plätze – und knappe Studierendenzeit",
+-        "",
+-        "Betrachten wir nach Semester 2 eine kapazitätsbeschränkte Vergabe, bei der für `10 %`<!-- @prov-const: budget-beispiel --> der noch aktiven Studierenden (`100`<!-- @prov-const: kontingent-je-1000 --> von `1.000`<!-- @prov-const: normierung-1000 -->) Plätze für eine weiterführende Förderung ab Semester 3 bereitstehen (`Welt A` vs. ab Semester 3 ungeförderte Verzweigungswelt `Welt B_t2`, Endpunkt Nicht-Abschluss bis Semester 16):",
++        "### 2 · Kausale Wirkung: Was Beobachtungsdaten erkennen — und woran sie scheitern",
++        "",
++        "![2x2-Wirkungsmatrix der Parallelwelten im Vergleich zur realen Beobachtbarkeit](docs/assets/individual_effect_2x2_v51.svg)",
++        "",
++        f"**Ein-Satz-Befund:** Freiwilliger Zugang senkt den Nicht-Abschluss bis Semester 16 im Simulator um **{_pc('-x', {'x': (gt_json, 'simulator_ground_truth.knockout_arr_pp.total_A_vs_B')}, decimals=1, signed=True, suffix=' pp')}** "
++        f"(von {_pv(gt_json, f'simulator_ground_truth.{nc_key}.B', decimals=1, scale=100.0, suffix=' %')} auf "
++        f"{_pv(gt_json, f'simulator_ground_truth.{nc_key}.A', decimals=1, scale=100.0, suffix=' %')}, "
++        f"also {_pc('h - u', {'h': (gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.n'), 'u': (gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.harmed_defiers.n')}, decimals=0, signed=True, bold=True)} Netto-Abschlüsse aus "
++        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.n', decimals=0)} Geretteten minus "
++        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.harmed_defiers.n', decimals=0)} durch Zeitlast Geschädigten) — in realen Beobachtungsdaten bleiben alle vier Innenzellen verborgen.",
++        "",
++        f"- **Das Verweildauer-Paradoxon:** Auf allen Nicht-Abschließenden scheint Förderung Abbrüche um "
++        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.naive_unstratified_diff_A_minus_B', decimals=1, signed=True, suffix=' Sem.')} zu verkürzen. "
++        f"Schaut man jedoch auf dieselben {_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.n', decimals=0)} Personen, die in beiden Welten scheitern, "
++        f"**verlängert** sie ihr Studium um {_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.mean_delta_A_minus_B', decimals=1, signed=True, suffix=' Sem.', bold=True)} — "
++        "der Durchschnitt sinkt nur, weil späte Rettungen den Nenner verlassen.",
++        f"- **Naiver Schein-Schaden vs. Kanal-Grenzen:** Ohne Adjustierung wirken Fachtutorien durch Krisen-Selbstselektion schädlich "
++        f"(Risikoverhältnis {_pv(gt_json, 'estimators_standard.naive_unadjusted.fachlich', decimals=2)}). "
++        f"Zeitverzögerte Kausalschätzer bereinigen Fachtutorien und Coaching weitgehend — im bewusst konstruierten Stresstest der psychosozialen Beratung bleibt jedoch eine Nullwelt-Verzerrung von "
++        f"**{_pc('(r - 1.0) * 100', {'r': (stage3_json, 'falsification_summary.S00_placebo_null.estimators.dml_robinson_bin_std.psychosozial.mean_est')}, decimals=1, signed=True, suffix=' %')}** "
++        f"(größer als der wahre 1-Semester-Angebotseffekt von "
++        f"{_pc('(r - 1.0) * 100', {'r': (stage2_json, 'gcomp_estimand_resolution_summary.psychosozial.true_step2_offer_itt_rr.mean')}, decimals=1, signed=True, suffix=' %')}).",
++        f"- **Ausweg per Zufallseinladung (Instrumentvariable):** Erst eine zufällige Beratungseinladung (`2SLS`) deckt den wahren lokalen Teilnahmeeffekt "
++        f"({_pv(iv_json, f'{iv_rk}.ground_truth.{iv_lk}', decimals=1, signed=True, suffix=' pp')}) im Konfidenzintervall ab "
++        f"(**{_pv(iv_json, f'{iv_rk}.estimates.twosls_adjusted.effect_pp', decimals=1, signed=True, suffix=' pp')}**, `95 %-KI` "
++        f"{_ci_pair(iv_json, f'{iv_rk}.estimates.twosls_adjusted.ci95_pp.0', f'{iv_rk}.estimates.twosls_adjusted.ci95_pp.1', decimals=1, signed=True)}; "
++        f"Überdeckung über {_pv(iv_json, f'{iv_mk}.n_seeds', decimals=0)} Kohorten: "
++        f"{_pv(iv_json, f'{iv_mk}.estimators.twosls_adjusted.coverage_95_pct', decimals=0, suffix=' %')}).",
++        "",
++        "---",
++        "",
++        "### 3 · Vergabe knapper Plätze & knapper Studierendenzeit (nach Semester 2)",
++        "",
++        "> **Wichtiger Estimand-Hinweis direkt zur Grafik:** Die Beobachtungs-Uplift-Scores (`T-Learner`, `DR-AIPW`) wurden auf der konfundierten **Ein-Semester-Teilnahme** in Semester 3 trainiert, aber am **mehrsemestrigen Angebotszugang ab Semester 3** bewertet. Sie dienen bei engem Platzbudget als beobachtbare **Ranking-Heuristik**, nicht als unverzerrte Schätzung des 14-Semester-Effekts.",
+         "",
+         "![Budget-Kurve: Verhinderte Nicht-Abschlüsse nach Förderbudget im Simulator DGP V5.1](docs/assets/policy_budget_crossover_v5.svg)",
+         "",
++        f"**Ein-Satz-Befund:** Bei engem Kontingent (`10 %` Plätze) schlägt Beobachtungs-Uplift die einfache 2-Variablen-Regel um **{_pv(pol_json, f'{pol_root}.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)}** verhinderte Nicht-Abschlüsse pro `1.000` Berechtigte (~1 Extrarettung je {_pc('100.0 / d', {'d': (pol_json, f'{pol_root}.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean')}, decimals=0)} Angebote) — ab `15–20 %` Plätzen oder hohem Prüfungsrauschen holt die schlichte 2-Variablen-Regel auf und überholt.",
++        "",
+         tbl_pol,
+         "",
+-        "Das zentrale Ergebnis ist bewusst differenziert: Risikoprognosen und einfache Regeln beantworten bei knappem Kontingent nur einen Teil der Frage, bleiben aber starke Baselines. Bei sehr knappen Plätzen (`5–10 %`) helfen beobachtungsbasierte Priorisierungsscores (trainiert auf Semester-3-Teilnahme als Ranking-Heuristik, nicht als unverzerrter 14-Semester-Effekt), unter den Gefährdeten jene zu bevorzugen, bei denen das Angebot den Verlauf tatsächlich dreht. **Praktische Relevanz:** Der Vorsprung von `DR-AIPW` gegenüber der 2-Variablen-Regel beträgt bei `10 %` Kopfzahlbudget "
+-        f"{_pc('d / 10.0', {'d': (pol_json, f'{pol_root}.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean')}, decimals=2, signed=True, suffix=' pp')} "
+-        f"(relativ {_pc('100.0 * d / a', {'d': (pol_json, f'{pol_root}.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean'), 'a': (pol_json, f'{pol_root}.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean')}, decimals=1, signed=True, suffix=' %')}, "
+-        f"also rund `1` zusätzliche Rettung pro {_pc('100.0 / d', {'d': (pol_json, f'{pol_root}.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean')}, decimals=0)} Angebote) — ob dieser Gewinn den höheren Betriebs- und Pflegeaufwand eines Uplift-Modells gegenüber einer transparenten 2-Variablen-Regel trägt, hängt vom verfügbaren Kontingent und der Ressourcenart ab. Bei breiteren Kopfzahl-Kontingenten (ab `15–20 %`), hohem Prüfungsrauschen oder kleinen Trainingsstichproben (`N_train = 1.200`<!-- @prov-const: stress-regime-p3 -->) ist die schlichte 2-Variablen-Regel aus Notenschnitt und Fehlversuchen ebenso gut oder überlegen."
+-        + dm_clause
+-        + hb_clause
+-        + ks_clause,
+-        *([student_time_para] if student_time_para else []),
++        f"- **Kopfzahl vs. Stundenbudget:** Hält man statt gleicher Platzzahl die **erwarteten Beratungsstunden** konstant (R = {_pv(hour_budget_ms_json, 'n_seeds', decimals=0)} Kohorten), bleibt `DR-AIPW` über alle Budgetstufen vor der 2-Variablen-Regel ("
++        f"{_pv(hour_budget_ms_json, 'budgets.budget_10pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} "
++        f"{_ci_pair(hour_budget_ms_json, 'budgets.budget_10pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.0', 'budgets.budget_10pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.1', decimals=1, signed=True)} bei `10 %`-Äquiv.).",
++        *([crowd_bullet] if crowd_bullet else []),
++        *([ope_bullet] if ope_bullet else []),
++        f"- **Knappe Studierendenzeit ohne Platzdeckelung:** Pauschale `30 h`-Empfehlungen lösen bei stark Erwerbstätigen zusätzliche Modulabwürfe aus ("
++        f"{_pv(student_time_json, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_ge_25h.share_extra_module_drop_A_pct', decimals=1, suffix=' %')} bei `>= 25 h/Woche` Erwerb vs. "
++        f"{_pv(student_time_json, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_0h.share_extra_module_drop_A_pct', decimals=1, suffix=' %')} ohne Erwerb); zeitbewusstes Kanal-Routing vermeidet diese Überlastung auch ohne Kenntnis der Erwerbsstunden.",
++        "",
++        "---",
++        "",
++        "## Kurzglossar: Zehn zentrale Begriffe",
++        "",
++        "| Begriff | Bedeutung in diesem Projekt |",
++        "| :--- | :--- |",
++        "| **Abbruch vs. Nicht-Abschluss** | *Nicht-Abschluss* umfasst beobachteten Abbruch **plus** am Horizont Semester 16 noch eingeschriebene Studierende; reiner beobachteter Abbruch wird getrennt als Sensitivität berichtet. |",
++        "| **Angebot vs. Teilnahme** | Ein Förderplatz ist ein freiwilliges Zugangsangebot (*Intention-to-Treat*), keine Zwangsteilnahme. |",
++        "| **Indikationsbias** | Wenn vor allem gefährdete Studierende Hilfe suchen, erscheinen Förderangebote im naiven Vergleich fälschlich schädlich. |",
++        "| **Konkurrierendes Risiko (CIF)** | Ein regulärer Studienabschluss verhindert einen späteren Abbruch; ihn einfach als Zensierung zu zählen verzerrt Überlebenswahrscheinlichkeiten nach oben. |",
++        "| **Parallelwelten** | Identische simulierte Studierende mit gekoppeltem Prüfungsrauschen unter verschiedenen Förderregimen (in Realdaten prinzipiell unbeobachtbar). |",
++        "| **Outcome-Response-Typen** | Die 4 individuellen Gegenwelt-Fälle nach Greenland & Robins (1986): *Immune*, *Helped*, *Doomed*, *Hurt*. |",
++        "| **Risiko- vs. Uplift-Score** | Risiko fragt *„Wer bricht ab?“*; Uplift fragt *„Bei wem verändert das Angebot den Ausgang?“*. |",
++        "| **Mittelwert-KI vs. Kohortenstreuung** | Das `95 %-KI` des Mittelwerts zeigt die Präzision des Durchschnitts über viele Läufe; Kohorten-Quantile (`p2,5–p97,5`) zeigen, wie stark einzelne Jahrgänge schwanken. |",
++        "| **Off-Policy Evaluation (OPE)** | Verfahren (`IPW`, `DR-OPE`), um den Wert einer Vergaberegel ohne Parallelwelten allein aus einem Pilot- oder Beobachtungsdatensatz zu schätzen. |",
++        "| **Synthetisches Methodenlabor** | Kontrollierte Testumgebung mit bekannter Wahrheit zur Prüfung von Verfahren — kein Nachweis realer Hochschulwirksamkeit. |",
+         "",
+         "---",
+         "",
+         "## Lokal ausprobieren (Demolauf ~3 Minuten, ohne GPU und ohne Git-LFS)",
+         "",
+-        "Das Paket trennt den leichtgewichtigen Simulations- und Kausalkern (`[dev]`) von den optionalen Deep-Learning-Bibliotheken (`[dl]`). Die Zeitangabe *~3 Minuten* bezieht sich auf den eigentlichen CPU-Demolauf (nach Klonen & Installation). Alle aktiven DGP-V5.1-Ergebnis-JSONs liegen regulär im Git-Repository (`0` aktive V5.1-Dateien über Git-LFS):",
++        f"Schnellster Weg ohne lokale Installation: [**Direkt im Browser mit Google Colab starten**]({COLAB_NOTEBOOK_URL}) oder den [**Live-Explorer**]({LIVE_EXPLORER_URL}) öffnen. Lokal genügt die schlanke Kerninstallation (Deep Learning ist optional):",
+         "",
+         "**Linux / macOS (Bash):**",
+         "```bash",
+         "GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/mAInbrAIn-wk/DeepHSSupport.git",
+         "cd DeepHSSupport",
+-        'python -m pip install -e ".[dev]"                # Schritt 1: Core-Simulator, Kausal- & Allokationstests',
+-        "python -m deepsupport.runners.run_quickstart_demo # Schritt 2: ~3-Minuten-CPU-Demolauf (überspringt GRU ohne [dl])",
+-        "python -m pytest tests/test_golden_reproducibility.py -v  # Schritt 3 (optional): Vertrags- & Repro-Tests",
+-        '# Optional (inkl. PyTorch & Keras): python -m pip install -e ".[dl,dev]"',
++        'python -m pip install -e ".[dev]"',
++        "python -m deepsupport.runners.run_quickstart_demo   # ~3 Minuten CPU-Demolauf",
++        "python -m pytest tests/test_golden_reproducibility.py tests/test_registry_explorer_and_crowding_contracts.py -v",
++        '# Optional inkl. PyTorch & Keras: python -m pip install -e ".[dl,dev]"',
+         "```",
+         "",
+         "**Windows (PowerShell):**",
+@@ -443,38 +426,205 @@ def render_concise_readme(
+         '$env:GIT_LFS_SKIP_SMUDGE = "1"',
+         "git clone https://github.com/mAInbrAIn-wk/DeepHSSupport.git",
+         "cd DeepHSSupport",
+-        'python -m pip install -e ".[dev]"                # Hinweis bei AppControl/WDAC: dedizierte venv (siehe AGENTS.md)',
+-        "python -m deepsupport.runners.run_quickstart_demo # ~3-Minuten-CPU-Demolauf",
+-        "python -m pytest tests/test_golden_reproducibility.py -v  # Optional: Vertrags- & Repro-Tests",
+-        '# Optional (inkl. PyTorch & Keras): python -m pip install -e ".[dl,dev]"',
++        'python -m pip install -e ".[dev]"',
++        "python -m deepsupport.runners.run_quickstart_demo   # ~3 Minuten CPU-Demolauf",
++        "python -m pytest tests/test_golden_reproducibility.py tests/test_registry_explorer_and_crowding_contracts.py -v",
++        '# Optional inkl. PyTorch & Keras: python -m pip install -e ".[dl,dev]"',
+         "```",
+         "",
+-        "Automatisierte Prüfskripte (`provenance_auditor.py --strict`, `prose_auditor.py --strict`) gleichen jede empirische Zahl in den aktiven Berichten in der CI gegen die versionierten JSON-Artefakte ab. Sie verhindern Zahlen- und Richtungsfehler, ersetzen aber keine fachliche Estimand-Prüfung — eine kompakte 2-Minuten-Nachprüfspur von der Forschungsfrage über Code und sauberes Laufmanifest bis zur Kennzahl liegt in [`docs/VERIFICATION_WALKTHROUGH.md`](docs/VERIFICATION_WALKTHROUGH.md).",
+-        "",
+         "---",
+         "",
+-        "## Wo es tiefer geht",
++        "## Vertiefung & Dokumentation",
+         "",
+-        "| Thema | Dokument |",
++        "| Ziel | Einstieg |",
+         "| :--- | :--- |",
+-        "| **In 2 Minuten eine Zahl vollständig nachprüfen (Vertrauensspur)** | [`docs/VERIFICATION_WALKTHROUGH.md`](docs/VERIFICATION_WALKTHROUGH.md) |",
+-        "| **Gesamtsynopse aller 10 Welten, Multi-Seed-Studien, IV-Design, Entscheidungskarte & Studierendenzeit** | [`docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) |",
+-        "| **DeepSurv-Kalibrierung, Competing Risks (`Aalen-Johansen CIF`) & `PyCox`-Einordnung** | [`docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md`](docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) |",
+-        "| **Was gegen dynamischen Selektionsbias funktioniert (7-Stufen-Leiter)** | [`docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) |",
+-        "| **Gleichungen und Rückkopplung der drei Förderkanäle im Simulator** | [`docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md`](docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) |",
+-        "| **Grenzen des Simulators, offene Fragen & Ausblick (`Realism-Mode`)** | [`LIMITATIONEN_FUTURE_WORK.md`](LIMITATIONEN_FUTURE_WORK.md) |",
+-        "| **Kompakte englische Zusammenfassung (2 Seiten)** | [`docs/EXECUTIVE_SUMMARY_EN.md`](docs/EXECUTIVE_SUMMARY_EN.md) |",
+-        "| **Prüfprotokoll aller Zahlen- & Prosa-Audits** | [`docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md`](docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) |",
+-        "| **Dokumentations-Index & Python-Paket** | [`docs/README.md`](docs/README.md) · [`src/deepsupport/`](src/deepsupport/) · [`tests/`](tests/) |",
++        f"| **Interaktiver 4-Ansichten-Explorer** (inkl. *„Eine Person, zwei Welten“*) | [**GitHub Pages Live-Explorer**]({LIVE_EXPLORER_URL}) · Lokal per Doppelklick: [`docs/site/index.html`](docs/site/index.html) |",
++        f"| **3-Minuten-Notebook im Browser** | [**Google Colab Quickstart**]({COLAB_NOTEBOOK_URL}) · [`notebooks/deepsupport_quickstart.ipynb`](notebooks/deepsupport_quickstart.ipynb) |",
++        "| **Eine Zahl vom Code bis zum JSON prüfen** | [**2-Minuten-Vertrauensspur**](docs/VERIFICATION_WALKTHROUGH.md) |",
++        "| **Vollständiger Benchmark-Bericht** (alle 10 Welten, Stresstests, Fairness, OPE, UCI & OULAD) | [**Master-Synopse**](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) |",
++        "| **Was ist eingebaut vs. emergent — und wo liegen die Grenzen?** | [**Limitationen & Future Work**](LIMITATIONEN_FUTURE_WORK.md) |",
++        "| **DeepSurv-Kalibrierung (`CIF`), Selektionsbias-Leiter & 3-Kanal-Gleichungen** | [Competing Risks](docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md) · [Selektionsbias](docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) · [Kausalarchitektur](docs/04_causal_and_simulation/dgp_v5_kausalarchitektur_und_support_rueckkopplung.md) |",
++        "| **Transparenz: Tests, Audits, Projektchronik & Gesprächsprotokolle** | [Test-Übersicht](tests/README.md) · [Audit-Berichtsheft](docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md) · [Evolution](docs/08_project_evolution/DeepSupport_Projektentwicklung.md) · [Protokolle](docs/07_conversation_logs/) |",
++        "",
++    ]
++
++    out_readme = project_root / "README.md"
++    out_readme.write_text("\n".join(lines), encoding="utf-8")
++    return out_readme
++
++
++def render_readme_en(
++    *,
++    project_root: Path,
++    gt_json: Path,
++    pol_r50_json: Path,
++    stage2_json: Path,
++    stage3_json: Path,
++    iv_json: Path,
++    student_time_json: Path,
++    hour_budget_ms_json: Path,
++    uci_anchor_json: Optional[Path] = None,
++    cif_json: Optional[Path] = None,
++    crowding_json: Optional[Path] = None,
++    ope_json: Optional[Path] = None,
++    oulad_json: Optional[Path] = None,
++) -> Path:
++    """Rendert die gleichwertige englischsprachige Startseite `README_EN.md` mit vollen `@prov`-Ausweisen."""
++    pkg_version = read_package_version(project_root)
++    _pv, _pc, _ci_pair = _make_helpers(project_root, decimal_comma=False)
++
++    uci_p = uci_anchor_json or (project_root / "outputs" / "uci_real_data_anchor" / "metrics" / "uci_real_data_anchor_summary.json")
++    cif_p = cif_json or (project_root / "outputs" / "S01_baseline_v51" / "metrics" / "deepsurv_competing_risk_cif_calibration.json")
++    crowd_p = crowding_json or (project_root / "outputs" / "capacity_crowding_v51" / "metrics" / "capacity_crowding_summary.json")
++    ope_p = ope_json or (project_root / "outputs" / "off_policy_evaluation_v51" / "metrics" / "ope_benchmark_summary.json")
++    oulad_p = oulad_json or (project_root / "outputs" / "oulad_real_sequence_anchor" / "metrics" / "oulad_real_sequence_summary.json")
++
++    pol_json = pol_r50_json if pol_r50_json.exists() else stage2_json
++    pol_d = _load_json(pol_json)
++    pol_root = (
++        "policy_t2_multi_budget_R50_summary"
++        if "policy_t2_multi_budget_R50_summary" in pol_d
++        else "policy_t2_multi_budget_summary"
++    )
++    gt_d = _load_json(gt_json)
++    nc_key = "noncompletion_rates_h16" if "noncompletion_rates_h16" in gt_d.get("simulator_ground_truth", {}) else "dropout_rates"
++    iv_d = _load_json(iv_json)
++    iv_rk = "reference_run" if "reference_run" in iv_d else "reference_run_N50000"
++    iv_mk = next((k for k in ("multiseed", "multiseed_ademp", "multiseed_summary") if k in iv_d), "multiseed")
++    iv_lk = "true_treatment_late_pp" if "true_treatment_late_pp" in iv_d[iv_rk]["ground_truth"] else "true_late_pp"
++
++    uci_line = (
++        f"- **Static real-data anchor (UCI, N = {_pv(uci_p, 'dataset.n_students', decimals=0)}):** "
++        f"At semester 2, a 2-variable rule already reaches `ROC-AUC` "
++        f"{_pv(uci_p, 'binary_endpoints.y_noncompletion.full_tabular_s12.admin_rule_2var_academic.roc_auc', decimals=2)} "
++        f"(`BSS` {_pv(uci_p, 'binary_endpoints.y_noncompletion.full_tabular_s12.admin_rule_2var_academic.brier_skill_score', decimals=2)}), "
++        f"while `XGBoost` sharpens probability calibration (`ROC-AUC` "
++        f"{_pv(uci_p, 'binary_endpoints.y_noncompletion.full_tabular_s12.xgboost.roc_auc', decimals=2)}, `BSS` "
++        f"{_pv(uci_p, 'binary_endpoints.y_noncompletion.full_tabular_s12.xgboost.brier_skill_score', decimals=2, bold=True)})."
++    ) if uci_p.exists() else ""
++
++    oulad_line = (
++        f"- **Longitudinal real-data anchor (Open University / OULAD, N = {_pv(oulad_p, 'dataset.landmark_active_enrollments', decimals=0)} active enrollments at day 60):** "
++        f"On weekly VLE click and submission sequences, `XGBoost` (`ROC-AUC` "
++        f"{_pv(oulad_p, 'scopes.full_with_scores.xgboost.roc_auc', decimals=3)} with grades / "
++        f"{_pv(oulad_p, 'scopes.gradeblind_activity_only.xgboost.roc_auc', decimals=3)} grade-blind) and `PyTorch Weekly GRU` "
++        f"({_pv(oulad_p, 'scopes.full_with_scores.pytorch_weekly_gru.roc_auc', decimals=3)} / "
++        f"{_pv(oulad_p, 'scopes.gradeblind_activity_only.pytorch_weekly_gru.roc_auc', decimals=3)}) track closely — "
++        "anchoring the prediction and calibration tier without claiming real-world causal effects."
++    ) if oulad_p.exists() else ""
++
++    ope_line = (
++        f"- **Evaluating policies without parallel worlds (Off-Policy Evaluation, R = {_pv(ope_p, 'n_seeds', decimals=0)}):** "
++        f"Observational `DR-OPE` on confounded `World A` misses the true `10%` policy value "
++        f"({_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.mean_est', decimals=1)} vs. true "
++        f"{_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.mean', decimals=1)} / `1,000`, coverage "
++        f"{_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.coverage_95_pct', decimals=0, suffix='%')}), "
++        f"whereas a realistic `50/50` evaluation pilot (one observed outcome per student) makes `Pilot DR-OPE` unbiased "
++        f"({_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.mean_est', decimals=1)}, coverage "
++        f"{_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.coverage_95_pct', decimals=0, suffix='%')}) "
++        f"with {_pv(ope_p, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct', decimals=0, suffix='%')} lower variance than `IPW`."
++    ) if ope_p.exists() else ""
++
++    crowd_line = (
++        f"- **Capacity crowding (R = {_pv(crowd_p, 'n_seeds', decimals=0)}):** "
++        f"When counseling quality decays under load while student time costs stay fixed, full-access overload harms rise from "
++        f"{_pv(crowd_p, 'direct_efficacy_decay.eff_100pct.full_access_harmed_per_1000.mean', decimals=1)} to "
++        f"{_pv(crowd_p, 'direct_efficacy_decay.eff_020pct.full_access_harmed_per_1000.mean', decimals=1)} per `1,000`, "
++        f"expanding headcount offers becomes non-monotonic under strong crowding, and lower-hour `DR-AIPW` reclaims the lead at `15%` "
++        f"({_pv(crowd_p, 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.mean', decimals=1, signed=True)} "
++        f"{_ci_pair(crowd_p, 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.0', 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.1', decimals=1, signed=True)})."
++    ) if crowd_p.exists() else ""
++
++    lines: List[str] = [
++        "# DeepSupport: Risk Prediction, Causal Effects, and Support Allocation in a Controlled Higher-Education Simulator",
++        "",
++        '<p align="left">',
++        f'  <a href="{LIVE_EXPLORER_URL}"><img src="https://img.shields.io/badge/Interactive-Open_4--View_Explorer-0f766e?style=for-the-badge" alt="Interactive 4-View Result Explorer"></a>',
++        f'  <a href="{COLAB_NOTEBOOK_URL}"><img src="https://img.shields.io/badge/Google_Colab-3--Min_Quickstart-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white" alt="Open In Colab"></a>',
++        '  <a href="README.md"><img src="https://img.shields.io/badge/Sprache-Deutsche_Version-2563eb?style=for-the-badge" alt="Deutsche Version"></a>',
++        "</p>",
++        '<p align="left">',
++        '  <a href="https://github.com/mAInbrAIn-wk/DeepHSSupport/actions/workflows/ci.yml"><img src="https://github.com/mAInbrAIn-wk/DeepHSSupport/actions/workflows/ci.yml/badge.svg" height="20" alt="CI Status"></a>',
++        f'  <a href="docs/EXECUTIVE_SUMMARY_EN.md"><img src="https://img.shields.io/badge/Simulator-DGP_V5.1_·_v{pkg_version}-10B981?style=flat-square" height="20" alt="DGP V5.1"></a>',
++        '  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-slate?style=flat-square" height="20" alt="MIT License"></a>',
++        "</p>",
++        "",
++        "> **Authorship & AI transparency:** Research questions, higher-education DGP design, methodological decisions, and critical review direction are by **Wilfried Keller**. Implementation, test hardening, benchmark orchestration, and automated reporting were built in openly documented pair programming with AI coding agents (Antigravity IDE, Claude, Gemini) — all agent rules and conversation logs remain openly visible in the repository.",
++        "",
++        "> **Three reading paths:**",
++        f"> - **2 minutes:** Scan the visual story below and explore View 4 (*One Student, Two Worlds*) in the [**Live 4-View Explorer**]({LIVE_EXPLORER_URL}).",
++        f"> - **20 minutes:** Run the 3-minute CPU demo in [**Google Colab**]({COLAB_NOTEBOOK_URL}) or follow the [**2-Minute Verification Walkthrough**](docs/VERIFICATION_WALKTHROUGH.md).",
++        "> - **2 hours:** Read the [**English Executive Summary**](docs/EXECUTIVE_SUMMARY_EN.md), [**Master Synopsis (DE)**](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md), and [**Limitations: Built-In vs. Emergent**](LIMITATIONEN_FUTURE_WORK.md).",
++        "",
++        "---",
++        "",
++        "## Why Three Separate Questions Matter",
++        "",
++        "Born from real university student-support practice — and directly analogous to clinical medicine — DeepSupport strictly separates three questions that are often conflated:",
++        "",
++        "1. **Risk (Prediction):** *Who is likely to leave without a degree?*",
++        "2. **Effect (Causality):** *Does voluntary support genuinely help, given that struggling students naturally self-select into it?*",
++        "3. **Allocation (Scarce slots & scarce student time):** *Who benefits most from an offer — and who could be harmed by extra weekly workload?*",
++        "",
++        "> [!IMPORTANT]",
++        "> **Epistemic boundary:** All causal effects and allocation gains describe a **synthetic simulator** (`DGP V5.1`, release `v" + pkg_version + "`), **not an empirical study** of real universities. Two public real-world datasets (`UCI` and `OULAD`) anchor the prediction and calibration tier only.",
++        "",
++        "![Branching timeline of the three core worlds B, A, and B_t2](docs/assets/worlds_branching_timeline_v51.svg)",
++        "",
++        "---",
++        "",
++        "## Three Visual Headline Findings",
++        "",
++        "### 1 · Risk & Calibration",
++        "",
++        "![DeepSurv competing-risk calibration](docs/assets/deepsurv_cif_calibration_v51.svg)",
++        "",
++        f"- **Competing-risk calibration:** Censoring regular graduations inflates naive survival dropout predictions by **{_pv(cif_p, 'delta_mean_pred_naive_minus_observed_pp', decimals=1, signed=True, suffix=' pp')}** at nearly unchanged `ROC-AUC`; `Aalen-Johansen CIF` restores `BSS` from {_pv(cif_p, 'naive_net_risk_calibration.brier_skill_score', decimals=2)} to **{_pv(cif_p, 'cif_calibration.brier_skill_score', decimals=2)}**.",
++        *([uci_line] if uci_line else []),
++        *([oulad_line] if oulad_line else []),
++        "",
++        "### 2 · Causal Effects & Observability Limits",
++        "",
++        "![2x2 counterfactual outcome-response matrix vs observational visibility](docs/assets/individual_effect_2x2_v51.svg)",
++        "",
++        f"- **Net effect & hidden side-effects:** Voluntary access reduces non-completion by semester 16 by **{_pc('-x', {'x': (gt_json, 'simulator_ground_truth.knockout_arr_pp.total_A_vs_B')}, decimals=1, signed=True, suffix=' pp')}** "
++        f"(from {_pv(gt_json, f'simulator_ground_truth.{nc_key}.B', decimals=1, scale=100.0, suffix='%')} to "
++        f"{_pv(gt_json, f'simulator_ground_truth.{nc_key}.A', decimals=1, scale=100.0, suffix='%')}: "
++        f"+{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.rescued_compliers.n', decimals=0)} rescued minus "
++        f"{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.harmed_defiers.n', decimals=0)} harmed by time overload). "
++        f"For the {_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.n', decimals=0)} students who leave without a degree in both worlds, support prolongs enrollment by **{_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.strata.always_dropouts.mean_delta_A_minus_B', decimals=1, signed=True, suffix=' semesters')}** even though the unstratified leaver average drops by {_pv(gt_json, 'simulator_ground_truth.principal_stratification_A_vs_B.naive_unstratified_diff_A_minus_B', decimals=1, signed=True, suffix=' semesters')}.",
++        f"- **When observational estimators fail — and IV recovers:** On the constructed psychosocial random-walk stress test, sharp-null `DML` keeps a **{_pc('(r - 1.0) * 100', {'r': (stage3_json, 'falsification_summary.S00_placebo_null.estimators.dml_robinson_bin_std.psychosozial.mean_est')}, decimals=1, signed=True, suffix='%')}** placebo bias (larger than the true 1-semester offer effect of {_pc('(r - 1.0) * 100', {'r': (stage2_json, 'gcomp_estimand_resolution_summary.psychosozial.true_step2_offer_itt_rr.mean')}, decimals=1, signed=True, suffix='%')}). Randomized encouragement (`2SLS`) covers the true local effect ({_pv(iv_json, f'{iv_rk}.ground_truth.{iv_lk}', decimals=1, signed=True, suffix=' pp')}) inside its interval (**{_pv(iv_json, f'{iv_rk}.estimates.twosls_adjusted.effect_pp', decimals=1, signed=True, suffix=' pp')}**, `95% CI` {_ci_pair(iv_json, f'{iv_rk}.estimates.twosls_adjusted.ci95_pp.0', f'{iv_rk}.estimates.twosls_adjusted.ci95_pp.1', decimals=1, signed=True)}, {_pv(iv_json, f'{iv_mk}.estimators.twosls_adjusted.coverage_95_pct', decimals=0, suffix='%')} coverage across {_pv(iv_json, f'{iv_mk}.n_seeds', decimals=0)} cohorts).",
++        "",
++        "### 3 · Scarce Allocation & Student Time After Semester 2",
++        "",
++        "> **Estimand notice:** Observational uplift scores (`T-Learner`, `DR-AIPW`) are trained on confounded **semester-3 uptake** and evaluated on **multi-semester access** (`World A` vs. `World B_t2`). They act as observable ranking heuristics under tight rationing, not unbiased 14-semester estimators.",
++        "",
++        "![Budget crossover curve after semester 2](docs/assets/policy_budget_crossover_v5.svg)",
++        "",
++        f"- **Headcount vs. hour budgets (R = {_pv(pol_json, 'n_completed_seeds', decimals=0)}):** At `10%` headcount, `DR-AIPW` prevents **{_pv(pol_json, f'{pol_root}.budget_10pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1)}** non-completions per `1,000` eligible vs. **{_pv(pol_json, f'{pol_root}.budget_10pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1)}** for the 2-variable rule ({_pv(pol_json, f'{pol_root}.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} {_ci_pair(pol_json, f'{pol_root}.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.0', f'{pol_root}.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.1', decimals=1, signed=True)}, `ML risk` {_pv(pol_json, f'{pol_root}.budget_10pct.strategies_prevented_per_1000.ml_risk_score.mean', decimals=1)}, `lottery` {_pv(pol_json, f'{pol_root}.budget_10pct.strategies_prevented_per_1000.random_lottery.mean', decimals=1)}). At `20%` headcount (**{_pv(pol_json, f'{pol_root}.budget_20pct.strategies_prevented_per_1000.admin_rule_2var.mean', decimals=1)}** vs. {_pv(pol_json, f'{pol_root}.budget_20pct.strategies_prevented_per_1000.dr_aipw_cate.mean', decimals=1)}) or doubled exam noise, the 2-variable rule wins; under fixed **expected counseling hours** (R = {_pv(hour_budget_ms_json, 'n_seeds', decimals=0)}), `DR-AIPW` stays ahead ({_pv(hour_budget_ms_json, 'budgets.budget_10pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} {_ci_pair(hour_budget_ms_json, 'budgets.budget_10pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.0', 'budgets.budget_10pct_equiv_hours.paired_deltas_per_1000.dr_aipw_minus_admin_2var.ci95_mean.1', decimals=1, signed=True)}). Better data (`50/50` pilot) beats every algorithmic tweak (**{_pv(pol_json, f'{pol_root}.budget_10pct.strategies_prevented_per_1000.pilot_regime_cate.mean', decimals=1)}** at `10%`, **{_pv(pol_json, f'{pol_root}.budget_20pct.strategies_prevented_per_1000.pilot_regime_cate.mean', decimals=1)}** at `20%`).",
++        *([crowd_line] if crowd_line else []),
++        *([ope_line] if ope_line else []),
++        f"- **Scarce student time:** Blanket `30 h` tutoring nudges trigger extra module drops for working students ({_pv(student_time_json, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_ge_25h.share_extra_module_drop_A_pct', decimals=1, suffix='%')} at `>= 25 h/week` vs. {_pv(student_time_json, 'counterfactual_time_anatomy.by_employment_bracket_A_vs_B.erwerb_0h.share_extra_module_drop_A_pct', decimals=1, suffix='%')} without employment); time-aware channel routing avoids overload even without observing employment hours.",
+         "",
+         "---",
+         "",
+-        "## Autorschaft & Transparenz",
++        "## Quickstart (~3 minutes CPU demo, no GPU or Git-LFS required)",
+         "",
+-        "Forschungsfragen, fachliche Modellierung des Hochschul-DGP (3-Kanal-Wirkungs- und Rückkopplungslogik, Studierendenzeit-Perspektive), Versuchsplanung, kritische Review-Steuerung und inhaltliche Abnahme stammen von **Wilfried Keller**. Implementierung, Test-Härtung, Benchmark-Orchestrierung und Berichtsautomatisierung entstanden in offen dokumentierter Paarprogrammierung mit KI-Agenten (Antigravity IDE, Claude, Gemini); die Agenten-Regeln (`AGENTS.md`, `GEMINI.md`, `.agent/`), Entwicklungsverlauf und Review-Protokolle bleiben bewusst transparent im Repository ([`docs/08_project_evolution/DeepSupport_Projektentwicklung.md`](docs/08_project_evolution/DeepSupport_Projektentwicklung.md) und [`docs/07_conversation_logs/`](docs/07_conversation_logs/)). Lizenz: MIT.",
++        "```bash",
++        "GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/mAInbrAIn-wk/DeepHSSupport.git",
++        "cd DeepHSSupport",
++        'python -m pip install -e ".[dev]"',
++        "python -m deepsupport.runners.run_quickstart_demo",
++        "python -m pytest tests/test_golden_reproducibility.py tests/test_registry_explorer_and_crowding_contracts.py -v",
++        '# Optional deep-learning stack: python -m pip install -e ".[dl,dev]"',
++        "```",
++        "",
++        f"- [**Live 4-View Result Explorer**]({LIVE_EXPLORER_URL}) · [**Google Colab Quickstart**]({COLAB_NOTEBOOK_URL})",
++        "- [**2-Page English Executive Summary**](docs/EXECUTIVE_SUMMARY_EN.md) · [**2-Minute Verification Walkthrough (DE)**](docs/VERIFICATION_WALKTHROUGH.md)",
++        "- [**Complete Master Synopsis (DE)**](docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) · [**Limitations & Built-In vs. Emergent (DE)**](LIMITATIONEN_FUTURE_WORK.md) · [**Test Suite Index**](tests/README.md)",
+         "",
+     ]
+ 
+-    out_readme = project_root / "README.md"
+-    out_readme.write_text("\n".join(lines), encoding="utf-8")
+-    return out_readme
++    out_en = project_root / "README_EN.md"
++    out_en.write_text("\n".join(lines), encoding="utf-8")
++    return out_en
+diff --git a/src/deepsupport/evaluation/render_v5_reports.py b/src/deepsupport/evaluation/render_v5_reports.py
+index cae6888..3c7fa76 100644
+--- a/src/deepsupport/evaluation/render_v5_reports.py
++++ b/src/deepsupport/evaluation/render_v5_reports.py
+@@ -29,12 +29,17 @@ if __package__ in (None, ""):
+     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+ 
+ from deepsupport.data_engine.config import CONFIG
+-from deepsupport.evaluation.readme_renderer import render_concise_readme
++from deepsupport.evaluation.readme_renderer import (
++    LIVE_EXPLORER_URL,
++    render_concise_readme,
++    render_readme_en,
++)
+ from deepsupport.evaluation.svg_charts import (
+     render_capacity_crowding_svg,
+     render_causal_forest_plot_svg,
+     render_deepsurv_cif_calibration_svg,
+     render_individual_effect_2x2_svg,
++    render_off_policy_evaluation_svg,
+     render_worlds_branching_timeline_svg,
+     render_worlds_waterfall_and_strata_svg,
+ )
+@@ -117,6 +122,10 @@ FAIRNESS_JSON = PROJECT_ROOT / "outputs" / "fairness_allocation_v51" / "metrics"
+ GFORMULA_JSON = PROJECT_ROOT / "outputs" / "parametric_gformula_v51" / "metrics" / "parametric_gformula_summary.json"
+ CROWDING_JSON = PROJECT_ROOT / "outputs" / "capacity_crowding_v51" / "metrics" / "capacity_crowding_summary.json"
+ CROWDING_MANIFEST = CROWDING_JSON.parent.parent / "run_manifest.json"
++OPE_JSON = PROJECT_ROOT / "outputs" / "off_policy_evaluation_v51" / "metrics" / "ope_benchmark_summary.json"
++OPE_MANIFEST = OPE_JSON.parent.parent / "run_manifest.json"
++OULAD_JSON = PROJECT_ROOT / "outputs" / "oulad_real_sequence_anchor" / "metrics" / "oulad_real_sequence_summary.json"
++OULAD_MANIFEST = OULAD_JSON.parent.parent / "run_manifest.json"
+ 
+ 
+ def _grid_arr_min_max_indices(grid_path: Path) -> tuple[int, str, int, str]:
+@@ -2798,6 +2807,97 @@ def render_master_synopse_v5() -> Path:
+             + (render_manifest_footer(CROWDING_MANIFEST, project_root=PROJECT_ROOT) + "\n" if CROWDING_MANIFEST.exists() else "")
+         )
+ 
++    sec_17_ope = ""
++    if OPE_JSON.exists():
++        ope_rows: List[List[str]] = []
++        for bk, blbl in (("budget_10pct", "`10 %`"), ("budget_20pct", "`20 %`")):
++            for pk, plbl in (
++                ("admin_rule_2var", "2-Variablen-Regel"),
++                ("ml_risk_score", "ML-Risikoscore"),
++                ("t_learner_cate", "T-Learner Uplift"),
++                ("dr_aipw_cate", "**DR-AIPW Uplift**"),
++                ("pilot_regime_cate", "**50/50-Pilot-Regime**"),
++            ):
++                pbase = f"budgets.{bk}.policies.{pk}"
++                ope_rows.append([
++                    blbl if pk == "admin_rule_2var" else "",
++                    plbl,
++                    _pv(OPE_JSON, f"{pbase}.true_prevented_per_1000.mean", decimals=2, bold=(pk in ("dr_aipw_cate", "pilot_regime_cate"))),
++                    f"{_pv(OPE_JSON, f'{pbase}.observational_world_A_ope.dr_ope.mean_est', decimals=2)} (Cov. {_pv(OPE_JSON, f'{pbase}.observational_world_A_ope.dr_ope.coverage_95_pct', decimals=0, suffix=' %')})",
++                    f"{_pv(OPE_JSON, f'{pbase}.pilot_50_50_ope.ipw.mean_est', decimals=2)} (SE {_pv(OPE_JSON, f'{pbase}.pilot_50_50_ope.ipw.mean_se', decimals=2)})",
++                    f"{_pv(OPE_JSON, f'{pbase}.pilot_50_50_ope.dr_ope.mean_est', decimals=2, bold=(pk in ('dr_aipw_cate', 'pilot_regime_cate')))} (SE {_pv(OPE_JSON, f'{pbase}.pilot_50_50_ope.dr_ope.mean_se', decimals=2)})",
++                    _pv(OPE_JSON, f"{pbase}.pilot_50_50_ope.dr_ope.coverage_95_pct", decimals=0, suffix=" %"),
++                    _pv(OPE_JSON, f"{pbase}.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct", decimals=1, suffix=" %", bold=(pk == "dr_aipw_cate")),
++                ])
++        tbl_ope = render_markdown_table(
++            [
++                "Budget",
++                "Ziel-Policy ($R = 20$)",
++                "Wahr (`/ 1.000`)",
++                "Beob. `DR-OPE` (`Welt A`)",
++                "Pilot `IPW` (`Ø / SE`)",
++                "Pilot `DR-OPE` (`Ø / SE`)",
++                "Pilot `DR` 95%-Cov.",
++                "Var.-Red. `DR` vs. `IPW`",
++            ],
++            ope_rows,
++            alignments=["center", "left", "right", "right", "right", "right", "right", "right"],
++        )
++        sec_17_ope = (
++            "\n### 1.7 Politikbewertung ohne Parallelwelten: Off-Policy Evaluation (`OPE`, `AP 22.6`, $R = $ "
++            + _pv(OPE_JSON, "n_seeds", decimals=0)
++            + " Seeds)\n\n"
++            + (
++                "![Off-Policy Evaluation ohne Parallelwelten: Beobachtungs-OPE vs. 50/50-Pilot-OPE](../assets/off_policy_evaluation_v51.svg)\n\n"
++                if (PROJECT_ROOT / "docs" / "assets" / "off_policy_evaluation_v51.svg").exists()
++                else ""
++            )
++            + "In realen Hochschulen stehen keine synchronisierten Parallelwelten zur Verfügung — pro Person wird exakt **ein** Ausgang beobachtet. `outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json` prüft über $R = $ "
++            + _pv(OPE_JSON, "n_seeds", decimals=0)
++            + " unabhängige Kohorten (Ø $N_{\\text{eval}} = $ "
++            + _pv(OPE_JSON, "mean_n_eval_eligible", decimals=0, thousand_sep=False)
++            + " aktive Teststudierende nach Semester 2), ob gängige Off-Policy-Schätzer (`IPW`, `SNIPS`, `Direct Method`, `Cross-Fitted DR-OPE`) den wahren Policy-Wert aus (a) rein konfundierten Beobachtungsdaten (`Welt A`, geschätzte Propensity) oder (b) einem realistischen `50/50`-Evaluationspiloten (bekannte Zugangs-Propensity `0,5`, ein beobachteter Ausgang pro Person) rekonstruieren können:\n\n"
++            + tbl_ope
++            + "\n\n"
++            + "- **Beobachtungs-OPE (`Welt A`) verfehlt den wahren Policy-Wert systematisch:** Weil Beobachtungsdaten an die 1-Semester-Teilnahme mit Krisen-Selbstselektion gekoppelt sind, weicht `Beob. DR-OPE` bei `10 %` Kontingent stark von der Wahrheit ab (`DR-AIPW`: "
++            + _pv(OPE_JSON, "budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.mean_est", decimals=2)
++            + " statt wahr "
++            + _pv(OPE_JSON, "budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.mean", decimals=2)
++            + ", Bias "
++            + _pv(OPE_JSON, "budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.bias", decimals=2, signed=True)
++            + ", 95%-Überdeckung "
++            + _pv(OPE_JSON, "budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.coverage_95_pct", decimals=1, suffix=" %")
++            + "; gepaarter Kontrast `Δ(DR − 2-Var.)`: geschätzt "
++            + _pv(OPE_JSON, "budgets.budget_10pct.paired_dr_minus_admin.observational_world_A_ope.dr_ope.mean_est_delta", decimals=2, signed=True)
++            + " vs. wahr "
++            + _pv(OPE_JSON, "budgets.budget_10pct.paired_dr_minus_admin.true_delta.mean", decimals=2, signed=True)
++            + ").\n"
++            + "- **Randomisierter `50/50`-Evaluationspilot macht `DR-OPE` unverzerrt und deutlich präziser als `IPW`:** Mit nur einem beobachteten Ausgang je Person trifft `Pilot DR-OPE` bei `10 %` Budget den wahren Wert aller fünf Strategien praktisch verzerrungsfrei (`DR-AIPW`: "
++            + _pv(OPE_JSON, "budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.mean_est", decimals=2, bold=True)
++            + ", Bias "
++            + _pv(OPE_JSON, "budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.bias", decimals=2, signed=True)
++            + ", 95%-Überdeckung "
++            + _pv(OPE_JSON, "budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.coverage_95_pct", decimals=1, suffix=" %")
++            + "; `2-Var.-Regel`: "
++            + _pv(OPE_JSON, "budgets.budget_10pct.policies.admin_rule_2var.pilot_50_50_ope.dr_ope.mean_est", decimals=2)
++            + " vs. wahr "
++            + _pv(OPE_JSON, "budgets.budget_10pct.policies.admin_rule_2var.true_prevented_per_1000.mean", decimals=2)
++            + "), reduziert die Schätzvarianz gegenüber reinem `IPW` durch Cross-Fitted-Outcome-Kontrollvariablen um "
++            + _pv(OPE_JSON, "budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct", decimals=1, suffix=" %", bold=True)
++            + " (`10 %`) bzw. "
++            + _pv(OPE_JSON, "budgets.budget_20pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct", decimals=1, suffix=" %", bold=True)
++            + " (`20 %`) und erkennt die Policy-Rangordnung mit mittlerem Spearman-$\\rho = $ "
++            + _pv(OPE_JSON, "budgets.budget_10pct.ranking.pilot_50_50_ope.dr_ope.mean_spearman_rho", decimals=3)
++            + " (gegenüber "
++            + _pv(OPE_JSON, "budgets.budget_10pct.ranking.observational_world_A_ope.dr_ope.mean_spearman_rho", decimals=3)
++            + " im Beobachtungs-OPE; gepaarte Vorzeichen-Trefferquote für `Δ(DR − 2-Var.)`: "
++            + _pv(OPE_JSON, "budgets.budget_10pct.paired_dr_minus_admin.pilot_50_50_ope.dr_ope.sign_agreement_pct", decimals=0, suffix=" %")
++            + " bei `10 %` und "
++            + _pv(OPE_JSON, "budgets.budget_20pct.paired_dr_minus_admin.pilot_50_50_ope.dr_ope.sign_agreement_pct", decimals=0, suffix=" %")
++            + " bei `20 %`).\n\n"
++            + (render_manifest_footer(OPE_MANIFEST, project_root=PROJECT_ROOT) + "\n" if OPE_MANIFEST.exists() else "")
++        )
++
+     sec_26_evalues_gformula = ""
+     if EVALUES_JSON.exists() or GFORMULA_JSON.exists():
+         parts_26 = ["\n### 2.6 E-Value-Sensitivitätsanalyse (`psychosozial`) & Parametrische 16-Semester-g-Formula (`AP 20.11` & `AP 20.13`)\n"]
+@@ -2992,6 +3092,78 @@ def render_master_synopse_v5() -> Path:
+             + "- **Epistemische Grenze:** Der UCI-Datensatz enthält keine dokumentierte Förderteilnahme und keine kontrafaktischen Potential Outcomes; er verankert daher gezielt die Prognose-, Kalibrierungs- und 3-Zustands-Befunde, nicht aber kausale Effektidentifikation oder Uplift-Allokation.\n"
+         )
+ 
++    sec_35_oulad_anchor = ""
++    if OULAD_JSON.exists():
++        oulad_d = _load_json_dict(OULAD_JSON)
++        ou_rows: List[List[str]] = []
++        for sc_k, sc_lbl in (
++            ("full_with_scores", "Mit Noten & Klicks (Tag ≤ 60)"),
++            ("gradeblind_activity_only", "Notenblind (nur VLE-Aktivität)"),
++        ):
++            sc_dict = oulad_d.get("scopes", {}).get(sc_k, {})
++            for m_k, m_lbl in (
++                ("admin_rule_2var", "2-Variablen-Regel (Abgaben + Schnitt)"),
++                ("logistic_regression", "Logistische Regression (L2)"),
++                ("hist_gbdt", "HistGradientBoosting (GBDT)"),
++                ("xgboost", "**XGBoost (tabellarisch)**"),
++                ("pytorch_weekly_gru", "**PyTorch Weekly GRU (10-Wochen-Sequenz)**"),
++            ):
++                if m_k not in sc_dict:
++                    continue
++                op = f"scopes.{sc_k}.{m_k}"
++                ou_rows.append([
++                    sc_lbl if m_k in ("admin_rule_2var", "logistic_regression") and (sc_k == "gradeblind_activity_only" or m_k == "admin_rule_2var") else "",
++                    m_lbl,
++                    _pv(OULAD_JSON, f"{op}.roc_auc", bold=(m_k in ("xgboost", "pytorch_weekly_gru"))),
++                    _pv(OULAD_JSON, f"{op}.pr_auc_noncompletion"),
++                    _pv(OULAD_JSON, f"{op}.pr_auc_completion"),
++                    _pv(OULAD_JSON, f"{op}.brier_skill_score", bold=(m_k in ("xgboost", "pytorch_weekly_gru"))),
++                    _pv(OULAD_JSON, f"{op}.ece_10bin"),
++                    _pv(OULAD_JSON, f"{op}.top10pct_precision_pct", decimals=1, suffix=" %"),
++                ])
++        tbl_oulad = render_markdown_table(
++            ["OULAD-Umfang (`5-Fold GroupKFold`)", "Modell (`y_noncompletion`)", "ROC-AUC", "PR-AUC (`y=1`)", "PR-AUC (`y=0`)", "BSS", "ECE (10 Bin)", "Top-10 %-Präz."],
++            ou_rows,
++            alignments=["left", "left", "right", "right", "right", "right", "right", "right"],
++        )
++        sec_35_oulad_anchor = (
++            "\n### 3.5 Externer Längsschnitt-Realdaten-Anker: Open University Learning Analytics (`OULAD`, CC BY 4.0, `AP 22.7`)\n\n"
++            + "Ergänzend zum rein tabellarischen UCI-Anker prüft `scripts/bench_oulad_real_sequence_anchor.py` die Frage **Tabellenbäume vs. 3D-Sequenznetze (mit Noten vs. notenblind)** auf realen wöchentlichen Klick- und Prüfungsverläufen der britischen Open University (*Kuzilek, Hlosta & Zdrahal, 2017*, CC BY 4.0, `N = ` "
++            + _pv(OULAD_JSON, "dataset.raw_enrollments", decimals=0)
++            + " Belegungen insgesamt; nach strengem Tag-60-Landmark "
++            + _pv(OULAD_JSON, "dataset.landmark_active_enrollments", decimals=0)
++            + " aktive Belegungen von "
++            + _pv(OULAD_JSON, "dataset.unique_students_landmark", decimals=0)
++            + " eindeutigen Studierenden, Nicht-Abschlussrate "
++            + _pv(OULAD_JSON, "dataset.noncompletion_rate_pct", decimals=2, suffix=" %")
++            + ", gruppierter 5-Fold-`StratifiedGroupKFold` nach `id_student` ohne Personenleckage):\n\n"
++            + tbl_oulad
++            + "\n\n"
++            + "- **Vergleich Tabellenmodelle vs. 10-Wochen-`PyTorch GRU` auf realen Längsschnittdaten:** Mit vollständigen Noten- und Klickmerkmalen liegt `XGBoost` bei `ROC-AUC` "
++            + _pv(OULAD_JSON, "scopes.full_with_scores.xgboost.roc_auc", bold=True)
++            + " (`BSS` "
++            + _pv(OULAD_JSON, "scopes.full_with_scores.xgboost.brier_skill_score")
++            + ") gegenüber `PyTorch Weekly GRU` mit `ROC-AUC` "
++            + _pv(OULAD_JSON, "scopes.full_with_scores.pytorch_weekly_gru.roc_auc", bold=True)
++            + " (`BSS` "
++            + _pv(OULAD_JSON, "scopes.full_with_scores.pytorch_weekly_gru.brier_skill_score")
++            + ", Differenz `GRU − XGB` = "
++            + _pv(OULAD_JSON, "scopes.full_with_scores.delta_gru_minus_xgb_roc_auc", signed=True)
++            + "). Im notenblinden Aktivitätsmodus (`gradeblind_activity_only`, ohne Bewertungsnoten) erreichen `XGBoost` "
++            + _pv(OULAD_JSON, "scopes.gradeblind_activity_only.xgboost.roc_auc")
++            + " (`BSS` "
++            + _pv(OULAD_JSON, "scopes.gradeblind_activity_only.xgboost.brier_skill_score")
++            + ") und `PyTorch Weekly GRU` "
++            + _pv(OULAD_JSON, "scopes.gradeblind_activity_only.pytorch_weekly_gru.roc_auc")
++            + " (`BSS` "
++            + _pv(OULAD_JSON, "scopes.gradeblind_activity_only.pytorch_weekly_gru.brier_skill_score")
++            + ", Differenz `GRU − XGB` = "
++            + _pv(OULAD_JSON, "scopes.gradeblind_activity_only.delta_gru_minus_xgb_roc_auc", signed=True)
++            + "). Damit zeigt sich auch auf realen wöchentlichen Verlaufsdaten, dass stark aggregierte Aktivitäts- und Terminmerkmale den Großteil des prognostischen Signals bereits tabellarisch erfassen und komplexe Sequenznetze keinen automatischen Leistungssprung garantieren.\n"
++            + "- **Epistemische Grenze:** Auch OULAD dokumentiert keine Förderinterventionen oder Potential Outcomes; es verankert gezielt die Prädiktions-, Sequenz- und Kalibrierungsstufe (`Q1`), während Kausalität (`Q2`) und Vergabe (`Q3`) im kontrollierten Simulator bleiben.\n\n"
++            + (render_manifest_footer(OULAD_MANIFEST, project_root=PROJECT_ROOT) + "\n" if OULAD_MANIFEST.exists() else "")
++        )
++
+     gcomp_single_std = _dl_single_metric("torch_gcomputation_simulation_standard_prev_metrics.json")
+     gcomp_single_ora = _dl_single_metric("torch_gcomputation_simulation_oracle_prev_metrics.json")
+     single_dl_is_v50_fallback = (_dl_single_metric("landmark_xgboost_standard_flat_metrics.json").parent == V50_M)
+@@ -3153,6 +3325,7 @@ def render_master_synopse_v5() -> Path:
+         *([sec_14_student_time] if sec_14_student_time else []),
+         *([sec_15_fairness] if sec_15_fairness else []),
+         *([sec_16_crowding] if sec_16_crowding else []),
++        *([sec_17_ope] if sec_17_ope else []),
+         "",
+         "---",
+         "",
+@@ -3364,6 +3537,7 @@ def render_master_synopse_v5() -> Path:
+         f"{_pv(CONTRAST_JSON, 'scenarios.S07_noise_half.torch_autoregressive_next_exam_gru.grade_r2')} und `XGBoost` mit "
+         f"{_pv(CONTRAST_JSON, 'scenarios.S07_noise_half.next_exam_xgboost.grade_r2')} gleichauf).",
+         *([sec_34_uci_anchor] if sec_34_uci_anchor else []),
++        *([sec_35_oulad_anchor] if sec_35_oulad_anchor else []),
+         "",
+         "---",
+         "",
+@@ -3649,7 +3823,7 @@ def render_v41_vs_v50_comparison() -> Path:
+ # =============================================================================
+ 
+ def render_readme() -> Path:
+-    """Rendert das kompakte Schaufenster-README (`AP 18.5`) über `readme_renderer.py`."""
++    """Rendert das zugängliche Bildergeschichten-`README.md` (`AP 22.4`) über `readme_renderer.py`."""
+     return render_concise_readme(
+         project_root=PROJECT_ROOT,
+         gt_json=V5_M / "causal_ground_truth_benchmark.json",
+@@ -3661,6 +3835,30 @@ def render_readme() -> Path:
+         student_time_json=STUDENT_TIME_JSON,
+         hour_budget_ms_json=HOUR_BUDGET_MS_JSON,
+         knapsack_stress_json=KNAPSACK_STRESS_JSON,
++        uci_anchor_json=UCI_ANCHOR_JSON,
++        cif_json=DEEPSURV_CIF_V51_JSON,
++        crowding_json=CROWDING_JSON,
++        ope_json=OPE_JSON,
++        oulad_json=OULAD_JSON,
++    )
++
++
++def render_readme_en_doc() -> Path:
++    """Rendert die gleichwertige englische Einstiegsseite `README_EN.md` (`AP 22.4`)."""
++    return render_readme_en(
++        project_root=PROJECT_ROOT,
++        gt_json=V5_M / "causal_ground_truth_benchmark.json",
++        pol_r50_json=POLICY_R50_V51_JSON if POLICY_R50_V51_JSON.exists() else STAGE2_JSON,
++        stage2_json=STAGE2_JSON,
++        stage3_json=STAGE3_JSON,
++        iv_json=IV_JSON,
++        student_time_json=STUDENT_TIME_JSON,
++        hour_budget_ms_json=HOUR_BUDGET_MS_JSON,
++        uci_anchor_json=UCI_ANCHOR_JSON,
++        cif_json=DEEPSURV_CIF_V51_JSON,
++        crowding_json=CROWDING_JSON,
++        ope_json=OPE_JSON,
++        oulad_json=OULAD_JSON,
+     )
+ 
+ 
+@@ -3927,6 +4125,20 @@ def render_executive_summary_en() -> Path:
+             if UCI_ANCHOR_JSON.exists()
+             else []
+         ),
++        *(
++            [
++                f"- **Longitudinal Real-Data Sequence Anchor (OULAD, CC BY 4.0, `N = ` {_pv_en(OULAD_JSON, 'dataset.landmark_active_enrollments', decimals=0)} active enrollments at day 60, `5-fold StratifiedGroupKFold`):** On real weekly VLE click and submission sequences, `XGBoost` (`ROC-AUC` {_pv_en(OULAD_JSON, 'scopes.full_with_scores.xgboost.roc_auc')}, `BSS` {_pv_en(OULAD_JSON, 'scopes.full_with_scores.xgboost.brier_skill_score')}; grade-blind {_pv_en(OULAD_JSON, 'scopes.gradeblind_activity_only.xgboost.roc_auc')}) and `PyTorch Weekly GRU` ({_pv_en(OULAD_JSON, 'scopes.full_with_scores.pytorch_weekly_gru.roc_auc')}, `BSS` {_pv_en(OULAD_JSON, 'scopes.full_with_scores.pytorch_weekly_gru.brier_skill_score')}; grade-blind {_pv_en(OULAD_JSON, 'scopes.gradeblind_activity_only.pytorch_weekly_gru.roc_auc')}) track closely, anchoring the tabular-vs-sequence predictive tier on real longitudinal data without claiming real-world causal effects."
++            ]
++            if OULAD_JSON.exists()
++            else []
++        ),
++        *(
++            [
++                f"- **Off-Policy Evaluation without Parallel Worlds (`AP 22.6`, $R = $ {_pv_en(OPE_JSON, 'n_seeds', decimals=0)} seeds) & Capacity Crowding (`AP 21.9`, $R = $ {_pv_en(CROWDING_JSON, 'n_seeds', decimals=0)} seeds):** Observational `DR-OPE` on confounded `World A` misses the true `10%` policy gain (`DR-AIPW`: {_pv_en(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.mean_est', decimals=2)} vs. true {_pv_en(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.mean', decimals=2)} per `1,000`, `95%` coverage {_pv_en(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.coverage_95_pct', decimals=0, suffix='%')}), whereas a realistic `50/50` evaluation pilot (one observed outcome per student) makes `Pilot DR-OPE` unbiased ({_pv_en(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.mean_est', decimals=2)}, coverage {_pv_en(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.coverage_95_pct', decimals=0, suffix='%')}) with {_pv_en(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct', decimals=1, suffix='%')} lower variance than `IPW`. Under endogenous counseling capacity crowding (`gamma = 1.0`), expanding offers becomes non-monotonic (`50/50 pilot` drops from {_pv_en(CROWDING_JSON, 'endogenous_load_crowding.gamma_1_0.budget_5pct.strategies.pilot_regime_cate.prevented_per_1000.mean', decimals=2)} at `5%` to {_pv_en(CROWDING_JSON, 'endogenous_load_crowding.gamma_1_0.budget_20pct.strategies.pilot_regime_cate.prevented_per_1000.mean', decimals=2)} at `20%`) and lower-hour `DR-AIPW` reclaims the `15%` lead ({_pv_en(CROWDING_JSON, 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.mean', decimals=2, signed=True)} [{_pv_en(CROWDING_JSON, 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.0', decimals=2, signed=True)}; {_pv_en(CROWDING_JSON, 'endogenous_load_crowding.gamma_1_0.budget_15pct.paired_deltas.dr_minus_admin.ci95_mean.1', decimals=2, signed=True)}])."
++            ]
++            if (OPE_JSON.exists() and CROWDING_JSON.exists())
++            else []
++        ),
+         *(
+             [
+                 f"- **Sensitivity & Exact-Estimand Longitudinal Checks (`AP 20.11`, `AP 20.13`):** On `psychosozial`, the observed `S01` `DML(standard)` E-value is {_pv_en(EVALUES_JSON, 'psychosozial_diagnostic_verdict.dml_standard_s01_evalue_point', decimals=2)} (`95% CI` bound {_pv_en(EVALUES_JSON, 'psychosozial_diagnostic_verdict.dml_standard_s01_evalue_ci_bound', decimals=2)}), while the simulator's built-in unobserved confounder (`soziale_integration < 0.35 | X_std`) generates a Ding-VanderWeele bounding factor $B = $ {_pv_en(EVALUES_JSON, 'psychosozial_diagnostic_verdict.true_crisis_confounder_bounding_factor')} exceeding both the CI bias threshold and the `S00` placebo RR ({_pv_en(EVALUES_JSON, 'psychosozial_diagnostic_verdict.dml_standard_s00_placebo_rr')}). A parametric 16-semester g-formula targeting the exact `World A` vs. `World B` regime (`true RR` {_pv_en(GFORMULA_JSON, 'ground_truth_reference.total_rr')}) yields {_pv_en(GFORMULA_JSON, 'modes.standard.total_regime_A_vs_B.estimated_rr')} (`standard`) and {_pv_en(GFORMULA_JSON, 'modes.oracle.total_regime_A_vs_B.estimated_rr')} (`oracle`), with natural-course drift ({_pv_en(GFORMULA_JSON, 'modes.standard.natural_course_validation.natural_course_error_pp', decimals=2, signed=True, suffix=' pp')} / {_pv_en(GFORMULA_JSON, 'modes.oracle.natural_course_validation.natural_course_error_pp', decimals=2, signed=True, suffix=' pp')}) directly diagnosing cumulative state-transition misspecification from observational data alone."
+@@ -3941,7 +4153,9 @@ def render_executive_summary_en() -> Path:
+         "",
+         "| Document | Scope | Link |",
+         "| :--- | :--- | :--- |",
+-        "| Project Overview & Quickstart (DE) | Decision case study, resource accounting, 3-channel logic, reproduction | [`../README.md`](../README.md) |",
++        f"| Interactive 4-View Result Explorer | Live GitHub Pages site (`Risk · Causal · Allocation · One Student, Two Worlds`) | [{LIVE_EXPLORER_URL}]({LIVE_EXPLORER_URL}) |",
++        "| English Visual Entry (`README_EN.md`) | Concise visual overview, Colab button, quickstart | [`../README_EN.md`](../README_EN.md) |",
++        "| Project Overview & Quickstart (DE) | Visual story, 3-channel logic, glossary, reproduction | [`../README.md`](../README.md) |",
+         "| Limitations & Future Work (DE) | Methodological boundaries, 3-state endpoints, Ex-ante bound, `World I_vol`, `Realism-Mode` | [`../LIMITATIONEN_FUTURE_WORK.md`](../LIMITATIONEN_FUTURE_WORK.md) |",
+         "| Selection-Bias Control Ladder (DE) | 7-rung conditioning & feature synthesis across `S00` and `S01` | [`04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md`](04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md) |",
+         "| Master Synopsis DGP V5.1 (DE) | Full empirical tables across 10 worlds, `R = 50` ADEMP, `R = 100` IV, stress tests | [`03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md`](03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md) |",
+@@ -4033,7 +4247,7 @@ def render_limitations_md() -> Path:
+     lines = [
+         "---",
+         "created: 2026-08-30",
+-        "last_updated: 2026-12-15",
++        "last_updated: 2026-12-22",
+         "status: abgeschlossen",
+         f"tags: [limitationen, future-work, dgp-v5.1, {PKG_TAG_LOWER}, kausalinferenz, methodik, realism-mode, provenance]",
+         "---",
+@@ -4085,6 +4299,7 @@ def render_limitations_md() -> Path:
+         "| **Budget- & Rausch-Crossover (`2-Var.-Regel` vs. `DR-AIPW`)** | Keine Entscheidungsregel im DGP vorgegeben | **Emergent:** Kippgrenzen zwischen `10 %` und `20 %` Kopfzahl, Umkehr bei fixiertem Stundenbudget (`AP 18.8`) und Rausch-Grenze (`16 × 10`-Karte) | `7`-Regime-Stresstest (`AP 14/15`) & `16 × 10`-Entscheidungskarte (`AP 16.9`) |",
+         "| **Optimizer's Curse bei `0/1-Knapsack` vs. `Greedy-Score`** | Keine Optimierer-Annahme im DGP | **Emergent:** Knapsack verschlechtert unkalibrierte Beobachtungs-Scores, verbessert erst den kalibrierten `oracle`-Lerner | `AP 19.4` / `AP 20.1` (`R = 20` Seeds, HiGHS MILP) |",
+         "| **DeepSurv-Fehlkalibrierung ohne `Aalen-Johansen CIF`** | Kein Kalibrierungsfehler eingebaut | **Emergent:** Folge der regulären Studienabschlüsse in Sem. 6–9 als konkurrierendes Ereignis | `AP 12.1` (`BSS`-Sprung `+0,0469`<!-- @prov: outputs/S01_baseline_v51/metrics/deepsurv_competing_risk_cif_calibration.json :: delta_cif_minus_naive_bss --> durch `CIF`) |",
++        "| **Tabellenbäume ≈ Sequenzmodelle auf vollständigen Semesterdaten** | **Weitgehend eingebaut:** Additiv-logistischer Semester-DGP mit kompakten Zustandsübergängen begünstigt tabellarische Bäume (`XGBoost`) | **Emergent:** Ein Sequenzvorteil (`Exam-GRU`/`Transformer`) entsteht erst auf verrauschten Einzelprüfungen oder ohne Noten (`gradeblind`) | `AP 15.6` (`R = 20` Fair-XGBoost vs. GRU) & Realdaten-Gegenproben `UCI` (`AP 20.14`) und `OULAD` (`AP 22.7`) |",
+         *(
+             [
+                 "| **Nicht-monotone Budgetkurve & `DR-AIPW`-Umkehr unter Überfüllung (`γ = 1,0`)** | **Teilweise eingebaut:** Monotone Dämpfungsfunktion $f(u)$ je Stundenauslastung (`AP 21.9`) | **Emergent:** Nicht-monotones Optimum bei `5–15 %`, `3,5×`-Anstieg von `Hurt` bei fixen Zeitkosten sowie Rangumkehr bei `15 %` durch geringere Stundenlast von `DR-AIPW` | `AP 21.9` (`R = 20`, `Δ(DR − 2-Var.) = ` "
+@@ -4127,12 +4342,24 @@ def render_limitations_md() -> Path:
+         )
+         + "zudem ist der Abstand zwischen der Ex-ante-MC-Referenz `exante_conditional_oracle_bound` und der Ex-post-Voraussicht `omniscient_outcome_bound` durch irreduzibles Nach-$t_0$-Prüfungsrauschen bedingt und nicht durch ML aufholbar). Gegenüber der vereinheitlichten akademischen 2-Variablen-Regel (`gpa_s1s2 + 0,5 * fails_s1s2`) fällt der Vorsprung von `dr_aipw_cate` moderat aus (`DR − 2-Var.` bei `10 %` im Multi-Seed-Mittel: "
+         f"{_pv(STAGE2_JSON, 'policy_t2_multi_budget_summary.budget_10pct.paired_deltas_per_1000.dr_aipw_minus_admin_2var.mean', decimals=1, signed=True)} pro `1.000`) und verschwindet ab `15–20 %` Kontingent, unter verdoppeltem Prüfungsrauschen sowie bei kleinen Stichproben (`N_train = 1.200`).",
+-        "- **Realdaten-Brücke & deren Grenze (`AP 20.14`):** "
++        "- **Realdaten-Brücken (`UCI` & `OULAD`) und Off-Policy Evaluation ohne Parallelwelten (`AP 20.14`, `AP 22.6`, `AP 22.7`):** "
+         + (
+-            f"Der ergänzte externe UCI-Realdaten-Anker (*Realinho et al., 2022*, CC BY 4.0, `N = ` {_pv(UCI_ANCHOR_JSON, 'dataset.n_students', decimals=0)}) bestätigt am realen Semester-2-Landmark die zentrale Trennung von Rangordnung vs. Kalibrierung (`2-Var.-Regel` `ROC-AUC` {_pv(UCI_ANCHOR_JSON, 'binary_endpoints.y_noncompletion.full_tabular_s12.admin_rule_2var_academic.roc_auc')} vs. `XGBoost` {_pv(UCI_ANCHOR_JSON, 'binary_endpoints.y_noncompletion.full_tabular_s12.xgboost.roc_auc')}, `BSS` {_pv(UCI_ANCHOR_JSON, 'binary_endpoints.y_noncompletion.full_tabular_s12.admin_rule_2var_academic.brier_skill_score')} vs. {_pv(UCI_ANCHOR_JSON, 'binary_endpoints.y_noncompletion.full_tabular_s12.xgboost.brier_skill_score')}) sowie die schwierige Trennbarkeit der 3.-Zustandsklasse `Enrolled` (`PR-AUC` {_pv(UCI_ANCHOR_JSON, 'multiclass_3state_full_tabular.xgboost.per_class_pr_auc.Enrolled')}). Da der UCI-Datensatz keine Support-Interventionen enthält, bleiben kausale Identifikation und Policy-Targeting jedoch vollständig auf den Simulator beschränkt."
++            f"Zwei öffentliche Realdatensätze ankern gezielt die Prognose- und Kalibrierungsstufe: Der statische UCI-Realdaten-Anker (*Realinho et al., 2022*, CC BY 4.0, `N = ` {_pv(UCI_ANCHOR_JSON, 'dataset.n_students', decimals=0)}) bestätigt am Semester-2-Landmark die Trennung von Rangordnung vs. Kalibrierung (`2-Var.-Regel` `ROC-AUC` {_pv(UCI_ANCHOR_JSON, 'binary_endpoints.y_noncompletion.full_tabular_s12.admin_rule_2var_academic.roc_auc')} vs. `XGBoost` {_pv(UCI_ANCHOR_JSON, 'binary_endpoints.y_noncompletion.full_tabular_s12.xgboost.roc_auc')}, `BSS` {_pv(UCI_ANCHOR_JSON, 'binary_endpoints.y_noncompletion.full_tabular_s12.admin_rule_2var_academic.brier_skill_score')} vs. {_pv(UCI_ANCHOR_JSON, 'binary_endpoints.y_noncompletion.full_tabular_s12.xgboost.brier_skill_score')}) sowie die schwierige Trennbarkeit von `Enrolled` (`PR-AUC` {_pv(UCI_ANCHOR_JSON, 'multiclass_3state_full_tabular.xgboost.per_class_pr_auc.Enrolled')}). "
+             if UCI_ANCHOR_JSON.exists()
+-            else "Ohne dokumentierte Förderteilnahmen und randomisierte Realdaten bleiben kausale Aussagen auf den Simulator beschränkt."
++            else ""
++        )
++        + (
++            f"Der longitudinale **OULAD-Anker** (*Kuzilek et al., 2017*, CC BY 4.0, `N = ` {_pv(OULAD_JSON, 'dataset.landmark_active_enrollments', decimals=0)} aktive Belegungen am Tag-60-Landmark, `5-Fold StratifiedGroupKFold`) ergänzt wöchentliche Klick- und Abgabesequenzen (`XGBoost` `ROC-AUC` {_pv(OULAD_JSON, 'scopes.full_with_scores.xgboost.roc_auc')} vs. `PyTorch Weekly GRU` {_pv(OULAD_JSON, 'scopes.full_with_scores.pytorch_weekly_gru.roc_auc')}; notenblind {_pv(OULAD_JSON, 'scopes.gradeblind_activity_only.xgboost.roc_auc')} vs. {_pv(OULAD_JSON, 'scopes.gradeblind_activity_only.pytorch_weekly_gru.roc_auc')}). "
++            if OULAD_JSON.exists()
++            else ""
++        )
++        + (
++            f"Da beide Realdatensätze keine Förderinterventionen enthalten, prüft `AP 22.6` (`R = ` {_pv(OPE_JSON, 'n_seeds', decimals=0)} Seeds) ergänzend, wie Politikbewertung **ohne Parallelwelten** funktioniert: Beobachtungs-`DR-OPE` verfehlt den wahren `10 %`-Policy-Wert ({_pv(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.mean_est', decimals=2)} statt wahr {_pv(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.mean', decimals=2)} / `1.000`, Überdeckung {_pv(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.coverage_95_pct', decimals=0, suffix=' %')}), während ein realistischer `50/50`-Evaluationspilot mit nur einem Ausgang je Person `Pilot DR-OPE` unverzerrt macht ({_pv(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.mean_est', decimals=2)}, Überdeckung {_pv(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.coverage_95_pct', decimals=0, suffix=' %')}, Varianzreduktion gegenüber `IPW`: {_pv(OPE_JSON, 'budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct', decimals=1, suffix=' %')}). Kausale und Allokations-Befunde bleiben insgesamt auf den Simulator beschränkt."
++            if OPE_JSON.exists()
++            else "Da reale Interventionsdaten fehlen, bleiben kausale Identifikation und Policy-Targeting vollständig auf den Simulator beschränkt."
+         ),
++        "- **Geltungsbereich automatischer Provenienz-Audits, historische Archive & Namenskonventionen:**  ",
++        "  Die maschinellen Prüfungen (`provenance_auditor.py`, `prose_auditor.py`, `results_registry.json`) garantieren interne **Konsistenz zwischen Text, Grafiken und JSON-Artefakten** — sie belegen ausdrücklich *keine* empirische Gültigkeit an realen Hochschulen. Historische V4.1-Archive unter `outputs/_archive/` und `docs/` sind als Entwicklungsnachweis (`status: archiv`) erhalten; die aktive Reproduktion gilt ausschließlich für `DGP V5.1`. Domänenvariablen im Simulator (`hzb_note`, `erwerbstaetigkeit_std`, `soziale_integration`) sind aus dem ursprünglichen Hochschul-Data-Warehouse heraus deutsch benannt, während statistische Methodensymbole (`ROC-AUC`, `CIF`, `DR-AIPW`, `OPE`) der internationalen Literatur folgen.",
+         "- **Repräsentations- und Format-Konventionen (`feature_builder.py`):**  ",
+         "  In `temporal = 'cum'` und `temporal = 'prev'` sind sämtliche Leistungsmerkmale strikt prä-interventionell verzögert (`shift(1)` bis $t-1$), um Post-Treatment-Mediatorverzerrungen auszuschließen. Zwischen 3D-Tensoren (`5` One-Hot-Spalten `stg_*`) und tabellarischen Regressions-/Cox-Panels (`4` Referenz-kodierte Spalten zur Vermeidung kollinearer Designmatrizen) besteht eine bewusste Kodierungsdifferenz.",
+         "",
+@@ -4154,7 +4381,7 @@ def render_limitations_md() -> Path:
+         "",
+         "### D. Reale Encouragement-Designs, Seed-Streams & interaktives Beratungs-Cockpit",
+         "- Übertragung der Instrumentvariablen-Pipeline ([`iv_encouragement.py`](src/deepsupport/causal/iv_encouragement.py)) auf datenschutzkonforme, randomisierte Einladungs-Interventionen (E-Mail-/Portal-Nudges zu freiwilligen Brücken- oder Coaching-Angeboten) sowie Anbindung der kalibrierten Risiko-, Uplift- und 2-Variablen-Scores an ein transparentes Entscheidungs-Cockpit für Studienberatungen.",
+-        "- **RNG-Stream- & Hash-Ablösung bei nächstem DGP-Versionssprung (`DGP V6.0`):** Ablösung der linearen Verlaufs-Seed-Ableitung `population_seed + 100` durch `numpy.random.SeedSequence.spawn` sowie Umstellung des Standard-Prüfungsrauschens von `crc32_v51` auf `splitmix64` (beides in `DGP V5.1` aus Bit-Kompatibilitätsgründen unverändert, durch `validate_sim_config_keys` und Seed-Kollisions-Vertragstests in `tests/test_ap15_review8_contracts.py` abgesichert).",
++        "- **RNG-Stream-Migration (`SeedSequence` erledigt) & Hash-Ablösung bei nächstem DGP-Versionssprung (`DGP V6.0`):** Die frühere lineare Verlaufs-Seed-Ableitung `population_seed + 100` wurde in `v5.16.0` (`AP 22.1`) durchgängig durch `spawn_simulation_rng` (`numpy.random.SeedSequence`, 100 % bit-identisch zu `DGP V5.1`) ersetzt. Nur die Umstellung des Standard-Prüfungsrauschens von `crc32_v51` auf `splitmix64` verbleibt aus Bit-Kompatibilitätsgründen für `DGP V6.0` (durch `validate_sim_config_keys`, den erschöpfenden 1.000.000-Schlüssel-Test und Seed-Verträge in `tests/test_config_keys_and_seed_contracts.py` sowie `tests/test_off_policy_evaluation_and_trajectories.py` abgesichert).",
+         "",
+         "---",
+         "",
+@@ -4418,6 +4645,7 @@ def main() -> None:
+     p_branch = None
+     p_2x2 = None
+     p_crowd = None
++    p_ope = None
+     if registry_json.exists():
+         p_branch = render_worlds_branching_timeline_svg(
+             project_root=PROJECT_ROOT,
+@@ -4432,15 +4660,22 @@ def main() -> None:
+                 project_root=PROJECT_ROOT,
+                 registry_json=registry_json,
+             )
++        if OPE_JSON.exists():
++            p_ope = render_off_policy_evaluation_svg(
++                project_root=PROJECT_ROOT,
++                registry_json=registry_json,
++            )
+     p1 = render_master_synopse_v5()
+     p2 = render_v41_vs_v50_comparison()
+     p3 = render_readme()
++    p3_en = render_readme_en_doc()
+     p4 = render_executive_summary_en()
+     p5 = render_limitations_md()
+     p6 = render_selection_bias_overview_md()
+     print(
+         f"[OK] Gerendert:\n  0a. {p_svg}\n  0b. {p_forest}\n  0c. {p_wf}\n  0d. {p_cif}\n"
+-        f"  0e. {p_branch}\n  0f. {p_2x2}\n  0g. {p_crowd}\n  1. {p1}\n  2. {p2}\n  3. {p3}\n  4. {p4}\n  5. {p5}\n  6. {p6}"
++        f"  0e. {p_branch}\n  0f. {p_2x2}\n  0g. {p_crowd}\n  0h. {p_ope}\n"
++        f"  1. {p1}\n  2. {p2}\n  3a. {p3}\n  3b. {p3_en}\n  4. {p4}\n  5. {p5}\n  6. {p6}"
+     )
+ 
+ 
+diff --git a/src/deepsupport/evaluation/svg_charts.py b/src/deepsupport/evaluation/svg_charts.py
+index 2331f4b..d84ef5c 100644
+--- a/src/deepsupport/evaluation/svg_charts.py
++++ b/src/deepsupport/evaluation/svg_charts.py
+@@ -839,3 +839,147 @@ def render_capacity_crowding_svg(
+     out_p.parent.mkdir(parents=True, exist_ok=True)
+     out_p.write_text("\n".join(svg), encoding="utf-8")
+     return out_p
++
++
++# =============================================================================
++# 7. Off-Policy Evaluation (OPE) ohne Parallelwelten (AP 22.6, R = 20 Seeds)
++# =============================================================================
++
++def render_off_policy_evaluation_svg(
++    *,
++    project_root: Path,
++    registry_json: Path,
++) -> Path:
++    """
++    Rendert `docs/assets/off_policy_evaluation_v51.svg` ausschließlich aus dem zentralen
++    Ergebnisregister (`structured_views.off_policy_evaluation_r20`, `R = 20` Seeds):
++      - Panel A (links): Geschätzter Politikwert (`10 %` Kontingent, verhinderte Nicht-Abschlüsse / 1.000)
++        für 4 Strategien — Wahrheit (Parallelwelten) vs. Beobachtungs-DR-OPE (`Welt A`) vs.
++        randomisiertes `50/50`-Pilot-DR-OPE (nur 1 beobachteter Ausgang je Person!).
++      - Panel B (rechts): Genauigkeit & Effizienz auf `DR-AIPW` (`10 %`): `95 %-KI`-Überdeckung
++        und Varianzreduktion von `DR-OPE` gegenüber `IPW`, sowie Spearman-Rangkorrelation.
++    """
++    reg = _load(registry_json)
++    ope = reg["structured_views"].get("off_policy_evaluation_r20") or {}
++    b10 = (ope.get("budgets") or {}).get("budget_10pct")
++    if not b10:
++        raise ValueError("structured_views.off_policy_evaluation_r20.budgets.budget_10pct fehlt im Register.")
++
++    pols = [
++        ("admin_rule_2var", "2-Var.-Regel"),
++        ("ml_risk_score", "ML-Risiko"),
++        ("dr_aipw_cate", "DR-AIPW"),
++        ("pilot_regime_cate", "50/50-Pilot"),
++    ]
++    trues = [float(b10["policies"][k]["true_prevented_per_1000"]["mean"]) for k, _ in pols]
++    obs_dr = [float(b10["policies"][k]["observational_world_A_ope"]["dr_ope"]["mean_est"]) for k, _ in pols]
++    pil_dr = [float(b10["policies"][k]["pilot_50_50_ope"]["dr_ope"]["mean_est"]) for k, _ in pols]
++
++    dr_p = b10["policies"]["dr_aipw_cate"]
++    cov_obs = float(dr_p["observational_world_A_ope"]["dr_ope"]["coverage_95_pct"])
++    cov_ipw = float(dr_p["pilot_50_50_ope"]["ipw"]["coverage_95_pct"])
++    cov_pdr = float(dr_p["pilot_50_50_ope"]["dr_ope"]["coverage_95_pct"])
++    var_red = float(dr_p["pilot_50_50_ope"]["dr_variance_reduction_vs_ipw_pct"])
++    rmse_ipw = float(dr_p["pilot_50_50_ope"]["ipw"]["rmse"])
++    rmse_pdr = float(dr_p["pilot_50_50_ope"]["dr_ope"]["rmse"])
++    rmse_obs = float(dr_p["observational_world_A_ope"]["dr_ope"]["rmse"])
++    rho_obs = float(b10["ranking"]["observational_world_A_ope"]["dr_ope"]["mean_spearman_rho"])
++    rho_pil = float(b10["ranking"]["pilot_50_50_ope"]["dr_ope"]["mean_spearman_rho"])
++
++    W, H = 1120, 430
++    svg: List[str] = [
++        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Off-Policy Evaluation ohne Parallelwelten über R = 20 Seeds">',
++        "  <style>",
++        "    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; fill: #0f172a; }",
++        "    .title { font-size: 16px; font-weight: 700; }",
++        "    .sub { font-size: 11px; fill: #475569; }",
++        "    .ptitle { font-size: 13px; font-weight: 700; }",
++        "    .val { font-size: 10px; font-weight: 700; }",
++        "    .small { font-size: 9.8px; fill: #475569; }",
++        "  </style>",
++        f'  <rect x="0" y="0" width="{W}" height="{H}" fill="#ffffff" rx="10"/>',
++        '  <text x="24" y="28" class="title">Politikbewertung ohne Parallelwelten: Off-Policy Evaluation (OPE, R = 20 Seeds)</text>',
++        '  <text x="24" y="46" class="sub">Synthetischer Simulator DGP V5.1 (10 % Kopfzahlkontingent) · Beobachtungs-OPE (Welt A) vs. realistisches 50/50-Pilot-OPE (1 Ausgang pro Person)</text>',
++        '  <rect x="24" y="56" width="1072" height="1" fill="#e2e8f0"/>',
++    ]
++
++    # Panel A (links): Gruppierte Balken Wahr vs. Beobachtungs-DR vs. 50/50-Pilot-DR
++    lx0, ly0, lw, lh = 24, 68, 610, 342
++    svg.append(f'  <rect x="{lx0}" y="{ly0}" width="{lw}" height="{lh}" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>')
++    svg.append(f'  <text x="{lx0 + 16}" y="{ly0 + 23}" class="ptitle">A. Geschätzte verhinderte Nicht-Abschlüsse / 1.000 (10 % Budget)</text>')
++
++    all_vals = trues + obs_dr + pil_dr
++    y_min_a = min(0.0, math.floor(min(all_vals) / 5.0) * 5.0)
++    y_max_a = max(22.0, math.ceil((max(all_vals) + 2.5) / 5.0) * 5.0)
++    ax_l, ax_r = lx0 + 54.0, lx0 + lw - 20.0
++    ay_t, ay_b = ly0 + 52.0, ly0 + 276.0
++
++    def _ya(v: float) -> float:
++        return ay_b - ((v - y_min_a) / max(1.0, y_max_a - y_min_a)) * (ay_b - ay_t)
++
++    y_zero = _ya(0.0)
++    step_a = 5 if (y_max_a - y_min_a) <= 35 else 10
++    for tk in range(int(y_min_a), int(y_max_a) + 1, step_a):
++        yt = _ya(float(tk))
++        svg.append(f'  <line x1="{ax_l:.1f}" y1="{yt:.1f}" x2="{ax_r:.1f}" y2="{yt:.1f}" stroke="{"#0f172a" if tk == 0 else "#e2e8f0"}" stroke-width="{"1.4" if tk == 0 else "1"}"/>')
++        svg.append(f'  <text x="{ax_l - 8:.1f}" y="{yt + 3.5:.1f}" text-anchor="end" class="small">{tk}</text>')
++
++    grp_w = (ax_r - ax_l) / float(len(pols))
++    bw = 26.0
++    bgap = 5.0
++    bar_cols = ["#0f172a", "#dc2626", "#059669"]
++    for gi, (_pk, plbl) in enumerate(pols):
++        gx = ax_l + gi * grp_w + (grp_w - (3 * bw + 2 * bgap)) / 2.0
++        vals_g = [trues[gi], obs_dr[gi], pil_dr[gi]]
++        for bi, (bv, col) in enumerate(zip(vals_g, bar_cols)):
++            bx = gx + bi * (bw + bgap)
++            yv = _ya(bv)
++            top = min(yv, y_zero)
++            h_bar = max(1.5, abs(y_zero - yv))
++            svg.append(f'  <rect x="{bx:.1f}" y="{top:.1f}" width="{bw:.1f}" height="{h_bar:.1f}" fill="{col}" rx="3"/>')
++            ty = (top - 4.0) if bv >= 0 else (top + h_bar + 10.5)
++            svg.append(f'  <text x="{bx + bw / 2.0:.1f}" y="{ty:.1f}" text-anchor="middle" class="val" fill="{col}">{_de(bv, 1)}</text>')
++        svg.append(f'  <text x="{gx + (3 * bw + 2 * bgap) / 2.0:.1f}" y="{ay_b + 18:.1f}" text-anchor="middle" class="small" font-weight="600">{_esc(plbl)}</text>')
++
++    # Legende Panel A unten
++    leg_items = [
++        ("Wahrheit (Parallelwelten)", "#0f172a"),
++        ("Beobachtungs-DR-OPE (Welt A)", "#dc2626"),
++        ("50/50-Pilot DR-OPE (1 Ausgang/Person)", "#059669"),
++    ]
++    lx_cur = lx0 + 20.0
++    for llbl, lcol in leg_items:
++        svg.append(f'  <rect x="{lx_cur:.1f}" y="{ly0 + 312:.1f}" width="11" height="11" fill="{lcol}" rx="2"/>')
++        svg.append(f'  <text x="{lx_cur + 16:.1f}" y="{ly0 + 321.5:.1f}" class="small" fill="#0f172a">{_esc(llbl)}</text>')
++        lx_cur += 192.0 if "Pilot" not in llbl else 210.0
++
++    # Panel B (rechts): Kennzahlen-Karten (Überdeckung, RMSE, Varianzreduktion, Rang-Korrelation)
++    rx0, ry0, rw, rh = 654, 68, 442, 342
++    svg.append(f'  <rect x="{rx0}" y="{ry0}" width="{rw}" height="{rh}" fill="#f8fafc" stroke="#cbd5e1" rx="8"/>')
++    svg.append(f'  <text x="{rx0 + 16}" y="{ry0 + 23}" class="ptitle">B. Bewertungsqualität auf DR-AIPW (10 %, R = 20)</text>')
++
++    cards = [
++        ("95 %-KI-Überdeckung des wahren Politikwerts (Ziel: ~95 %)",
++         f"Beobachtungs-DR: {_de(cov_obs, 1)} %   ·   Pilot-IPW: {_de(cov_ipw, 1)} %   ·   Pilot-DR: {_de(cov_pdr, 1)} %",
++         "#ecfdf5", "#059669", "#065f46"),
++        ("RMSE gegenüber wahrer Wirkung (pro 1.000 Berechtigte)",
++         f"Beobachtungs-DR: {_de(rmse_obs, 2)}   ·   Pilot-IPW: {_de(rmse_ipw, 2)}   ·   Pilot-DR: {_de(rmse_pdr, 2)}",
++         "#f0f9ff", "#0284c7", "#075985"),
++        ("Varianzreduktion durch Outcome-Modell (Pilot-DR vs. Pilot-IPW)",
++         f"−{_de(var_red, 1)} % geringere Schätzvarianz bei gleicher Pilotgröße",
++         "#f5f3ff", "#7c3aed", "#5b21b6"),
++        ("Mittlere Rang-Korrelation (Spearman ρ über 5 Strategien)",
++         f"Beobachtungs-DR: ρ = {_de(rho_obs, 3)}   vs.   50/50-Pilot-DR: ρ = {_de(rho_pil, 3)}",
++         "#fffbeb", "#d97706", "#92400e"),
++    ]
++    for ci, (ctitle, cbody, bg, bd, fg) in enumerate(cards):
++        cy = ry0 + 42 + ci * 71
++        svg.append(f'  <rect x="{rx0 + 16}" y="{cy}" width="{rw - 32}" height="59" fill="{bg}" stroke="{bd}" rx="6"/>')
++        svg.append(f'  <text x="{rx0 + 26}" y="{cy + 21}" class="small" font-weight="700" fill="{fg}">{_esc(ctitle)}</text>')
++        svg.append(f'  <text x="{rx0 + 26}" y="{cy + 43}" class="val" fill="#0f172a">{_esc(cbody)}</text>')
++
++    svg.append("</svg>")
++    out_p = project_root / "docs" / "assets" / "off_policy_evaluation_v51.svg"
++    out_p.parent.mkdir(parents=True, exist_ok=True)
++    out_p.write_text("\n".join(svg), encoding="utf-8")
++    return out_p
+diff --git a/src/deepsupport/evaluation/table_renderer.py b/src/deepsupport/evaluation/table_renderer.py
+index f820383..e9112df 100644
+--- a/src/deepsupport/evaluation/table_renderer.py
++++ b/src/deepsupport/evaluation/table_renderer.py
+@@ -81,9 +81,9 @@ def _inspect_git_dirty_status(project_root: Path) -> Dict[str, Any]:
+     Dokumentation (`docs/`, `README.md`, `LIMITATIONEN_FUTURE_WORK.md`, `CHANGELOG.md`) und Sonstigem (`AP 14.10`).
+     """
+     code_prefixes = ("src/", "scripts/")
+-    code_exact = {"pyproject.toml", "requirements.txt"}
++    code_exact = {"pyproject.toml", "requirements-lock.txt"}
+     docs_prefixes = ("docs/",)
+-    docs_exact = {"README.md", "LIMITATIONEN_FUTURE_WORK.md", "CHANGELOG.md", "AGENTS.md", "GEMINI.md"}
++    docs_exact = {"README.md", "README_EN.md", "LIMITATIONEN_FUTURE_WORK.md", "CHANGELOG.md", "AGENTS.md", "GEMINI.md"}
+     try:
+         res = subprocess.run(
+             ["git", "status", "--porcelain", "--untracked-files=normal"],
+diff --git a/src/deepsupport/runners/grid_runner.py b/src/deepsupport/runners/grid_runner.py
+index eade330..cd6aead 100644
+--- a/src/deepsupport/runners/grid_runner.py
++++ b/src/deepsupport/runners/grid_runner.py
+@@ -20,7 +20,7 @@ if str(SRC_DIR) not in sys.path:
+ 
+ import numpy as np
+ import tensorflow as tf
+-from typing import Dict, Any, Optional, Union
++from typing import Any, Dict, List, Optional, Union
+ from sklearn.model_selection import train_test_split
+ from sklearn.preprocessing import StandardScaler
+ from sklearn.metrics import roc_auc_score, average_precision_score, brier_score_loss
+diff --git a/src/deepsupport/runners/run_multiseed_causal_validation.py b/src/deepsupport/runners/run_multiseed_causal_validation.py
+index 89295c1..e905fab 100644
+--- a/src/deepsupport/runners/run_multiseed_causal_validation.py
++++ b/src/deepsupport/runners/run_multiseed_causal_validation.py
+@@ -110,7 +110,7 @@ def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
+ def _run_single_step_world_worker(args: tuple) -> tuple:
+     """Worker für die 2-Semester-Kurzsimulation der exakt passenden 1-Schritt-Ground-Truth."""
+     allow_typ, n_students, pop_seed, target_fachsem = args
+-    from deepsupport.simulation.engine import generiere_stammdaten, generiere_studierende, simuliere_verlaeufe
++    from deepsupport.simulation.engine import generiere_stammdaten, generiere_studierende, simuliere_verlaeufe, spawn_simulation_rng
+ 
+     cfg_w = copy.deepcopy(CONFIG)
+     cfg_w["n_studierende"] = int(n_students)
+@@ -121,7 +121,7 @@ def _run_single_step_world_worker(args: tuple) -> tuple:
+     stamm = generiere_stammdaten(cfg_w)
+     init_s = generiere_studierende(stamm, np.random.default_rng(pop_seed), cfg=cfg_w)
+     res_s = simuliere_verlaeufe(
+-        init_s, stamm, np.random.default_rng(pop_seed + 100), cfg=cfg_w, population_seed=pop_seed
++        init_s, stamm, spawn_simulation_rng(pop_seed), cfg=cfg_w, population_seed=pop_seed
+     )
+     alive = [s for s in res_s if len(s.einschreibungen) >= target_fachsem]
+     drops_at_t = [
+diff --git a/src/deepsupport/runners/run_overnight_extensions_v5.py b/src/deepsupport/runners/run_overnight_extensions_v5.py
+index d9be29b..58ba1fa 100644
+--- a/src/deepsupport/runners/run_overnight_extensions_v5.py
++++ b/src/deepsupport/runners/run_overnight_extensions_v5.py
+@@ -79,6 +79,7 @@ from deepsupport.simulation.engine import (
+     generiere_stammdaten,
+     generiere_studierende,
+     simuliere_verlaeufe,
++    spawn_simulation_rng,
+ )
+ from deepsupport.simulation.sensitivity_grid import (
+     UNIVERSES,
+@@ -162,7 +163,7 @@ def _compute_step2_itt_and_treated_att(n_students: int, pop_seed: int, cfg_base:
+         cfg_w["step_intervention"] = {"fachsem": target_sem, "allow_only_typ": key}
+         init_s = generiere_studierende(stamm, np.random.default_rng(pop_seed), cfg=cfg_w)
+         res_s = simuliere_verlaeufe(
+-            init_s, stamm, np.random.default_rng(pop_seed + 100), cfg=cfg_w, population_seed=pop_seed
++            init_s, stamm, spawn_simulation_rng(pop_seed), cfg=cfg_w, population_seed=pop_seed
+         )
+         sim_trajectories_key = {}
+         for s in res_s:
+diff --git a/src/deepsupport/simulation/engine.py b/src/deepsupport/simulation/engine.py
+index b3e8dc8..7851341 100644
+--- a/src/deepsupport/simulation/engine.py
++++ b/src/deepsupport/simulation/engine.py
+@@ -75,6 +75,16 @@ def _salted_sem_seed(base_seed: int, rep_salt: int) -> int:
+     return int(z & 0xFFFFFFFF)
+ 
+ 
++def spawn_simulation_rng(population_seed: int) -> np.random.Generator:
++    """
++    Erzeugt einen kryptografisch unabhängigen Simulations-RNG-Stream via `SeedSequence`
++    ohne lineare `population_seed + 100`-Offset-Kollision (`AP 22.1`).
++    Bit-identisch zu DGP V5.1, da `simuliere_verlaeufe()` in DGP V5.1 alle Zufallszahlen
++    deterministisch über `SplitMix64(population_seed)` zieht.
++    """
++    return np.random.default_rng(np.random.SeedSequence([int(population_seed), 1]))
++
++
+ def _clip_float(val: float, lo: float, hi: float) -> float:
+     if val < lo:
+         return float(lo)
+diff --git a/src/deepsupport/simulation/sensitivity_grid.py b/src/deepsupport/simulation/sensitivity_grid.py
+index eaef0bd..d3f93df 100644
+--- a/src/deepsupport/simulation/sensitivity_grid.py
++++ b/src/deepsupport/simulation/sensitivity_grid.py
+@@ -27,7 +27,12 @@ from deepsupport.simulation.export import (
+     compute_effective_sim_config_sha256,
+     exportiere_csv,
+ )
+-from deepsupport.simulation.engine import generiere_stammdaten, generiere_studierende, simuliere_verlaeufe
++from deepsupport.simulation.engine import (
++    generiere_stammdaten,
++    generiere_studierende,
++    simuliere_verlaeufe,
++    spawn_simulation_rng,
++)
+ 
+ 
+ UNIVERSES = {
+@@ -323,8 +328,8 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
+     rng_init = np.random.default_rng(population_seed)
+     base_studierende = generiere_studierende(stammdaten, rng_init, cfg=cfg_run)
+     
+-    # 4. Klonen und Simulation mit fixem Simulator-Seed
+-    rng_sim = np.random.default_rng(population_seed + 100)
++    # 4. Klonen und Simulation mit kollisionsfreiem SeedSequence-Simulations-RNG
++    rng_sim = spawn_simulation_rng(population_seed)
+     studierende = simuliere_verlaeufe(base_studierende, stammdaten, rng_sim, cfg=cfg_run, population_seed=population_seed)
+     tracker_stats = stammdaten.pop("_last_tracker_stats", {})
+     
+@@ -483,7 +488,7 @@ def simulate_branched_landmark_universes(
+     studis_init_a = generiere_studierende(stammdaten_a, np.random.default_rng(population_seed), cfg=base_cfg)
+     cohort_sha = compute_cohort_sha256(studis_init_a)
+     studis_a = simuliere_verlaeufe(
+-        studis_init_a, stammdaten_a, np.random.default_rng(population_seed + 100),
++        studis_init_a, stammdaten_a, spawn_simulation_rng(population_seed),
+         cfg=base_cfg, population_seed=population_seed,
+     )
+ 
+@@ -492,7 +497,7 @@ def simulate_branched_landmark_universes(
+     stammdaten_b = generiere_stammdaten(cfg_b_branch)
+     studis_init_b = generiere_studierende(stammdaten_b, np.random.default_rng(population_seed), cfg=cfg_b_branch)
+     studis_b = simuliere_verlaeufe(
+-        studis_init_b, stammdaten_b, np.random.default_rng(population_seed + 100),
++        studis_init_b, stammdaten_b, spawn_simulation_rng(population_seed),
+         cfg=cfg_b_branch, population_seed=population_seed,
+     )
+ 
+@@ -773,7 +778,7 @@ def _exante_replicate_worker(args: Tuple) -> Tuple[int, np.ndarray, np.ndarray,
+     stamm_a = generiere_stammdaten(cfg_a)
+     init_a = generiere_studierende(stamm_a, np.random.default_rng(pop_seed), cfg=cfg_a)
+     studis_a = simuliere_verlaeufe(
+-        init_a, stamm_a, np.random.default_rng(pop_seed + 100), cfg=cfg_a, population_seed=pop_seed
++        init_a, stamm_a, spawn_simulation_rng(pop_seed), cfg=cfg_a, population_seed=pop_seed
+     )
+ 
+     cfg_b = copy.deepcopy(cfg_a)
+@@ -781,7 +786,7 @@ def _exante_replicate_worker(args: Tuple) -> Tuple[int, np.ndarray, np.ndarray,
+     stamm_b = generiere_stammdaten(cfg_b)
+     init_b = generiere_studierende(stamm_b, np.random.default_rng(pop_seed), cfg=cfg_b)
+     studis_b = simuliere_verlaeufe(
+-        init_b, stamm_b, np.random.default_rng(pop_seed + 100), cfg=cfg_b, population_seed=pop_seed
++        init_b, stamm_b, spawn_simulation_rng(pop_seed), cfg=cfg_b, population_seed=pop_seed
+     )
+ 
+     pairs = sorted(zip(studis_a, studis_b), key=lambda p: p[0].studierenden_id)

@@ -1,14 +1,14 @@
 ---
 created: 2026-12-16
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 status: abgeschlossen
-tags: [verifikation, reproduzierbarkeit, walkthrough, provenienz, estimand, dgp-v5.1, v5.15]
+tags: [verifikation, reproduzierbarkeit, walkthrough, provenienz, estimand, dgp-v5.1, v5.16]
 ---
 
 # In 2 Minuten eine Zahl vollständig nachprüfen (Vertrauensspur)
 
 > [!IMPORTANT]
-> **Zweck dieses Leitfadens:** Statt alle 43 Modelle oder 16 Szenarien auf einmal zu überblicken, verfolgt dieser Leitfaden genau **eine zentrale Behauptung** von der Forschungsfrage über die Python-Funktion, das saubere Laufmanifest (`git_dirty: false`) und die exakte Zählidentität im JSON bis zur Grafik und zur klar begrenzten Aussage (**DGP V5.1**, Release `v5.15.0`, synthetischer Simulator — keine empirische Hochschulstudie). Alle neuen Grafiken und der [geführte Ergebnisexplorer](site/index.html) beziehen ihre Werte zudem aus einer einzigen geprüften Datei ([`docs/site/results_registry.json`](site/results_registry.json)).
+> **Zweck dieses Leitfadens:** Statt alle 43 Modelle oder 16 Szenarien auf einmal zu überblicken, verfolgt dieser Leitfaden genau **eine zentrale Behauptung** von der Forschungsfrage über die Python-Funktion, das saubere Laufmanifest (`git_dirty: false`) und die exakte Zählidentität im JSON bis zur Grafik und zur klar begrenzten Aussage (**DGP V5.1**, Release `v5.16.0`, synthetischer Simulator — keine empirische Hochschulstudie). Alle neuen Grafiken und der [interaktive 4-Ansichten-Ergebnisexplorer](https://mainbrain-wk.github.io/DeepHSSupport/) beziehen ihre Werte zudem aus einer einzigen geprüften Datei ([`docs/site/results_registry.json`](site/results_registry.json)).
 
 ---
 
@@ -65,8 +65,8 @@ Die Startseiten-Grafik [`docs/assets/policy_budget_crossover_v5.svg`](assets/pol
 
 **Selbst in 20 Sekunden lokal nachprüfen:**
 ```bash
-python -m pytest tests/test_golden_reproducibility.py tests/test_ap19_review11_contracts.py tests/test_ap21_review13_contracts.py -v
-python src/deepsupport/evaluation/provenance_auditor.py --strict README.md docs/VERIFICATION_WALKTHROUGH.md
+python -m pytest tests/test_golden_reproducibility.py tests/test_allocation_masks_and_alignment_contracts.py tests/test_registry_explorer_and_crowding_contracts.py -v
+python src/deepsupport/evaluation/provenance_auditor.py --strict README.md README_EN.md docs/VERIFICATION_WALKTHROUGH.md
 ```
 
 ---

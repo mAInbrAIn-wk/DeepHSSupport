@@ -38,8 +38,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DeepSupport — Geführter Ergebnisexplorer (Risiko · Wirkung · Vergabe)</title>
+  <title>DeepSupport — Geführter 4-Ansichten-Ergebnisexplorer (Risiko · Wirkung · Vergabe · Einzelfälle)</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <script src="results_registry.js"></script>
   <style>
     :root {
       --bg: #f8fafc;
@@ -266,11 +267,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   </div>
 </header>
 
-<nav class="tabs" aria-label="Drei Leitfragen">
+<nav class="tabs" aria-label="Vier Ansichten">
   <div class="wrap">
     <button class="tab-btn active" data-tab="risk">1. Wer ist gefährdet? (Risiko)</button>
     <button class="tab-btn" data-tab="effect">2. Was bewirkt das Angebot? (Wirkung)</button>
     <button class="tab-btn" data-tab="alloc">3. Wem einen Platz anbieten? (Vergabe)</button>
+    <button class="tab-btn" data-tab="cases">4. Eine Person, zwei Welten (Verläufe)</button>
     <span class="nav-meta" id="registry-meta">Register wird geladen …</span>
   </div>
 </nav>
@@ -321,15 +323,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div id="table-risk-uci"></div>
           <h3 style="margin-top:1.1rem;">Kontrast im Simulator: Mit vs. ohne Einzelnoten (<code>gradeblind</code>)</h3>
           <div id="table-risk-gradeblind"></div>
+          <h3 style="margin-top:1.1rem;">Zweiter Realdaten-Anker: Längsschnitt-Sequenzen (OULAD, Tag 60)</h3>
+          <div id="table-risk-oulad"></div>
         </div>
       </div>
 
       <details class="drill">
-        <summary>Drill-down Survival-Kalibrierung: Warum DeepSurv ohne Competing-Risk-CIF systematisch überschätzt</summary>
+        <summary>Drill-down Survival &amp; Cox: Verlaufskurven nach Risikogruppe (Naiv vs. Competing-Risk CIF)</summary>
         <p class="sub" style="margin-top:0.55rem;">
-          Wenn reguläre Studienabschlüsse (Semester 6–9) als neutrale Rechtszensierung behandelt werden, überschätzt die naive Breslow-Formel das Abbruchrisiko bis Semester 16 deutlich — bei nahezu identischer <code>ROC-AUC</code>. Erst die Aalen-Johansen Competing-Risk-CIF korrigiert den Brier Skill Score (<code>BSS</code>).
+          Wenn reguläre Studienabschlüsse (Semester 6–9) als neutrale Rechtszensierung behandelt werden, überschätzt die naive Breslow-Formel das Abbruchrisiko bis Semester 16 deutlich — besonders im niedrigen und mittleren Risikoterzil, wo fast alle abschließen. Erst die Competing-Risk-CIF (Aalen-Johansen) korrigiert die Verlaufskurve und den Brier Skill Score (<code>BSS</code>).
         </p>
-        <div id="plot-risk-cif" class="plot" style="min-height:290px;"></div>
+        <div class="controls">
+          <div class="ctrl-group">
+            <span>Risikogruppe am Ende von Semester 2:</span>
+            <button class="seg-btn" data-surv-grp="low_risk">Niedriges Risiko</button>
+            <button class="seg-btn active" data-surv-grp="mid_risk">Mittleres Risiko</button>
+            <button class="seg-btn" data-surv-grp="high_risk">Hohes Risiko</button>
+            <button class="seg-btn" data-surv-grp="all_test">Gesamte Testkohorte</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div id="plot-risk-surv-groups" class="plot" style="min-height:310px;"></div>
+          <div id="plot-risk-cif" class="plot" style="min-height:310px;"></div>
+        </div>
       </details>
 
       <details class="proof">
@@ -345,6 +361,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <!-- ANSICHT 2: WAS BEWIRKT DAS ANGEBOT? (WIRKUNG & BEOBACHTBARKEIT)        -->
   <!-- ====================================================================== -->
   <section id="panel-effect" class="panel" aria-label="Ansicht 2: Wirkung und Beobachtbarkeit">
+    <div class="card" id="naive-cox-trap-box" style="border-left:4px solid var(--red);background:#fef2f2;">
+      <h2 style="color:#991b1b;">Einstiegsfalle: Warum ein naiver Vergleich (und naives Cox) Förderung schädlich erscheinen lässt</h2>
+      <p style="margin:0.35rem 0 0;font-size:0.93rem;color:#7f1d1d;" id="naive-cox-trap-text">Lade Werte …</p>
+    </div>
+
     <div class="card">
       <h2>Ansicht 2 · Was bewirkt das Angebot? — 2×2-Wirkungsmatrix &amp; Grenze der Beobachtbarkeit</h2>
       <div class="lead-interpret">
@@ -497,12 +518,60 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div id="table-crowd"></div>
       </details>
 
+      <details class="drill">
+        <summary>Drill-down: Politikbewertung ohne Parallelwelten — Off-Policy Evaluation (OPE, R = 20 Seeds)</summary>
+        <p class="sub" style="margin-top:0.55rem;">
+          In einer realen Hochschule gibt es keine Parallelwelten — für jede Person beobachtet man nur <strong>einen</strong> Ausgang. Wie genau schätzen reale Off-Policy-Verfahren (<code>IPW</code>, <code>SNIPS</code>, <code>Direct Method</code>, <code>Doubly-Robust OPE</code>) den wahren Politikwert aus Beobachtungsdaten (<code>Welt A</code>) vs. einem realistischen <code>50/50</code>-Piloten?
+        </p>
+        <div class="controls">
+          <div class="ctrl-group">
+            <span>Budgetstufe (OPE, R = 20):</span>
+            <button class="seg-btn active" data-ope-budget="budget_10pct">10 % Kopfzahl</button>
+            <button class="seg-btn" data-ope-budget="budget_20pct">20 % Kopfzahl</button>
+          </div>
+        </div>
+        <div id="plot-ope-compare" class="plot" style="min-height:320px;"></div>
+        <div id="table-ope"></div>
+      </details>
+
       <details class="proof">
         <summary>Nachweis aus dem Ergebnisregister (exakte JSON-Pfade &amp; Quellen für Ansicht 3)</summary>
         <div id="proof-alloc"></div>
       </details>
 
       <div class="dont-conclude" id="dont-alloc"></div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- ANSICHT 4: EINE PERSON, ZWEI WELTEN (EINZELVERLÄUFE SEM. FÜR SEM.)     -->
+  <!-- ====================================================================== -->
+  <section id="panel-cases" class="panel" aria-label="Ansicht 4: Eine Person, zwei Welten">
+    <div class="card">
+      <h2>Ansicht 4 · Eine Person, zwei Welten — Identische Studierende Semester für Semester</h2>
+      <div class="lead-interpret">
+        <strong>Warum Parallelwelten sofort einleuchten:</strong> Jede Person unten startet mit exakt demselben Profil und demselben Prüfungsrauschen einmal <strong>ohne Angebot (Welt B)</strong> und einmal <strong>mit freiwilligem Zugang (Welt A)</strong>. So werden Rettung, Zeitüberlastungs-Schaden und das Verweildauer-Paradoxon konkret am einzelnen Lebenslauf sichtbar.
+      </div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <span>Wirktyp aus S01 (N = 50.000, Seed 99999) wählen:</span>
+          <button class="seg-btn active" data-case-type="helped">1 · Gerettet (Helped)</button>
+          <button class="seg-btn warn" data-case-type="hurt">2 · Geschädigt durch Zeitlast (Hurt)</button>
+          <button class="seg-btn" data-case-type="doomed">3 · Verlängertes Scheitern (Doomed)</button>
+        </div>
+      </div>
+      <div id="case-profile-cards" class="grid-3"></div>
+      <div id="case-takeaway-box" class="unc-callout"></div>
+      <div id="plot-case-cp" class="plot" style="min-height:340px;"></div>
+      <h3>Semester-für-Semester-Vergleich (<code>Welt B</code> ohne Angebot vs. <code>Welt A</code> mit Angebot)</h3>
+      <div id="table-case-semesters"></div>
+      <div class="dont-conclude">
+        <strong>Was darf ich daraus nicht schließen?</strong>
+        <ul>
+          <li>Einzelverläufe veranschaulichen den Mechanismus im Simulator — sie ersetzen keine Kohortenstatistik und beweisen keine Wirkung realer Beratungsstellen.</li>
+          <li>In realen Hochschuldaten existiert für jede Person stets nur <em>eine</em> der beiden Spalten; die jeweilige Gegenwelt bleibt prinzipiell unbeobachtbar.</li>
+        </ul>
+      </div>
     </div>
   </section>
 </main>
@@ -528,7 +597,10 @@ const STATE = {
   uncMode: "mean_ci",
   showPilot: false,
   showRefs: false,
-  crowdGamma: "gamma_1_0"
+  crowdGamma: "gamma_1_0",
+  survGroup: "mid_risk",
+  opeBudget: "budget_10pct",
+  caseType: "helped"
 };
 
 const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(d).replace(".", ",");
@@ -666,6 +738,49 @@ function renderRiskView() {
     paper_bgcolor: "transparent", plot_bgcolor: "transparent"
   }, { responsive: true, displayModeBar: false });
 
+  // OULAD Längsschnitt-Tabelle (falls vorhanden)
+  const oulad = REG.structured_views.oulad_sequence_anchor || {};
+  const oScopes = oulad.scopes || {};
+  if (oScopes.full_with_scores && oScopes.gradeblind_activity_only) {
+    const fS = oScopes.full_with_scores;
+    const bS = oScopes.gradeblind_activity_only;
+    const oModels = [
+      ["logistic_regression", "Logistische Regression"],
+      ["hist_gbdt", "HistGBDT"],
+      ["xgboost", "XGBoost (flache Aggregate)"],
+      ["pytorch_weekly_gru", "PyTorch Weekly GRU (10-Wochen-Sequenz)"]
+    ].filter(([k]) => fS[k]);
+    document.getElementById("table-risk-oulad").innerHTML = `
+      <table>
+        <thead><tr><th>OULAD Realdaten (N = ${fmtInt((oulad.dataset || {}).landmark_active_enrollments)}, 5-Fold GroupCV)</th><th class="num">Mit Noten (AUC / BSS)</th><th class="num">Ohne Noten / Klicks (AUC / BSS)</th></tr></thead>
+        <tbody>
+          ${oModels.map(([k, n]) => `<tr><td>${n}</td><td class="num">${fmt(fS[k].roc_auc, 3)} / ${fmt(fS[k].brier_skill_score, 3)}</td><td class="num">${fmt(bS[k].roc_auc, 3)} / ${fmt(bS[k].brier_skill_score, 3)}</td></tr>`).join("")}
+        </tbody>
+      </table>
+    `;
+  } else {
+    document.getElementById("table-risk-oulad").innerHTML = "<p class='sub'>OULAD-Längsschnittdaten noch nicht geladen.</p>";
+  }
+
+  // Verlaufskurven nach Risikogruppe (Naiv vs. Competing-Risk CIF vs. Beobachtet)
+  const sg = REG.structured_views.survival_risk_groups || {};
+  const grpObj = (sg.groups || {})[STATE.survGroup];
+  if (grpObj && sg.semesters) {
+    Plotly.newPlot("plot-risk-surv-groups", [
+      { type: "scatter", mode: "lines+markers", name: "Beobachteter Abbruch (%)", x: sg.semesters, y: grpObj.observed_cum_dropout_pct, line: { color: "#0f172a", width: 2.8 } },
+      { type: "scatter", mode: "lines+markers", name: "Naiv Breslow (Abschluss zensiert)", x: sg.semesters, y: grpObj.naive_breslow_pct, line: { color: "#dc2626", width: 2.4, dash: "dash" } },
+      { type: "scatter", mode: "lines+markers", name: "Competing-Risk Aalen-Johansen CIF", x: sg.semesters, y: grpObj.competing_risk_cif_pct, line: { color: "#059669", width: 2.6 } },
+      { type: "scatter", mode: "lines", name: "Konkurrierendes Ereignis: Abschlüsse (%)", x: sg.semesters, y: grpObj.observed_cum_graduation_pct, line: { color: "#94a3b8", width: 1.8, dash: "dot" } }
+    ], {
+      title: { text: `${grpObj.label} (n = ${fmtInt(grpObj.n_students)}) · Naiv-Fehler H16: ${fmtSigned(grpObj.overshoot_h16_naive_minus_obs_pp, 2)} pp`, font: { size: 12.5 } },
+      xaxis: { title: "Fachsemester (Landmark Ende Sem. 2)", dtick: 2 },
+      yaxis: { title: "Kumulative Inzidenz (%)", rangemode: "tozero" },
+      legend: { orientation: "h", y: -0.28 },
+      margin: { t: 42, b: 84, l: 54, r: 16 },
+      paper_bgcolor: "transparent", plot_bgcolor: "transparent"
+    }, { responsive: true, displayModeBar: false });
+  }
+
   const q1Entries = REG.entries.filter(e => e.question === "Q1_risk");
   document.getElementById("proof-risk").innerHTML = renderProofTable(q1Entries);
   renderDontBox("dont-risk", [
@@ -677,6 +792,22 @@ function renderRiskView() {
 }
 
 function renderEffectView() {
+  // Einstiegsfalle: Naiver Vergleich & nur statisch adjustiertes Cox (Intensivstation-Paradoxon)
+  const s01Rungs = (REG.structured_views.selection_ladder_scale_separated.S01_baseline_active_effects || {}).rungs || [];
+  const r0 = s01Rungs[0] || {};
+  const r1 = s01Rungs[1] || {};
+  const nFach = ((r0.rr_scale || {}).naive_rr || {}).fachlich;
+  const nPsych = ((r0.rr_scale || {}).naive_rr || {}).psychosozial;
+  const cox1Fach = ((r1.hr_scale || {}).extended_cox_hr || {}).fachlich;
+  const cox1Psych = ((r1.hr_scale || {}).extended_cox_hr || {}).psychosozial;
+  document.getElementById("naive-cox-trap-text").innerHTML = `
+    Vergleicht man in Beobachtungsdaten (<code>Welt A</code>) einfach Teilnehmende mit Nicht-Teilnehmenden, wirkt freiwillige Förderung drastisch schädlich:
+    Fachtutorien zeigen naiv ein Risikoverhältnis von <strong>RR = ${fmt(nFach, 2)}</strong>, psychosoziale Beratung <strong>RR = ${fmt(nPsych, 2)}</strong> —
+    und selbst ein statisch auf Abiturnote und Erwerbstätigkeit adjustiertes Cox-Modell (Stufe 1) liefert noch scheinbares Mehr-Risiko
+    (<strong>HR = ${fmt(cox1Fach, 2)}</strong> fachlich, <strong>HR = ${fmt(cox1Psych, 2)}</strong> psychosozial).
+    Das ist das <em>Intensivstation-Paradoxon</em> (Selbstselektion in Krisen) — darunter zeigen die 2×2-Gegenwelt und die 7-Stufen-Adjustierungsleiter die Auflösung.
+  `;
+
   const nImm = byId("sim_ort_immune_n").value;
   const nHlp = byId("sim_ort_helped_n").value;
   const nDmd = byId("sim_ort_doomed_n").value;
@@ -1048,6 +1179,124 @@ function renderAllocationView() {
     byId("crowd_g10_b15_dr_minus_admin")
   ]);
   renderCrowdingDrilldown();
+  renderOpeDrilldown();
+}
+
+function renderOpeDrilldown() {
+  const ope = REG.structured_views.off_policy_evaluation_r20 || {};
+  const bObj = (ope.budgets || {})[STATE.opeBudget];
+  if (!bObj) return;
+  const pols = [
+    ["admin_rule_2var", "2-Var.-Regel"],
+    ["ml_risk_score", "ML-Risiko"],
+    ["t_learner_cate", "T-Learner"],
+    ["dr_aipw_cate", "DR-AIPW"],
+    ["pilot_regime_cate", "50/50-Pilot"]
+  ];
+  const lbls = pols.map(([, n]) => n);
+  const trues = pols.map(([k]) => bObj.policies[k].true_prevented_per_1000.mean);
+  const obsDr = pols.map(([k]) => bObj.policies[k].observational_world_A_ope.dr_ope.mean_est);
+  const pilIpw = pols.map(([k]) => bObj.policies[k].pilot_50_50_ope.ipw.mean_est);
+  const pilDr = pols.map(([k]) => bObj.policies[k].pilot_50_50_ope.dr_ope.mean_est);
+
+  Plotly.newPlot("plot-ope-compare", [
+    { type: "bar", name: "Wahrheit (Parallelwelten)", x: lbls, y: trues, marker: { color: "#0f172a" }, text: trues.map(v => fmt(v, 1)), textposition: "outside" },
+    { type: "bar", name: "Beobachtungs-DR-OPE (Welt A)", x: lbls, y: obsDr, marker: { color: "#dc2626" }, text: obsDr.map(v => fmt(v, 1)), textposition: "outside" },
+    { type: "bar", name: "50/50-Pilot IPW", x: lbls, y: pilIpw, marker: { color: "#2563eb" }, text: pilIpw.map(v => fmt(v, 1)), textposition: "outside" },
+    { type: "bar", name: "50/50-Pilot DR-OPE", x: lbls, y: pilDr, marker: { color: "#059669" }, text: pilDr.map(v => fmt(v, 1)), textposition: "outside" }
+  ], {
+    barmode: "group",
+    title: { text: `Off-Policy Evaluation (${STATE.opeBudget === "budget_10pct" ? "10 %" : "20 %"} Kontingent, R = ${ope.n_seeds} Seeds)`, font: { size: 13 } },
+    yaxis: { title: "Geschätzte verhinderte / 1.000 Berechtigte" },
+    legend: { orientation: "h", y: -0.25 },
+    margin: { t: 42, b: 80, l: 56, r: 16 },
+    paper_bgcolor: "transparent", plot_bgcolor: "transparent"
+  }, { responsive: true, displayModeBar: false });
+
+  const dr = bObj.policies.dr_aipw_cate;
+  const rkO = bObj.ranking.observational_world_A_ope;
+  const rkP = bObj.ranking.pilot_50_50_ope;
+  document.getElementById("table-ope").innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>OPE-Verfahren (auf DR-AIPW, R = ${ope.n_seeds})</th>
+          <th class="num">Mittel (Wahr = ${fmt(dr.true_prevented_per_1000.mean, 2)})</th>
+          <th class="num">Bias</th>
+          <th class="num">RMSE</th>
+          <th class="num">95 %-KI-Überdeckung</th>
+          <th class="num">Spearman ρ (5 Strategien)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Beobachtungs-DR-OPE (nur Welt A, kein Pilot)</td><td class="num">${fmt(dr.observational_world_A_ope.dr_ope.mean_est, 2)}</td><td class="num">${fmtSigned(dr.observational_world_A_ope.dr_ope.bias, 2)}</td><td class="num">${fmt(dr.observational_world_A_ope.dr_ope.rmse, 2)}</td><td class="num">${fmt(dr.observational_world_A_ope.dr_ope.coverage_95_pct, 1)} %</td><td class="num">${fmt(rkO.dr_ope.mean_spearman_rho, 3)}</td></tr>
+        <tr><td>50/50-Pilot IPW (1 Ausgang/Person)</td><td class="num">${fmt(dr.pilot_50_50_ope.ipw.mean_est, 2)}</td><td class="num">${fmtSigned(dr.pilot_50_50_ope.ipw.bias, 2)}</td><td class="num">${fmt(dr.pilot_50_50_ope.ipw.rmse, 2)}</td><td class="num">${fmt(dr.pilot_50_50_ope.ipw.coverage_95_pct, 1)} %</td><td class="num">${fmt(rkP.ipw.mean_spearman_rho, 3)}</td></tr>
+        <tr><td><strong>50/50-Pilot DR-OPE (Varianzreduktion −${fmt(dr.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct, 1)} % vs. IPW)</strong></td><td class="num"><strong>${fmt(dr.pilot_50_50_ope.dr_ope.mean_est, 2)}</strong></td><td class="num"><strong>${fmtSigned(dr.pilot_50_50_ope.dr_ope.bias, 2)}</strong></td><td class="num"><strong>${fmt(dr.pilot_50_50_ope.dr_ope.rmse, 2)}</strong></td><td class="num"><strong>${fmt(dr.pilot_50_50_ope.dr_ope.coverage_95_pct, 1)} %</strong></td><td class="num"><strong>${fmt(rkP.dr_ope.mean_spearman_rho, 3)}</strong></td></tr>
+      </tbody>
+    </table>
+  `;
+}
+
+function renderCasesView() {
+  const tr = REG.structured_views.parallel_world_trajectories || {};
+  const c = (tr.cases || {})[STATE.caseType];
+  if (!c) return;
+  const bp = c.baseline_profile;
+  const wB = c.world_B_no_support;
+  const wA = c.world_A_voluntary_support;
+  const outLbl = (o) => o === "abschluss" ? "Studienabschluss" : (o === "beobachteter_abbruch" ? "Beobachteter Abbruch" : "Am Horizont aktiv");
+
+  document.getElementById("case-profile-cards").innerHTML = `
+    <div class="kpi" style="border-color:var(--slate)">
+      <div class="k-lbl">Identisches Startprofil · ${c.studierenden_id}</div>
+      <div class="k-val">${bp.studiengang}</div>
+      <div class="k-note">HZB-Note ${fmt(bp.hzb_note, 2)} · Erwerb ${fmt(bp.erwerbstaetigkeit_std, 0)} h/Woche · ${bp.erstakademiker ? "Erstakademiker:in" : "Akademikerhaus"}</div>
+    </div>
+    <div class="kpi" style="border-color:${wB.y_noncompletion_h16 === 0 ? "var(--green)" : "var(--red)"}">
+      <div class="k-lbl">Welt B (ohne Angebot)</div>
+      <div class="k-val">${outLbl(wB.outcome)} (${wB.duration_semesters} Sem.)</div>
+      <div class="k-note">${wB.total_cp} CP erreicht · ${wB.total_modules_dropped} Modulabwürfe wegen Zeitlast</div>
+    </div>
+    <div class="kpi" style="border-color:${wA.y_noncompletion_h16 === 0 ? "var(--green)" : "var(--red)"}">
+      <div class="k-lbl">Welt A (freiwilliger Zugang)</div>
+      <div class="k-val">${outLbl(wA.outcome)} (${wA.duration_semesters} Sem.)</div>
+      <div class="k-note">${wA.total_cp} CP · ${wA.total_support_uses} Support-Nutzungen (${fmt(wA.total_support_hours, 0)} h) · ${wA.total_modules_dropped} Modulabwürfe</div>
+    </div>
+  `;
+  document.getElementById("case-takeaway-box").innerHTML = `<strong>${c.title}:</strong> ${c.takeaway}`;
+
+  const suppMarks = wA.semesters.filter(s => s.support_hours > 0);
+  Plotly.newPlot("plot-case-cp", [
+    { type: "scatter", mode: "lines+markers", name: `Welt B ohne Angebot (${outLbl(wB.outcome)})`, x: wB.semesters.map(s => s.fachsemester), y: wB.semesters.map(s => s.cp_cum), line: { color: "#64748b", width: 2.8, dash: "dash" }, marker: { size: 8 } },
+    { type: "scatter", mode: "lines+markers", name: `Welt A mit Angebot (${outLbl(wA.outcome)})`, x: wA.semesters.map(s => s.fachsemester), y: wA.semesters.map(s => s.cp_cum), line: { color: "#0f766e", width: 3.0 }, marker: { size: 8 } },
+    { type: "scatter", mode: "markers", name: "Support genutzt in Welt A", x: suppMarks.map(s => s.fachsemester), y: suppMarks.map(s => s.cp_cum), marker: { color: "#d97706", size: 13, symbol: "star" } }
+  ], {
+    title: { text: `Kumulierter Studienfortschritt (ECTS-CP) derselben Person ${c.studierenden_id}`, font: { size: 13.5 } },
+    xaxis: { title: "Fachsemester", dtick: 1 },
+    yaxis: { title: "Kumulierte Credit Points (Ziel: 180 CP)", rangemode: "tozero" },
+    legend: { orientation: "h", y: -0.24 },
+    margin: { t: 44, b: 78, l: 58, r: 16 },
+    paper_bgcolor: "transparent", plot_bgcolor: "transparent"
+  }, { responsive: true, displayModeBar: false });
+
+  const maxSem = Math.max(wA.duration_semesters, wB.duration_semesters);
+  const byFsB = Object.fromEntries(wB.semesters.map(s => [s.fachsemester, s]));
+  const byFsA = Object.fromEntries(wA.semesters.map(s => [s.fachsemester, s]));
+  const rows = [];
+  for (let fs = 1; fs <= maxSem; fs++) {
+    const rb = byFsB[fs];
+    const ra = byFsA[fs];
+    const cellB = rb ? `${rb.cp_cum} CP · Note ${fmt(rb.gpa_sem, 2)} · ${rb.fails_sem} Fehlvers.` : "<em>nicht mehr eingeschrieben</em>";
+    const suppTxt = (ra && ra.support_hours > 0) ? ` <span class="badge badge-amber">${ra.support_types.join("+")} (${fmt(ra.support_hours, 0)} h)</span>` : "";
+    const cellA = ra ? `${ra.cp_cum} CP · Note ${fmt(ra.gpa_sem, 2)} · ${ra.fails_sem} Fehlvers.${suppTxt}` : "<em>nicht mehr eingeschrieben</em>";
+    rows.push(`<tr><td><strong>Sem. ${fs}</strong></td><td>${cellB}</td><td>${cellA}</td></tr>`);
+  }
+  document.getElementById("table-case-semesters").innerHTML = `
+    <table>
+      <thead><tr><th>Fachsemester</th><th>Welt B (ohne Angebot)</th><th>Welt A (mit freiwilligem Angebot)</th></tr></thead>
+      <tbody>${rows.join("")}</tbody>
+    </table>
+  `;
 }
 
 function renderCrowdingDrilldown() {
@@ -1139,9 +1388,18 @@ function switchTab(tabId) {
 }
 
 async function init() {
-  const res = await fetch("results_registry.json");
-  REG = await res.json();
-  const ver = "v" + (REG.package_version || "5.15.0");
+  try {
+    const res = await fetch("results_registry.json");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    REG = await res.json();
+  } catch (_err) {
+    if (window.__DEEPSUPPORT_REGISTRY__) {
+      REG = window.__DEEPSUPPORT_REGISTRY__;
+    } else {
+      throw _err;
+    }
+  }
+  const ver = "v" + (REG.package_version || "5.16.0");
   document.getElementById("meta-ver").textContent = ver;
   document.getElementById("foot-ver").textContent = ver;
   document.getElementById("registry-meta").textContent = `${REG.n_entries} geprüfte Kennzahlen · ${ver}`;
@@ -1191,11 +1449,27 @@ async function init() {
     document.querySelectorAll("[data-crowd-gamma]").forEach(b => b.classList.toggle("active", b === btn));
     renderCrowdingDrilldown();
   }));
+  document.querySelectorAll("[data-surv-grp]").forEach(btn => btn.addEventListener("click", () => {
+    STATE.survGroup = btn.dataset.survGrp;
+    document.querySelectorAll("[data-surv-grp]").forEach(b => b.classList.toggle("active", b === btn));
+    renderRiskView();
+  }));
+  document.querySelectorAll("[data-ope-budget]").forEach(btn => btn.addEventListener("click", () => {
+    STATE.opeBudget = btn.dataset.opeBudget;
+    document.querySelectorAll("[data-ope-budget]").forEach(b => b.classList.toggle("active", b === btn));
+    renderOpeDrilldown();
+  }));
+  document.querySelectorAll("[data-case-type]").forEach(btn => btn.addEventListener("click", () => {
+    STATE.caseType = btn.dataset.caseType;
+    document.querySelectorAll("[data-case-type]").forEach(b => b.classList.toggle("active", b === btn));
+    renderCasesView();
+  }));
 
   renderCoreWorldsOverview();
   renderRiskView();
   renderEffectView();
   renderAllocationView();
+  renderCasesView();
 }
 
 window.addEventListener("DOMContentLoaded", init);
@@ -1211,7 +1485,8 @@ def main() -> None:
             f"Ergebnisregister fehlt ({REGISTRY_PATH}). Bitte zuerst `scripts/build_results_registry.py` ausführen."
         )
     # Prüfe, dass das Register valides JSON ist
-    reg = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+    raw_json_text = REGISTRY_PATH.read_text(encoding="utf-8")
+    reg = json.loads(raw_json_text)
     if not reg.get("entries") or not reg.get("by_id"):
         raise ValueError(f"Ergebnisregister {REGISTRY_PATH} ist unvollständig.")
 
@@ -1219,14 +1494,18 @@ def main() -> None:
     html_path = SITE_DIR / "index.html"
     html_path.write_text(HTML_TEMPLATE, encoding="utf-8")
 
+    # Dünner JS-Wrapper aus derselben Einzelquelle für lokalen Doppelklick (file://)
+    js_path = SITE_DIR / "results_registry.js"
+    js_path.write_text(f"window.__DEEPSUPPORT_REGISTRY__ = {raw_json_text.strip()};\n", encoding="utf-8")
+
     # Entferne veraltetes Zweit-Bundle `data.json`, damit `results_registry.json` die einzige Wahrheit bleibt
     legacy_data = SITE_DIR / "data.json"
     if legacy_data.exists():
         legacy_data.unlink()
 
     print(
-        f"[OK] Geführter Ergebnisexplorer gebaut: {html_path} ({html_path.stat().st_size} B) "
-        f"auf Basis von {REGISTRY_PATH.name} ({reg['n_entries']} Kennzahlen)"
+        f"[OK] Geführter 4-Ansichten-Ergebnisexplorer gebaut: {html_path} ({html_path.stat().st_size} B) "
+        f"+ {js_path.name} auf Basis von {REGISTRY_PATH.name} ({reg['n_entries']} Kennzahlen)"
     )
 
 

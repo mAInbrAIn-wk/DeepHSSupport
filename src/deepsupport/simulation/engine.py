@@ -75,6 +75,16 @@ def _salted_sem_seed(base_seed: int, rep_salt: int) -> int:
     return int(z & 0xFFFFFFFF)
 
 
+def spawn_simulation_rng(population_seed: int) -> np.random.Generator:
+    """
+    Erzeugt einen kryptografisch unabhängigen Simulations-RNG-Stream via `SeedSequence`
+    ohne lineare `population_seed + 100`-Offset-Kollision (`AP 22.1`).
+    Bit-identisch zu DGP V5.1, da `simuliere_verlaeufe()` in DGP V5.1 alle Zufallszahlen
+    deterministisch über `SplitMix64(population_seed)` zieht.
+    """
+    return np.random.default_rng(np.random.SeedSequence([int(population_seed), 1]))
+
+
 def _clip_float(val: float, lo: float, hi: float) -> float:
     if val < lo:
         return float(lo)

@@ -59,6 +59,7 @@ from deepsupport.simulation.engine import (
     generiere_stammdaten,
     generiere_studierende,
     simuliere_verlaeufe,
+    spawn_simulation_rng,
 )
 
 REPO_ROOT = resolve_repo_root(__file__)
@@ -234,7 +235,7 @@ def _simulate_single_iv_world_worker(args: tuple) -> pd.DataFrame:
     stamm = generiere_stammdaten(cfg_w)
     init_s = generiere_studierende(stamm, np.random.default_rng(population_seed), cfg=cfg_w)
     res_s = simuliere_verlaeufe(
-        init_s, stamm, np.random.default_rng(population_seed + 100), cfg=cfg_w, population_seed=population_seed
+        init_s, stamm, spawn_simulation_rng(population_seed), cfg=cfg_w, population_seed=population_seed
     )
     return _extract_student_iv_table(res_s, target_angebot_id=target_angebot_id, target_fachsem=1, max_sem=max_sem)
 

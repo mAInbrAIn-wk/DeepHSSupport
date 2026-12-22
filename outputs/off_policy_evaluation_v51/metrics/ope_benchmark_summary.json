@@ -1,0 +1,1374 @@
+{
+  "schema_version": "1.0",
+  "dgp_version": "5.1",
+  "package_version": "5.16.0",
+  "endpoint": "y_noncompletion_h16",
+  "n_seeds": 20,
+  "n_students_per_seed": 20000,
+  "base_seed": 94000,
+  "eval_split_share": 0.4,
+  "mean_n_eval_eligible": 7390.7,
+  "regimes_description": {
+    "observational_world_A_ope": "Beobachtungs-OPE aus konfundierter Welt A (1-Sem.-Teilnahme A_s3, geschätzte Propensity e_hat)",
+    "pilot_50_50_ope": "Randomisierter 50/50-Mehrsemester-Evaluationspilot (Z ~ Bernoulli(0.5), bekannte Propensity 0.5, 1 beobachteter Ausgang pro Person)"
+  },
+  "budgets": {
+    "budget_10pct": {
+      "policies": {
+        "admin_rule_2var": {
+          "true_prevented_per_1000": {
+            "n": 20,
+            "mean": 11.28,
+            "sd": 1.05,
+            "ci95_mean": [
+              10.79,
+              11.77
+            ]
+          },
+          "observational_world_A_ope": {
+            "ipw": {
+              "mean_est": 5.26,
+              "bias": -6.02,
+              "bias_ci95": [
+                -7.4,
+                -4.64
+              ],
+              "rmse": 6.67,
+              "mean_se": 7.44,
+              "emp_sd": 3.2,
+              "coverage_95_pct": 100.0
+            },
+            "snips": {
+              "mean_est": 5.74,
+              "bias": -5.54,
+              "bias_ci95": [
+                -6.36,
+                -4.71
+              ],
+              "rmse": 5.8,
+              "mean_se": 2.9,
+              "emp_sd": 2.0,
+              "coverage_95_pct": 60.0
+            },
+            "dm": {
+              "mean_est": 6.06,
+              "bias": -5.22,
+              "bias_ci95": [
+                -6.07,
+                -4.36
+              ],
+              "rmse": 5.51,
+              "mean_se": 0.58,
+              "emp_sd": 1.74,
+              "coverage_95_pct": 0.0
+            },
+            "dr_ope": {
+              "mean_est": 5.74,
+              "bias": -5.53,
+              "bias_ci95": [
+                -6.56,
+                -4.51
+              ],
+              "rmse": 5.93,
+              "mean_se": 2.86,
+              "emp_sd": 2.32,
+              "coverage_95_pct": 65.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 85.2
+          },
+          "pilot_50_50_ope": {
+            "ipw": {
+              "mean_est": 10.28,
+              "bias": -1.0,
+              "bias_ci95": [
+                -3.53,
+                1.53
+              ],
+              "rmse": 5.37,
+              "mean_se": 6.93,
+              "emp_sd": 5.65,
+              "coverage_95_pct": 100.0
+            },
+            "snips": {
+              "mean_est": 11.74,
+              "bias": 0.46,
+              "bias_ci95": [
+                -0.43,
+                1.35
+              ],
+              "rmse": 1.91,
+              "mean_se": 2.28,
+              "emp_sd": 2.38,
+              "coverage_95_pct": 95.0
+            },
+            "dm": {
+              "mean_est": 11.51,
+              "bias": 0.23,
+              "bias_ci95": [
+                -0.46,
+                0.93
+              ],
+              "rmse": 1.47,
+              "mean_se": 0.66,
+              "emp_sd": 1.62,
+              "coverage_95_pct": 75.0
+            },
+            "dr_ope": {
+              "mean_est": 11.75,
+              "bias": 0.47,
+              "bias_ci95": [
+                -0.26,
+                1.2
+              ],
+              "rmse": 1.59,
+              "mean_se": 2.22,
+              "emp_sd": 1.89,
+              "coverage_95_pct": 100.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 89.7
+          }
+        },
+        "ml_risk_score": {
+          "true_prevented_per_1000": {
+            "n": 20,
+            "mean": 10.21,
+            "sd": 1.01,
+            "ci95_mean": [
+              9.73,
+              10.68
+            ]
+          },
+          "observational_world_A_ope": {
+            "ipw": {
+              "mean_est": 5.06,
+              "bias": -5.15,
+              "bias_ci95": [
+                -6.87,
+                -3.42
+              ],
+              "rmse": 6.28,
+              "mean_se": 7.61,
+              "emp_sd": 3.85,
+              "coverage_95_pct": 100.0
+            },
+            "snips": {
+              "mean_est": 5.4,
+              "bias": -4.81,
+              "bias_ci95": [
+                -5.97,
+                -3.64
+              ],
+              "rmse": 5.38,
+              "mean_se": 2.8,
+              "emp_sd": 2.61,
+              "coverage_95_pct": 60.0
+            },
+            "dm": {
+              "mean_est": 5.58,
+              "bias": -4.63,
+              "bias_ci95": [
+                -5.51,
+                -3.75
+              ],
+              "rmse": 4.98,
+              "mean_se": 0.57,
+              "emp_sd": 1.89,
+              "coverage_95_pct": 0.0
+            },
+            "dr_ope": {
+              "mean_est": 5.27,
+              "bias": -4.94,
+              "bias_ci95": [
+                -6.17,
+                -3.71
+              ],
+              "rmse": 5.57,
+              "mean_se": 2.85,
+              "emp_sd": 2.61,
+              "coverage_95_pct": 65.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 86.0
+          },
+          "pilot_50_50_ope": {
+            "ipw": {
+              "mean_est": 8.36,
+              "bias": -1.85,
+              "bias_ci95": [
+                -4.86,
+                1.16
+              ],
+              "rmse": 6.54,
+              "mean_se": 7.01,
+              "emp_sd": 6.77,
+              "coverage_95_pct": 95.0
+            },
+            "snips": {
+              "mean_est": 10.17,
+              "bias": -0.04,
+              "bias_ci95": [
+                -0.91,
+                0.83
+              ],
+              "rmse": 1.81,
+              "mean_se": 2.08,
+              "emp_sd": 2.31,
+              "coverage_95_pct": 100.0
+            },
+            "dm": {
+              "mean_est": 10.34,
+              "bias": 0.13,
+              "bias_ci95": [
+                -0.38,
+                0.65
+              ],
+              "rmse": 1.08,
+              "mean_se": 0.59,
+              "emp_sd": 1.4,
+              "coverage_95_pct": 75.0
+            },
+            "dr_ope": {
+              "mean_est": 10.12,
+              "bias": -0.09,
+              "bias_ci95": [
+                -0.99,
+                0.81
+              ],
+              "rmse": 1.87,
+              "mean_se": 2.08,
+              "emp_sd": 2.39,
+              "coverage_95_pct": 100.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 91.2
+          }
+        },
+        "t_learner_cate": {
+          "true_prevented_per_1000": {
+            "n": 20,
+            "mean": 13.32,
+            "sd": 1.85,
+            "ci95_mean": [
+              12.46,
+              14.18
+            ]
+          },
+          "observational_world_A_ope": {
+            "ipw": {
+              "mean_est": 3.53,
+              "bias": -9.79,
+              "bias_ci95": [
+                -12.47,
+                -7.12
+              ],
+              "rmse": 11.26,
+              "mean_se": 5.87,
+              "emp_sd": 5.26,
+              "coverage_95_pct": 65.0
+            },
+            "snips": {
+              "mean_est": 5.1,
+              "bias": -8.22,
+              "bias_ci95": [
+                -9.95,
+                -6.48
+              ],
+              "rmse": 8.98,
+              "mean_se": 4.28,
+              "emp_sd": 3.44,
+              "coverage_95_pct": 45.0
+            },
+            "dm": {
+              "mean_est": 6.56,
+              "bias": -6.76,
+              "bias_ci95": [
+                -8.24,
+                -5.29
+              ],
+              "rmse": 7.43,
+              "mean_se": 0.71,
+              "emp_sd": 2.34,
+              "coverage_95_pct": 0.0
+            },
+            "dr_ope": {
+              "mean_est": 4.98,
+              "bias": -8.34,
+              "bias_ci95": [
+                -10.29,
+                -6.4
+              ],
+              "rmse": 9.27,
+              "mean_se": 4.13,
+              "emp_sd": 4.09,
+              "coverage_95_pct": 50.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 50.5
+          },
+          "pilot_50_50_ope": {
+            "ipw": {
+              "mean_est": 12.49,
+              "bias": -0.83,
+              "bias_ci95": [
+                -3.19,
+                1.53
+              ],
+              "rmse": 4.99,
+              "mean_se": 5.36,
+              "emp_sd": 4.64,
+              "coverage_95_pct": 95.0
+            },
+            "snips": {
+              "mean_est": 13.0,
+              "bias": -0.32,
+              "bias_ci95": [
+                -1.77,
+                1.13
+              ],
+              "rmse": 3.04,
+              "mean_se": 3.62,
+              "emp_sd": 3.55,
+              "coverage_95_pct": 100.0
+            },
+            "dm": {
+              "mean_est": 13.34,
+              "bias": 0.02,
+              "bias_ci95": [
+                -0.87,
+                0.91
+              ],
+              "rmse": 1.85,
+              "mean_se": 0.82,
+              "emp_sd": 2.52,
+              "coverage_95_pct": 50.0
+            },
+            "dr_ope": {
+              "mean_est": 12.72,
+              "bias": -0.6,
+              "bias_ci95": [
+                -2.12,
+                0.92
+              ],
+              "rmse": 3.22,
+              "mean_se": 3.25,
+              "emp_sd": 3.83,
+              "coverage_95_pct": 95.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 63.2
+          }
+        },
+        "dr_aipw_cate": {
+          "true_prevented_per_1000": {
+            "n": 20,
+            "mean": 12.98,
+            "sd": 2.62,
+            "ci95_mean": [
+              11.75,
+              14.21
+            ]
+          },
+          "observational_world_A_ope": {
+            "ipw": {
+              "mean_est": 4.66,
+              "bias": -8.32,
+              "bias_ci95": [
+                -11.29,
+                -5.36
+              ],
+              "rmse": 10.36,
+              "mean_se": 5.94,
+              "emp_sd": 6.0,
+              "coverage_95_pct": 70.0
+            },
+            "snips": {
+              "mean_est": 6.65,
+              "bias": -6.34,
+              "bias_ci95": [
+                -8.46,
+                -4.21
+              ],
+              "rmse": 7.73,
+              "mean_se": 4.29,
+              "emp_sd": 3.85,
+              "coverage_95_pct": 75.0
+            },
+            "dm": {
+              "mean_est": 6.68,
+              "bias": -6.3,
+              "bias_ci95": [
+                -7.88,
+                -4.72
+              ],
+              "rmse": 7.11,
+              "mean_se": 0.68,
+              "emp_sd": 2.34,
+              "coverage_95_pct": 5.0
+            },
+            "dr_ope": {
+              "mean_est": 5.65,
+              "bias": -7.33,
+              "bias_ci95": [
+                -9.46,
+                -5.2
+              ],
+              "rmse": 8.56,
+              "mean_se": 4.01,
+              "emp_sd": 4.17,
+              "coverage_95_pct": 35.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 54.4
+          },
+          "pilot_50_50_ope": {
+            "ipw": {
+              "mean_est": 10.76,
+              "bias": -2.23,
+              "bias_ci95": [
+                -4.59,
+                0.14
+              ],
+              "rmse": 5.41,
+              "mean_se": 5.36,
+              "emp_sd": 4.1,
+              "coverage_95_pct": 95.0
+            },
+            "snips": {
+              "mean_est": 12.57,
+              "bias": -0.42,
+              "bias_ci95": [
+                -1.76,
+                0.93
+              ],
+              "rmse": 2.84,
+              "mean_se": 3.59,
+              "emp_sd": 3.03,
+              "coverage_95_pct": 100.0
+            },
+            "dm": {
+              "mean_est": 12.62,
+              "bias": -0.36,
+              "bias_ci95": [
+                -1.34,
+                0.61
+              ],
+              "rmse": 2.06,
+              "mean_se": 0.79,
+              "emp_sd": 2.83,
+              "coverage_95_pct": 40.0
+            },
+            "dr_ope": {
+              "mean_est": 12.57,
+              "bias": -0.41,
+              "bias_ci95": [
+                -1.59,
+                0.77
+              ],
+              "rmse": 2.49,
+              "mean_se": 3.11,
+              "emp_sd": 2.49,
+              "coverage_95_pct": 100.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 66.3
+          }
+        },
+        "pilot_regime_cate": {
+          "true_prevented_per_1000": {
+            "n": 20,
+            "mean": 17.41,
+            "sd": 1.78,
+            "ci95_mean": [
+              16.58,
+              18.25
+            ]
+          },
+          "observational_world_A_ope": {
+            "ipw": {
+              "mean_est": 4.76,
+              "bias": -12.65,
+              "bias_ci95": [
+                -15.3,
+                -10.0
+              ],
+              "rmse": 13.8,
+              "mean_se": 5.99,
+              "emp_sd": 5.09,
+              "coverage_95_pct": 50.0
+            },
+            "snips": {
+              "mean_est": 6.89,
+              "bias": -10.52,
+              "bias_ci95": [
+                -12.3,
+                -8.74
+              ],
+              "rmse": 11.15,
+              "mean_se": 4.02,
+              "emp_sd": 3.53,
+              "coverage_95_pct": 25.0
+            },
+            "dm": {
+              "mean_est": 8.12,
+              "bias": -9.29,
+              "bias_ci95": [
+                -10.83,
+                -7.76
+              ],
+              "rmse": 9.83,
+              "mean_se": 0.73,
+              "emp_sd": 2.55,
+              "coverage_95_pct": 0.0
+            },
+            "dr_ope": {
+              "mean_est": 7.26,
+              "bias": -10.15,
+              "bias_ci95": [
+                -11.91,
+                -8.39
+              ],
+              "rmse": 10.79,
+              "mean_se": 3.96,
+              "emp_sd": 3.35,
+              "coverage_95_pct": 20.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 56.3
+          },
+          "pilot_50_50_ope": {
+            "ipw": {
+              "mean_est": 16.72,
+              "bias": -0.69,
+              "bias_ci95": [
+                -2.28,
+                0.9
+              ],
+              "rmse": 3.38,
+              "mean_se": 5.71,
+              "emp_sd": 3.41,
+              "coverage_95_pct": 100.0
+            },
+            "snips": {
+              "mean_est": 16.5,
+              "bias": -0.91,
+              "bias_ci95": [
+                -2.08,
+                0.26
+              ],
+              "rmse": 2.6,
+              "mean_se": 3.53,
+              "emp_sd": 2.58,
+              "coverage_95_pct": 100.0
+            },
+            "dm": {
+              "mean_est": 16.6,
+              "bias": -0.81,
+              "bias_ci95": [
+                -1.85,
+                0.23
+              ],
+              "rmse": 2.31,
+              "mean_se": 0.87,
+              "emp_sd": 1.91,
+              "coverage_95_pct": 55.0
+            },
+            "dr_ope": {
+              "mean_est": 16.8,
+              "bias": -0.61,
+              "bias_ci95": [
+                -1.89,
+                0.68
+              ],
+              "rmse": 2.74,
+              "mean_se": 3.31,
+              "emp_sd": 2.79,
+              "coverage_95_pct": 100.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 66.4
+          }
+        }
+      },
+      "paired_dr_minus_admin": {
+        "true_delta": {
+          "n": 20,
+          "mean": 1.7,
+          "sd": 2.69,
+          "ci95_mean": [
+            0.45,
+            2.96
+          ]
+        },
+        "observational_world_A_ope": {
+          "ipw": {
+            "mean_est_delta": -0.6,
+            "bias": -2.3,
+            "rmse": 7.16,
+            "coverage_95_pct": 100.0,
+            "sign_agreement_pct": 50.0
+          },
+          "snips": {
+            "mean_est_delta": 0.91,
+            "bias": -0.8,
+            "rmse": 4.88,
+            "coverage_95_pct": 95.0,
+            "sign_agreement_pct": 50.0
+          },
+          "dm": {
+            "mean_est_delta": 0.62,
+            "bias": -1.08,
+            "rmse": 3.38,
+            "coverage_95_pct": 35.0,
+            "sign_agreement_pct": 50.0
+          },
+          "dr_ope": {
+            "mean_est_delta": -0.09,
+            "bias": -1.79,
+            "rmse": 5.33,
+            "coverage_95_pct": 95.0,
+            "sign_agreement_pct": 55.0
+          }
+        },
+        "pilot_50_50_ope": {
+          "ipw": {
+            "mean_est_delta": 0.48,
+            "bias": -1.23,
+            "rmse": 6.82,
+            "coverage_95_pct": 95.0,
+            "sign_agreement_pct": 55.0
+          },
+          "snips": {
+            "mean_est_delta": 0.83,
+            "bias": -0.88,
+            "rmse": 3.96,
+            "coverage_95_pct": 90.0,
+            "sign_agreement_pct": 80.0
+          },
+          "dm": {
+            "mean_est_delta": 1.11,
+            "bias": -0.6,
+            "rmse": 2.21,
+            "coverage_95_pct": 60.0,
+            "sign_agreement_pct": 65.0
+          },
+          "dr_ope": {
+            "mean_est_delta": 0.82,
+            "bias": -0.88,
+            "rmse": 3.2,
+            "coverage_95_pct": 95.0,
+            "sign_agreement_pct": 65.0
+          }
+        }
+      },
+      "ranking": {
+        "observational_world_A_ope": {
+          "ipw": {
+            "mean_spearman_rho": 0.055,
+            "top1_winner_accuracy_pct": 25.0
+          },
+          "snips": {
+            "mean_spearman_rho": 0.19,
+            "top1_winner_accuracy_pct": 25.0
+          },
+          "dm": {
+            "mean_spearman_rho": 0.36,
+            "top1_winner_accuracy_pct": 45.0
+          },
+          "dr_ope": {
+            "mean_spearman_rho": 0.23,
+            "top1_winner_accuracy_pct": 45.0
+          }
+        },
+        "pilot_50_50_ope": {
+          "ipw": {
+            "mean_spearman_rho": 0.555,
+            "top1_winner_accuracy_pct": 55.0
+          },
+          "snips": {
+            "mean_spearman_rho": 0.61,
+            "top1_winner_accuracy_pct": 65.0
+          },
+          "dm": {
+            "mean_spearman_rho": 0.87,
+            "top1_winner_accuracy_pct": 100.0
+          },
+          "dr_ope": {
+            "mean_spearman_rho": 0.655,
+            "top1_winner_accuracy_pct": 85.0
+          }
+        }
+      }
+    },
+    "budget_20pct": {
+      "policies": {
+        "admin_rule_2var": {
+          "true_prevented_per_1000": {
+            "n": 20,
+            "mean": 28.57,
+            "sd": 1.79,
+            "ci95_mean": [
+              27.74,
+              29.41
+            ]
+          },
+          "observational_world_A_ope": {
+            "ipw": {
+              "mean_est": 12.73,
+              "bias": -15.85,
+              "bias_ci95": [
+                -18.18,
+                -13.52
+              ],
+              "rmse": 16.58,
+              "mean_se": 9.29,
+              "emp_sd": 4.74,
+              "coverage_95_pct": 70.0
+            },
+            "snips": {
+              "mean_est": 15.32,
+              "bias": -13.26,
+              "bias_ci95": [
+                -14.87,
+                -11.64
+              ],
+              "rmse": 13.67,
+              "mean_se": 5.34,
+              "emp_sd": 2.85,
+              "coverage_95_pct": 20.0
+            },
+            "dm": {
+              "mean_est": 15.1,
+              "bias": -13.47,
+              "bias_ci95": [
+                -15.36,
+                -11.58
+              ],
+              "rmse": 14.04,
+              "mean_se": 0.93,
+              "emp_sd": 3.38,
+              "coverage_95_pct": 0.0
+            },
+            "dr_ope": {
+              "mean_est": 14.46,
+              "bias": -14.11,
+              "bias_ci95": [
+                -15.92,
+                -12.31
+              ],
+              "rmse": 14.6,
+              "mean_se": 4.84,
+              "emp_sd": 3.02,
+              "coverage_95_pct": 20.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 72.9
+          },
+          "pilot_50_50_ope": {
+            "ipw": {
+              "mean_est": 24.46,
+              "bias": -4.12,
+              "bias_ci95": [
+                -7.39,
+                -0.84
+              ],
+              "rmse": 7.96,
+              "mean_se": 8.85,
+              "emp_sd": 7.25,
+              "coverage_95_pct": 100.0
+            },
+            "snips": {
+              "mean_est": 27.39,
+              "bias": -1.19,
+              "bias_ci95": [
+                -2.79,
+                0.41
+              ],
+              "rmse": 3.54,
+              "mean_se": 4.58,
+              "emp_sd": 3.72,
+              "coverage_95_pct": 100.0
+            },
+            "dm": {
+              "mean_est": 27.7,
+              "bias": -0.87,
+              "bias_ci95": [
+                -2.33,
+                0.59
+              ],
+              "rmse": 3.17,
+              "mean_se": 1.06,
+              "emp_sd": 3.14,
+              "coverage_95_pct": 50.0
+            },
+            "dr_ope": {
+              "mean_est": 27.49,
+              "bias": -1.08,
+              "bias_ci95": [
+                -2.59,
+                0.42
+              ],
+              "rmse": 3.31,
+              "mean_se": 4.07,
+              "emp_sd": 3.31,
+              "coverage_95_pct": 100.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 78.9
+          }
+        },
+        "ml_risk_score": {
+          "true_prevented_per_1000": {
+            "n": 20,
+            "mean": 27.07,
+            "sd": 2.02,
+            "ci95_mean": [
+              26.12,
+              28.01
+            ]
+          },
+          "observational_world_A_ope": {
+            "ipw": {
+              "mean_est": 8.91,
+              "bias": -18.16,
+              "bias_ci95": [
+                -20.99,
+                -15.33
+              ],
+              "rmse": 19.09,
+              "mean_se": 9.85,
+              "emp_sd": 5.92,
+              "coverage_95_pct": 60.0
+            },
+            "snips": {
+              "mean_est": 11.74,
+              "bias": -15.33,
+              "bias_ci95": [
+                -17.67,
+                -12.98
+              ],
+              "rmse": 16.08,
+              "mean_se": 5.41,
+              "emp_sd": 4.8,
+              "coverage_95_pct": 15.0
+            },
+            "dm": {
+              "mean_est": 12.77,
+              "bias": -14.3,
+              "bias_ci95": [
+                -16.27,
+                -12.33
+              ],
+              "rmse": 14.88,
+              "mean_se": 0.95,
+              "emp_sd": 3.66,
+              "coverage_95_pct": 0.0
+            },
+            "dr_ope": {
+              "mean_est": 11.49,
+              "bias": -15.58,
+              "bias_ci95": [
+                -17.88,
+                -13.27
+              ],
+              "rmse": 16.3,
+              "mean_se": 5.3,
+              "emp_sd": 4.49,
+              "coverage_95_pct": 10.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 71.0
+          },
+          "pilot_50_50_ope": {
+            "ipw": {
+              "mean_est": 23.95,
+              "bias": -3.12,
+              "bias_ci95": [
+                -7.28,
+                1.05
+              ],
+              "rmse": 9.22,
+              "mean_se": 9.03,
+              "emp_sd": 9.28,
+              "coverage_95_pct": 95.0
+            },
+            "snips": {
+              "mean_est": 25.98,
+              "bias": -1.08,
+              "bias_ci95": [
+                -2.78,
+                0.62
+              ],
+              "rmse": 3.7,
+              "mean_se": 4.42,
+              "emp_sd": 3.95,
+              "coverage_95_pct": 95.0
+            },
+            "dm": {
+              "mean_est": 26.36,
+              "bias": -0.71,
+              "bias_ci95": [
+                -1.97,
+                0.55
+              ],
+              "rmse": 2.72,
+              "mean_se": 1.07,
+              "emp_sd": 2.94,
+              "coverage_95_pct": 50.0
+            },
+            "dr_ope": {
+              "mean_est": 26.53,
+              "bias": -0.54,
+              "bias_ci95": [
+                -2.22,
+                1.14
+              ],
+              "rmse": 3.54,
+              "mean_se": 4.1,
+              "emp_sd": 3.82,
+              "coverage_95_pct": 95.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 79.4
+          }
+        },
+        "t_learner_cate": {
+          "true_prevented_per_1000": {
+            "n": 20,
+            "mean": 20.97,
+            "sd": 2.04,
+            "ci95_mean": [
+              20.02,
+              21.93
+            ]
+          },
+          "observational_world_A_ope": {
+            "ipw": {
+              "mean_est": 6.25,
+              "bias": -14.73,
+              "bias_ci95": [
+                -17.77,
+                -11.69
+              ],
+              "rmse": 16.03,
+              "mean_se": 7.77,
+              "emp_sd": 6.04,
+              "coverage_95_pct": 50.0
+            },
+            "snips": {
+              "mean_est": 8.84,
+              "bias": -12.13,
+              "bias_ci95": [
+                -15.03,
+                -9.24
+              ],
+              "rmse": 13.55,
+              "mean_se": 6.06,
+              "emp_sd": 5.74,
+              "coverage_95_pct": 60.0
+            },
+            "dm": {
+              "mean_est": 10.57,
+              "bias": -10.41,
+              "bias_ci95": [
+                -12.47,
+                -8.35
+              ],
+              "rmse": 11.26,
+              "mean_se": 0.89,
+              "emp_sd": 3.86,
+              "coverage_95_pct": 0.0
+            },
+            "dr_ope": {
+              "mean_est": 8.73,
+              "bias": -12.24,
+              "bias_ci95": [
+                -15.01,
+                -9.47
+              ],
+              "rmse": 13.53,
+              "mean_se": 5.6,
+              "emp_sd": 5.5,
+              "coverage_95_pct": 35.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 48.1
+          },
+          "pilot_50_50_ope": {
+            "ipw": {
+              "mean_est": 18.68,
+              "bias": -2.29,
+              "bias_ci95": [
+                -4.89,
+                0.31
+              ],
+              "rmse": 5.87,
+              "mean_se": 6.98,
+              "emp_sd": 4.96,
+              "coverage_95_pct": 100.0
+            },
+            "snips": {
+              "mean_est": 20.07,
+              "bias": -0.9,
+              "bias_ci95": [
+                -2.57,
+                0.77
+              ],
+              "rmse": 3.6,
+              "mean_se": 5.14,
+              "emp_sd": 3.85,
+              "coverage_95_pct": 100.0
+            },
+            "dm": {
+              "mean_est": 20.81,
+              "bias": -0.16,
+              "bias_ci95": [
+                -1.47,
+                1.14
+              ],
+              "rmse": 2.73,
+              "mean_se": 1.01,
+              "emp_sd": 3.12,
+              "coverage_95_pct": 60.0
+            },
+            "dr_ope": {
+              "mean_est": 20.34,
+              "bias": -0.63,
+              "bias_ci95": [
+                -2.41,
+                1.14
+              ],
+              "rmse": 3.75,
+              "mean_se": 4.35,
+              "emp_sd": 4.04,
+              "coverage_95_pct": 100.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 61.2
+          }
+        },
+        "dr_aipw_cate": {
+          "true_prevented_per_1000": {
+            "n": 20,
+            "mean": 22.5,
+            "sd": 3.39,
+            "ci95_mean": [
+              20.92,
+              24.09
+            ]
+          },
+          "observational_world_A_ope": {
+            "ipw": {
+              "mean_est": 8.1,
+              "bias": -14.41,
+              "bias_ci95": [
+                -17.67,
+                -11.15
+              ],
+              "rmse": 15.93,
+              "mean_se": 8.21,
+              "emp_sd": 6.91,
+              "coverage_95_pct": 50.0
+            },
+            "snips": {
+              "mean_est": 12.59,
+              "bias": -9.91,
+              "bias_ci95": [
+                -12.15,
+                -7.67
+              ],
+              "rmse": 10.96,
+              "mean_se": 6.06,
+              "emp_sd": 4.96,
+              "coverage_95_pct": 70.0
+            },
+            "dm": {
+              "mean_est": 11.59,
+              "bias": -10.91,
+              "bias_ci95": [
+                -12.97,
+                -8.86
+              ],
+              "rmse": 11.72,
+              "mean_se": 0.89,
+              "emp_sd": 4.18,
+              "coverage_95_pct": 0.0
+            },
+            "dr_ope": {
+              "mean_est": 9.71,
+              "bias": -12.8,
+              "bias_ci95": [
+                -15.0,
+                -10.59
+              ],
+              "rmse": 13.59,
+              "mean_se": 5.42,
+              "emp_sd": 5.32,
+              "coverage_95_pct": 35.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 56.4
+          },
+          "pilot_50_50_ope": {
+            "ipw": {
+              "mean_est": 19.0,
+              "bias": -3.5,
+              "bias_ci95": [
+                -7.18,
+                0.18
+              ],
+              "rmse": 8.42,
+              "mean_se": 7.45,
+              "emp_sd": 8.01,
+              "coverage_95_pct": 90.0
+            },
+            "snips": {
+              "mean_est": 21.68,
+              "bias": -0.82,
+              "bias_ci95": [
+                -2.77,
+                1.13
+              ],
+              "rmse": 4.14,
+              "mean_se": 5.13,
+              "emp_sd": 5.04,
+              "coverage_95_pct": 100.0
+            },
+            "dm": {
+              "mean_est": 22.31,
+              "bias": -0.2,
+              "bias_ci95": [
+                -1.58,
+                1.18
+              ],
+              "rmse": 2.88,
+              "mean_se": 1.01,
+              "emp_sd": 4.09,
+              "coverage_95_pct": 45.0
+            },
+            "dr_ope": {
+              "mean_est": 22.08,
+              "bias": -0.42,
+              "bias_ci95": [
+                -1.84,
+                0.99
+              ],
+              "rmse": 2.98,
+              "mean_se": 4.25,
+              "emp_sd": 3.98,
+              "coverage_95_pct": 100.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 67.5
+          }
+        },
+        "pilot_regime_cate": {
+          "true_prevented_per_1000": {
+            "n": 20,
+            "mean": 29.15,
+            "sd": 1.96,
+            "ci95_mean": [
+              28.24,
+              30.07
+            ]
+          },
+          "observational_world_A_ope": {
+            "ipw": {
+              "mean_est": 8.78,
+              "bias": -20.38,
+              "bias_ci95": [
+                -23.99,
+                -16.77
+              ],
+              "rmse": 21.72,
+              "mean_se": 8.51,
+              "emp_sd": 7.04,
+              "coverage_95_pct": 40.0
+            },
+            "snips": {
+              "mean_est": 13.2,
+              "bias": -15.95,
+              "bias_ci95": [
+                -18.41,
+                -13.5
+              ],
+              "rmse": 16.75,
+              "mean_se": 5.79,
+              "emp_sd": 4.16,
+              "coverage_95_pct": 20.0
+            },
+            "dm": {
+              "mean_est": 14.28,
+              "bias": -14.88,
+              "bias_ci95": [
+                -16.92,
+                -12.83
+              ],
+              "rmse": 15.47,
+              "mean_se": 0.95,
+              "emp_sd": 3.83,
+              "coverage_95_pct": 0.0
+            },
+            "dr_ope": {
+              "mean_est": 13.02,
+              "bias": -16.13,
+              "bias_ci95": [
+                -18.67,
+                -13.59
+              ],
+              "rmse": 16.98,
+              "mean_se": 5.42,
+              "emp_sd": 4.45,
+              "coverage_95_pct": 15.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 59.4
+          },
+          "pilot_50_50_ope": {
+            "ipw": {
+              "mean_est": 26.27,
+              "bias": -2.88,
+              "bias_ci95": [
+                -5.86,
+                0.11
+              ],
+              "rmse": 6.85,
+              "mean_se": 7.95,
+              "emp_sd": 5.86,
+              "coverage_95_pct": 100.0
+            },
+            "snips": {
+              "mean_est": 28.34,
+              "bias": -0.81,
+              "bias_ci95": [
+                -2.7,
+                1.08
+              ],
+              "rmse": 4.02,
+              "mean_se": 5.06,
+              "emp_sd": 3.88,
+              "coverage_95_pct": 100.0
+            },
+            "dm": {
+              "mean_est": 28.19,
+              "bias": -0.96,
+              "bias_ci95": [
+                -2.45,
+                0.52
+              ],
+              "rmse": 3.24,
+              "mean_se": 1.1,
+              "emp_sd": 2.41,
+              "coverage_95_pct": 45.0
+            },
+            "dr_ope": {
+              "mean_est": 28.65,
+              "bias": -0.5,
+              "bias_ci95": [
+                -2.41,
+                1.4
+              ],
+              "rmse": 4.0,
+              "mean_se": 4.45,
+              "emp_sd": 3.58,
+              "coverage_95_pct": 100.0
+            },
+            "dr_variance_reduction_vs_ipw_pct": 68.7
+          }
+        }
+      },
+      "paired_dr_minus_admin": {
+        "true_delta": {
+          "n": 20,
+          "mean": -6.07,
+          "sd": 3.19,
+          "ci95_mean": [
+            -7.56,
+            -4.58
+          ]
+        },
+        "observational_world_A_ope": {
+          "ipw": {
+            "mean_est_delta": -4.63,
+            "bias": 1.44,
+            "rmse": 6.88,
+            "coverage_95_pct": 100.0,
+            "sign_agreement_pct": 65.0
+          },
+          "snips": {
+            "mean_est_delta": -2.73,
+            "bias": 3.34,
+            "rmse": 5.86,
+            "coverage_95_pct": 100.0,
+            "sign_agreement_pct": 75.0
+          },
+          "dm": {
+            "mean_est_delta": -3.51,
+            "bias": 2.56,
+            "rmse": 3.34,
+            "coverage_95_pct": 25.0,
+            "sign_agreement_pct": 95.0
+          },
+          "dr_ope": {
+            "mean_est_delta": -4.75,
+            "bias": 1.32,
+            "rmse": 4.71,
+            "coverage_95_pct": 95.0,
+            "sign_agreement_pct": 90.0
+          }
+        },
+        "pilot_50_50_ope": {
+          "ipw": {
+            "mean_est_delta": -5.45,
+            "bias": 0.62,
+            "rmse": 6.38,
+            "coverage_95_pct": 95.0,
+            "sign_agreement_pct": 80.0
+          },
+          "snips": {
+            "mean_est_delta": -5.7,
+            "bias": 0.37,
+            "rmse": 5.32,
+            "coverage_95_pct": 90.0,
+            "sign_agreement_pct": 80.0
+          },
+          "dm": {
+            "mean_est_delta": -5.4,
+            "bias": 0.67,
+            "rmse": 2.47,
+            "coverage_95_pct": 55.0,
+            "sign_agreement_pct": 95.0
+          },
+          "dr_ope": {
+            "mean_est_delta": -5.41,
+            "bias": 0.66,
+            "rmse": 3.17,
+            "coverage_95_pct": 100.0,
+            "sign_agreement_pct": 95.0
+          }
+        }
+      },
+      "ranking": {
+        "observational_world_A_ope": {
+          "ipw": {
+            "mean_spearman_rho": 0.32,
+            "top1_winner_accuracy_pct": 45.0
+          },
+          "snips": {
+            "mean_spearman_rho": 0.29,
+            "top1_winner_accuracy_pct": 15.0
+          },
+          "dm": {
+            "mean_spearman_rho": 0.655,
+            "top1_winner_accuracy_pct": 40.0
+          },
+          "dr_ope": {
+            "mean_spearman_rho": 0.435,
+            "top1_winner_accuracy_pct": 15.0
+          }
+        },
+        "pilot_50_50_ope": {
+          "ipw": {
+            "mean_spearman_rho": 0.595,
+            "top1_winner_accuracy_pct": 55.0
+          },
+          "snips": {
+            "mean_spearman_rho": 0.68,
+            "top1_winner_accuracy_pct": 45.0
+          },
+          "dm": {
+            "mean_spearman_rho": 0.89,
+            "top1_winner_accuracy_pct": 75.0
+          },
+          "dr_ope": {
+            "mean_spearman_rho": 0.825,
+            "top1_winner_accuracy_pct": 75.0
+          }
+        }
+      }
+    }
+  },
+  "elapsed_seconds": 435.15
+}

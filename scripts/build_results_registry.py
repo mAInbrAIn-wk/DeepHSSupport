@@ -151,6 +151,10 @@ def build_registry() -> Dict[str, Any]:
     s2_p = "outputs/overnight_v51_extensions/stage2_multiseed_dl_and_policy/stage2_multiseed_summary.json"
     cases_p = "outputs/S01_baseline_v51/metrics/exante_vs_expost_case_example.json"
     crowding_p = "outputs/capacity_crowding_v51/metrics/capacity_crowding_summary.json"
+    surv_grp_p = "outputs/S01_baseline_v51/metrics/survival_risk_group_curves.json"
+    traj_p = "outputs/S01_baseline_v51/metrics/parallel_world_case_trajectories.json"
+    ope_p = "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json"
+    oulad_p = "outputs/oulad_real_sequence_anchor/metrics/oulad_real_sequence_summary.json"
 
     entries: List[Dict[str, Any]] = []
 
@@ -1138,6 +1142,179 @@ def build_registry() -> Dict[str, Any]:
         ),
     ])
 
+    # Off-Policy Evaluation (OPE) ohne Parallelwelten (AP 22.6, R = 20)
+    if (REPO_ROOT / ope_p).exists():
+        ope_note = (
+            "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: "
+            "Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt."
+        )
+        entries.extend([
+            _entry(
+                entry_id="ope_b10_dr_true",
+                question="Q3_allocation",
+                label="OPE (10 %): Wahrer kontrafaktischer Wert DR-AIPW (R = 20)",
+                population="Evaluationskohorten (40 %-Split, R = 20 Seeds à N = 20.000)",
+                decision_time="t0 = 2 (Ende Semester 2)",
+                intervention="10 %-Kopfzahlvergabe nach DR-AIPW",
+                comparison="Welt A vs. Welt B_t2 (unbeobachtete Referenz)",
+                endpoint="y_noncompletion_h16",
+                unit="Verhinderte pro 1.000 Berechtigte",
+                uncertainty_type="mean_ci95",
+                n_seeds=20,
+                artifact_path=ope_p,
+                json_keypath="budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.mean",
+                ci_low_keypath="budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.ci95_mean.0",
+                ci_high_keypath="budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.ci95_mean.1",
+                decimals=2,
+                what_not_to_conclude=ope_note,
+            ),
+            _entry(
+                entry_id="ope_b10_dr_obs_est",
+                question="Q3_allocation",
+                label="OPE (10 %): Beobachtungs-DR-OPE auf Welt A (ohne Pilot)",
+                population="Beobachtungswelt A ohne Parallelwelten (R = 20)",
+                decision_time="t0 = 2",
+                intervention="10 %-Kopfzahlvergabe nach DR-AIPW (geschätzt aus A_s3)",
+                comparison="Gegen wahren kontrafaktischen Wert",
+                endpoint="y_noncompletion_h16",
+                unit="Verhinderte pro 1.000 Berechtigte",
+                uncertainty_type="empirical_se",
+                n_seeds=20,
+                artifact_path=ope_p,
+                json_keypath="budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.mean_est",
+                decimals=2,
+                what_not_to_conclude=ope_note,
+            ),
+            _entry(
+                entry_id="ope_b10_dr_pilot_est",
+                question="Q3_allocation",
+                label="OPE (10 %): 50/50-Pilot DR-OPE (1 beobachteter Ausgang je Person)",
+                population="Randomisierter 50/50-Evaluationspilot ohne Parallelwelten (R = 20)",
+                decision_time="t0 = 2",
+                intervention="10 %-Kopfzahlvergabe nach DR-AIPW",
+                comparison="Gegen wahren kontrafaktischen Wert",
+                endpoint="y_noncompletion_h16",
+                unit="Verhinderte pro 1.000 Berechtigte",
+                uncertainty_type="empirical_se",
+                n_seeds=20,
+                artifact_path=ope_p,
+                json_keypath="budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.mean_est",
+                decimals=2,
+                what_not_to_conclude=ope_note,
+            ),
+            _entry(
+                entry_id="ope_b10_dr_pilot_cov_pct",
+                question="Q3_allocation",
+                label="OPE (10 %): 95 %-KI-Überdeckung von 50/50-Pilot DR-OPE",
+                population="R = 20 Evaluationspiloten",
+                decision_time="t0 = 2",
+                intervention="50/50-Pilot DR-OPE",
+                comparison="Anteil 95 %-KIs, die die wahre Wirkung einschließen",
+                endpoint="y_noncompletion_h16",
+                unit="%",
+                uncertainty_type="none_deterministic_cohort",
+                n_seeds=20,
+                artifact_path=ope_p,
+                json_keypath="budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.coverage_95_pct",
+                decimals=1,
+                what_not_to_conclude=ope_note,
+            ),
+            _entry(
+                entry_id="ope_b10_dr_pilot_varred_pct",
+                question="Q3_allocation",
+                label="OPE (10 %): Varianzreduktion Pilot DR-OPE vs. Pilot IPW",
+                population="R = 20 Evaluationspiloten",
+                decision_time="t0 = 2",
+                intervention="Cross-Fitted Outcome-Modell in DR-OPE vs. reines IPW",
+                comparison="Relative Reduktion der Schätzvarianz",
+                endpoint="y_noncompletion_h16",
+                unit="%",
+                uncertainty_type="none_deterministic_cohort",
+                n_seeds=20,
+                artifact_path=ope_p,
+                json_keypath="budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct",
+                decimals=1,
+                what_not_to_conclude=ope_note,
+            ),
+        ])
+
+    # OULAD Längsschnitt-Realdaten-Anker (AP 22.7, CC BY 4.0)
+    if (REPO_ROOT / oulad_p).exists():
+        oulad_note = (
+            "Ankert ausschließlich die Prognose-, Sequenz- und Kalibrierungsfrage (Q1) auf realen Längsschnittdaten "
+            "(Open University, CC BY 4.0); enthält keine Fördermaßnahmen oder Potential Outcomes."
+        )
+        entries.extend([
+            _entry(
+                entry_id="oulad_full_xgb_roc_auc",
+                question="Q1_risk",
+                label="OULAD Realdaten (Tag 60, mit Noten): XGBoost ROC-AUC",
+                population="Open University Kursbelegungen aktiv nach Tag 60 (5-Fold GroupKFold nach Studierendem)",
+                decision_time="Tag 60 (erste ~9 Kurswochen)",
+                intervention="Keine Intervention (reine Beobachtungsprognose)",
+                comparison="XGBoost vs. PyTorch Weekly GRU",
+                endpoint="oulad_y_noncompletion",
+                unit="ROC-AUC",
+                uncertainty_type="cv_5fold_grouped",
+                n_seeds=5,
+                artifact_path=oulad_p,
+                json_keypath="scopes.full_with_scores.xgboost.roc_auc",
+                decimals=4,
+                what_not_to_conclude=oulad_note,
+            ),
+            _entry(
+                entry_id="oulad_full_gru_roc_auc",
+                question="Q1_risk",
+                label="OULAD Realdaten (Tag 60, mit Noten): PyTorch Weekly GRU ROC-AUC",
+                population="Open University Kursbelegungen aktiv nach Tag 60",
+                decision_time="Tag 60 (10-Wochen-Sequenz)",
+                intervention="Keine Intervention",
+                comparison="PyTorch Weekly GRU vs. XGBoost",
+                endpoint="oulad_y_noncompletion",
+                unit="ROC-AUC",
+                uncertainty_type="cv_5fold_grouped",
+                n_seeds=5,
+                artifact_path=oulad_p,
+                json_keypath="scopes.full_with_scores.pytorch_weekly_gru.roc_auc",
+                decimals=4,
+                what_not_to_conclude=oulad_note,
+            ),
+            _entry(
+                entry_id="oulad_blind_xgb_roc_auc",
+                question="Q1_risk",
+                label="OULAD Realdaten (ohne Noten / gradeblind): XGBoost ROC-AUC",
+                population="Open University Kursbelegungen aktiv nach Tag 60 (nur Klick-/Abgabemuster)",
+                decision_time="Tag 60",
+                intervention="Keine Intervention",
+                comparison="XGBoost vs. PyTorch Weekly GRU ohne Punktzahlen",
+                endpoint="oulad_y_noncompletion",
+                unit="ROC-AUC",
+                uncertainty_type="cv_5fold_grouped",
+                n_seeds=5,
+                artifact_path=oulad_p,
+                json_keypath="scopes.gradeblind_activity_only.xgboost.roc_auc",
+                decimals=4,
+                what_not_to_conclude=oulad_note,
+            ),
+            _entry(
+                entry_id="oulad_blind_gru_roc_auc",
+                question="Q1_risk",
+                label="OULAD Realdaten (ohne Noten / gradeblind): PyTorch Weekly GRU ROC-AUC",
+                population="Open University Kursbelegungen aktiv nach Tag 60 (10-Wochen-Klicksequenz)",
+                decision_time="Tag 60",
+                intervention="Keine Intervention",
+                comparison="PyTorch Weekly GRU vs. XGBoost ohne Punktzahlen",
+                endpoint="oulad_y_noncompletion",
+                unit="ROC-AUC",
+                uncertainty_type="cv_5fold_grouped",
+                n_seeds=5,
+                artifact_path=oulad_p,
+                json_keypath="scopes.gradeblind_activity_only.pytorch_weekly_gru.roc_auc",
+                decimals=4,
+                what_not_to_conclude=oulad_note,
+            ),
+        ])
+
     # Strukturierte Hilfsdaten für interaktive Kurven (alle direkt aus geprüften JSONs)
     uci_d = _load_json(uci_p)
     cif_d = _load_json(cif_p)
@@ -1149,6 +1326,10 @@ def build_registry() -> Dict[str, Any]:
     gf_d = _load_json(gfor_p)
     iv_d = _load_json(iv_p)
     crowd_d = _load_json(crowding_p)
+    surv_grp_d = _load_json(surv_grp_p) if (REPO_ROOT / surv_grp_p).exists() else None
+    traj_d = _load_json(traj_p) if (REPO_ROOT / traj_p).exists() else None
+    ope_d = _load_json(ope_p) if (REPO_ROOT / ope_p).exists() else None
+    oulad_d = _load_json(oulad_p) if (REPO_ROOT / oulad_p).exists() else None
 
     # Kompakte Crowding-Ansicht ohne per_seed-Rohdaten (für SVG & Explorer)
     crowd_part_a_compact: Dict[str, Any] = {}
@@ -1267,6 +1448,22 @@ def build_registry() -> Dict[str, Any]:
                 "reference_capacity_definition": crowd_d.get("reference_capacity_definition"),
                 "direct_efficacy_decay": crowd_part_a_compact,
                 "endogenous_load_crowding": crowd_d.get("endogenous_load_crowding"),
+            },
+            "survival_risk_groups": {
+                "source_artifact": surv_grp_p,
+                **(surv_grp_d or {}),
+            },
+            "parallel_world_trajectories": {
+                "source_artifact": traj_p,
+                **(traj_d or {}),
+            },
+            "off_policy_evaluation_r20": {
+                "source_artifact": ope_p,
+                **(ope_d or {}),
+            },
+            "oulad_sequence_anchor": {
+                "source_artifact": oulad_p,
+                **(oulad_d or {}),
             },
         },
     }

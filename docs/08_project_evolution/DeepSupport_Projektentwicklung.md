@@ -1,16 +1,16 @@
 ---
 created: 2026-09-04
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 status: abgeschlossen
-tags: [projektentwicklung, legacy, evolution, v4.2, dgp-v5.1, v5.15, provenance]
+tags: [projektentwicklung, legacy, evolution, v4.2, dgp-v5.1, v5.16, provenance]
 ---
 
 # DeepSupport: Projektentwicklung & Methodische Evolution
 
-**Erstellt:** September 2026 | **Aktualisiert:** Dezember 2026 (Stand **DGP V5.1 / Release `v5.15.0`**)
+**Erstellt:** September 2026 | **Aktualisiert:** Dezember 2026 (Stand **DGP V5.1 / Release `v5.16.0`**)
 **Basis:** Gesamtprojekt inkl. Legacy-Submodule (`DE`, `DA`, `DL`) & `DGP V5.1`-Benchmark-Suite
 
-> Dieses Dokument zeichnet die intellektuelle und technische Reise des Projekts von seinen Ursprüngen im Data-Engineering-Kurs bis zum konsolidierten Stand **DGP V5.1 (`v5.15.0`)** nach. Die Legacy-Phasen DE, DA und DL sind als Git-Submodule unter `legacy_projects/` vollständig erhalten und lesbar.
+> Dieses Dokument zeichnet die intellektuelle und technische Reise des Projekts von seinen Ursprüngen im Data-Engineering-Kurs bis zum konsolidierten Stand **DGP V5.1 (`v5.16.0`)** nach. Die Legacy-Phasen DE, DA und DL sind als Git-Submodule unter `legacy_projects/` vollständig erhalten und lesbar.
 
 ---
 
@@ -242,6 +242,10 @@ Durch eine Serie unabhängiger statischer Code- und Methoden-Reviews (`Reviews #
    - Strenger Knapsack-Solver-Optimalitätsvertrag (`mip_rel_gap=0.0`, `proven_optimal`), Entfernung des IV-Alias `y_dropout`, `CLAIM_WITHOUT_INTERVAL`-Prosa-Gate, Greenland-&-Robins-Terminologie (`immune`/`helped`/`doomed`/`hurt`), „Eingebaut vs. Emergent“-Tabelle, drei neue deterministische SVGs, externer UCI-Realdaten-Anker (`N = 4.424`, CC BY 4.0), E-Value- vs. Bounding-Faktor-Diagnose auf `psychosozial`, Subgruppen-Fairness-Audit (`erstakademiker`, `migrationshintergrund`, `R = 20`), parametrische 16-Semester-g-Formula auf dem exakten `Welt A/B`-Estimand, statische GitHub-Pages-Erklärseite (`docs/site/index.html`) sowie umfassende Repo-Hygiene (`outputs/_archive/`, zweckbenannte `scripts/`).
 8. **Review #13-Architektur, eine Ergebniswahrheit (`results_registry.json`), geführter Ergebnisexplorer & Kapazitäts-Crowding (`AP 21` / `v5.15.0`):**
    - Reparatur des Knapsack-Strict-Modus in `allocation.py` (einmalige Neulösung mit verschärfter Kapazität statt stiller Reparatur; differenzierter `optimality_status` mit `optimal`, `optimal_within_requested_gap`, `feasible_repaired`; `280/280` bewiesen optimal ohne Reparatur), kanonische Schlüsselnamen ohne Alt-Aliasse (`AP 21.2`), einheitliches `[dev]`-Onboarding (`AP 21.3`), zentrales geprüftes Ergebnisregister `docs/site/results_registry.json` als einzige Wahrheitsquelle für zwei neue SVGs (`worlds_branching_timeline_v51.svg` & `individual_effect_2x2_v51.svg`) und den komplett umgebauten geführten 3-Ansichten-Ergebnisexplorer (`docs/site/index.html`: Beobachter-Sicht-Schalter, skalengetrennte `RR`- vs. `HR`-Adjustierungsleiter, Differenz zur 2-Variablen-Regel mit Mittelwert-KI- vs. Kohorten-Quantil-Umschalter), `ENDPOINT_TERM_MISMATCH`-Prosa-Gate, Freigabe-Entwurf für das 3-Pfade-README (`DE`/`EN`), Faktenblatt für die eigene `Welt B_t2`-Fallstudie sowie der Hash-invariante Opt-in-Schalter `crowding_efficacy_factor` samt `PythonLXC`-Runner (`AP 21.9`).
+9. **Review #14-Ausbau: 4-Ansichten-Explorer, Bildergeschichten-`README` (`DE`/`EN`), Colab, Off-Policy Evaluation & OULAD-Längsschnitt-Anker (`AP 22` / `v5.16.0`):**
+   - Exaktes ungerundetes prospektives Stundenbudget, durchgängige bit-identische `SeedSequence`-Migration (`spawn_simulation_rng`), Abhängigkeitsbereinigung (Wegfall von `requirements.txt` & `[dashboard]`), blockierendes `ruff`-CI-Gate (inkl. `grid_runner.py`-Fix) und thematische Umbenennung aller 10 Review-Testdateien (`tests/README.md`).
+   - Ausbau des Ergebnisexplorers auf vier Ansichten (`docs/site/index.html` + `results_registry.js`-Doppelklick-Spiegel, `140` geprüfte Kennzahlen): neue Ansicht 4 *„Eine Person, zwei Welten“* (`STUD001474` *Helped*, `STUD036243` *Hurt*, `STUD006064` *Doomed*), Risikogruppen-Überlebenskurven (`naive` vs. `CIF`), naive Cox-Selektionsfalle und `OPE`-Drill-down; Live-Schaltung des zugänglichen Bildergeschichten-`README.md` + gleichwertigem `README_EN.md` (mit offenem Mensch-KI-Transparenzhinweis ganz oben) sowie 3-Minuten-Colab-Quickstart (`notebooks/deepsupport_quickstart.ipynb`).
+   - Zwei neue Methoden-Benchmarks: **Off-Policy Evaluation ohne Parallelwelten (`AP 22.6`, `R = 20`)** zeigt quantitativ das Scheitern von Beobachtungs-OPE (`5,65` statt wahr `12,98 / 1.000`, Überdeckung `35 %`) gegenüber unverzerrtem `50/50`-Pilot-`DR-OPE` (`12,57`, Überdeckung `100 %`, `66,3 %` Varianzreduktion vs. `IPW`); der **OULAD-Längsschnitt-Realdaten-Anker (`AP 22.7`, `N = 26.361`, CC BY 4.0)** bestätigt auch auf realen wöchentlichen Klick- und Prüfungsverläufen, dass tabellarische Bäume (`XGBoost`: `0,8424` / notenblind `0,8117`) mit einem 2-Layer-`PyTorch Weekly GRU` (`0,8393` / `0,8047`) mindestens gleichauf liegen.
 
 ---
 
@@ -250,7 +254,7 @@ Durch eine Serie unabhängiger statischer Code- und Methoden-Reviews (`Reviews #
 Nachdem die früheren offenen Punkte aus V4.2 (5 OOP-Evaluatoren, PyTorch/PyCox-Portierung, 11-Tabellen-ERD, Multi-Seed-Validierung und Policy-Targeting) vollständig umgesetzt wurden, verbleiben bewusst klar abgegrenzte Forschungsrichtungen:
 
 ### 1. Empirische Validierung kausaler & Allokations-Effekte an realen Hochschuldaten (Priorität: Langfristig, zentral)
-Der neue UCI-Realdaten-Anker (`AP 20.14`, `N = 4.424`) bestätigt die Prognose-, Kalibrierungs- und 3-Zustands-Befunde auf realen Hochschuldaten, enthält jedoch keine dokumentierte Förderteilnahme. Ob reale Selbstselektions- und Wirkungsprozesse den hier modellierten Parametern folgen, lässt sich ausschließlich an echten Interventions- oder Encouragement-Kohorten mit zufälligen Beratungseinladungen $Z_i$ prüfen.
+Sowohl der statische UCI-Realdaten-Anker (`AP 20.14`, `N = 4.424`) als auch der longitudinale OULAD-Sequenz-Anker (`AP 22.7`, `N = 26.361` aktive Belegungen am Tag-60-Landmark) bestätigen die Prognose-, Kalibrierungs- und Tabellen-vs.-Sequenz-Befunde auf realen Hochschuldaten, enthalten jedoch keine dokumentierten Förderangebote. Ob reale Selbstselektions- und Wirkungsprozesse den hier modellierten Parametern folgen, lässt sich ausschließlich an echten Interventions- oder Encouragement-Kohorten mit zufälligen Beratungseinladungen $Z_i$ (bzw. einem `50/50`-Evaluationspiloten für `DR-OPE`) prüfen.
 
 ### 2. Netzwerk- & Desillusionierungs-Dynamik im Simulator (Optionales Forschungs-Backlog)
 Erweiterung des individuellen Random Walks der sozialen Integration um explizite Kohorten-/Lerngruppen-Graphen (Tinto-Netzwerkmodell) sowie kontinuierliche Erwartungs-Wert-Dynamiken nach Eccles & Wigfield.

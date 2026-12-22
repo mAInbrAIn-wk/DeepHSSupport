@@ -68,6 +68,7 @@ from deepsupport.simulation.engine import (
     generiere_stammdaten,
     generiere_studierende,
     simuliere_verlaeufe,
+    spawn_simulation_rng,
 )
 from deepsupport.simulation.sensitivity_grid import get_or_create_validated_branched_landmark
 
@@ -170,7 +171,7 @@ def _test_only_exante_replicate_worker(args: Tuple[int, int, Dict[str, Any], int
     init_full_a = generiere_studierende(stamm_a, np.random.default_rng(pop_seed), cfg=cfg_a)
     init_te_a = [s for s in init_full_a if s.studierenden_id in test_id_set]
     studis_a = simuliere_verlaeufe(
-        init_te_a, stamm_a, np.random.default_rng(pop_seed + 100), cfg=cfg_a, population_seed=pop_seed
+        init_te_a, stamm_a, spawn_simulation_rng(pop_seed), cfg=cfg_a, population_seed=pop_seed
     )
 
     cfg_b = copy.deepcopy(cfg_a)
@@ -179,7 +180,7 @@ def _test_only_exante_replicate_worker(args: Tuple[int, int, Dict[str, Any], int
     init_full_b = generiere_studierende(stamm_b, np.random.default_rng(pop_seed), cfg=cfg_b)
     init_te_b = [s for s in init_full_b if s.studierenden_id in test_id_set]
     studis_b = simuliere_verlaeufe(
-        init_te_b, stamm_b, np.random.default_rng(pop_seed + 100), cfg=cfg_b, population_seed=pop_seed
+        init_te_b, stamm_b, spawn_simulation_rng(pop_seed), cfg=cfg_b, population_seed=pop_seed
     )
 
     map_a = {s.studierenden_id: s for s in studis_a}

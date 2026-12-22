@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "package_version": "5.15.0",
+  "package_version": "5.16.0",
   "dgp_version": "5.1",
   "single_source_of_truth_note": "Jeder Zahlenwert in `entries` wurde maschinell über `resolve_json_keypath` aus dem angegebenen `artifact_path` erzeugt. Alle neuen Grafiken (`AP 21.5`) und der geführte Ergebnisexplorer (`AP 21.7`) lesen ausschließlich aus dieser Datei.",
   "explicit_legacy_strata_mapping": {
@@ -21,7 +21,7 @@
       "reason": "Frozen Clean-Commit S01_baseline_v51 (6ee46a4): strata.harmed_defiers -> kanonisch outcome_response_types.hurt"
     }
   },
-  "n_entries": 131,
+  "n_entries": 140,
   "entries": [
     {
       "id": "sim_world_A_noncomp_pct",
@@ -3034,6 +3034,213 @@
       "q025": -1.72,
       "q975": 2.15,
       "what_not_to_conclude": "Endogene Auslastungs-Überfüllung f(u) = 1 / (1 + γ·max(0, u − 1)) relativ zum prospektiven 10 %-Stundenäquivalent; für γ = 0,5 und γ = 1,0 liegen alle f(u) im exakt simulierten Raster [0,20; 1,00], bei γ = 2,0 und 20 % Budget wird f(u) < 0,20 am unteren Stützpunkt f = 0,20 gekappt.",
+      "legacy_alias_translation": null
+    },
+    {
+      "id": "ope_b10_dr_true",
+      "question": "Q3_allocation",
+      "label": "OPE (10 %): Wahrer kontrafaktischer Wert DR-AIPW (R = 20)",
+      "population": "Evaluationskohorten (40 %-Split, R = 20 Seeds à N = 20.000)",
+      "decision_time": "t0 = 2 (Ende Semester 2)",
+      "intervention": "10 %-Kopfzahlvergabe nach DR-AIPW",
+      "comparison": "Welt A vs. Welt B_t2 (unbeobachtete Referenz)",
+      "endpoint": "y_noncompletion_h16",
+      "unit": "Verhinderte pro 1.000 Berechtigte",
+      "uncertainty_type": "mean_ci95",
+      "n_seeds": 20,
+      "artifact_path": "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json",
+      "json_keypath": "budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.mean",
+      "scale": 1.0,
+      "value": 12.98,
+      "ci_low": 11.75,
+      "ci_high": 14.21,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt.",
+      "legacy_alias_translation": null
+    },
+    {
+      "id": "ope_b10_dr_obs_est",
+      "question": "Q3_allocation",
+      "label": "OPE (10 %): Beobachtungs-DR-OPE auf Welt A (ohne Pilot)",
+      "population": "Beobachtungswelt A ohne Parallelwelten (R = 20)",
+      "decision_time": "t0 = 2",
+      "intervention": "10 %-Kopfzahlvergabe nach DR-AIPW (geschätzt aus A_s3)",
+      "comparison": "Gegen wahren kontrafaktischen Wert",
+      "endpoint": "y_noncompletion_h16",
+      "unit": "Verhinderte pro 1.000 Berechtigte",
+      "uncertainty_type": "empirical_se",
+      "n_seeds": 20,
+      "artifact_path": "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json",
+      "json_keypath": "budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.mean_est",
+      "scale": 1.0,
+      "value": 5.65,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt.",
+      "legacy_alias_translation": null
+    },
+    {
+      "id": "ope_b10_dr_pilot_est",
+      "question": "Q3_allocation",
+      "label": "OPE (10 %): 50/50-Pilot DR-OPE (1 beobachteter Ausgang je Person)",
+      "population": "Randomisierter 50/50-Evaluationspilot ohne Parallelwelten (R = 20)",
+      "decision_time": "t0 = 2",
+      "intervention": "10 %-Kopfzahlvergabe nach DR-AIPW",
+      "comparison": "Gegen wahren kontrafaktischen Wert",
+      "endpoint": "y_noncompletion_h16",
+      "unit": "Verhinderte pro 1.000 Berechtigte",
+      "uncertainty_type": "empirical_se",
+      "n_seeds": 20,
+      "artifact_path": "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json",
+      "json_keypath": "budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.mean_est",
+      "scale": 1.0,
+      "value": 12.57,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt.",
+      "legacy_alias_translation": null
+    },
+    {
+      "id": "ope_b10_dr_pilot_cov_pct",
+      "question": "Q3_allocation",
+      "label": "OPE (10 %): 95 %-KI-Überdeckung von 50/50-Pilot DR-OPE",
+      "population": "R = 20 Evaluationspiloten",
+      "decision_time": "t0 = 2",
+      "intervention": "50/50-Pilot DR-OPE",
+      "comparison": "Anteil 95 %-KIs, die die wahre Wirkung einschließen",
+      "endpoint": "y_noncompletion_h16",
+      "unit": "%",
+      "uncertainty_type": "none_deterministic_cohort",
+      "n_seeds": 20,
+      "artifact_path": "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json",
+      "json_keypath": "budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.coverage_95_pct",
+      "scale": 1.0,
+      "value": 100.0,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt.",
+      "legacy_alias_translation": null
+    },
+    {
+      "id": "ope_b10_dr_pilot_varred_pct",
+      "question": "Q3_allocation",
+      "label": "OPE (10 %): Varianzreduktion Pilot DR-OPE vs. Pilot IPW",
+      "population": "R = 20 Evaluationspiloten",
+      "decision_time": "t0 = 2",
+      "intervention": "Cross-Fitted Outcome-Modell in DR-OPE vs. reines IPW",
+      "comparison": "Relative Reduktion der Schätzvarianz",
+      "endpoint": "y_noncompletion_h16",
+      "unit": "%",
+      "uncertainty_type": "none_deterministic_cohort",
+      "n_seeds": 20,
+      "artifact_path": "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json",
+      "json_keypath": "budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct",
+      "scale": 1.0,
+      "value": 66.3,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt.",
+      "legacy_alias_translation": null
+    },
+    {
+      "id": "oulad_full_xgb_roc_auc",
+      "question": "Q1_risk",
+      "label": "OULAD Realdaten (Tag 60, mit Noten): XGBoost ROC-AUC",
+      "population": "Open University Kursbelegungen aktiv nach Tag 60 (5-Fold GroupKFold nach Studierendem)",
+      "decision_time": "Tag 60 (erste ~9 Kurswochen)",
+      "intervention": "Keine Intervention (reine Beobachtungsprognose)",
+      "comparison": "XGBoost vs. PyTorch Weekly GRU",
+      "endpoint": "oulad_y_noncompletion",
+      "unit": "ROC-AUC",
+      "uncertainty_type": "cv_5fold_grouped",
+      "n_seeds": 5,
+      "artifact_path": "outputs/oulad_real_sequence_anchor/metrics/oulad_real_sequence_summary.json",
+      "json_keypath": "scopes.full_with_scores.xgboost.roc_auc",
+      "scale": 1.0,
+      "value": 0.8424,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Ankert ausschließlich die Prognose-, Sequenz- und Kalibrierungsfrage (Q1) auf realen Längsschnittdaten (Open University, CC BY 4.0); enthält keine Fördermaßnahmen oder Potential Outcomes.",
+      "legacy_alias_translation": null
+    },
+    {
+      "id": "oulad_full_gru_roc_auc",
+      "question": "Q1_risk",
+      "label": "OULAD Realdaten (Tag 60, mit Noten): PyTorch Weekly GRU ROC-AUC",
+      "population": "Open University Kursbelegungen aktiv nach Tag 60",
+      "decision_time": "Tag 60 (10-Wochen-Sequenz)",
+      "intervention": "Keine Intervention",
+      "comparison": "PyTorch Weekly GRU vs. XGBoost",
+      "endpoint": "oulad_y_noncompletion",
+      "unit": "ROC-AUC",
+      "uncertainty_type": "cv_5fold_grouped",
+      "n_seeds": 5,
+      "artifact_path": "outputs/oulad_real_sequence_anchor/metrics/oulad_real_sequence_summary.json",
+      "json_keypath": "scopes.full_with_scores.pytorch_weekly_gru.roc_auc",
+      "scale": 1.0,
+      "value": 0.8393,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Ankert ausschließlich die Prognose-, Sequenz- und Kalibrierungsfrage (Q1) auf realen Längsschnittdaten (Open University, CC BY 4.0); enthält keine Fördermaßnahmen oder Potential Outcomes.",
+      "legacy_alias_translation": null
+    },
+    {
+      "id": "oulad_blind_xgb_roc_auc",
+      "question": "Q1_risk",
+      "label": "OULAD Realdaten (ohne Noten / gradeblind): XGBoost ROC-AUC",
+      "population": "Open University Kursbelegungen aktiv nach Tag 60 (nur Klick-/Abgabemuster)",
+      "decision_time": "Tag 60",
+      "intervention": "Keine Intervention",
+      "comparison": "XGBoost vs. PyTorch Weekly GRU ohne Punktzahlen",
+      "endpoint": "oulad_y_noncompletion",
+      "unit": "ROC-AUC",
+      "uncertainty_type": "cv_5fold_grouped",
+      "n_seeds": 5,
+      "artifact_path": "outputs/oulad_real_sequence_anchor/metrics/oulad_real_sequence_summary.json",
+      "json_keypath": "scopes.gradeblind_activity_only.xgboost.roc_auc",
+      "scale": 1.0,
+      "value": 0.8117,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Ankert ausschließlich die Prognose-, Sequenz- und Kalibrierungsfrage (Q1) auf realen Längsschnittdaten (Open University, CC BY 4.0); enthält keine Fördermaßnahmen oder Potential Outcomes.",
+      "legacy_alias_translation": null
+    },
+    {
+      "id": "oulad_blind_gru_roc_auc",
+      "question": "Q1_risk",
+      "label": "OULAD Realdaten (ohne Noten / gradeblind): PyTorch Weekly GRU ROC-AUC",
+      "population": "Open University Kursbelegungen aktiv nach Tag 60 (10-Wochen-Klicksequenz)",
+      "decision_time": "Tag 60",
+      "intervention": "Keine Intervention",
+      "comparison": "PyTorch Weekly GRU vs. XGBoost ohne Punktzahlen",
+      "endpoint": "oulad_y_noncompletion",
+      "unit": "ROC-AUC",
+      "uncertainty_type": "cv_5fold_grouped",
+      "n_seeds": 5,
+      "artifact_path": "outputs/oulad_real_sequence_anchor/metrics/oulad_real_sequence_summary.json",
+      "json_keypath": "scopes.gradeblind_activity_only.pytorch_weekly_gru.roc_auc",
+      "scale": 1.0,
+      "value": 0.8047,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Ankert ausschließlich die Prognose-, Sequenz- und Kalibrierungsfrage (Q1) auf realen Längsschnittdaten (Open University, CC BY 4.0); enthält keine Fördermaßnahmen oder Potential Outcomes.",
       "legacy_alias_translation": null
     }
   ],
@@ -6049,6 +6256,213 @@
       "q025": -1.72,
       "q975": 2.15,
       "what_not_to_conclude": "Endogene Auslastungs-Überfüllung f(u) = 1 / (1 + γ·max(0, u − 1)) relativ zum prospektiven 10 %-Stundenäquivalent; für γ = 0,5 und γ = 1,0 liegen alle f(u) im exakt simulierten Raster [0,20; 1,00], bei γ = 2,0 und 20 % Budget wird f(u) < 0,20 am unteren Stützpunkt f = 0,20 gekappt.",
+      "legacy_alias_translation": null
+    },
+    "ope_b10_dr_true": {
+      "id": "ope_b10_dr_true",
+      "question": "Q3_allocation",
+      "label": "OPE (10 %): Wahrer kontrafaktischer Wert DR-AIPW (R = 20)",
+      "population": "Evaluationskohorten (40 %-Split, R = 20 Seeds à N = 20.000)",
+      "decision_time": "t0 = 2 (Ende Semester 2)",
+      "intervention": "10 %-Kopfzahlvergabe nach DR-AIPW",
+      "comparison": "Welt A vs. Welt B_t2 (unbeobachtete Referenz)",
+      "endpoint": "y_noncompletion_h16",
+      "unit": "Verhinderte pro 1.000 Berechtigte",
+      "uncertainty_type": "mean_ci95",
+      "n_seeds": 20,
+      "artifact_path": "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json",
+      "json_keypath": "budgets.budget_10pct.policies.dr_aipw_cate.true_prevented_per_1000.mean",
+      "scale": 1.0,
+      "value": 12.98,
+      "ci_low": 11.75,
+      "ci_high": 14.21,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt.",
+      "legacy_alias_translation": null
+    },
+    "ope_b10_dr_obs_est": {
+      "id": "ope_b10_dr_obs_est",
+      "question": "Q3_allocation",
+      "label": "OPE (10 %): Beobachtungs-DR-OPE auf Welt A (ohne Pilot)",
+      "population": "Beobachtungswelt A ohne Parallelwelten (R = 20)",
+      "decision_time": "t0 = 2",
+      "intervention": "10 %-Kopfzahlvergabe nach DR-AIPW (geschätzt aus A_s3)",
+      "comparison": "Gegen wahren kontrafaktischen Wert",
+      "endpoint": "y_noncompletion_h16",
+      "unit": "Verhinderte pro 1.000 Berechtigte",
+      "uncertainty_type": "empirical_se",
+      "n_seeds": 20,
+      "artifact_path": "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json",
+      "json_keypath": "budgets.budget_10pct.policies.dr_aipw_cate.observational_world_A_ope.dr_ope.mean_est",
+      "scale": 1.0,
+      "value": 5.65,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt.",
+      "legacy_alias_translation": null
+    },
+    "ope_b10_dr_pilot_est": {
+      "id": "ope_b10_dr_pilot_est",
+      "question": "Q3_allocation",
+      "label": "OPE (10 %): 50/50-Pilot DR-OPE (1 beobachteter Ausgang je Person)",
+      "population": "Randomisierter 50/50-Evaluationspilot ohne Parallelwelten (R = 20)",
+      "decision_time": "t0 = 2",
+      "intervention": "10 %-Kopfzahlvergabe nach DR-AIPW",
+      "comparison": "Gegen wahren kontrafaktischen Wert",
+      "endpoint": "y_noncompletion_h16",
+      "unit": "Verhinderte pro 1.000 Berechtigte",
+      "uncertainty_type": "empirical_se",
+      "n_seeds": 20,
+      "artifact_path": "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json",
+      "json_keypath": "budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.mean_est",
+      "scale": 1.0,
+      "value": 12.57,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt.",
+      "legacy_alias_translation": null
+    },
+    "ope_b10_dr_pilot_cov_pct": {
+      "id": "ope_b10_dr_pilot_cov_pct",
+      "question": "Q3_allocation",
+      "label": "OPE (10 %): 95 %-KI-Überdeckung von 50/50-Pilot DR-OPE",
+      "population": "R = 20 Evaluationspiloten",
+      "decision_time": "t0 = 2",
+      "intervention": "50/50-Pilot DR-OPE",
+      "comparison": "Anteil 95 %-KIs, die die wahre Wirkung einschließen",
+      "endpoint": "y_noncompletion_h16",
+      "unit": "%",
+      "uncertainty_type": "none_deterministic_cohort",
+      "n_seeds": 20,
+      "artifact_path": "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json",
+      "json_keypath": "budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_ope.coverage_95_pct",
+      "scale": 1.0,
+      "value": 100.0,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt.",
+      "legacy_alias_translation": null
+    },
+    "ope_b10_dr_pilot_varred_pct": {
+      "id": "ope_b10_dr_pilot_varred_pct",
+      "question": "Q3_allocation",
+      "label": "OPE (10 %): Varianzreduktion Pilot DR-OPE vs. Pilot IPW",
+      "population": "R = 20 Evaluationspiloten",
+      "decision_time": "t0 = 2",
+      "intervention": "Cross-Fitted Outcome-Modell in DR-OPE vs. reines IPW",
+      "comparison": "Relative Reduktion der Schätzvarianz",
+      "endpoint": "y_noncompletion_h16",
+      "unit": "%",
+      "uncertainty_type": "none_deterministic_cohort",
+      "n_seeds": 20,
+      "artifact_path": "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json",
+      "json_keypath": "budgets.budget_10pct.policies.dr_aipw_cate.pilot_50_50_ope.dr_variance_reduction_vs_ipw_pct",
+      "scale": 1.0,
+      "value": 66.3,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Prüft, wie zuverlässig reale Off-Policy-Schätzer ohne Parallelwelten den Politikwert schätzen: Beobachtungs-OPE bleibt wegen Selbstselektion und 1-Sem.-Mismatch verzerrt; erst ein 50/50-Pilot macht DR-OPE unverzerrt.",
+      "legacy_alias_translation": null
+    },
+    "oulad_full_xgb_roc_auc": {
+      "id": "oulad_full_xgb_roc_auc",
+      "question": "Q1_risk",
+      "label": "OULAD Realdaten (Tag 60, mit Noten): XGBoost ROC-AUC",
+      "population": "Open University Kursbelegungen aktiv nach Tag 60 (5-Fold GroupKFold nach Studierendem)",
+      "decision_time": "Tag 60 (erste ~9 Kurswochen)",
+      "intervention": "Keine Intervention (reine Beobachtungsprognose)",
+      "comparison": "XGBoost vs. PyTorch Weekly GRU",
+      "endpoint": "oulad_y_noncompletion",
+      "unit": "ROC-AUC",
+      "uncertainty_type": "cv_5fold_grouped",
+      "n_seeds": 5,
+      "artifact_path": "outputs/oulad_real_sequence_anchor/metrics/oulad_real_sequence_summary.json",
+      "json_keypath": "scopes.full_with_scores.xgboost.roc_auc",
+      "scale": 1.0,
+      "value": 0.8424,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Ankert ausschließlich die Prognose-, Sequenz- und Kalibrierungsfrage (Q1) auf realen Längsschnittdaten (Open University, CC BY 4.0); enthält keine Fördermaßnahmen oder Potential Outcomes.",
+      "legacy_alias_translation": null
+    },
+    "oulad_full_gru_roc_auc": {
+      "id": "oulad_full_gru_roc_auc",
+      "question": "Q1_risk",
+      "label": "OULAD Realdaten (Tag 60, mit Noten): PyTorch Weekly GRU ROC-AUC",
+      "population": "Open University Kursbelegungen aktiv nach Tag 60",
+      "decision_time": "Tag 60 (10-Wochen-Sequenz)",
+      "intervention": "Keine Intervention",
+      "comparison": "PyTorch Weekly GRU vs. XGBoost",
+      "endpoint": "oulad_y_noncompletion",
+      "unit": "ROC-AUC",
+      "uncertainty_type": "cv_5fold_grouped",
+      "n_seeds": 5,
+      "artifact_path": "outputs/oulad_real_sequence_anchor/metrics/oulad_real_sequence_summary.json",
+      "json_keypath": "scopes.full_with_scores.pytorch_weekly_gru.roc_auc",
+      "scale": 1.0,
+      "value": 0.8393,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Ankert ausschließlich die Prognose-, Sequenz- und Kalibrierungsfrage (Q1) auf realen Längsschnittdaten (Open University, CC BY 4.0); enthält keine Fördermaßnahmen oder Potential Outcomes.",
+      "legacy_alias_translation": null
+    },
+    "oulad_blind_xgb_roc_auc": {
+      "id": "oulad_blind_xgb_roc_auc",
+      "question": "Q1_risk",
+      "label": "OULAD Realdaten (ohne Noten / gradeblind): XGBoost ROC-AUC",
+      "population": "Open University Kursbelegungen aktiv nach Tag 60 (nur Klick-/Abgabemuster)",
+      "decision_time": "Tag 60",
+      "intervention": "Keine Intervention",
+      "comparison": "XGBoost vs. PyTorch Weekly GRU ohne Punktzahlen",
+      "endpoint": "oulad_y_noncompletion",
+      "unit": "ROC-AUC",
+      "uncertainty_type": "cv_5fold_grouped",
+      "n_seeds": 5,
+      "artifact_path": "outputs/oulad_real_sequence_anchor/metrics/oulad_real_sequence_summary.json",
+      "json_keypath": "scopes.gradeblind_activity_only.xgboost.roc_auc",
+      "scale": 1.0,
+      "value": 0.8117,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Ankert ausschließlich die Prognose-, Sequenz- und Kalibrierungsfrage (Q1) auf realen Längsschnittdaten (Open University, CC BY 4.0); enthält keine Fördermaßnahmen oder Potential Outcomes.",
+      "legacy_alias_translation": null
+    },
+    "oulad_blind_gru_roc_auc": {
+      "id": "oulad_blind_gru_roc_auc",
+      "question": "Q1_risk",
+      "label": "OULAD Realdaten (ohne Noten / gradeblind): PyTorch Weekly GRU ROC-AUC",
+      "population": "Open University Kursbelegungen aktiv nach Tag 60 (10-Wochen-Klicksequenz)",
+      "decision_time": "Tag 60",
+      "intervention": "Keine Intervention",
+      "comparison": "PyTorch Weekly GRU vs. XGBoost ohne Punktzahlen",
+      "endpoint": "oulad_y_noncompletion",
+      "unit": "ROC-AUC",
+      "uncertainty_type": "cv_5fold_grouped",
+      "n_seeds": 5,
+      "artifact_path": "outputs/oulad_real_sequence_anchor/metrics/oulad_real_sequence_summary.json",
+      "json_keypath": "scopes.gradeblind_activity_only.pytorch_weekly_gru.roc_auc",
+      "scale": 1.0,
+      "value": 0.8047,
+      "ci_low": null,
+      "ci_high": null,
+      "q025": null,
+      "q975": null,
+      "what_not_to_conclude": "Ankert ausschließlich die Prognose-, Sequenz- und Kalibrierungsfrage (Q1) auf realen Längsschnittdaten (Open University, CC BY 4.0); enthält keine Fördermaßnahmen oder Potential Outcomes.",
       "legacy_alias_translation": null
     }
   },
@@ -21848,6 +22262,2406 @@
           }
         }
       }
+    },
+    "survival_risk_groups": {
+      "source_artifact": "outputs/S01_baseline_v51/metrics/survival_risk_group_curves.json",
+      "schema_version": "1.0",
+      "dgp_version": "5.1",
+      "package_version": "5.16.0",
+      "landmark_fachsem": 2,
+      "semesters": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "n_train": 39250,
+      "n_test": 6926,
+      "groups": {
+        "low_risk": {
+          "label": "Niedriges Risiko (unteres Terzil)",
+          "n_students": 2309,
+          "observed_cum_dropout_pct": [
+            0.69,
+            1.91,
+            2.56,
+            3.77,
+            4.07,
+            4.07,
+            4.07,
+            4.07,
+            4.07,
+            4.07,
+            4.07,
+            4.07,
+            4.07,
+            4.07
+          ],
+          "observed_cum_graduation_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.43,
+            72.89,
+            94.41,
+            95.63,
+            95.93,
+            95.93,
+            95.93,
+            95.93,
+            95.93,
+            95.93,
+            95.93
+          ],
+          "naive_breslow_pct": [
+            0.95,
+            2.04,
+            3.31,
+            4.45,
+            5.39,
+            6.37,
+            7.24,
+            7.88,
+            8.39,
+            8.79,
+            9.09,
+            9.27,
+            9.56,
+            9.69
+          ],
+          "competing_risk_cif_pct": [
+            0.95,
+            2.04,
+            3.31,
+            4.45,
+            5.09,
+            5.36,
+            5.44,
+            5.46,
+            5.46,
+            5.46,
+            5.46,
+            5.46,
+            5.46,
+            5.46
+          ],
+          "overshoot_h16_naive_minus_obs_pp": 5.62,
+          "error_h16_cif_minus_obs_pp": 1.39
+        },
+        "mid_risk": {
+          "label": "Mittleres Risiko (mittleres Terzil)",
+          "n_students": 2308,
+          "observed_cum_dropout_pct": [
+            1.47,
+            4.03,
+            5.5,
+            7.11,
+            8.32,
+            8.8,
+            8.93,
+            9.01,
+            9.06,
+            9.06,
+            9.06,
+            9.06,
+            9.06,
+            9.06
+          ],
+          "observed_cum_graduation_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.26,
+            53.12,
+            75.48,
+            84.49,
+            89.43,
+            90.25,
+            90.77,
+            90.86,
+            90.94,
+            90.94,
+            90.94
+          ],
+          "naive_breslow_pct": [
+            1.78,
+            3.82,
+            6.16,
+            8.23,
+            9.92,
+            11.68,
+            13.21,
+            14.34,
+            15.23,
+            15.92,
+            16.44,
+            16.75,
+            17.26,
+            17.47
+          ],
+          "competing_risk_cif_pct": [
+            1.78,
+            3.82,
+            6.16,
+            8.23,
+            9.61,
+            10.53,
+            10.97,
+            11.13,
+            11.18,
+            11.19,
+            11.2,
+            11.2,
+            11.2,
+            11.2
+          ],
+          "overshoot_h16_naive_minus_obs_pp": 8.41,
+          "error_h16_cif_minus_obs_pp": 2.14
+        },
+        "high_risk": {
+          "label": "Hohes Risiko (oberes Terzil)",
+          "n_students": 2309,
+          "observed_cum_dropout_pct": [
+            10.78,
+            19.36,
+            30.53,
+            36.94,
+            42.18,
+            46.25,
+            47.86,
+            49.16,
+            49.72,
+            49.89,
+            50.06,
+            50.11,
+            50.15,
+            50.15
+          ],
+          "observed_cum_graduation_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.04,
+            11.48,
+            21.65,
+            31.83,
+            39.11,
+            42.7,
+            46.17,
+            47.68,
+            48.9,
+            49.24,
+            49.68
+          ],
+          "naive_breslow_pct": [
+            8.7,
+            17.3,
+            25.71,
+            32.11,
+            36.75,
+            41.14,
+            44.64,
+            47.04,
+            48.84,
+            50.18,
+            51.17,
+            51.74,
+            52.67,
+            53.05
+          ],
+          "competing_risk_cif_pct": [
+            8.7,
+            17.3,
+            25.71,
+            32.11,
+            36.49,
+            40.08,
+            42.43,
+            43.67,
+            44.37,
+            44.73,
+            44.92,
+            45.0,
+            45.08,
+            45.1
+          ],
+          "overshoot_h16_naive_minus_obs_pp": 2.9,
+          "error_h16_cif_minus_obs_pp": -5.05
+        },
+        "all_test": {
+          "label": "Gesamte Testkohorte (alle Aktiven T > 2)",
+          "n_students": 6926,
+          "observed_cum_dropout_pct": [
+            4.32,
+            8.43,
+            12.86,
+            15.94,
+            18.19,
+            19.71,
+            20.29,
+            20.75,
+            20.95,
+            21.01,
+            21.07,
+            21.08,
+            21.09,
+            21.09
+          ],
+          "observed_cum_graduation_pct": [
+            0.0,
+            0.0,
+            0.0,
+            0.25,
+            45.83,
+            63.85,
+            70.65,
+            74.82,
+            76.29,
+            77.62,
+            78.15,
+            78.59,
+            78.7,
+            78.85
+          ],
+          "naive_breslow_pct": [
+            3.81,
+            7.72,
+            11.73,
+            14.93,
+            17.35,
+            19.73,
+            21.7,
+            23.09,
+            24.16,
+            24.96,
+            25.57,
+            25.92,
+            26.5,
+            26.74
+          ],
+          "competing_risk_cif_pct": [
+            3.81,
+            7.72,
+            11.73,
+            14.93,
+            17.06,
+            18.66,
+            19.62,
+            20.09,
+            20.34,
+            20.46,
+            20.53,
+            20.55,
+            20.58,
+            20.59
+          ],
+          "overshoot_h16_naive_minus_obs_pp": 5.65,
+          "error_h16_cif_minus_obs_pp": -0.5
+        }
+      }
+    },
+    "parallel_world_trajectories": {
+      "source_artifact": "outputs/S01_baseline_v51/metrics/parallel_world_case_trajectories.json",
+      "schema_version": "1.0",
+      "dgp_version": "5.1",
+      "package_version": "5.16.0",
+      "source_world_pair": "S01_baseline_v51 (Welt A vs. Welt B, population_seed=99999, N=50.000)",
+      "selection_note": "Deterministisch aus der realen DGP-V5.1-Referenzkohorte ausgewählte Einzelpersonen (identisches Prüfungsrauschen & Startprofil in Welt A und Welt B) zur Veranschaulichung der drei zentralen kontrafaktischen Wirktypen.",
+      "cases": {
+        "helped": {
+          "archetype": "helped",
+          "title": "Gerettet (Helped): Ohne Angebot Abbruch — mit Angebot Abschluss",
+          "takeaway": "Identisches Startprofil und identisches Prüfungsrauschen: In Welt A stabilisiert rechtzeitige Unterstützung Noten und Fortschritt bis zum Abschluss; in Welt B kippt derselbe Verlauf in den Abbruch.",
+          "studierenden_id": "STUD001474",
+          "baseline_profile": {
+            "studiengang": "BWL",
+            "hzb_note": 2.0,
+            "erwerbstaetigkeit_std": 17.0,
+            "erstakademiker": false,
+            "alter_immatrikulation": 19
+          },
+          "delta_duration_A_minus_B": 2,
+          "world_B_no_support": {
+            "outcome": "beobachteter_abbruch",
+            "y_noncompletion_h16": 1,
+            "duration_semesters": 5,
+            "total_cp": 63,
+            "total_support_uses": 0,
+            "total_support_hours": 0.0,
+            "total_modules_dropped": 4,
+            "semesters": [
+              {
+                "fachsemester": 1,
+                "cp_earned_sem": 12,
+                "cp_cum": 12,
+                "exams_n": 3,
+                "fails_sem": 1,
+                "gpa_sem": 3.67,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.338,
+                "mean_overload_h": 70.0
+              },
+              {
+                "fachsemester": 2,
+                "cp_earned_sem": 6,
+                "cp_cum": 18,
+                "exams_n": 3,
+                "fails_sem": 2,
+                "gpa_sem": 4.43,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.288,
+                "mean_overload_h": 70.0
+              },
+              {
+                "fachsemester": 3,
+                "cp_earned_sem": 9,
+                "cp_cum": 27,
+                "exams_n": 4,
+                "fails_sem": 3,
+                "gpa_sem": 4.58,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.188,
+                "mean_overload_h": 250.0
+              },
+              {
+                "fachsemester": 4,
+                "cp_earned_sem": 18,
+                "cp_cum": 45,
+                "exams_n": 4,
+                "fails_sem": 1,
+                "gpa_sem": 3.25,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.05,
+                "mean_overload_h": 160.0
+              },
+              {
+                "fachsemester": 5,
+                "cp_earned_sem": 18,
+                "cp_cum": 63,
+                "exams_n": 3,
+                "fails_sem": 0,
+                "gpa_sem": 2.37,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.05,
+                "mean_overload_h": 0.0
+              }
+            ]
+          },
+          "world_A_voluntary_support": {
+            "outcome": "abschluss",
+            "y_noncompletion_h16": 0,
+            "duration_semesters": 7,
+            "total_cp": 120,
+            "total_support_uses": 2,
+            "total_support_hours": 0.0,
+            "total_modules_dropped": 0,
+            "semesters": [
+              {
+                "fachsemester": 1,
+                "cp_earned_sem": 21,
+                "cp_cum": 21,
+                "exams_n": 3,
+                "fails_sem": 0,
+                "gpa_sem": 3.1,
+                "support_types": [
+                  "ueberfachlich"
+                ],
+                "support_hours": 0.0,
+                "mean_motivation": 0.438,
+                "mean_overload_h": 80.0
+              },
+              {
+                "fachsemester": 2,
+                "cp_earned_sem": 15,
+                "cp_cum": 36,
+                "exams_n": 3,
+                "fails_sem": 1,
+                "gpa_sem": 3.9,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.458,
+                "mean_overload_h": 70.0
+              },
+              {
+                "fachsemester": 3,
+                "cp_earned_sem": 18,
+                "cp_cum": 54,
+                "exams_n": 3,
+                "fails_sem": 0,
+                "gpa_sem": 3.1,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.408,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 4,
+                "cp_earned_sem": 24,
+                "cp_cum": 78,
+                "exams_n": 4,
+                "fails_sem": 0,
+                "gpa_sem": 2.33,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.428,
+                "mean_overload_h": 160.0
+              },
+              {
+                "fachsemester": 5,
+                "cp_earned_sem": 18,
+                "cp_cum": 96,
+                "exams_n": 3,
+                "fails_sem": 0,
+                "gpa_sem": 1.9,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.448,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 6,
+                "cp_earned_sem": 12,
+                "cp_cum": 108,
+                "exams_n": 1,
+                "fails_sem": 0,
+                "gpa_sem": 3.7,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.468,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 7,
+                "cp_earned_sem": 12,
+                "cp_cum": 120,
+                "exams_n": 1,
+                "fails_sem": 0,
+                "gpa_sem": 1.0,
+                "support_types": [
+                  "fachlich"
+                ],
+                "support_hours": 0.0,
+                "mean_motivation": 0.488,
+                "mean_overload_h": 0.0
+              }
+            ]
+          }
+        },
+        "hurt": {
+          "archetype": "hurt",
+          "title": "Geschädigt (Hurt): Nebenwirkung durch knappe Studierendenzeit",
+          "takeaway": "Die 48 Geschädigten in S01 entstehen nicht durch schlechten Inhalt, sondern durch feste Wochenstunden: Zusätzlicher Support-Zeitaufwand löst bei knappem Zeitpuffer Modulabwürfe aus.",
+          "studierenden_id": "STUD036243",
+          "baseline_profile": {
+            "studiengang": "BWL",
+            "hzb_note": 1.4,
+            "erwerbstaetigkeit_std": 19.0,
+            "erstakademiker": true,
+            "alter_immatrikulation": 19
+          },
+          "delta_duration_A_minus_B": 1,
+          "world_B_no_support": {
+            "outcome": "abschluss",
+            "y_noncompletion_h16": 0,
+            "duration_semesters": 7,
+            "total_cp": 120,
+            "total_support_uses": 0,
+            "total_support_hours": 0.0,
+            "total_modules_dropped": 1,
+            "semesters": [
+              {
+                "fachsemester": 1,
+                "cp_earned_sem": 21,
+                "cp_cum": 21,
+                "exams_n": 3,
+                "fails_sem": 0,
+                "gpa_sem": 1.57,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.569,
+                "mean_overload_h": 110.0
+              },
+              {
+                "fachsemester": 2,
+                "cp_earned_sem": 12,
+                "cp_cum": 33,
+                "exams_n": 2,
+                "fails_sem": 0,
+                "gpa_sem": 1.35,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.589,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 3,
+                "cp_earned_sem": 18,
+                "cp_cum": 51,
+                "exams_n": 3,
+                "fails_sem": 0,
+                "gpa_sem": 1.2,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.609,
+                "mean_overload_h": 20.0
+              },
+              {
+                "fachsemester": 4,
+                "cp_earned_sem": 27,
+                "cp_cum": 78,
+                "exams_n": 4,
+                "fails_sem": 0,
+                "gpa_sem": 2.17,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.629,
+                "mean_overload_h": 290.0
+              },
+              {
+                "fachsemester": 5,
+                "cp_earned_sem": 18,
+                "cp_cum": 96,
+                "exams_n": 3,
+                "fails_sem": 0,
+                "gpa_sem": 1.0,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.649,
+                "mean_overload_h": 20.0
+              },
+              {
+                "fachsemester": 6,
+                "cp_earned_sem": 12,
+                "cp_cum": 108,
+                "exams_n": 1,
+                "fails_sem": 0,
+                "gpa_sem": 1.0,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.669,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 7,
+                "cp_earned_sem": 12,
+                "cp_cum": 120,
+                "exams_n": 1,
+                "fails_sem": 0,
+                "gpa_sem": 1.0,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.689,
+                "mean_overload_h": 0.0
+              }
+            ]
+          },
+          "world_A_voluntary_support": {
+            "outcome": "beobachteter_abbruch",
+            "y_noncompletion_h16": 1,
+            "duration_semesters": 8,
+            "total_cp": 108,
+            "total_support_uses": 3,
+            "total_support_hours": 0.0,
+            "total_modules_dropped": 5,
+            "semesters": [
+              {
+                "fachsemester": 1,
+                "cp_earned_sem": 21,
+                "cp_cum": 21,
+                "exams_n": 3,
+                "fails_sem": 0,
+                "gpa_sem": 1.57,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.569,
+                "mean_overload_h": 110.0
+              },
+              {
+                "fachsemester": 2,
+                "cp_earned_sem": 12,
+                "cp_cum": 33,
+                "exams_n": 2,
+                "fails_sem": 0,
+                "gpa_sem": 1.35,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.589,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 3,
+                "cp_earned_sem": 18,
+                "cp_cum": 51,
+                "exams_n": 3,
+                "fails_sem": 0,
+                "gpa_sem": 1.2,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.609,
+                "mean_overload_h": 20.0
+              },
+              {
+                "fachsemester": 4,
+                "cp_earned_sem": 12,
+                "cp_cum": 63,
+                "exams_n": 2,
+                "fails_sem": 0,
+                "gpa_sem": 1.5,
+                "support_types": [
+                  "psychosozial",
+                  "ueberfachlich"
+                ],
+                "support_hours": 0.0,
+                "mean_motivation": 0.804,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 5,
+                "cp_earned_sem": 18,
+                "cp_cum": 81,
+                "exams_n": 3,
+                "fails_sem": 0,
+                "gpa_sem": 1.0,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.824,
+                "mean_overload_h": 20.0
+              },
+              {
+                "fachsemester": 6,
+                "cp_earned_sem": 12,
+                "cp_cum": 93,
+                "exams_n": 1,
+                "fails_sem": 0,
+                "gpa_sem": 1.0,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.844,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 7,
+                "cp_earned_sem": 0,
+                "cp_cum": 93,
+                "exams_n": 0,
+                "fails_sem": 0,
+                "gpa_sem": null,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": null,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 8,
+                "cp_earned_sem": 15,
+                "cp_cum": 108,
+                "exams_n": 2,
+                "fails_sem": 0,
+                "gpa_sem": 1.0,
+                "support_types": [
+                  "psychosozial"
+                ],
+                "support_hours": 0.0,
+                "mean_motivation": 0.939,
+                "mean_overload_h": 0.0
+              }
+            ]
+          }
+        },
+        "doomed": {
+          "archetype": "doomed",
+          "title": "Verlängertes Scheitern (Doomed): Konkretes Verweildauer-Paradoxon",
+          "takeaway": "In beiden Welten kein Abschluss — aber das Angebot hält diese Person in Welt A zwei Semester länger im Studium. Auf Gruppenebene wirkt die mittlere Abbruchdauer dennoch kürzer, weil späte Rettungen den Nenner verlassen.",
+          "studierenden_id": "STUD006064",
+          "baseline_profile": {
+            "studiengang": "Psychologie",
+            "hzb_note": 3.1,
+            "erwerbstaetigkeit_std": 19.0,
+            "erstakademiker": false,
+            "alter_immatrikulation": 19
+          },
+          "delta_duration_A_minus_B": 2,
+          "world_B_no_support": {
+            "outcome": "beobachteter_abbruch",
+            "y_noncompletion_h16": 1,
+            "duration_semesters": 4,
+            "total_cp": 27,
+            "total_support_uses": 0,
+            "total_support_hours": 0.0,
+            "total_modules_dropped": 5,
+            "semesters": [
+              {
+                "fachsemester": 1,
+                "cp_earned_sem": 6,
+                "cp_cum": 6,
+                "exams_n": 2,
+                "fails_sem": 1,
+                "gpa_sem": 4.15,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.364,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 2,
+                "cp_earned_sem": 9,
+                "cp_cum": 15,
+                "exams_n": 2,
+                "fails_sem": 1,
+                "gpa_sem": 4.5,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.314,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 3,
+                "cp_earned_sem": 12,
+                "cp_cum": 27,
+                "exams_n": 3,
+                "fails_sem": 1,
+                "gpa_sem": 3.67,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.264,
+                "mean_overload_h": 20.0
+              },
+              {
+                "fachsemester": 4,
+                "cp_earned_sem": 0,
+                "cp_cum": 27,
+                "exams_n": 4,
+                "fails_sem": 4,
+                "gpa_sem": 5.0,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.22,
+                "mean_overload_h": 290.0
+              }
+            ]
+          },
+          "world_A_voluntary_support": {
+            "outcome": "beobachteter_abbruch",
+            "y_noncompletion_h16": 1,
+            "duration_semesters": 6,
+            "total_cp": 33,
+            "total_support_uses": 3,
+            "total_support_hours": 0.0,
+            "total_modules_dropped": 6,
+            "semesters": [
+              {
+                "fachsemester": 1,
+                "cp_earned_sem": 6,
+                "cp_cum": 6,
+                "exams_n": 2,
+                "fails_sem": 1,
+                "gpa_sem": 4.15,
+                "support_types": [
+                  "ueberfachlich"
+                ],
+                "support_hours": 0.0,
+                "mean_motivation": 0.464,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 2,
+                "cp_earned_sem": 9,
+                "cp_cum": 15,
+                "exams_n": 2,
+                "fails_sem": 1,
+                "gpa_sem": 4.35,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.414,
+                "mean_overload_h": 0.0
+              },
+              {
+                "fachsemester": 3,
+                "cp_earned_sem": 12,
+                "cp_cum": 27,
+                "exams_n": 3,
+                "fails_sem": 1,
+                "gpa_sem": 3.43,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.364,
+                "mean_overload_h": 20.0
+              },
+              {
+                "fachsemester": 4,
+                "cp_earned_sem": 6,
+                "cp_cum": 33,
+                "exams_n": 4,
+                "fails_sem": 3,
+                "gpa_sem": 4.5,
+                "support_types": [
+                  "fachlich"
+                ],
+                "support_hours": 0.0,
+                "mean_motivation": 0.323,
+                "mean_overload_h": 320.0
+              },
+              {
+                "fachsemester": 5,
+                "cp_earned_sem": 0,
+                "cp_cum": 33,
+                "exams_n": 5,
+                "fails_sem": 5,
+                "gpa_sem": 5.0,
+                "support_types": [
+                  "ueberfachlich"
+                ],
+                "support_hours": 0.0,
+                "mean_motivation": 0.273,
+                "mean_overload_h": 570.0
+              },
+              {
+                "fachsemester": 6,
+                "cp_earned_sem": 0,
+                "cp_cum": 33,
+                "exams_n": 6,
+                "fails_sem": 6,
+                "gpa_sem": 5.0,
+                "support_types": [],
+                "support_hours": 0.0,
+                "mean_motivation": 0.05,
+                "mean_overload_h": 740.0
+              }
+            ]
+          }
+        }
+      }
+    },
+    "off_policy_evaluation_r20": {
+      "source_artifact": "outputs/off_policy_evaluation_v51/metrics/ope_benchmark_summary.json",
+      "schema_version": "1.0",
+      "dgp_version": "5.1",
+      "package_version": "5.16.0",
+      "endpoint": "y_noncompletion_h16",
+      "n_seeds": 20,
+      "n_students_per_seed": 20000,
+      "base_seed": 94000,
+      "eval_split_share": 0.4,
+      "mean_n_eval_eligible": 7390.7,
+      "regimes_description": {
+        "observational_world_A_ope": "Beobachtungs-OPE aus konfundierter Welt A (1-Sem.-Teilnahme A_s3, geschätzte Propensity e_hat)",
+        "pilot_50_50_ope": "Randomisierter 50/50-Mehrsemester-Evaluationspilot (Z ~ Bernoulli(0.5), bekannte Propensity 0.5, 1 beobachteter Ausgang pro Person)"
+      },
+      "budgets": {
+        "budget_10pct": {
+          "policies": {
+            "admin_rule_2var": {
+              "true_prevented_per_1000": {
+                "n": 20,
+                "mean": 11.28,
+                "sd": 1.05,
+                "ci95_mean": [
+                  10.79,
+                  11.77
+                ]
+              },
+              "observational_world_A_ope": {
+                "ipw": {
+                  "mean_est": 5.26,
+                  "bias": -6.02,
+                  "bias_ci95": [
+                    -7.4,
+                    -4.64
+                  ],
+                  "rmse": 6.67,
+                  "mean_se": 7.44,
+                  "emp_sd": 3.2,
+                  "coverage_95_pct": 100.0
+                },
+                "snips": {
+                  "mean_est": 5.74,
+                  "bias": -5.54,
+                  "bias_ci95": [
+                    -6.36,
+                    -4.71
+                  ],
+                  "rmse": 5.8,
+                  "mean_se": 2.9,
+                  "emp_sd": 2.0,
+                  "coverage_95_pct": 60.0
+                },
+                "dm": {
+                  "mean_est": 6.06,
+                  "bias": -5.22,
+                  "bias_ci95": [
+                    -6.07,
+                    -4.36
+                  ],
+                  "rmse": 5.51,
+                  "mean_se": 0.58,
+                  "emp_sd": 1.74,
+                  "coverage_95_pct": 0.0
+                },
+                "dr_ope": {
+                  "mean_est": 5.74,
+                  "bias": -5.53,
+                  "bias_ci95": [
+                    -6.56,
+                    -4.51
+                  ],
+                  "rmse": 5.93,
+                  "mean_se": 2.86,
+                  "emp_sd": 2.32,
+                  "coverage_95_pct": 65.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 85.2
+              },
+              "pilot_50_50_ope": {
+                "ipw": {
+                  "mean_est": 10.28,
+                  "bias": -1.0,
+                  "bias_ci95": [
+                    -3.53,
+                    1.53
+                  ],
+                  "rmse": 5.37,
+                  "mean_se": 6.93,
+                  "emp_sd": 5.65,
+                  "coverage_95_pct": 100.0
+                },
+                "snips": {
+                  "mean_est": 11.74,
+                  "bias": 0.46,
+                  "bias_ci95": [
+                    -0.43,
+                    1.35
+                  ],
+                  "rmse": 1.91,
+                  "mean_se": 2.28,
+                  "emp_sd": 2.38,
+                  "coverage_95_pct": 95.0
+                },
+                "dm": {
+                  "mean_est": 11.51,
+                  "bias": 0.23,
+                  "bias_ci95": [
+                    -0.46,
+                    0.93
+                  ],
+                  "rmse": 1.47,
+                  "mean_se": 0.66,
+                  "emp_sd": 1.62,
+                  "coverage_95_pct": 75.0
+                },
+                "dr_ope": {
+                  "mean_est": 11.75,
+                  "bias": 0.47,
+                  "bias_ci95": [
+                    -0.26,
+                    1.2
+                  ],
+                  "rmse": 1.59,
+                  "mean_se": 2.22,
+                  "emp_sd": 1.89,
+                  "coverage_95_pct": 100.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 89.7
+              }
+            },
+            "ml_risk_score": {
+              "true_prevented_per_1000": {
+                "n": 20,
+                "mean": 10.21,
+                "sd": 1.01,
+                "ci95_mean": [
+                  9.73,
+                  10.68
+                ]
+              },
+              "observational_world_A_ope": {
+                "ipw": {
+                  "mean_est": 5.06,
+                  "bias": -5.15,
+                  "bias_ci95": [
+                    -6.87,
+                    -3.42
+                  ],
+                  "rmse": 6.28,
+                  "mean_se": 7.61,
+                  "emp_sd": 3.85,
+                  "coverage_95_pct": 100.0
+                },
+                "snips": {
+                  "mean_est": 5.4,
+                  "bias": -4.81,
+                  "bias_ci95": [
+                    -5.97,
+                    -3.64
+                  ],
+                  "rmse": 5.38,
+                  "mean_se": 2.8,
+                  "emp_sd": 2.61,
+                  "coverage_95_pct": 60.0
+                },
+                "dm": {
+                  "mean_est": 5.58,
+                  "bias": -4.63,
+                  "bias_ci95": [
+                    -5.51,
+                    -3.75
+                  ],
+                  "rmse": 4.98,
+                  "mean_se": 0.57,
+                  "emp_sd": 1.89,
+                  "coverage_95_pct": 0.0
+                },
+                "dr_ope": {
+                  "mean_est": 5.27,
+                  "bias": -4.94,
+                  "bias_ci95": [
+                    -6.17,
+                    -3.71
+                  ],
+                  "rmse": 5.57,
+                  "mean_se": 2.85,
+                  "emp_sd": 2.61,
+                  "coverage_95_pct": 65.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 86.0
+              },
+              "pilot_50_50_ope": {
+                "ipw": {
+                  "mean_est": 8.36,
+                  "bias": -1.85,
+                  "bias_ci95": [
+                    -4.86,
+                    1.16
+                  ],
+                  "rmse": 6.54,
+                  "mean_se": 7.01,
+                  "emp_sd": 6.77,
+                  "coverage_95_pct": 95.0
+                },
+                "snips": {
+                  "mean_est": 10.17,
+                  "bias": -0.04,
+                  "bias_ci95": [
+                    -0.91,
+                    0.83
+                  ],
+                  "rmse": 1.81,
+                  "mean_se": 2.08,
+                  "emp_sd": 2.31,
+                  "coverage_95_pct": 100.0
+                },
+                "dm": {
+                  "mean_est": 10.34,
+                  "bias": 0.13,
+                  "bias_ci95": [
+                    -0.38,
+                    0.65
+                  ],
+                  "rmse": 1.08,
+                  "mean_se": 0.59,
+                  "emp_sd": 1.4,
+                  "coverage_95_pct": 75.0
+                },
+                "dr_ope": {
+                  "mean_est": 10.12,
+                  "bias": -0.09,
+                  "bias_ci95": [
+                    -0.99,
+                    0.81
+                  ],
+                  "rmse": 1.87,
+                  "mean_se": 2.08,
+                  "emp_sd": 2.39,
+                  "coverage_95_pct": 100.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 91.2
+              }
+            },
+            "t_learner_cate": {
+              "true_prevented_per_1000": {
+                "n": 20,
+                "mean": 13.32,
+                "sd": 1.85,
+                "ci95_mean": [
+                  12.46,
+                  14.18
+                ]
+              },
+              "observational_world_A_ope": {
+                "ipw": {
+                  "mean_est": 3.53,
+                  "bias": -9.79,
+                  "bias_ci95": [
+                    -12.47,
+                    -7.12
+                  ],
+                  "rmse": 11.26,
+                  "mean_se": 5.87,
+                  "emp_sd": 5.26,
+                  "coverage_95_pct": 65.0
+                },
+                "snips": {
+                  "mean_est": 5.1,
+                  "bias": -8.22,
+                  "bias_ci95": [
+                    -9.95,
+                    -6.48
+                  ],
+                  "rmse": 8.98,
+                  "mean_se": 4.28,
+                  "emp_sd": 3.44,
+                  "coverage_95_pct": 45.0
+                },
+                "dm": {
+                  "mean_est": 6.56,
+                  "bias": -6.76,
+                  "bias_ci95": [
+                    -8.24,
+                    -5.29
+                  ],
+                  "rmse": 7.43,
+                  "mean_se": 0.71,
+                  "emp_sd": 2.34,
+                  "coverage_95_pct": 0.0
+                },
+                "dr_ope": {
+                  "mean_est": 4.98,
+                  "bias": -8.34,
+                  "bias_ci95": [
+                    -10.29,
+                    -6.4
+                  ],
+                  "rmse": 9.27,
+                  "mean_se": 4.13,
+                  "emp_sd": 4.09,
+                  "coverage_95_pct": 50.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 50.5
+              },
+              "pilot_50_50_ope": {
+                "ipw": {
+                  "mean_est": 12.49,
+                  "bias": -0.83,
+                  "bias_ci95": [
+                    -3.19,
+                    1.53
+                  ],
+                  "rmse": 4.99,
+                  "mean_se": 5.36,
+                  "emp_sd": 4.64,
+                  "coverage_95_pct": 95.0
+                },
+                "snips": {
+                  "mean_est": 13.0,
+                  "bias": -0.32,
+                  "bias_ci95": [
+                    -1.77,
+                    1.13
+                  ],
+                  "rmse": 3.04,
+                  "mean_se": 3.62,
+                  "emp_sd": 3.55,
+                  "coverage_95_pct": 100.0
+                },
+                "dm": {
+                  "mean_est": 13.34,
+                  "bias": 0.02,
+                  "bias_ci95": [
+                    -0.87,
+                    0.91
+                  ],
+                  "rmse": 1.85,
+                  "mean_se": 0.82,
+                  "emp_sd": 2.52,
+                  "coverage_95_pct": 50.0
+                },
+                "dr_ope": {
+                  "mean_est": 12.72,
+                  "bias": -0.6,
+                  "bias_ci95": [
+                    -2.12,
+                    0.92
+                  ],
+                  "rmse": 3.22,
+                  "mean_se": 3.25,
+                  "emp_sd": 3.83,
+                  "coverage_95_pct": 95.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 63.2
+              }
+            },
+            "dr_aipw_cate": {
+              "true_prevented_per_1000": {
+                "n": 20,
+                "mean": 12.98,
+                "sd": 2.62,
+                "ci95_mean": [
+                  11.75,
+                  14.21
+                ]
+              },
+              "observational_world_A_ope": {
+                "ipw": {
+                  "mean_est": 4.66,
+                  "bias": -8.32,
+                  "bias_ci95": [
+                    -11.29,
+                    -5.36
+                  ],
+                  "rmse": 10.36,
+                  "mean_se": 5.94,
+                  "emp_sd": 6.0,
+                  "coverage_95_pct": 70.0
+                },
+                "snips": {
+                  "mean_est": 6.65,
+                  "bias": -6.34,
+                  "bias_ci95": [
+                    -8.46,
+                    -4.21
+                  ],
+                  "rmse": 7.73,
+                  "mean_se": 4.29,
+                  "emp_sd": 3.85,
+                  "coverage_95_pct": 75.0
+                },
+                "dm": {
+                  "mean_est": 6.68,
+                  "bias": -6.3,
+                  "bias_ci95": [
+                    -7.88,
+                    -4.72
+                  ],
+                  "rmse": 7.11,
+                  "mean_se": 0.68,
+                  "emp_sd": 2.34,
+                  "coverage_95_pct": 5.0
+                },
+                "dr_ope": {
+                  "mean_est": 5.65,
+                  "bias": -7.33,
+                  "bias_ci95": [
+                    -9.46,
+                    -5.2
+                  ],
+                  "rmse": 8.56,
+                  "mean_se": 4.01,
+                  "emp_sd": 4.17,
+                  "coverage_95_pct": 35.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 54.4
+              },
+              "pilot_50_50_ope": {
+                "ipw": {
+                  "mean_est": 10.76,
+                  "bias": -2.23,
+                  "bias_ci95": [
+                    -4.59,
+                    0.14
+                  ],
+                  "rmse": 5.41,
+                  "mean_se": 5.36,
+                  "emp_sd": 4.1,
+                  "coverage_95_pct": 95.0
+                },
+                "snips": {
+                  "mean_est": 12.57,
+                  "bias": -0.42,
+                  "bias_ci95": [
+                    -1.76,
+                    0.93
+                  ],
+                  "rmse": 2.84,
+                  "mean_se": 3.59,
+                  "emp_sd": 3.03,
+                  "coverage_95_pct": 100.0
+                },
+                "dm": {
+                  "mean_est": 12.62,
+                  "bias": -0.36,
+                  "bias_ci95": [
+                    -1.34,
+                    0.61
+                  ],
+                  "rmse": 2.06,
+                  "mean_se": 0.79,
+                  "emp_sd": 2.83,
+                  "coverage_95_pct": 40.0
+                },
+                "dr_ope": {
+                  "mean_est": 12.57,
+                  "bias": -0.41,
+                  "bias_ci95": [
+                    -1.59,
+                    0.77
+                  ],
+                  "rmse": 2.49,
+                  "mean_se": 3.11,
+                  "emp_sd": 2.49,
+                  "coverage_95_pct": 100.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 66.3
+              }
+            },
+            "pilot_regime_cate": {
+              "true_prevented_per_1000": {
+                "n": 20,
+                "mean": 17.41,
+                "sd": 1.78,
+                "ci95_mean": [
+                  16.58,
+                  18.25
+                ]
+              },
+              "observational_world_A_ope": {
+                "ipw": {
+                  "mean_est": 4.76,
+                  "bias": -12.65,
+                  "bias_ci95": [
+                    -15.3,
+                    -10.0
+                  ],
+                  "rmse": 13.8,
+                  "mean_se": 5.99,
+                  "emp_sd": 5.09,
+                  "coverage_95_pct": 50.0
+                },
+                "snips": {
+                  "mean_est": 6.89,
+                  "bias": -10.52,
+                  "bias_ci95": [
+                    -12.3,
+                    -8.74
+                  ],
+                  "rmse": 11.15,
+                  "mean_se": 4.02,
+                  "emp_sd": 3.53,
+                  "coverage_95_pct": 25.0
+                },
+                "dm": {
+                  "mean_est": 8.12,
+                  "bias": -9.29,
+                  "bias_ci95": [
+                    -10.83,
+                    -7.76
+                  ],
+                  "rmse": 9.83,
+                  "mean_se": 0.73,
+                  "emp_sd": 2.55,
+                  "coverage_95_pct": 0.0
+                },
+                "dr_ope": {
+                  "mean_est": 7.26,
+                  "bias": -10.15,
+                  "bias_ci95": [
+                    -11.91,
+                    -8.39
+                  ],
+                  "rmse": 10.79,
+                  "mean_se": 3.96,
+                  "emp_sd": 3.35,
+                  "coverage_95_pct": 20.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 56.3
+              },
+              "pilot_50_50_ope": {
+                "ipw": {
+                  "mean_est": 16.72,
+                  "bias": -0.69,
+                  "bias_ci95": [
+                    -2.28,
+                    0.9
+                  ],
+                  "rmse": 3.38,
+                  "mean_se": 5.71,
+                  "emp_sd": 3.41,
+                  "coverage_95_pct": 100.0
+                },
+                "snips": {
+                  "mean_est": 16.5,
+                  "bias": -0.91,
+                  "bias_ci95": [
+                    -2.08,
+                    0.26
+                  ],
+                  "rmse": 2.6,
+                  "mean_se": 3.53,
+                  "emp_sd": 2.58,
+                  "coverage_95_pct": 100.0
+                },
+                "dm": {
+                  "mean_est": 16.6,
+                  "bias": -0.81,
+                  "bias_ci95": [
+                    -1.85,
+                    0.23
+                  ],
+                  "rmse": 2.31,
+                  "mean_se": 0.87,
+                  "emp_sd": 1.91,
+                  "coverage_95_pct": 55.0
+                },
+                "dr_ope": {
+                  "mean_est": 16.8,
+                  "bias": -0.61,
+                  "bias_ci95": [
+                    -1.89,
+                    0.68
+                  ],
+                  "rmse": 2.74,
+                  "mean_se": 3.31,
+                  "emp_sd": 2.79,
+                  "coverage_95_pct": 100.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 66.4
+              }
+            }
+          },
+          "paired_dr_minus_admin": {
+            "true_delta": {
+              "n": 20,
+              "mean": 1.7,
+              "sd": 2.69,
+              "ci95_mean": [
+                0.45,
+                2.96
+              ]
+            },
+            "observational_world_A_ope": {
+              "ipw": {
+                "mean_est_delta": -0.6,
+                "bias": -2.3,
+                "rmse": 7.16,
+                "coverage_95_pct": 100.0,
+                "sign_agreement_pct": 50.0
+              },
+              "snips": {
+                "mean_est_delta": 0.91,
+                "bias": -0.8,
+                "rmse": 4.88,
+                "coverage_95_pct": 95.0,
+                "sign_agreement_pct": 50.0
+              },
+              "dm": {
+                "mean_est_delta": 0.62,
+                "bias": -1.08,
+                "rmse": 3.38,
+                "coverage_95_pct": 35.0,
+                "sign_agreement_pct": 50.0
+              },
+              "dr_ope": {
+                "mean_est_delta": -0.09,
+                "bias": -1.79,
+                "rmse": 5.33,
+                "coverage_95_pct": 95.0,
+                "sign_agreement_pct": 55.0
+              }
+            },
+            "pilot_50_50_ope": {
+              "ipw": {
+                "mean_est_delta": 0.48,
+                "bias": -1.23,
+                "rmse": 6.82,
+                "coverage_95_pct": 95.0,
+                "sign_agreement_pct": 55.0
+              },
+              "snips": {
+                "mean_est_delta": 0.83,
+                "bias": -0.88,
+                "rmse": 3.96,
+                "coverage_95_pct": 90.0,
+                "sign_agreement_pct": 80.0
+              },
+              "dm": {
+                "mean_est_delta": 1.11,
+                "bias": -0.6,
+                "rmse": 2.21,
+                "coverage_95_pct": 60.0,
+                "sign_agreement_pct": 65.0
+              },
+              "dr_ope": {
+                "mean_est_delta": 0.82,
+                "bias": -0.88,
+                "rmse": 3.2,
+                "coverage_95_pct": 95.0,
+                "sign_agreement_pct": 65.0
+              }
+            }
+          },
+          "ranking": {
+            "observational_world_A_ope": {
+              "ipw": {
+                "mean_spearman_rho": 0.055,
+                "top1_winner_accuracy_pct": 25.0
+              },
+              "snips": {
+                "mean_spearman_rho": 0.19,
+                "top1_winner_accuracy_pct": 25.0
+              },
+              "dm": {
+                "mean_spearman_rho": 0.36,
+                "top1_winner_accuracy_pct": 45.0
+              },
+              "dr_ope": {
+                "mean_spearman_rho": 0.23,
+                "top1_winner_accuracy_pct": 45.0
+              }
+            },
+            "pilot_50_50_ope": {
+              "ipw": {
+                "mean_spearman_rho": 0.555,
+                "top1_winner_accuracy_pct": 55.0
+              },
+              "snips": {
+                "mean_spearman_rho": 0.61,
+                "top1_winner_accuracy_pct": 65.0
+              },
+              "dm": {
+                "mean_spearman_rho": 0.87,
+                "top1_winner_accuracy_pct": 100.0
+              },
+              "dr_ope": {
+                "mean_spearman_rho": 0.655,
+                "top1_winner_accuracy_pct": 85.0
+              }
+            }
+          }
+        },
+        "budget_20pct": {
+          "policies": {
+            "admin_rule_2var": {
+              "true_prevented_per_1000": {
+                "n": 20,
+                "mean": 28.57,
+                "sd": 1.79,
+                "ci95_mean": [
+                  27.74,
+                  29.41
+                ]
+              },
+              "observational_world_A_ope": {
+                "ipw": {
+                  "mean_est": 12.73,
+                  "bias": -15.85,
+                  "bias_ci95": [
+                    -18.18,
+                    -13.52
+                  ],
+                  "rmse": 16.58,
+                  "mean_se": 9.29,
+                  "emp_sd": 4.74,
+                  "coverage_95_pct": 70.0
+                },
+                "snips": {
+                  "mean_est": 15.32,
+                  "bias": -13.26,
+                  "bias_ci95": [
+                    -14.87,
+                    -11.64
+                  ],
+                  "rmse": 13.67,
+                  "mean_se": 5.34,
+                  "emp_sd": 2.85,
+                  "coverage_95_pct": 20.0
+                },
+                "dm": {
+                  "mean_est": 15.1,
+                  "bias": -13.47,
+                  "bias_ci95": [
+                    -15.36,
+                    -11.58
+                  ],
+                  "rmse": 14.04,
+                  "mean_se": 0.93,
+                  "emp_sd": 3.38,
+                  "coverage_95_pct": 0.0
+                },
+                "dr_ope": {
+                  "mean_est": 14.46,
+                  "bias": -14.11,
+                  "bias_ci95": [
+                    -15.92,
+                    -12.31
+                  ],
+                  "rmse": 14.6,
+                  "mean_se": 4.84,
+                  "emp_sd": 3.02,
+                  "coverage_95_pct": 20.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 72.9
+              },
+              "pilot_50_50_ope": {
+                "ipw": {
+                  "mean_est": 24.46,
+                  "bias": -4.12,
+                  "bias_ci95": [
+                    -7.39,
+                    -0.84
+                  ],
+                  "rmse": 7.96,
+                  "mean_se": 8.85,
+                  "emp_sd": 7.25,
+                  "coverage_95_pct": 100.0
+                },
+                "snips": {
+                  "mean_est": 27.39,
+                  "bias": -1.19,
+                  "bias_ci95": [
+                    -2.79,
+                    0.41
+                  ],
+                  "rmse": 3.54,
+                  "mean_se": 4.58,
+                  "emp_sd": 3.72,
+                  "coverage_95_pct": 100.0
+                },
+                "dm": {
+                  "mean_est": 27.7,
+                  "bias": -0.87,
+                  "bias_ci95": [
+                    -2.33,
+                    0.59
+                  ],
+                  "rmse": 3.17,
+                  "mean_se": 1.06,
+                  "emp_sd": 3.14,
+                  "coverage_95_pct": 50.0
+                },
+                "dr_ope": {
+                  "mean_est": 27.49,
+                  "bias": -1.08,
+                  "bias_ci95": [
+                    -2.59,
+                    0.42
+                  ],
+                  "rmse": 3.31,
+                  "mean_se": 4.07,
+                  "emp_sd": 3.31,
+                  "coverage_95_pct": 100.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 78.9
+              }
+            },
+            "ml_risk_score": {
+              "true_prevented_per_1000": {
+                "n": 20,
+                "mean": 27.07,
+                "sd": 2.02,
+                "ci95_mean": [
+                  26.12,
+                  28.01
+                ]
+              },
+              "observational_world_A_ope": {
+                "ipw": {
+                  "mean_est": 8.91,
+                  "bias": -18.16,
+                  "bias_ci95": [
+                    -20.99,
+                    -15.33
+                  ],
+                  "rmse": 19.09,
+                  "mean_se": 9.85,
+                  "emp_sd": 5.92,
+                  "coverage_95_pct": 60.0
+                },
+                "snips": {
+                  "mean_est": 11.74,
+                  "bias": -15.33,
+                  "bias_ci95": [
+                    -17.67,
+                    -12.98
+                  ],
+                  "rmse": 16.08,
+                  "mean_se": 5.41,
+                  "emp_sd": 4.8,
+                  "coverage_95_pct": 15.0
+                },
+                "dm": {
+                  "mean_est": 12.77,
+                  "bias": -14.3,
+                  "bias_ci95": [
+                    -16.27,
+                    -12.33
+                  ],
+                  "rmse": 14.88,
+                  "mean_se": 0.95,
+                  "emp_sd": 3.66,
+                  "coverage_95_pct": 0.0
+                },
+                "dr_ope": {
+                  "mean_est": 11.49,
+                  "bias": -15.58,
+                  "bias_ci95": [
+                    -17.88,
+                    -13.27
+                  ],
+                  "rmse": 16.3,
+                  "mean_se": 5.3,
+                  "emp_sd": 4.49,
+                  "coverage_95_pct": 10.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 71.0
+              },
+              "pilot_50_50_ope": {
+                "ipw": {
+                  "mean_est": 23.95,
+                  "bias": -3.12,
+                  "bias_ci95": [
+                    -7.28,
+                    1.05
+                  ],
+                  "rmse": 9.22,
+                  "mean_se": 9.03,
+                  "emp_sd": 9.28,
+                  "coverage_95_pct": 95.0
+                },
+                "snips": {
+                  "mean_est": 25.98,
+                  "bias": -1.08,
+                  "bias_ci95": [
+                    -2.78,
+                    0.62
+                  ],
+                  "rmse": 3.7,
+                  "mean_se": 4.42,
+                  "emp_sd": 3.95,
+                  "coverage_95_pct": 95.0
+                },
+                "dm": {
+                  "mean_est": 26.36,
+                  "bias": -0.71,
+                  "bias_ci95": [
+                    -1.97,
+                    0.55
+                  ],
+                  "rmse": 2.72,
+                  "mean_se": 1.07,
+                  "emp_sd": 2.94,
+                  "coverage_95_pct": 50.0
+                },
+                "dr_ope": {
+                  "mean_est": 26.53,
+                  "bias": -0.54,
+                  "bias_ci95": [
+                    -2.22,
+                    1.14
+                  ],
+                  "rmse": 3.54,
+                  "mean_se": 4.1,
+                  "emp_sd": 3.82,
+                  "coverage_95_pct": 95.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 79.4
+              }
+            },
+            "t_learner_cate": {
+              "true_prevented_per_1000": {
+                "n": 20,
+                "mean": 20.97,
+                "sd": 2.04,
+                "ci95_mean": [
+                  20.02,
+                  21.93
+                ]
+              },
+              "observational_world_A_ope": {
+                "ipw": {
+                  "mean_est": 6.25,
+                  "bias": -14.73,
+                  "bias_ci95": [
+                    -17.77,
+                    -11.69
+                  ],
+                  "rmse": 16.03,
+                  "mean_se": 7.77,
+                  "emp_sd": 6.04,
+                  "coverage_95_pct": 50.0
+                },
+                "snips": {
+                  "mean_est": 8.84,
+                  "bias": -12.13,
+                  "bias_ci95": [
+                    -15.03,
+                    -9.24
+                  ],
+                  "rmse": 13.55,
+                  "mean_se": 6.06,
+                  "emp_sd": 5.74,
+                  "coverage_95_pct": 60.0
+                },
+                "dm": {
+                  "mean_est": 10.57,
+                  "bias": -10.41,
+                  "bias_ci95": [
+                    -12.47,
+                    -8.35
+                  ],
+                  "rmse": 11.26,
+                  "mean_se": 0.89,
+                  "emp_sd": 3.86,
+                  "coverage_95_pct": 0.0
+                },
+                "dr_ope": {
+                  "mean_est": 8.73,
+                  "bias": -12.24,
+                  "bias_ci95": [
+                    -15.01,
+                    -9.47
+                  ],
+                  "rmse": 13.53,
+                  "mean_se": 5.6,
+                  "emp_sd": 5.5,
+                  "coverage_95_pct": 35.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 48.1
+              },
+              "pilot_50_50_ope": {
+                "ipw": {
+                  "mean_est": 18.68,
+                  "bias": -2.29,
+                  "bias_ci95": [
+                    -4.89,
+                    0.31
+                  ],
+                  "rmse": 5.87,
+                  "mean_se": 6.98,
+                  "emp_sd": 4.96,
+                  "coverage_95_pct": 100.0
+                },
+                "snips": {
+                  "mean_est": 20.07,
+                  "bias": -0.9,
+                  "bias_ci95": [
+                    -2.57,
+                    0.77
+                  ],
+                  "rmse": 3.6,
+                  "mean_se": 5.14,
+                  "emp_sd": 3.85,
+                  "coverage_95_pct": 100.0
+                },
+                "dm": {
+                  "mean_est": 20.81,
+                  "bias": -0.16,
+                  "bias_ci95": [
+                    -1.47,
+                    1.14
+                  ],
+                  "rmse": 2.73,
+                  "mean_se": 1.01,
+                  "emp_sd": 3.12,
+                  "coverage_95_pct": 60.0
+                },
+                "dr_ope": {
+                  "mean_est": 20.34,
+                  "bias": -0.63,
+                  "bias_ci95": [
+                    -2.41,
+                    1.14
+                  ],
+                  "rmse": 3.75,
+                  "mean_se": 4.35,
+                  "emp_sd": 4.04,
+                  "coverage_95_pct": 100.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 61.2
+              }
+            },
+            "dr_aipw_cate": {
+              "true_prevented_per_1000": {
+                "n": 20,
+                "mean": 22.5,
+                "sd": 3.39,
+                "ci95_mean": [
+                  20.92,
+                  24.09
+                ]
+              },
+              "observational_world_A_ope": {
+                "ipw": {
+                  "mean_est": 8.1,
+                  "bias": -14.41,
+                  "bias_ci95": [
+                    -17.67,
+                    -11.15
+                  ],
+                  "rmse": 15.93,
+                  "mean_se": 8.21,
+                  "emp_sd": 6.91,
+                  "coverage_95_pct": 50.0
+                },
+                "snips": {
+                  "mean_est": 12.59,
+                  "bias": -9.91,
+                  "bias_ci95": [
+                    -12.15,
+                    -7.67
+                  ],
+                  "rmse": 10.96,
+                  "mean_se": 6.06,
+                  "emp_sd": 4.96,
+                  "coverage_95_pct": 70.0
+                },
+                "dm": {
+                  "mean_est": 11.59,
+                  "bias": -10.91,
+                  "bias_ci95": [
+                    -12.97,
+                    -8.86
+                  ],
+                  "rmse": 11.72,
+                  "mean_se": 0.89,
+                  "emp_sd": 4.18,
+                  "coverage_95_pct": 0.0
+                },
+                "dr_ope": {
+                  "mean_est": 9.71,
+                  "bias": -12.8,
+                  "bias_ci95": [
+                    -15.0,
+                    -10.59
+                  ],
+                  "rmse": 13.59,
+                  "mean_se": 5.42,
+                  "emp_sd": 5.32,
+                  "coverage_95_pct": 35.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 56.4
+              },
+              "pilot_50_50_ope": {
+                "ipw": {
+                  "mean_est": 19.0,
+                  "bias": -3.5,
+                  "bias_ci95": [
+                    -7.18,
+                    0.18
+                  ],
+                  "rmse": 8.42,
+                  "mean_se": 7.45,
+                  "emp_sd": 8.01,
+                  "coverage_95_pct": 90.0
+                },
+                "snips": {
+                  "mean_est": 21.68,
+                  "bias": -0.82,
+                  "bias_ci95": [
+                    -2.77,
+                    1.13
+                  ],
+                  "rmse": 4.14,
+                  "mean_se": 5.13,
+                  "emp_sd": 5.04,
+                  "coverage_95_pct": 100.0
+                },
+                "dm": {
+                  "mean_est": 22.31,
+                  "bias": -0.2,
+                  "bias_ci95": [
+                    -1.58,
+                    1.18
+                  ],
+                  "rmse": 2.88,
+                  "mean_se": 1.01,
+                  "emp_sd": 4.09,
+                  "coverage_95_pct": 45.0
+                },
+                "dr_ope": {
+                  "mean_est": 22.08,
+                  "bias": -0.42,
+                  "bias_ci95": [
+                    -1.84,
+                    0.99
+                  ],
+                  "rmse": 2.98,
+                  "mean_se": 4.25,
+                  "emp_sd": 3.98,
+                  "coverage_95_pct": 100.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 67.5
+              }
+            },
+            "pilot_regime_cate": {
+              "true_prevented_per_1000": {
+                "n": 20,
+                "mean": 29.15,
+                "sd": 1.96,
+                "ci95_mean": [
+                  28.24,
+                  30.07
+                ]
+              },
+              "observational_world_A_ope": {
+                "ipw": {
+                  "mean_est": 8.78,
+                  "bias": -20.38,
+                  "bias_ci95": [
+                    -23.99,
+                    -16.77
+                  ],
+                  "rmse": 21.72,
+                  "mean_se": 8.51,
+                  "emp_sd": 7.04,
+                  "coverage_95_pct": 40.0
+                },
+                "snips": {
+                  "mean_est": 13.2,
+                  "bias": -15.95,
+                  "bias_ci95": [
+                    -18.41,
+                    -13.5
+                  ],
+                  "rmse": 16.75,
+                  "mean_se": 5.79,
+                  "emp_sd": 4.16,
+                  "coverage_95_pct": 20.0
+                },
+                "dm": {
+                  "mean_est": 14.28,
+                  "bias": -14.88,
+                  "bias_ci95": [
+                    -16.92,
+                    -12.83
+                  ],
+                  "rmse": 15.47,
+                  "mean_se": 0.95,
+                  "emp_sd": 3.83,
+                  "coverage_95_pct": 0.0
+                },
+                "dr_ope": {
+                  "mean_est": 13.02,
+                  "bias": -16.13,
+                  "bias_ci95": [
+                    -18.67,
+                    -13.59
+                  ],
+                  "rmse": 16.98,
+                  "mean_se": 5.42,
+                  "emp_sd": 4.45,
+                  "coverage_95_pct": 15.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 59.4
+              },
+              "pilot_50_50_ope": {
+                "ipw": {
+                  "mean_est": 26.27,
+                  "bias": -2.88,
+                  "bias_ci95": [
+                    -5.86,
+                    0.11
+                  ],
+                  "rmse": 6.85,
+                  "mean_se": 7.95,
+                  "emp_sd": 5.86,
+                  "coverage_95_pct": 100.0
+                },
+                "snips": {
+                  "mean_est": 28.34,
+                  "bias": -0.81,
+                  "bias_ci95": [
+                    -2.7,
+                    1.08
+                  ],
+                  "rmse": 4.02,
+                  "mean_se": 5.06,
+                  "emp_sd": 3.88,
+                  "coverage_95_pct": 100.0
+                },
+                "dm": {
+                  "mean_est": 28.19,
+                  "bias": -0.96,
+                  "bias_ci95": [
+                    -2.45,
+                    0.52
+                  ],
+                  "rmse": 3.24,
+                  "mean_se": 1.1,
+                  "emp_sd": 2.41,
+                  "coverage_95_pct": 45.0
+                },
+                "dr_ope": {
+                  "mean_est": 28.65,
+                  "bias": -0.5,
+                  "bias_ci95": [
+                    -2.41,
+                    1.4
+                  ],
+                  "rmse": 4.0,
+                  "mean_se": 4.45,
+                  "emp_sd": 3.58,
+                  "coverage_95_pct": 100.0
+                },
+                "dr_variance_reduction_vs_ipw_pct": 68.7
+              }
+            }
+          },
+          "paired_dr_minus_admin": {
+            "true_delta": {
+              "n": 20,
+              "mean": -6.07,
+              "sd": 3.19,
+              "ci95_mean": [
+                -7.56,
+                -4.58
+              ]
+            },
+            "observational_world_A_ope": {
+              "ipw": {
+                "mean_est_delta": -4.63,
+                "bias": 1.44,
+                "rmse": 6.88,
+                "coverage_95_pct": 100.0,
+                "sign_agreement_pct": 65.0
+              },
+              "snips": {
+                "mean_est_delta": -2.73,
+                "bias": 3.34,
+                "rmse": 5.86,
+                "coverage_95_pct": 100.0,
+                "sign_agreement_pct": 75.0
+              },
+              "dm": {
+                "mean_est_delta": -3.51,
+                "bias": 2.56,
+                "rmse": 3.34,
+                "coverage_95_pct": 25.0,
+                "sign_agreement_pct": 95.0
+              },
+              "dr_ope": {
+                "mean_est_delta": -4.75,
+                "bias": 1.32,
+                "rmse": 4.71,
+                "coverage_95_pct": 95.0,
+                "sign_agreement_pct": 90.0
+              }
+            },
+            "pilot_50_50_ope": {
+              "ipw": {
+                "mean_est_delta": -5.45,
+                "bias": 0.62,
+                "rmse": 6.38,
+                "coverage_95_pct": 95.0,
+                "sign_agreement_pct": 80.0
+              },
+              "snips": {
+                "mean_est_delta": -5.7,
+                "bias": 0.37,
+                "rmse": 5.32,
+                "coverage_95_pct": 90.0,
+                "sign_agreement_pct": 80.0
+              },
+              "dm": {
+                "mean_est_delta": -5.4,
+                "bias": 0.67,
+                "rmse": 2.47,
+                "coverage_95_pct": 55.0,
+                "sign_agreement_pct": 95.0
+              },
+              "dr_ope": {
+                "mean_est_delta": -5.41,
+                "bias": 0.66,
+                "rmse": 3.17,
+                "coverage_95_pct": 100.0,
+                "sign_agreement_pct": 95.0
+              }
+            }
+          },
+          "ranking": {
+            "observational_world_A_ope": {
+              "ipw": {
+                "mean_spearman_rho": 0.32,
+                "top1_winner_accuracy_pct": 45.0
+              },
+              "snips": {
+                "mean_spearman_rho": 0.29,
+                "top1_winner_accuracy_pct": 15.0
+              },
+              "dm": {
+                "mean_spearman_rho": 0.655,
+                "top1_winner_accuracy_pct": 40.0
+              },
+              "dr_ope": {
+                "mean_spearman_rho": 0.435,
+                "top1_winner_accuracy_pct": 15.0
+              }
+            },
+            "pilot_50_50_ope": {
+              "ipw": {
+                "mean_spearman_rho": 0.595,
+                "top1_winner_accuracy_pct": 55.0
+              },
+              "snips": {
+                "mean_spearman_rho": 0.68,
+                "top1_winner_accuracy_pct": 45.0
+              },
+              "dm": {
+                "mean_spearman_rho": 0.89,
+                "top1_winner_accuracy_pct": 75.0
+              },
+              "dr_ope": {
+                "mean_spearman_rho": 0.825,
+                "top1_winner_accuracy_pct": 75.0
+              }
+            }
+          }
+        }
+      },
+      "elapsed_seconds": 435.15
+    },
+    "oulad_sequence_anchor": {
+      "source_artifact": "outputs/oulad_real_sequence_anchor/metrics/oulad_real_sequence_summary.json",
+      "schema_version": "1.0",
+      "package_version": "5.16.0",
+      "dataset": {
+        "name": "Open University Learning Analytics Dataset (OULAD)",
+        "citation": "Kuzilek, Hlosta & Zdrahal (2017), Scientific Data 4:170171",
+        "license": "CC BY 4.0",
+        "cv_scheme": "5-Fold StratifiedGroupKFold (gruppiert nach id_student, Landmark Tag <= 60)",
+        "epistemic_scope": "Ankert ausschließlich Prognose-, Sequenz- und Kalibrierungsfragen (Q1) auf realen Längsschnittdaten; enthält keine Förderangebote oder Potential Outcomes.",
+        "total_raw_enrollments": 32593,
+        "landmark_active_enrollments": 26361,
+        "unique_students_landmark": 23985,
+        "landmark_day": 60,
+        "raw_four_state_distribution": {
+          "Pass": 12361,
+          "Withdrawn": 10156,
+          "Fail": 7052,
+          "Distinction": 3024
+        },
+        "landmark_four_state_distribution": {
+          "Pass": 12361,
+          "Fail": 7044,
+          "Withdrawn": 3932,
+          "Distinction": 3024
+        },
+        "noncompletion_rate_pct": 41.64,
+        "withdrawn_rate_pct": 14.92,
+        "studentInfo_sha256": "815fbc3e2de29f79900bc63f0345a35db62c9146afaa1d86e7107b8b3beffc60"
+      },
+      "scopes": {
+        "full_with_scores": {
+          "admin_rule_2var": {
+            "roc_auc": 0.7821,
+            "pr_auc_noncompletion": 0.7475,
+            "pr_auc_completion": 0.8073,
+            "prevalence_pi0": 0.4164,
+            "brier_score": 0.1864,
+            "brier_skill_score": 0.2328,
+            "ece_10bin": 0.054,
+            "top10pct_precision_pct": 92.22,
+            "elapsed_s": 0.08
+          },
+          "logistic_regression": {
+            "roc_auc": 0.8284,
+            "pr_auc_noncompletion": 0.8046,
+            "pr_auc_completion": 0.8505,
+            "prevalence_pi0": 0.4164,
+            "brier_score": 0.1618,
+            "brier_skill_score": 0.3342,
+            "ece_10bin": 0.006,
+            "top10pct_precision_pct": 96.81,
+            "elapsed_s": 0.71
+          },
+          "hist_gbdt": {
+            "roc_auc": 0.8402,
+            "pr_auc_noncompletion": 0.8187,
+            "pr_auc_completion": 0.8588,
+            "prevalence_pi0": 0.4164,
+            "brier_score": 0.1557,
+            "brier_skill_score": 0.3592,
+            "ece_10bin": 0.0062,
+            "top10pct_precision_pct": 97.34,
+            "elapsed_s": 5.4
+          },
+          "xgboost": {
+            "roc_auc": 0.8424,
+            "pr_auc_noncompletion": 0.8214,
+            "pr_auc_completion": 0.8625,
+            "prevalence_pi0": 0.4164,
+            "brier_score": 0.1547,
+            "brier_skill_score": 0.3634,
+            "ece_10bin": 0.0072,
+            "top10pct_precision_pct": 97.84,
+            "elapsed_s": 4.43
+          },
+          "pytorch_weekly_gru": {
+            "roc_auc": 0.8393,
+            "pr_auc_noncompletion": 0.8181,
+            "pr_auc_completion": 0.859,
+            "prevalence_pi0": 0.4164,
+            "brier_score": 0.1563,
+            "brier_skill_score": 0.3569,
+            "ece_10bin": 0.0073,
+            "top10pct_precision_pct": 97.57,
+            "elapsed_s": 118.36
+          },
+          "delta_gru_minus_xgb_roc_auc": -0.0031,
+          "delta_gru_minus_xgb_bss": -0.0065
+        },
+        "gradeblind_activity_only": {
+          "logistic_regression": {
+            "roc_auc": 0.7993,
+            "pr_auc_noncompletion": 0.7766,
+            "pr_auc_completion": 0.8238,
+            "prevalence_pi0": 0.4164,
+            "brier_score": 0.1739,
+            "brier_skill_score": 0.2844,
+            "ece_10bin": 0.0052,
+            "top10pct_precision_pct": 96.21,
+            "elapsed_s": 0.59
+          },
+          "hist_gbdt": {
+            "roc_auc": 0.81,
+            "pr_auc_noncompletion": 0.788,
+            "pr_auc_completion": 0.8317,
+            "prevalence_pi0": 0.4164,
+            "brier_score": 0.1694,
+            "brier_skill_score": 0.303,
+            "ece_10bin": 0.0058,
+            "top10pct_precision_pct": 96.89,
+            "elapsed_s": 2.89
+          },
+          "xgboost": {
+            "roc_auc": 0.8117,
+            "pr_auc_noncompletion": 0.7892,
+            "pr_auc_completion": 0.8342,
+            "prevalence_pi0": 0.4164,
+            "brier_score": 0.1688,
+            "brier_skill_score": 0.3055,
+            "ece_10bin": 0.0048,
+            "top10pct_precision_pct": 96.85,
+            "elapsed_s": 3.54
+          },
+          "pytorch_weekly_gru": {
+            "roc_auc": 0.8047,
+            "pr_auc_noncompletion": 0.7822,
+            "pr_auc_completion": 0.8282,
+            "prevalence_pi0": 0.4164,
+            "brier_score": 0.1717,
+            "brier_skill_score": 0.2936,
+            "ece_10bin": 0.0066,
+            "top10pct_precision_pct": 96.81,
+            "elapsed_s": 89.32
+          },
+          "delta_gru_minus_xgb_roc_auc": -0.007,
+          "delta_gru_minus_xgb_bss": -0.0119
+        }
+      },
+      "elapsed_seconds": 248.36
     }
   }
 }

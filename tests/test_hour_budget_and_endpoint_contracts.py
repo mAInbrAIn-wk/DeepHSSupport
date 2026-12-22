@@ -41,12 +41,14 @@ REPO_ROOT = resolve_repo_root(__file__)
 
 CI_DOCS = (
     "README.md",
+    "README_EN.md",
     "LIMITATIONEN_FUTURE_WORK.md",
     "docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md",
     "docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md",
     "docs/03_evaluations_and_benchmarks/audit_berichtsheft_zahlen_und_prosa.md",
     "docs/04_causal_and_simulation/uebersicht_selektionsbias_kontrolle_und_feature_experimente.md",
     "docs/04_causal_and_simulation/deepsurv_kalibrierung_competing_risks_und_pycox.md",
+    "docs/VERIFICATION_WALKTHROUGH.md",
     "docs/EXECUTIVE_SUMMARY_EN.md",
 )
 

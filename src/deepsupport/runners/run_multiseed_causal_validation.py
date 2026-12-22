@@ -110,7 +110,7 @@ def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
 def _run_single_step_world_worker(args: tuple) -> tuple:
     """Worker für die 2-Semester-Kurzsimulation der exakt passenden 1-Schritt-Ground-Truth."""
     allow_typ, n_students, pop_seed, target_fachsem = args
-    from deepsupport.simulation.engine import generiere_stammdaten, generiere_studierende, simuliere_verlaeufe
+    from deepsupport.simulation.engine import generiere_stammdaten, generiere_studierende, simuliere_verlaeufe, spawn_simulation_rng
 
     cfg_w = copy.deepcopy(CONFIG)
     cfg_w["n_studierende"] = int(n_students)
@@ -121,7 +121,7 @@ def _run_single_step_world_worker(args: tuple) -> tuple:
     stamm = generiere_stammdaten(cfg_w)
     init_s = generiere_studierende(stamm, np.random.default_rng(pop_seed), cfg=cfg_w)
     res_s = simuliere_verlaeufe(
-        init_s, stamm, np.random.default_rng(pop_seed + 100), cfg=cfg_w, population_seed=pop_seed
+        init_s, stamm, spawn_simulation_rng(pop_seed), cfg=cfg_w, population_seed=pop_seed
     )
     alive = [s for s in res_s if len(s.einschreibungen) >= target_fachsem]
     drops_at_t = [

@@ -145,8 +145,8 @@ def compute_prospective_hour_budget(
         "budget_frac": float(budget_frac),
         "n_eligible_target": int(n_eligible_target),
         "reference_headcount_slots": int(k_slots),
-        "mean_hours_per_offer_train": round(mean_h_per_offer_train, 4),
-        "target_hour_budget_h": round(budget_h, 2),
+        "mean_hours_per_offer_train": float(mean_h_per_offer_train),
+        "target_hour_budget_h": float(budget_h),
     }
 
 

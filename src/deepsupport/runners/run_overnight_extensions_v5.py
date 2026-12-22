@@ -79,6 +79,7 @@ from deepsupport.simulation.engine import (
     generiere_stammdaten,
     generiere_studierende,
     simuliere_verlaeufe,
+    spawn_simulation_rng,
 )
 from deepsupport.simulation.sensitivity_grid import (
     UNIVERSES,
@@ -162,7 +163,7 @@ def _compute_step2_itt_and_treated_att(n_students: int, pop_seed: int, cfg_base:
         cfg_w["step_intervention"] = {"fachsem": target_sem, "allow_only_typ": key}
         init_s = generiere_studierende(stamm, np.random.default_rng(pop_seed), cfg=cfg_w)
         res_s = simuliere_verlaeufe(
-            init_s, stamm, np.random.default_rng(pop_seed + 100), cfg=cfg_w, population_seed=pop_seed
+            init_s, stamm, spawn_simulation_rng(pop_seed), cfg=cfg_w, population_seed=pop_seed
         )
         sim_trajectories_key = {}
         for s in res_s:

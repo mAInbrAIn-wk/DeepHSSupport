@@ -33,6 +33,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
+      - name: Run blocking ruff critical-bug checks (E9, F63, F7, F82)
+        run: |
+          ruff check src tests
+
       - name: Run core simulator, causal, recovery, and contract tests without torch/tensorflow
         run: |
           python -m pytest tests/ -v
@@ -41,6 +45,7 @@ jobs:
         run: |
           python src/deepsupport/evaluation/provenance_auditor.py --strict \
             README.md \
+            README_EN.md \
             LIMITATIONEN_FUTURE_WORK.md \
             docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md \
             docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md \
@@ -54,6 +59,7 @@ jobs:
         run: |
           python src/deepsupport/evaluation/prose_auditor.py --strict \
             README.md \
+            README_EN.md \
             LIMITATIONEN_FUTURE_WORK.md \
             docs/03_evaluations_and_benchmarks/master_synopse_v5_gesamt.md \
             docs/03_evaluations_and_benchmarks/modell_gegenueberstellung_v41_vs_v50.md \
@@ -91,7 +97,7 @@ jobs:
           python -m pytest tests/ -v -rs
 
   static-quality:
-    name: Static Quality (Ruff & Mypy — Advisory Gate)
+    name: Static Type Quality (Mypy — Advisory Gate)
     runs-on: ubuntu-latest
     timeout-minutes: 8
     continue-on-error: true
@@ -106,18 +112,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
 
-      - name: Install ruff and mypy
+      - name: Install mypy
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ruff mypy
-
-      - name: Run ruff static checks (pyproject.toml)
-        continue-on-error: true
-        run: |
-          ruff check src tests
+          python -m pip install mypy
 
       - name: Run mypy type checks on evaluation, causal & config
-        continue-on-error: true
         run: |
           mypy

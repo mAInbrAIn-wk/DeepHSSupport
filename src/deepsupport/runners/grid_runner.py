@@ -20,7 +20,7 @@ if str(SRC_DIR) not in sys.path:
 
 import numpy as np
 import tensorflow as tf
-from typing import Dict, Any, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import roc_auc_score, average_precision_score, brier_score_loss

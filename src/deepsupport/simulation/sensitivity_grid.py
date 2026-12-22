@@ -27,7 +27,12 @@ from deepsupport.simulation.export import (
     compute_effective_sim_config_sha256,
     exportiere_csv,
 )
-from deepsupport.simulation.engine import generiere_stammdaten, generiere_studierende, simuliere_verlaeufe
+from deepsupport.simulation.engine import (
+    generiere_stammdaten,
+    generiere_studierende,
+    simuliere_verlaeufe,
+    spawn_simulation_rng,
+)
 
 
 UNIVERSES = {
@@ -323,8 +328,8 @@ def _simulate_single_universe_worker(args: Tuple) -> Dict:
     rng_init = np.random.default_rng(population_seed)
     base_studierende = generiere_studierende(stammdaten, rng_init, cfg=cfg_run)
     
-    # 4. Klonen und Simulation mit fixem Simulator-Seed
-    rng_sim = np.random.default_rng(population_seed + 100)
+    # 4. Klonen und Simulation mit kollisionsfreiem SeedSequence-Simulations-RNG
+    rng_sim = spawn_simulation_rng(population_seed)
     studierende = simuliere_verlaeufe(base_studierende, stammdaten, rng_sim, cfg=cfg_run, population_seed=population_seed)
     tracker_stats = stammdaten.pop("_last_tracker_stats", {})
     
@@ -483,7 +488,7 @@ def simulate_branched_landmark_universes(
     studis_init_a = generiere_studierende(stammdaten_a, np.random.default_rng(population_seed), cfg=base_cfg)
     cohort_sha = compute_cohort_sha256(studis_init_a)
     studis_a = simuliere_verlaeufe(
-        studis_init_a, stammdaten_a, np.random.default_rng(population_seed + 100),
+        studis_init_a, stammdaten_a, spawn_simulation_rng(population_seed),
         cfg=base_cfg, population_seed=population_seed,
     )
 
@@ -492,7 +497,7 @@ def simulate_branched_landmark_universes(
     stammdaten_b = generiere_stammdaten(cfg_b_branch)
     studis_init_b = generiere_studierende(stammdaten_b, np.random.default_rng(population_seed), cfg=cfg_b_branch)
     studis_b = simuliere_verlaeufe(
-        studis_init_b, stammdaten_b, np.random.default_rng(population_seed + 100),
+        studis_init_b, stammdaten_b, spawn_simulation_rng(population_seed),
         cfg=cfg_b_branch, population_seed=population_seed,
     )
 
@@ -773,7 +778,7 @@ def _exante_replicate_worker(args: Tuple) -> Tuple[int, np.ndarray, np.ndarray, 
     stamm_a = generiere_stammdaten(cfg_a)
     init_a = generiere_studierende(stamm_a, np.random.default_rng(pop_seed), cfg=cfg_a)
     studis_a = simuliere_verlaeufe(
-        init_a, stamm_a, np.random.default_rng(pop_seed + 100), cfg=cfg_a, population_seed=pop_seed
+        init_a, stamm_a, spawn_simulation_rng(pop_seed), cfg=cfg_a, population_seed=pop_seed
     )
 
     cfg_b = copy.deepcopy(cfg_a)
@@ -781,7 +786,7 @@ def _exante_replicate_worker(args: Tuple) -> Tuple[int, np.ndarray, np.ndarray, 
     stamm_b = generiere_stammdaten(cfg_b)
     init_b = generiere_studierende(stamm_b, np.random.default_rng(pop_seed), cfg=cfg_b)
     studis_b = simuliere_verlaeufe(
-        init_b, stamm_b, np.random.default_rng(pop_seed + 100), cfg=cfg_b, population_seed=pop_seed
+        init_b, stamm_b, spawn_simulation_rng(pop_seed), cfg=cfg_b, population_seed=pop_seed
     )
 
     pairs = sorted(zip(studis_a, studis_b), key=lambda p: p[0].studierenden_id)

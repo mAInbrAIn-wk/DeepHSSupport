@@ -81,9 +81,9 @@ def _inspect_git_dirty_status(project_root: Path) -> Dict[str, Any]:
     Dokumentation (`docs/`, `README.md`, `LIMITATIONEN_FUTURE_WORK.md`, `CHANGELOG.md`) und Sonstigem (`AP 14.10`).
     """
     code_prefixes = ("src/", "scripts/")
-    code_exact = {"pyproject.toml", "requirements.txt"}
+    code_exact = {"pyproject.toml", "requirements-lock.txt"}
     docs_prefixes = ("docs/",)
-    docs_exact = {"README.md", "LIMITATIONEN_FUTURE_WORK.md", "CHANGELOG.md", "AGENTS.md", "GEMINI.md"}
+    docs_exact = {"README.md", "README_EN.md", "LIMITATIONEN_FUTURE_WORK.md", "CHANGELOG.md", "AGENTS.md", "GEMINI.md"}
     try:
         res = subprocess.run(
             ["git", "status", "--porcelain", "--untracked-files=normal"],

@@ -26,15 +26,11 @@ WORKDIR /app
 
 RUN pip install --no-cache-dir --upgrade pip
 
-COPY pyproject.toml requirements.txt ./
-
-RUN pip install --no-cache-dir -r requirements.txt \
-    --extra-index-url https://download.pytorch.org/whl/cpu
-
+COPY pyproject.toml README.md LICENSE ./
 COPY src/ ./src/
 COPY tests/ ./tests/
-COPY README.md LICENSE ./
 
-RUN pip install --no-cache-dir --no-deps -e .
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
+    && pip install --no-cache-dir -e ".[dl,dev]"
 
 CMD ["python", "-m", "deepsupport.runners.run_quickstart_demo"]
