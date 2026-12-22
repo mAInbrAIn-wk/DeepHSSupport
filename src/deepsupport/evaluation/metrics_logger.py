@@ -3,7 +3,9 @@ import json
 from pathlib import Path
 import numpy as np
 import matplotlib
-matplotlib.use("Agg")
+# Headless Agg-Backend nur setzen, wenn kein interaktives Notebook-Inline-Backend (Colab/Jupyter) aktiv ist
+if not any(tok in str(matplotlib.get_backend()).lower() for tok in ("inline", "ipympl", "nbagg", "widget")):
+    matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.metrics import roc_curve, auc, precision_recall_curve, average_precision_score
 
